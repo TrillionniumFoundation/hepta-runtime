@@ -1,0 +1,137 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: HIA flow plan proof and ARM64 comparison
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-flow-plan.yml'
+      - 'experiments/hia_flow_plans/**'
+      - 'experiments/hia_platform_probe/probe.cpp'
+      - 'experiments/hia_platform_probe/z.hia'
+      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_flow_targets/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-flow-plan.yml'
+      - 'experiments/hia_flow_plans/**'
+      - 'experiments/hia_platform_probe/probe.cpp'
+      - 'experiments/hia_platform_probe/z.hia'
+      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_flow_targets/**'
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_flow_plans/
+            /experiments/hia_platform_probe/probe.cpp
+            /experiments/hia_platform_probe/z.hia
+            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_portable_flow_targets/
+            /experiments/hia_portable_objects/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_arm64_leaf_frame/Frame.lean
+            /experiments/hia_arm64_leaf_shift/shift.hepta.inc
+            /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_trial_gate/gate.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+            /formal/proof-dependencies.txt
+            /formal/toolchain-lock.json
+            /tools/install_hia_proof_checker.py
+      - name: Rebuild Core, candidate objects and instruction readbacks
+        run: node experiments/hia_flow_plans/run.mjs hepta-source
+      - name: Check all return values, termination and five frame instances
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/env"
+          P="$RUNNER_TEMP/env/bin/python"
+          "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
+          "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
+          "$P" -B hepta-source/tools/install_hia_proof_checker.py --destination "$RUNNER_TEMP/checker"
+          "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flow.lean"
+  compare:
+    needs: proof
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_flow_plans/
+            /experiments/hia_platform_probe/probe.cpp
+            /experiments/hia_platform_probe/z.hia
+            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_portable_flow_targets/
+            /experiments/hia_portable_objects/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_arm64_leaf_shift/shift.hepta.inc
+            /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_trial_gate/gate.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+      - name: Link exactly the reviewed fixtures and compare paired calls
+        run: bash experiments/hia_flow_plans/bench.sh hepta-source

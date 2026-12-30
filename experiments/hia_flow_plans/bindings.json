@@ -1,0 +1,1301 @@
+{
+  "cases": [
+    {
+      "key": "mix",
+      "name": "flow_mix",
+      "arity": 2,
+      "source": "559acf4efb887fdbace8e25bad30f794755af3c7c6d91666e96403bf3c0b23ab",
+      "plan": "416c89c4bb51eb017663082972bc52249f9b7a709230840178ca3dd7431ca1a4",
+      "core": "054bbac1f8236d0b6635d8e4b743ace1607d22cdcd99b154da3bfc4a1f211d64",
+      "program": {
+        "name": "flow_mix",
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": [
+          "u32"
+        ],
+        "effects": [],
+        "entry": "start",
+        "blocks": [
+          {
+            "id": "start",
+            "params": [
+              {
+                "name": "a",
+                "type": "u32"
+              },
+              {
+                "name": "b",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "cond",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.lt",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "branch",
+              "cond": "cond",
+              "then": {
+                "target": "less",
+                "args": [
+                  "a",
+                  "b"
+                ]
+              },
+              "else": {
+                "target": "more",
+                "args": [
+                  "b",
+                  "a"
+                ]
+              }
+            }
+          },
+          {
+            "id": "less",
+            "params": [
+              {
+                "name": "x",
+                "type": "u32"
+              },
+              {
+                "name": "y",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "mul",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.mul.wrap",
+                "args": [
+                  "x",
+                  "y"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "jump",
+              "target": "finish",
+              "args": [
+                "mul"
+              ]
+            }
+          },
+          {
+            "id": "more",
+            "params": [
+              {
+                "name": "u",
+                "type": "u32"
+              },
+              {
+                "name": "v",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "bits",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.xor",
+                "args": [
+                  "u",
+                  "v"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "jump",
+              "target": "finish",
+              "args": [
+                "bits"
+              ]
+            }
+          },
+          {
+            "id": "finish",
+            "params": [
+              {
+                "name": "r",
+                "type": "u32"
+              }
+            ],
+            "ops": [],
+            "term": {
+              "op": "ret",
+              "values": [
+                "r"
+              ]
+            }
+          }
+        ]
+      },
+      "words": [
+        "0x1b017c02",
+        "0x4a010003",
+        "0x6b01001f",
+        "0x1a833040",
+        "0xd65f03c0"
+      ],
+      "objects": [
+        {
+          "target": "aarch64-unknown-linux-gnu",
+          "bytes": 632,
+          "sha256": "b2e121536de41fe85190f45f9ca5a8ed8f1d529913231298633af562c21f9c22",
+          "offset": 64,
+          "text": "088b59913c319b431f27c8cca1ccd25d04b2d2b166c84a05a0af80101855e30e",
+          "sizes": {
+            "flow": 196,
+            "typed": 224
+          }
+        },
+        {
+          "target": "aarch64-linux-android",
+          "bytes": 632,
+          "sha256": "b2e121536de41fe85190f45f9ca5a8ed8f1d529913231298633af562c21f9c22",
+          "offset": 64,
+          "text": "088b59913c319b431f27c8cca1ccd25d04b2d2b166c84a05a0af80101855e30e",
+          "sizes": {
+            "flow": 196,
+            "typed": 228
+          }
+        },
+        {
+          "target": "arm64-apple-macos13",
+          "bytes": 371,
+          "sha256": "14ab3a9a07d589f64a148b15c53885bde511fb3aa542458a65ad3a1d3beea190",
+          "offset": 320,
+          "text": "088b59913c319b431f27c8cca1ccd25d04b2d2b166c84a05a0af80101855e30e",
+          "sizes": {
+            "flow": 196,
+            "typed": 228
+          }
+        },
+        {
+          "target": "arm64-apple-ios16.0",
+          "bytes": 371,
+          "sha256": "cabcf6e7d983869872dde5c738b15e20599af630ec5c71c418952c1b1e52956a",
+          "offset": 320,
+          "text": "088b59913c319b431f27c8cca1ccd25d04b2d2b166c84a05a0af80101855e30e",
+          "sizes": {
+            "flow": 196,
+            "typed": 228
+          }
+        },
+        {
+          "target": "aarch64-pc-windows-msvc",
+          "bytes": 106,
+          "sha256": "920453c4b4f61e8b77b81133f01a490fd833fd66e38513a8f689d2fe9f2533fc",
+          "offset": 64,
+          "text": "088b59913c319b431f27c8cca1ccd25d04b2d2b166c84a05a0af80101855e30e",
+          "sizes": {
+            "typed": 232
+          }
+        }
+      ]
+    },
+    {
+      "key": "loop",
+      "name": "flow_exchange",
+      "arity": 3,
+      "source": "d0bb7398f79bbbb61d5d15b505089e4e2354ee93af1cefb3273f6f680b821927",
+      "plan": "cc96a0203e3cdeb1998d24de2b0227b365f87050c7b6359bd295e9b64e8c16dd",
+      "core": "c5cbcc890d9860bf75b4626d82f432a32098ec13659ccdc8756fd633c06a3176",
+      "program": {
+        "name": "flow_exchange",
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          },
+          {
+            "name": "n",
+            "type": "u32"
+          }
+        ],
+        "returns": [
+          "u32"
+        ],
+        "effects": [],
+        "entry": "init",
+        "blocks": [
+          {
+            "id": "init",
+            "params": [
+              {
+                "name": "a",
+                "type": "u32"
+              },
+              {
+                "name": "b",
+                "type": "u32"
+              },
+              {
+                "name": "n",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "mask",
+                    "type": "u32"
+                  }
+                ],
+                "op": "const",
+                "args": [],
+                "attrs": {
+                  "value": 31
+                }
+              },
+              {
+                "out": [
+                  {
+                    "name": "rounds",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.and",
+                "args": [
+                  "n",
+                  "mask"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "jump",
+              "target": "step",
+              "args": [
+                "a",
+                "b",
+                "rounds"
+              ]
+            }
+          },
+          {
+            "id": "step",
+            "params": [
+              {
+                "name": "x",
+                "type": "u32"
+              },
+              {
+                "name": "y",
+                "type": "u32"
+              },
+              {
+                "name": "k",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "zero",
+                    "type": "u32"
+                  }
+                ],
+                "op": "const",
+                "args": [],
+                "attrs": {
+                  "value": 0
+                }
+              },
+              {
+                "out": [
+                  {
+                    "name": "one",
+                    "type": "u32"
+                  }
+                ],
+                "op": "const",
+                "args": [],
+                "attrs": {
+                  "value": 1
+                }
+              },
+              {
+                "out": [
+                  {
+                    "name": "go",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.ne",
+                "args": [
+                  "k",
+                  "zero"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "less",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.sub.wrap",
+                "args": [
+                  "k",
+                  "one"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "branch",
+              "cond": "go",
+              "then": {
+                "target": "step",
+                "args": [
+                  "y",
+                  "x",
+                  "less"
+                ]
+              },
+              "else": {
+                "target": "done",
+                "args": [
+                  "x"
+                ]
+              }
+            }
+          },
+          {
+            "id": "done",
+            "params": [
+              {
+                "name": "answer",
+                "type": "u32"
+              }
+            ],
+            "ops": [],
+            "term": {
+              "op": "ret",
+              "values": [
+                "answer"
+              ]
+            }
+          }
+        ]
+      },
+      "words": [
+        "0x7200005f",
+        "0x1a801020",
+        "0xd65f03c0"
+      ],
+      "objects": [
+        {
+          "target": "aarch64-unknown-linux-gnu",
+          "bytes": 632,
+          "sha256": "23613fdf1f4d4c130f579a0800dc0e15ccd7710d5bab045d0df4bd68cfd79ee8",
+          "offset": 64,
+          "text": "3bb4d8fa27057907329e9954e9fc73a07fa8f49842180f34356b6f55e130c650",
+          "sizes": {
+            "flow": 248,
+            "typed": 304
+          }
+        },
+        {
+          "target": "aarch64-linux-android",
+          "bytes": 632,
+          "sha256": "23613fdf1f4d4c130f579a0800dc0e15ccd7710d5bab045d0df4bd68cfd79ee8",
+          "offset": 64,
+          "text": "3bb4d8fa27057907329e9954e9fc73a07fa8f49842180f34356b6f55e130c650",
+          "sizes": {
+            "flow": 248,
+            "typed": 308
+          }
+        },
+        {
+          "target": "arm64-apple-macos13",
+          "bytes": 368,
+          "sha256": "93a32a3098d5ad30a79e737daca4e65cd853a0ce7855fa673ca50cc62a637cce",
+          "offset": 320,
+          "text": "3bb4d8fa27057907329e9954e9fc73a07fa8f49842180f34356b6f55e130c650",
+          "sizes": {
+            "flow": 248,
+            "typed": 308
+          }
+        },
+        {
+          "target": "arm64-apple-ios16.0",
+          "bytes": 368,
+          "sha256": "67cebdf7b2afffccbbd87ca2a7c33c528ad96affbd1e4e16e94d15e2b78e604f",
+          "offset": 320,
+          "text": "3bb4d8fa27057907329e9954e9fc73a07fa8f49842180f34356b6f55e130c650",
+          "sizes": {
+            "flow": 248,
+            "typed": 308
+          }
+        },
+        {
+          "target": "aarch64-pc-windows-msvc",
+          "bytes": 112,
+          "sha256": "4497de72f38fa61b1ce54527bd94dc40f45f0ef8a4e75d1c2951a0f45c290a24",
+          "offset": 64,
+          "text": "3bb4d8fa27057907329e9954e9fc73a07fa8f49842180f34356b6f55e130c650",
+          "sizes": {
+            "typed": 312
+          }
+        }
+      ]
+    },
+    {
+      "key": "logic",
+      "name": "flow_logic",
+      "arity": 6,
+      "source": "b88b0f88202f9d6f75a5a476e98e50c5c2a63b5e62bc8430c8ab9ff71f747625",
+      "plan": "ecfbc6a2e1a93ef1a8009ea65aa3bd77f25f8938ac627e575186429add1736b1",
+      "core": "96f41fd68fc7731d32de07d90745d92982f2ed5a049e7c592799c452b8e22086",
+      "program": {
+        "name": "flow_logic",
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          },
+          {
+            "name": "c",
+            "type": "u32"
+          },
+          {
+            "name": "d",
+            "type": "u32"
+          },
+          {
+            "name": "e",
+            "type": "u32"
+          },
+          {
+            "name": "f",
+            "type": "u32"
+          }
+        ],
+        "returns": [
+          "u32"
+        ],
+        "effects": [],
+        "entry": "init",
+        "blocks": [
+          {
+            "id": "init",
+            "params": [
+              {
+                "name": "a",
+                "type": "u32"
+              },
+              {
+                "name": "b",
+                "type": "u32"
+              },
+              {
+                "name": "c",
+                "type": "u32"
+              },
+              {
+                "name": "d",
+                "type": "u32"
+              },
+              {
+                "name": "e",
+                "type": "u32"
+              },
+              {
+                "name": "f",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "eq",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.eq",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "ne",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.ne",
+                "args": [
+                  "b",
+                  "c"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "lt",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.lt",
+                "args": [
+                  "c",
+                  "d"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "le",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.le",
+                "args": [
+                  "d",
+                  "e"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "gt",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.gt",
+                "args": [
+                  "e",
+                  "f"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "ge",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.ge",
+                "args": [
+                  "f",
+                  "a"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "hi",
+                    "type": "bool"
+                  }
+                ],
+                "op": "bool.and",
+                "args": [
+                  "gt",
+                  "ge"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "lo",
+                    "type": "bool"
+                  }
+                ],
+                "op": "bool.or",
+                "args": [
+                  "lt",
+                  "le"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "both",
+                    "type": "bool"
+                  }
+                ],
+                "op": "bool.and",
+                "args": [
+                  "lo",
+                  "hi"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "neither",
+                    "type": "bool"
+                  }
+                ],
+                "op": "bool.not",
+                "args": [
+                  "both"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "mask",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.not",
+                "args": [
+                  "c"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "masked",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.and",
+                "args": [
+                  "d",
+                  "mask"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "flags",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.or",
+                "args": [
+                  "masked",
+                  "e"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "altered",
+                    "type": "u32"
+                  }
+                ],
+                "op": "bit.xor",
+                "args": [
+                  "flags",
+                  "f"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "add",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.add.wrap",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "multiply",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.mul.wrap",
+                "args": [
+                  "add",
+                  "altered"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "difference",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.sub.wrap",
+                "args": [
+                  "multiply",
+                  "d"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "normal",
+                    "type": "u32"
+                  }
+                ],
+                "op": "select",
+                "args": [
+                  "ne",
+                  "multiply",
+                  "altered"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "special",
+                    "type": "u32"
+                  }
+                ],
+                "op": "select",
+                "args": [
+                  "eq",
+                  "difference",
+                  "flags"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "branch",
+              "cond": "neither",
+              "then": {
+                "target": "out",
+                "args": [
+                  "normal",
+                  "special",
+                  "lt"
+                ]
+              },
+              "else": {
+                "target": "out",
+                "args": [
+                  "special",
+                  "normal",
+                  "gt"
+                ]
+              }
+            }
+          },
+          {
+            "id": "out",
+            "params": [
+              {
+                "name": "m",
+                "type": "u32"
+              },
+              {
+                "name": "n",
+                "type": "u32"
+              },
+              {
+                "name": "flag",
+                "type": "bool"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "answer",
+                    "type": "u32"
+                  }
+                ],
+                "op": "select",
+                "args": [
+                  "flag",
+                  "m",
+                  "n"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "ret",
+              "values": [
+                "answer"
+              ]
+            }
+          }
+        ]
+      },
+      "words": [
+        "0x0a220066",
+        "0x2a0400c6",
+        "0x4a0500c7",
+        "0x0b010008",
+        "0x1b077d08",
+        "0x4b030109",
+        "0x6b01001f",
+        "0x1a860126",
+        "0x6b02003f",
+        "0x1a871107",
+        "0x6b0000bf",
+        "0x1a8630e8",
+        "0x6b05009f",
+        "0x1a8890e8",
+        "0x6b03005f",
+        "0x1a863100",
+        "0xd65f03c0"
+      ],
+      "objects": [
+        {
+          "target": "aarch64-unknown-linux-gnu",
+          "bytes": 680,
+          "sha256": "5d0ed02e0e763d2d2658b26b8af49f742ad6889b209345c657e93d6611d8cbe4",
+          "offset": 64,
+          "text": "ae45806eb8cea074d6cdd333b23ad976a7c1a7ed9a552e58bdbbc11eedebe770",
+          "sizes": {
+            "flow": 512,
+            "typed": 624
+          }
+        },
+        {
+          "target": "aarch64-linux-android",
+          "bytes": 680,
+          "sha256": "5d0ed02e0e763d2d2658b26b8af49f742ad6889b209345c657e93d6611d8cbe4",
+          "offset": 64,
+          "text": "ae45806eb8cea074d6cdd333b23ad976a7c1a7ed9a552e58bdbbc11eedebe770",
+          "sizes": {
+            "flow": 512,
+            "typed": 628
+          }
+        },
+        {
+          "target": "arm64-apple-macos13",
+          "bytes": 421,
+          "sha256": "84ee3bbe6004b31dd1c8dd03222384d361bb60b21d60467d071b7846de7896d0",
+          "offset": 320,
+          "text": "ae45806eb8cea074d6cdd333b23ad976a7c1a7ed9a552e58bdbbc11eedebe770",
+          "sizes": {
+            "flow": 512,
+            "typed": 628
+          }
+        },
+        {
+          "target": "arm64-apple-ios16.0",
+          "bytes": 421,
+          "sha256": "5e79a0ad3bc7d2262c3a4465deac7363f998d5e5f50b6dd175f3647e27ecd523",
+          "offset": 320,
+          "text": "ae45806eb8cea074d6cdd333b23ad976a7c1a7ed9a552e58bdbbc11eedebe770",
+          "sizes": {
+            "flow": 512,
+            "typed": 628
+          }
+        },
+        {
+          "target": "aarch64-pc-windows-msvc",
+          "bytes": 165,
+          "sha256": "5f6947075fdd7261d71c2f5aa1b6c6cc2d2dfd211b335211e9315179ee98834a",
+          "offset": 64,
+          "text": "ae45806eb8cea074d6cdd333b23ad976a7c1a7ed9a552e58bdbbc11eedebe770",
+          "sizes": {
+            "typed": 632
+          }
+        }
+      ]
+    },
+    {
+      "key": "late",
+      "name": "flow_saturate",
+      "arity": 2,
+      "source": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+      "plan": "517c43a6657e602e3f8a6d8571401f83d0b04e3146ebdcbee85a0022d0c8d5f8",
+      "core": "5bf6d22a34f767bb7936d4c26a594356ee72131509ab9a6f88c80be76d5e334f",
+      "program": {
+        "name": "flow_saturate",
+        "params": [
+          {
+            "name": "a",
+            "type": "u32"
+          },
+          {
+            "name": "b",
+            "type": "u32"
+          }
+        ],
+        "returns": [
+          "u32"
+        ],
+        "effects": [],
+        "entry": "begin",
+        "blocks": [
+          {
+            "id": "overflow",
+            "params": [],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "largest",
+                    "type": "u32"
+                  }
+                ],
+                "op": "const",
+                "args": [],
+                "attrs": {
+                  "value": 4294967295
+                }
+              }
+            ],
+            "term": {
+              "op": "ret",
+              "values": [
+                "largest"
+              ]
+            }
+          },
+          {
+            "id": "begin",
+            "params": [
+              {
+                "name": "a",
+                "type": "u32"
+              },
+              {
+                "name": "b",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "sum",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.add.wrap",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "carry",
+                    "type": "bool"
+                  }
+                ],
+                "op": "compare.lt",
+                "args": [
+                  "sum",
+                  "a"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "branch",
+              "cond": "carry",
+              "then": {
+                "target": "overflow",
+                "args": []
+              },
+              "else": {
+                "target": "done",
+                "args": [
+                  "sum"
+                ]
+              }
+            }
+          },
+          {
+            "id": "done",
+            "params": [
+              {
+                "name": "r",
+                "type": "u32"
+              }
+            ],
+            "ops": [],
+            "term": {
+              "op": "ret",
+              "values": [
+                "r"
+              ]
+            }
+          }
+        ]
+      },
+      "words": [
+        "0x0b010001",
+        "0x6b00003f",
+        "0x12800002",
+        "0x1a813040",
+        "0xd65f03c0"
+      ],
+      "objects": [
+        {
+          "target": "aarch64-unknown-linux-gnu",
+          "bytes": 640,
+          "sha256": "1019cb93c28cb64b3f5fcd80435b2fd25f14baf145758d8101547599cb17ee3e",
+          "offset": 64,
+          "text": "caab61a3609f58ec8f91f741b17404fe4662ae90c724318cc9e077d103c00929",
+          "sizes": {
+            "flow": 120,
+            "typed": 156
+          }
+        },
+        {
+          "target": "aarch64-linux-android",
+          "bytes": 640,
+          "sha256": "1019cb93c28cb64b3f5fcd80435b2fd25f14baf145758d8101547599cb17ee3e",
+          "offset": 64,
+          "text": "caab61a3609f58ec8f91f741b17404fe4662ae90c724318cc9e077d103c00929",
+          "sizes": {
+            "flow": 120,
+            "typed": 160
+          }
+        },
+        {
+          "target": "arm64-apple-macos13",
+          "bytes": 376,
+          "sha256": "089ad30db256282be839da2ec9302121d3c54c2c51250148ce259f11a7b47df5",
+          "offset": 320,
+          "text": "caab61a3609f58ec8f91f741b17404fe4662ae90c724318cc9e077d103c00929",
+          "sizes": {
+            "flow": 120,
+            "typed": 160
+          }
+        },
+        {
+          "target": "arm64-apple-ios16.0",
+          "bytes": 376,
+          "sha256": "d64e46cf7d80e2e23420ed8828ed466ffa9b0dee2515fe6fc82ea7e3814bd04e",
+          "offset": 320,
+          "text": "caab61a3609f58ec8f91f741b17404fe4662ae90c724318cc9e077d103c00929",
+          "sizes": {
+            "flow": 120,
+            "typed": 160
+          }
+        },
+        {
+          "target": "aarch64-pc-windows-msvc",
+          "bytes": 120,
+          "sha256": "35e064355e20544b9b499ae106c814cce8396cae8fb867a83582d8b3ce645830",
+          "offset": 64,
+          "text": "caab61a3609f58ec8f91f741b17404fe4662ae90c724318cc9e077d103c00929",
+          "sizes": {
+            "typed": 164
+          }
+        }
+      ]
+    },
+    {
+      "key": "edit",
+      "name": "z",
+      "arity": 2,
+      "source": "9ae5fa3ede56c0bfaabd06062b98f766d945278a62fbc906a52ffd60eaf930dd",
+      "plan": "f790710eb90dd129cb7c7fffd1a3bb2be69997925a62a269dad070bbb2c62d20",
+      "core": "75af4a493888e7dbf9f4498a973756dbfecacdfb728c6c75fc6e9aea59993161",
+      "program": {
+        "name": "z",
+        "params": [
+          {
+            "name": "left",
+            "type": "u32"
+          },
+          {
+            "name": "right",
+            "type": "u32"
+          }
+        ],
+        "returns": [
+          "u32"
+        ],
+        "effects": [],
+        "entry": "e",
+        "blocks": [
+          {
+            "id": "e",
+            "params": [
+              {
+                "name": "left",
+                "type": "u32"
+              },
+              {
+                "name": "right",
+                "type": "u32"
+              }
+            ],
+            "ops": [
+              {
+                "out": [
+                  {
+                    "name": "factor",
+                    "type": "u32"
+                  }
+                ],
+                "op": "const",
+                "args": [],
+                "attrs": {
+                  "value": 65537
+                }
+              },
+              {
+                "out": [
+                  {
+                    "name": "part",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.mul.wrap",
+                "args": [
+                  "left",
+                  "factor"
+                ],
+                "attrs": {}
+              },
+              {
+                "out": [
+                  {
+                    "name": "y",
+                    "type": "u32"
+                  }
+                ],
+                "op": "int.add.wrap",
+                "args": [
+                  "part",
+                  "right"
+                ],
+                "attrs": {}
+              }
+            ],
+            "term": {
+              "op": "ret",
+              "values": [
+                "y"
+              ]
+            }
+          }
+        ]
+      },
+      "words": [
+        "0x0b004000",
+        "0x0b010000",
+        "0xd65f03c0"
+      ],
+      "objects": [
+        {
+          "target": "aarch64-unknown-linux-gnu",
+          "bytes": 616,
+          "sha256": "1e9884f54e199a21daf15df654cf8df033a0960c476f91b6e13236679630d288",
+          "offset": 64,
+          "text": "9be678745db946208ff2a11b46d5d9cabc4afe0860755fe4279c10cf1e9ce4b0",
+          "sizes": {
+            "flow": 68,
+            "typed": 100
+          }
+        },
+        {
+          "target": "aarch64-linux-android",
+          "bytes": 616,
+          "sha256": "1e9884f54e199a21daf15df654cf8df033a0960c476f91b6e13236679630d288",
+          "offset": 64,
+          "text": "9be678745db946208ff2a11b46d5d9cabc4afe0860755fe4279c10cf1e9ce4b0",
+          "sizes": {
+            "flow": 68,
+            "typed": 104
+          }
+        },
+        {
+          "target": "arm64-apple-macos13",
+          "bytes": 356,
+          "sha256": "3eb1c3a16e1b7e778efdcdd8774314b347264ef829ae90bcda8a63c398983c10",
+          "offset": 320,
+          "text": "9be678745db946208ff2a11b46d5d9cabc4afe0860755fe4279c10cf1e9ce4b0",
+          "sizes": {
+            "flow": 68,
+            "typed": 104
+          }
+        },
+        {
+          "target": "arm64-apple-ios16.0",
+          "bytes": 356,
+          "sha256": "825de6b457f9826616f93ad005df93526360e23c3d5200ee7412feea8e6f136e",
+          "offset": 320,
+          "text": "9be678745db946208ff2a11b46d5d9cabc4afe0860755fe4279c10cf1e9ce4b0",
+          "sizes": {
+            "flow": 68,
+            "typed": 104
+          }
+        },
+        {
+          "target": "aarch64-pc-windows-msvc",
+          "bytes": 98,
+          "sha256": "b515a3f00e3f0aa29e5aa470f176a2debb55f47b6d63b22509abb04a38daf463",
+          "offset": 64,
+          "text": "9be678745db946208ff2a11b46d5d9cabc4afe0860755fe4279c10cf1e9ce4b0",
+          "sizes": {
+            "typed": 108
+          }
+        }
+      ]
+    }
+  ]
+}
