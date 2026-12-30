@@ -117,9 +117,9 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
-The selected Hepta source is
-[`17a779bd834e64f50acdef296e2813e9d23daea1`](https://github.com/TrillionniumFoundation/Hepta/commit/17a779bd834e64f50acdef296e2813e9d23daea1).
-Runtime embeds its exact 451,950-byte default catalog:
+Read `hepta_source_sha` in the [source-pair manifest](../config/hia-source-pair.json)
+for the Hepta revision selected by this Runtime checkout. Runtime embeds
+its exact 451,950-byte default catalog with SHA-256
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
@@ -748,11 +748,17 @@ integration.
 
 ## Discovery and use
 
+For a local check before configuring MCP, use the
+[default Worker discovery probe](HIA_SOURCE_PAIR_INTEGRATION.md#local-agent-discovery).
+Its temporary store is discarded. Obtain fresh references from the configured
+service for any subsequent request.
+
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
 with `hia_read`, or use `resources/read` with the exact issued `hia://` URI.
 The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
 `hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
-`hia_rollback`. The catalog supplies their exact arguments and result shapes.
+`hia_rollback`. The default build also offers `hia_slot_status`. The catalog
+supplies their exact arguments and result shapes.
 
 ### Read-only capability decision for LAN and phone clients
 

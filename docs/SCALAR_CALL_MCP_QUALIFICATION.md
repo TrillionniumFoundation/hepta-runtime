@@ -29,9 +29,9 @@ SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
-The current source-pair manifest and the tracked driver's `HEPTA_SOURCE`
-select Hepta `17a779bd834e64f50acdef296e2813e9d23daea1`. The starting product
-above remains the ancestry anchor; it is not the active source-pair pin.
+The driver reads `hepta_source_sha` from the selected Runtime commit's
+[`config/hia-source-pair.json`](../config/hia-source-pair.json). The starting
+product above remains the ancestry anchor.
 
 An executable hash identifies bytes. The separate original build and Rust gate
 records establish how the operator obtained them; this qualification does not
@@ -233,7 +233,8 @@ the normal strict host-key policy and existing user systemd resource control.
 It creates no credentials, SSH service, known-host entry or linger setting.
 Missing configured SSH access is a prerequisite HOLD.
 
-Example with operator-provided paths and the final reviewed Runtime commit:
+Set `HEPTA_SOURCE_SHA` to the exact `hepta_source_sha` from that manifest.
+Supply the reviewed Runtime commit and operator paths as shown below.
 
 ~~~bash
 /path/to/approved/python3.14 -I -B \
@@ -243,7 +244,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
   --hepta /path/to/exact-Hepta-source \
-  --expected-hepta-source 17a779bd834e64f50acdef296e2813e9d23daea1 \
+  --expected-hepta-source "${HEPTA_SOURCE_SHA:?}" \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

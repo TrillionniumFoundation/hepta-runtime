@@ -1,8 +1,9 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`17a779bd834e64f50acdef296e2813e9d23daea1`. This exact source contains the default 451,950-byte catalog
+source-pair wrapper, and the scalar-call driver select the Hepta revision
+in [`config/hia-source-pair.json`](../config/hia-source-pair.json) under
+`hepta_source_sha`. This source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -24,7 +25,8 @@ original narrower permissions. No old owner acquires current admission.
 pair using the same qualification body from the same Runtime commit. The
 original audited workflow already runs automatically for relevant changes, so
 the wrapper does not launch duplicate automatic native runs. A reusable caller
-must supply an exact lowercase 40-character Hepta commit ID. Both checkout
+may supply an explicit candidate using an exact lowercase 40-character
+Hepta commit ID. Omitting it selects the manifest revision. Both checkout
 identities are checked and preserved. No additional token or secret is passed,
 and permissions remain read-only.
 
@@ -73,17 +75,16 @@ its Hepta Worker qualification alone does not qualify that transport. Full
 native business Worker closure, ARM target execution and production activation
 remain separate requirements.
 
-For a subsequent source update, change the explicit active and manual pins
-and retain the resulting Runtime/Hepta commit and tree IDs plus all original
-outcomes. Compare the tested pair with the desired installed pair before any
-deployment. Never infer an installation's source from a compatible result shape.
+When changing the shared manifest, retain the resulting Runtime/Hepta
+commit and tree IDs plus all original outcomes. Compare the tested pair
+with the intended installed pair before deployment. Never infer an installation's source from a compatible result shape.
 
 ## Machine-readable current pairing
 
 `config/hia-source-pair.json` binds the current Hepta commit, exact twelve-tool
 catalog, registry/SUPPORT bytes and the default unextended Worker/backend
-installation. The active-workflow regression checks all four source pins and
-the scalar-call driver against this manifest. The default catalog sync also
+installation. The active-workflow regression checks that the workflows and
+scalar-call driver use this manifest. The default catalog sync also
 regenerates the deployment contract while preserving frozen C703 and original
 retained-owner catalogs.
 
@@ -109,6 +110,33 @@ The short-lived inspector uses an isolated standard-library Python process
 and a fixed command search path. The caller's build/compiler environment is
 preserved for its subsequent real execution. This source observation does not
 qualify that execution environment or replace any cold, native or MCP gate.
+
+### Local agent discovery
+
+To see what a new agent can learn before writing a program, run the
+following in the Runtime checkout with the exact selected Hepta checkout.
+
+```sh
+python3 -I -B scripts/check_hia_source_pair.py \
+  --hepta-root /absolute/Hepta --observe-agent-discovery
+```
+
+This option includes the default installation check. It invokes the local
+Worker's `hia_describe` and `hia_read` in a fresh temporary store and checks
+the request, installation, catalog and issued artifact digests. It reads the
+manifest, target, compiler, backend, machine plan, default validation profile
+and example. Each UTF-8 JSON document is limited to 16 pages of up to 65,536
+bytes. A missing page, pending operation, conflicting profile or digest
+mismatch ends the check.
+
+The `agent_discovery` result includes the assembly example, accepted formats,
+target, compiler and linker choices, optimization controls and advertised
+proof limits. These are declarations from the local default Worker. The
+probe does not compile the example, execute target code, attest a deployment
+or exercise the Rust MCP transport. The store is discarded on exit. Read
+fresh references from the actual MCP service when starting work there.
+
+### Current module composition
 
 `hia-current-module-core.yml` is the separate current v9 composition gate. It
 reads this same pair, repeats original cold qualification, runs the original
