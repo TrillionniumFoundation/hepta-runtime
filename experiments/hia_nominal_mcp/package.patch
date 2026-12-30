@@ -1,0 +1,24 @@
+--- package.py
++++ package.py
+@@ -14,2 +14,2 @@
+-NAME = "hia-static-mcp-linux-x86_64"
+-DERIVED = "04c20c434d36419d0c93c3e142b67bbed42591db12191299c29750b898e04fec"
++NAME = "hia-nominal-mcp-linux-x86_64"
++DERIVED = "c7c968e6b093417b6d579e71a032ba52adbe99ec9ab6bb6cf8582cd041db1999"
+@@ -17 +17 @@
+-TOOLS = "0814b87b036a8aedd4a5e95dcc4bf589ef4266dd60b5cb000bd2871cd03672a9"
++TOOLS = "7970953e45c99fc40d93440c07898fc7fb3d107e15a5d56ef6b24fe3f338a709"
+@@ -135,0 +136,13 @@
++    put(dest / "examples/partial_record.json", examples["nominal-core"])
++    put(dest / "examples/generic_owned_enum.json", examples["nominal-elf"])
++    put(dest / "examples/composite_v2.json",
++        read(hepta / "examples/hia_recursive_chain/composite_v2.hepta",
++             "3acb9f0f58e8074db0a3fb1f3348ba3aa273d44e267c28bc5df8d59b0a541d95"))
++    (dest / "guide").mkdir()
++    for name in ("diagnostics.py", "guide.json", "guide.py", "portable.py", "run.py", "selection.schema.json"):
++        data = read(HERE / "guide" / name)
++        if name == "run.py":
++            require(data.count(b"@SERVER_SHA256@") == 1, "SDK server pin")
++            data = data.replace(b"@SERVER_SHA256@", sha(binary).encode())
++        put(dest / "guide" / name, data)
++    (dest / "guide").chmod(0o500)

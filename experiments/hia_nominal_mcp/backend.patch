@@ -1,0 +1,65 @@
+--- backend.rs
++++ backend.rs
+@@ -21 +21 @@
+-const APP: &str = "hia-all";
++const APP: &str = "hia-complete";
+@@ -24,0 +25 @@
++const NOMINAL_SOURCE: usize = 131072;
+@@ -64 +65 @@
+-	ensure!(info.len() == 2641920 && info.permissions().mode() & 0o7777 == 0o500);
++	ensure!(info.len() == 3743744 && info.permissions().mode() & 0o7777 == 0o500);
+@@ -97,0 +99,4 @@
++	fn nominal(&self) -> bool {
++		matches!(self.mode.as_str(), "nominal-core" | "nominal-elf")
++	}
++
+@@ -106,0 +112,2 @@
++			"nominal-core" => bytes.extend_from_slice(b"HBC0"),
++			"nominal-elf" => bytes.extend_from_slice(b"HBC1"),
+@@ -124 +131 @@
+-		let limit = if input.core() { CORE_SOURCE } else { SOURCE };
++		let limit = if input.nominal() { NOMINAL_SOURCE } else if input.core() { CORE_SOURCE } else { SOURCE };
+@@ -134 +141 @@
+-			"flat" | "elf" | "bounded-flat" | "exec-wide" | "v6-elf" => {
++			"flat" | "elf" | "bounded-flat" | "exec-wide" | "v6-elf" | "nominal-core" | "nominal-elf" => {
+@@ -145,0 +153,10 @@
++		if self.mode == "nominal-core" {
++			// HIA emits and admits Core. Only check the response envelope here.
++			// Return the original bytes without host reserialization.
++			let core: Value = serde_json::from_slice(bytes)?;
++			let schema = core["schema"].as_str().context("missing Core schema")?;
++			ensure!(matches!(schema, "hepta.hia.program.v6" | "hepta.hia.program.v7"
++				| "hepta.hia.program.v8" | "hepta.hia.program.v9"));
++			ensure!(core["module"].is_string() && core["functions"].is_array());
++			return Ok("hia-core-json");
++		}
+@@ -164 +181 @@
+-	// prlimit sets limits and execs hia-all in the same child. There is
++	// prlimit sets limits and execs hia-complete in the same child. There is
+@@ -198 +215,7 @@
+-		let refusal = if core { "core_admission_or_assembly_refused" } else { "source_or_mode_rejected" };
++		let refusal = if input.nominal() {
++			"nominal_admission_or_assembly_refused"
++		} else if core {
++			"core_admission_or_assembly_refused"
++		} else {
++			"source_or_mode_rejected"
++		};
+@@ -202 +225 @@
+-		let seconds = if core { 120 } else { 45 };
++		let seconds = if core || input.nominal() { 120 } else { 45 };
+@@ -219 +242 @@
+-		"target": TARGET, "formats": ["hia-asm.v1", "hia-asm.v2", "primitive Core JSON"],
++		"target": TARGET, "formats": ["hia-asm.v1", "hia-asm.v2", "primitive Core JSON", "nominal JSON subset"],
+@@ -225 +248,2 @@
+-			"core-elf": "HBJ1", "core-exports": "HBJ1+HBE1"
++			"core-elf": "HBJ1", "core-exports": "HBJ1+HBE1",
++			"nominal-core": "HBC0", "nominal-elf": "HBC1"
+@@ -234,0 +259,7 @@
++		"max_nominal_source_bytes": NOMINAL_SOURCE,
++		"nominal": {
++			"source": "Raw composite JSON, without framing. Limited record, owned generic enum, and cooperative task profiles.",
++			"nominal-core": "HBC0 returns admitted primitive Core JSON. Target labels the assembler profile.",
++			"nominal-elf": "HBC1 returns x86-64 relocatable ELF. External allocator support can be required.",
++			"tasks": "restricted", "automatic_fallback": false
++		},

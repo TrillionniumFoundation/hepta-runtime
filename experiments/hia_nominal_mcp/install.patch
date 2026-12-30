@@ -1,0 +1,17 @@
+--- install.sh
++++ install.sh
+@@ -26 +26 @@
+-        chmod u+w -- "$stage/session" "$stage/session/bin" 2>/dev/null || :
++        chmod u+w -- "$stage/guide" "$stage/examples" "$stage/session" "$stage/session/bin" 2>/dev/null || :
+@@ -31 +31 @@
+-mkdir -m 700 -- "$stage"/{examples,session,session/bin}
++mkdir -m 700 -- "$stage"/{examples,guide,session,session/bin}
+@@ -34 +34,2 @@
+-install -m 400 -- examples/{shift.hepta,count.json,legacy_core.json} "$stage/examples/"
++install -m 400 -- examples/{shift.hepta,count.json,legacy_core.json,partial_record.json,generic_owned_enum.json,composite_v2.json} "$stage/examples/"
++install -m 400 -- guide/{diagnostics.py,guide.json,guide.py,portable.py,run.py,selection.schema.json} "$stage/guide/"
+@@ -36,2 +37,2 @@
+-install -m 500 -- session/bin/hia-all "$stage/session/bin/"
+-chmod 500 -- "$stage/session/bin" "$stage/session" "$stage/examples"
++install -m 500 -- session/bin/hia-complete "$stage/session/bin/"
++chmod 500 -- "$stage/guide" "$stage/session/bin" "$stage/session" "$stage/examples"

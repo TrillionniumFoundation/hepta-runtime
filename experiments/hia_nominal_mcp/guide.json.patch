@@ -1,0 +1,10 @@
+--- guide.json
++++ guide.json
+@@ -26 +26,3 @@
+-    {"mode":"core-exports","input":"core-json","product":"object","abi":"external","hint":"Use primitive Core JSON without embedded exports. Supply names and the per-buffer byte bound separately."}
++    {"mode":"core-exports","input":"core-json","product":"object","abi":"external","hint":"Use primitive Core JSON without embedded exports. Supply names and the per-buffer byte bound separately."},
++    {"mode":"nominal-core","input":"nominal-json","product":"primitive-core","abi":"embedded","hint":"Pass original JSON for supported record, generic enum or cooperative task cases. Returns admitted primitive Core JSON."},
++    {"mode":"nominal-elf","input":"nominal-json","product":"object","abi":"embedded","hint":"Pass the same raw nominal string for x86-64 ELF. No external export options."}
+@@ -34 +36 @@
+-  "core_json": "Preserve raw UTF-8 text inside source. The primitive adapter checks before and after version mapping. Use a unique unescaped schema. v1..v7 map to v8, v8 and v9 persist. Lower composite types separately. Do not hand-frame the source.",
++  "core_json": "Preserve raw UTF-8 text inside source. The primitive adapter checks before and after version mapping. Use a unique unescaped schema. v1..v7 map to v8, v8 and v9 persist. For supported raw composites select nominal-core or nominal-elf. Do not hand-frame the source.",

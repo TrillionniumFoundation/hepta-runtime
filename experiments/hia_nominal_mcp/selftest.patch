@@ -1,0 +1,12 @@
+--- selftest.sh
++++ selftest.sh
+@@ -33 +33 @@
+-printf '%s\n' "$reply" | jq -e '.result.structuredContent | .status=="ready" and .cli.entrypoint=="hia-all" and .max_page_bytes==32768 and (.examples|length)==8' >/dev/null
++printf '%s\n' "$reply" | jq -e '.result.structuredContent | .status=="ready" and .cli.entrypoint=="hia-complete" and .max_page_bytes==32768 and (.examples|length)==10 and .max_nominal_source_bytes==131072' >/dev/null
+@@ -49 +49 @@
+-                $p.entrypoint=="hia-all" and $p.status=="assembled" and $p.mode==$mode and $p.executed==false and
++                $p.entrypoint=="hia-complete" and $p.status=="assembled" and $p.mode==$mode and $p.executed==false and
+@@ -69,0 +70,3 @@
++check_object 4 examples/partial_record.json nominal-core 1312 cc5fbd9a04e09cfcce62685daa424520e6606d707ccd8c9d35e522e5dad14281
++check_object 5 examples/generic_owned_enum.json nominal-elf 3000 216803a4ee393ac1c41e83c6f31527b0204ecb2d133dde73eb9f80eaa77143ae
++check_object 6 examples/composite_v2.json nominal-core 33381 527aa8da83b88af0d02a79445cdee40dfc6c946ea9494da6fec387e472695e51

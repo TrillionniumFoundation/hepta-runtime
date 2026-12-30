@@ -1,0 +1,31 @@
+--- guide.py
++++ guide.py
+@@ -15,2 +15,2 @@
+-APP = "21b29fee067e4f9b6d88c1f8a52c8a2396fcc11919a80e11f541aaa3832d1cdc"
+-BUNDLE = "0814b87b036a8aedd4a5e95dcc4bf589ef4266dd60b5cb000bd2871cd03672a9"
++APP = "801f1099dc08ff2b0aa14096f44d7746830742720cd109782bf20c1bd176376e"
++BUNDLE = "7970953e45c99fc40d93440c07898fc7fb3d107e15a5d56ef6b24fe3f338a709"
+@@ -50 +50 @@
+-                and info["cli"]["target"] == RULES["target"] and info["cli"]["entrypoint"] == "hia-all"
++                and info["cli"]["target"] == RULES["target"] and info["cli"]["entrypoint"] == "hia-complete"
+@@ -56,2 +56,2 @@
+-        self.limits = {k: info["max_" + k + "_bytes"] for k in ("source", "core_source", "artifact", "page")}
+-        require(self.limits == dict(source=1048576, core_source=262144, artifact=1048576, page=32768),
++        self.limits = {k: info["max_" + k + "_bytes"] for k in ("source", "core_source", "nominal_source", "artifact", "page")}
++        require(self.limits == dict(source=1048576, core_source=262144, nominal_source=131072, artifact=1048576, page=32768),
+@@ -107 +107,2 @@
+-        frame = 4 if core or mode in ("bounded-flat", "v6-elf") else 0
++        nominal = mode.startswith("nominal-")
++        frame = 4 if core or nominal or mode in ("bounded-flat", "v6-elf") else 0
+@@ -117,0 +119 @@
++        require(not nominal or n <= self.limits["nominal_source"], "nominal input size")
+@@ -133 +135 @@
+-                and first["toolchain_sha256"] == BUNDLE and first["entrypoint"] == "hia-all"
++                and first["toolchain_sha256"] == BUNDLE and first["entrypoint"] == "hia-complete"
+@@ -158 +160,5 @@
+-        if mode in ("flat", "bounded-flat"):
++        if mode == "nominal-core":
++            document = json.loads(data.decode("utf-8"))
++            require(first["format"] == "hia-core-json" and document["schema"].startswith("hepta.hia.program.")
++                    and isinstance(document["functions"], list), "Core envelope")
++        elif mode in ("flat", "bounded-flat"):

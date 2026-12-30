@@ -1,0 +1,86 @@
+--- tools.json
++++ tools.json
+@@ -9 +9 @@
+-    "description": "Get eight examples for hia_inventory_assemble and the local assembler limits. A new assembly replaces the sole cached object in this private stdio session.",
++    "description": "Get ten examples for hia_inventory_assemble and the local assembler limits. A new assembly replaces the sole cached object in this private stdio session.",
+@@ -40,2 +40,2 @@
+-          "maxItems": 8,
+-          "minItems": 8,
++          "maxItems": 10,
++          "minItems": 10,
+@@ -49,0 +50,3 @@
++        "max_nominal_source_bytes": {
++          "const": 131072
++        },
+@@ -55,0 +59,3 @@
++        "nominal": {
++          "type": "object"
++        },
+@@ -80 +86,3 @@
+-        "retention"
++        "retention",
++        "nominal",
++        "max_nominal_source_bytes"
+@@ -92 +100 @@
+-    "description": "Assemble one HIA source. Call hia_inventory_describe for eight modes. Only exports and core-exports take an external export list and shared buffer bound. An attempt discards the preceding object. Returns the first page. Use hia_inventory_read for the rest before submitting more work. No execution, adoption or proof.",
++    "description": "Assemble one HIA source. Call hia_inventory_describe for ten modes. Only exports and core-exports take an external export list and shared buffer bound. An attempt discards the preceding object. Returns the first page. Use hia_inventory_read for the rest before submitting more work. No execution, adoption or proof. For raw nominal JSON choose nominal-core to lower to primitive Core, or nominal-elf for a relocatable object.",
+@@ -113,0 +122,19 @@
++        },
++        {
++          "if": {
++            "properties": {
++              "mode": {
++                "enum": [
++                  "nominal-core",
++                  "nominal-elf"
++                ]
++              }
++            }
++          },
++          "then": {
++            "properties": {
++              "source": {
++                "maxLength": 131072
++              }
++            }
++          }
+@@ -174 +201,3 @@
+-            "core-exports"
++            "core-exports",
++            "nominal-core",
++            "nominal-elf"
+@@ -179 +208 @@
+-          "description": "Exact HIA text up to 1048576 UTF-8 bytes including adapter framing (HBE1, HBR1, HBV1), or primitive Core JSON up to 262144 source bytes. Do not supply frames. No NUL. Native limits also apply.",
++          "description": "Exact HIA text up to 1048576 UTF-8 bytes including adapter framing (HBE1, HBR1, HBV1), or primitive Core JSON up to 262144 source bytes. Do not supply frames. No NUL. Native limits also apply. Nominal composite JSON is limited to 131072 UTF-8 bytes.",
+@@ -214 +243 @@
+-              "const": "hia-all"
++              "const": "hia-complete"
+@@ -245 +274,2 @@
+-                "elf64-executable"
++                "elf64-executable",
++                "hia-core-json"
+@@ -274 +304,3 @@
+-                "core-exports"
++                "core-exports",
++                "nominal-core",
++                "nominal-elf"
+@@ -348 +380,2 @@
+-                "no_matching_artifact"
++                "no_matching_artifact",
++                "nominal_admission_or_assembly_refused"
+@@ -425 +458 @@
+-              "const": "hia-all"
++              "const": "hia-complete"
+@@ -456 +489,2 @@
+-                "elf64-executable"
++                "elf64-executable",
++                "hia-core-json"
+@@ -485 +519,3 @@
+-                "core-exports"
++                "core-exports",
++                "nominal-core",
++                "nominal-elf"
+@@ -559 +595,2 @@
+-                "no_matching_artifact"
++                "no_matching_artifact",
++                "nominal_admission_or_assembly_refused"
