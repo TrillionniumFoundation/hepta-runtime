@@ -1,0 +1,176 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: HIA portable assembly and agent
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-portable-agent.yml'
+      - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_portable_bootstrap/**'
+      - 'experiments/hia_empty_schema/**'
+      - 'experiments/hia_portable_choice/**'
+      - 'experiments/hia_portable_multitarget/**'
+      - 'experiments/hia_portable_flow_targets/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_wire/**'
+      - 'experiments/hia_arm64_portable/**'
+      - 'experiments/hia_arm64_workload/**'
+      - 'experiments/hia_arm64_portable_inputs/**'
+      - 'experiments/hia_portable_message_chain/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-portable-agent.yml'
+      - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_portable_bootstrap/**'
+      - 'experiments/hia_empty_schema/**'
+      - 'experiments/hia_portable_choice/**'
+      - 'experiments/hia_portable_multitarget/**'
+      - 'experiments/hia_portable_flow_targets/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_wire/**'
+      - 'experiments/hia_arm64_portable/**'
+      - 'experiments/hia_arm64_workload/**'
+      - 'experiments/hia_arm64_portable_inputs/**'
+      - 'experiments/hia_portable_message_chain/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-portable-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Read runtime inputs at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_leaf_mcp/mac_plans.json
+            /experiments/hia_arm64_native_profile/receipts.json
+            /experiments/hia_arm64_portable/
+            /experiments/hia_arm64_portable_inputs/
+            /experiments/hia_arm64_profile_mcp/paired.jsonl
+            /experiments/hia_arm64_shift_mcp/mac_plans.json
+            /experiments/hia_arm64_shift_mcp/paired.jsonl
+            /experiments/hia_arm64_shift_mcp/quad.json
+            /experiments/hia_arm64_workload/
+            /experiments/hia_portable_choice/
+            /experiments/hia_portable_flow_targets/
+            /experiments/hia_portable_message_chain/
+            /experiments/hia_portable_multitarget/
+            /experiments/hia_portable_objects/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_wire/
+            /experiments/hia_scalar_agent/
+            /experiments/hia_portable_bootstrap/
+            /experiments/hia_empty_schema/
+            /hia/native/weight_profiles_params.hepta
+            /hia/native/batch_write_packer.hepta
+            /hia/native/composition_packer.hepta
+            /hia/native/sdk_message.hepta
+            /hia/native/sdk_message_target.hepta
+            /hia/native/sdk_request_task_registry.hepta
+            /hia/native/view_call_packer.hepta
+            /hia/runtime_support/bellman_port/source/native/bellman_port_packer.hepta
+            /hia/runtime_support/bellman_port/worker-source/native/bellman_worker_packer.hepta
+            /hia/tests/hia_native/historical_public58/batch_recipe_source/native/composition_packer.hepta
+      - name: Read pinned Hepta HIA tools and receipts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          persist-credentials: false
+          path: hepta-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/arm64_object_container.hepta
+            /examples/hia_bootstrap/arm64_scalar_lowering.hepta
+            /examples/hia_bootstrap/arm64_scalar_packet.hepta
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /examples/hia_bootstrap/json_wire.hepta
+            /examples/hia_bootstrap/keyword_frame.hepta
+            /examples/hia_bootstrap/keyword_packer_cli.hepta
+            /experiments/hia_arm64_elf_calls/results.json
+            /experiments/hia_arm64_leaf_frame/results.json
+            /experiments/hia_arm64_leaf_proofs/bindings.json
+            /experiments/hia_arm64_leaf_shift/results.json
+            /experiments/hia_arm64_leaf_shift/shift.hepta.inc
+            /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+            /experiments/hia_arm64_scalar_command/entry.hepta.inc
+            /experiments/hia_arm64_scalar_command/result.json
+            /experiments/hia_arm64_scalar_command/scalar.patch
+            /experiments/hia_arm64_scalar_command/sources.sha256
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_trial_gate/gate.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_runtime_memory_packing/events.jsonl
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+            /examples/hia_bootstrap/assembly_renderer.hepta
+            /experiments/hia_a64_cli/cli.hepta
+            /experiments/hia_a64_cold/cold.hepta
+            /experiments/hia_arm64_expanded_host/cli.patch
+            /experiments/hia_arm64_regions/extend.patch
+            /experiments/hia_arm64_core_json/entry.patch
+            /experiments/hia_arm64_runtime_objects/assembler.patch
+            /experiments/hia_arm64_runtime_objects/writer.hepta.inc
+            /experiments/hia_arm64_runtime_owned/writer.patch
+            /experiments/hia_arm64_fp_words/writer.patch
+            /experiments/hia_arm64_runtime_targets/driver.hepta.inc
+            /experiments/hia_arm64_runtime_targets/windows.hepta.inc
+            /experiments/hia_arm64_runtime_targets/hepta.jsonl
+      - name: Check the stdio process and the in-memory protocol
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          node --version
+          H="$PWD/hepta-source"
+          D=experiments/hia_scalar_agent
+          node "$D/smoke.mjs" "$H"
+          node "$D/server.mjs" "$H" test | cmp - "$D/results.json"
+      - name: Rebuild objects and check the selected bytes
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          H="$PWD/hepta-source"
+          for name in portable_choice portable_multitarget portable_flow_targets portable_scalars portable_objects arm64_portable arm64_workload
+          do
+            D="experiments/hia_$name"
+            echo "$D"
+            node "$D/run.mjs" "$H" test | cmp - "$D/results.json"
+          done
+      - name: Replay message and framing fixtures
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          H="$PWD/hepta-source"
+          D=experiments/hia_portable_wire
+          node "$D/run.mjs" "$H" | cmp - "$D/results.json"
+          node experiments/hia_portable_message_chain/check.mjs --native-receipts "$H/experiments/hia_runtime_memory_packing/events.jsonl"
+          node experiments/hia_portable_message_chain/verify_frames.mjs "$H/experiments/hia_runtime_memory_packing/events.jsonl"
+          node experiments/hia_empty_schema/check.mjs
+      - name: Check the HIA assembler and frontend against pinned objects
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          D=experiments/hia_portable_bootstrap
+          node "$D/run.mjs" "$PWD/hepta-source" test | cmp - "$D/results.json"
