@@ -1,0 +1,50 @@
+{
+  "schema": "hepta.agent.hia-guide.v1",
+  "language": {
+    "header": "hia-asm.v2 hepta.hia.program.v8 module_name",
+    "function": "fn name(x:u8) -> (u8) effects() entry(start)",
+    "entry": "block start(*)",
+    "rules": [
+      "Keep the assembly version separate from the primitive Core schema. Start from a matching live example.",
+      "Declare parameter and result types. (*) copies the function parameters only on its named entry block. Type all other block parameters explicitly.",
+      "Define each value once per block. Pass values through block arguments. End a block with ret, jump, branch or trap and close a function with end.",
+      "Use decimal typed literals such as delta:u8 = const 17. A u8 is in 0..255. Keep overflow policy explicit, e.g. int.add.wrap(x,delta).",
+      "A v2 typed call can read out:u8 = call step(x). Declare its effects transitively. Never silently replace checked arithmetic by wrapping arithmetic.",
+      "Declare reads, writes and traps explicitly. A non-result instruction uses the _ destination.",
+      "In the general v2 grammar # introduces a comment outside quoted strings. Preserve a final LF and check the actual target subset."
+    ]
+  },
+  "target": "x86_64-unknown-linux-gnu",
+  "routes": [
+    {"mode":"elf","input":"text","product":"object","abi":"embedded","hint":"Use an explicit exports(name) line before functions. Start with scalar Core v8."},
+    {"mode":"exports","input":"text","product":"object","abi":"external","hint":"Omit exports in source. Supply distinct exported names and an explicit per-buffer byte bound."},
+    {"mode":"flat","input":"text","product":"raw","abi":"three-buffer","hint":"Use the three-buffer entry from discovery. Raw machine code has no object header."},
+    {"mode":"bounded-flat","input":"text","product":"raw","abi":"stack-budget","hint":"Use the three-buffer entry and declare trap on every function. Recursive calls consume a stack allowance. Exhaustion can trap."},
+    {"mode":"exec-wide","input":"text","product":"executable","abi":"three-buffer","hint":"Use the selfhost_exec module and the discovered entry. The output is an ELF image. No launch is authorized."},
+    {"mode":"v6-elf","input":"text","product":"object","abi":"v6-target","hint":"Use the restricted Core v6 target(left:i32,right:i32) -> (i32) example, with its explicit export and trap effect."},
+    {"mode":"core-elf","input":"core-json","product":"object","abi":"embedded","hint":"Submit a primitive Core JSON document with its exports. The source property is a string."},
+    {"mode":"core-exports","input":"core-json","product":"object","abi":"external","hint":"Use primitive Core JSON without embedded exports. Supply names and the per-buffer byte bound separately."}
+  ],
+  "buffers": {
+    "entry": "fn first(input:readbuf,output:mutbuf,work:mutbuf) -> (u32)",
+    "contract": "Buffers are synchronous borrowed regions. The caller must provide live, valid extents and exclusive mutable storage. Do not overlap mutable regions with other live accesses. Never put addresses or paths into MCP assembly arguments.",
+    "external": "For external exports pass 1..128 distinct ASCII identifiers and max_bytes_per_buffer in 1..1048576. Choose an application bound. The number cannot prove memory validity.",
+    "example": "_ = buffer.store(output,zero,answer)"
+  },
+  "core_json": "Preserve raw UTF-8 text inside source. The primitive adapter checks before and after version mapping. Use a unique unescaped schema. v1..v7 map to v8, v8 and v9 persist. Lower composite types separately. Do not hand-frame the source.",
+  "portable": {
+    "abi": "portable-scalar",
+    "input": "text",
+    "product": "object",
+    "discover": "hia_portable_describe",
+    "assemble": "hia_portable_assemble",
+    "targets": ["x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu","aarch64-linux-android","arm64-apple-macos13","arm64-apple-ios16.0"],
+    "contract": "Separate MCP endpoint. Explicit target list. Canonical ASCII HIA v1 or v2, Core v8, final LF, one exported pure block. Zero to six arguments and one same-type result of u8, u32 or u64. Canonical unsigned decimal constants and wrapping add/subtract/multiply only. At most 64 operations and 4096 source bytes. No buffers. No mobile SDK, linking, signing or device authorization."
+  },
+  "recovery": [
+    "An attempt entering the server's assembly handler invalidates its previous object. Local validation alone sends nothing. Finish and verify every page before sending another assembly.",
+    "Treat diagnostics from a separate parser as independent observations. Never guess a token, line or missing effect.",
+    "Keep the last reviewed source and verified object outside the server. On failure, withhold the candidate. Correct it deliberately and resubmit or explicitly resubmit the reviewed source.",
+    "Do not switch ABI, target, language version, overflow behavior or permissions automatically. No result grants proof, execution, deployment or performance guarantees."
+  ]
+}

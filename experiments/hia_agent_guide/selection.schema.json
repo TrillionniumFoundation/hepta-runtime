@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HIA selection goal",
+  "description": "Require explicit targets. Omit uncertain fields to get candidate modes. No source, command, path or deployment instruction is accepted here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["targets"],
+  "properties": {
+    "targets": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "enum": [
+          "x86_64-unknown-linux-gnu",
+          "aarch64-unknown-linux-gnu",
+          "aarch64-linux-android",
+          "arm64-apple-macos13",
+          "arm64-apple-ios16.0"
+        ]
+      }
+    },
+    "input": {"enum": ["text", "core-json"]},
+    "product": {"enum": ["object", "raw", "executable"]},
+    "abi": {"enum": ["embedded", "external", "three-buffer", "stack-budget", "v6-target", "portable-scalar"]}
+  }
+}
