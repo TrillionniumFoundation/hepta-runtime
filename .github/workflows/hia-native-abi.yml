@@ -1,0 +1,111 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: HIA native ABI fixtures
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-native-abi.yml'
+      - 'experiments/hia_platform_probe/**'
+      - 'experiments/hia_portable_flow_targets/**'
+      - 'experiments/hia_portable_bootstrap/**'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-native-abi.yml'
+      - 'experiments/hia_platform_probe/**'
+      - 'experiments/hia_portable_flow_targets/**'
+      - 'experiments/hia_portable_bootstrap/**'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  abi:
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, abi: linux-x64}
+          - {runner: ubuntu-24.04-arm, abi: linux-arm64}
+          - {runner: macos-15, abi: darwin-arm64}
+          - {runner: windows-2025, abi: win32-x64}
+          - {runner: windows-11-arm, abi: win32-arm64}
+    runs-on: ${{ matrix.runner }}
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      TARGET_ABI: ${{ matrix.abi }}
+    steps:
+      - name: Read only the host probe and assembly implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_platform_probe/
+            /experiments/hia_portable_bootstrap/
+            /experiments/hia_portable_flow_targets/
+            /experiments/hia_arm64_portable/portable.mjs
+      - name: Read fixed HIA programs and their reference data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          persist-credentials: false
+          path: hepta-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/assembly_renderer.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_a64_cli/cli.hepta
+            /experiments/hia_a64_cold/cold.hepta
+            /experiments/hia_arm64_core_json/entry.patch
+            /experiments/hia_arm64_expanded_host/cli.patch
+            /experiments/hia_arm64_fp_words/writer.patch
+            /experiments/hia_arm64_regions/extend.patch
+            /experiments/hia_arm64_runtime_objects/assembler.patch
+            /experiments/hia_arm64_runtime_objects/writer.hepta.inc
+            /experiments/hia_arm64_runtime_owned/writer.patch
+            /experiments/hia_arm64_runtime_targets/driver.hepta.inc
+            /experiments/hia_arm64_runtime_targets/hepta.jsonl
+            /experiments/hia_arm64_runtime_targets/windows.hepta.inc
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+      - name: Run Linux or macOS calls
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -eu
+          node --version
+          uname -sm
+          node experiments/hia_platform_probe/probe.mjs hepta-source "$TARGET_ABI"
+      - name: Run Windows calls
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          if (-not $vs) { throw "Visual Studio not installed" }
+          $arch = if ($env:TARGET_ABI -eq "win32-arm64") { "arm64" } else { "amd64" }
+          Import-Module (Join-Path $vs "Common7/Tools/Microsoft.VisualStudio.DevShell.dll")
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments "-arch=$arch -host_arch=$arch"
+          node --version
+          node experiments/hia_platform_probe/probe.mjs hepta-source $env:TARGET_ABI
+          if ($LASTEXITCODE -ne 0) { throw "ABI fixture failed" }
