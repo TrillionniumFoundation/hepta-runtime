@@ -1,0 +1,88 @@
+--- client.py
++++ client.py
+@@ -9,7 +9,8 @@
+ import sys
+
+ TRANSPORT = "86c100d949c1740f040e2aa3759b2709a0e5fb153a6c9860931fc67720e06dc4"
+-SERVER = "b7f87c3535c4d8de54df57b8ce8b5a0e2abcb21c2182ee2d09859fe4b11a1672"
++SERVER = "e283e057eafe84f3080e2e83588885926d20312a80e3ba156acaf281df9c6292"
++LIVE = "hia_cross_verify_proposal"
+ IMAGE = "0509d9849004970579408c8db52c07ac2cabf01924055b1827ee94ee96213d60"
+ DESCRIBE, ASSEMBLE, READ = "hia_cross_describe", "hia_cross_assemble", "hia_cross_read"
+ LOOKUP, PLAN = "hia_cross_lookup", "hia_cross_plan"
+@@ -42,7 +43,7 @@
+                              env={"PATH":"/usr/bin:/bin","LC_ALL":"C"})
+         try:
+             self.catalog = {x["name"]: x for x in self.conn.list_tools()}
+-            check(set(self.catalog) == {DESCRIBE, ASSEMBLE, READ, LOOKUP, PLAN}, "tool set")
++            check(set(self.catalog) == {DESCRIBE, ASSEMBLE, READ, LOOKUP, PLAN, LIVE}, "tool set")
+             self.description = self.call(DESCRIBE,{})
+             check(self.description["assembler_sha256"] == IMAGE and self.description["page_bytes"] == 4096
+                   and self.description["artifact_execution"] is False, "identity")
+@@ -72,8 +73,8 @@
+             check(value["status"]=="ok", "unexpected value")
+         return value
+
+-    def assemble(self, args):
+-        tool = PLAN if "objective" in args else ASSEMBLE
++    def assemble(self, args, live=False):
++        tool = LIVE if live else PLAN if "objective" in args else ASSEMBLE
+         meta = self.call(tool, args)
+         check(meta["assembler_sha256"] == IMAGE and meta["target"] == args["target"]
+               and meta["source_sha256"] == digest(args["source"].encode())
+@@ -83,6 +84,21 @@
+         data = args["source"].encode()
+         if tool == ASSEMBLE:
+             check(meta["mode"] == args["mode"] and meta["decision"]["action"] == "Assemble", "mode")
++        elif tool == LIVE:
++            d = meta["decision"]
++            check(d["proposal_sha256"] == digest(args["proposal"].encode()) and
++                  d["objective"] == args["objective"] and d["minimum_saving"] == args["minimum_saving"] and
++                  d["speed_measured"] is False and d["replaced_files"] is False and
++                  d["saving_bytes"] == d["baseline_text"]-d["candidate_text"], "proposal")
++            if d["action"] == "Replace":
++                check(d["proof"] == "live_u32_return" and d["plan"] == args["proposal"]
++                      and d["objective"] == "text_bytes" and d["saving_bytes"] >= d["minimum_saving"]
++                      and meta["mode"] == "reg" and d["candidate_sha256"] == meta["sha256"],
++                      "unproved change")
++                data = d["plan"].encode()
++            else:
++                check(d["action"] == "KeepBaseline" and meta["mode"] == "flow" and
++                      d["baseline_sha256"] == meta["sha256"], "original")
+         else:
+             decision = meta["decision"]
+             check(decision["ledger_sha256"] == self.description["plan"]["sha256"] and
+@@ -122,8 +138,8 @@
+         check(len(out)==size and digest(out)==span["sha256"], "readback mismatch")
+         return bytes(out)
+
+-    def fetch(self, args):
+-        meta = self.assemble(args)
++    def fetch(self, args, live=False):
++        meta = self.assemble(args,live)
+         obj = self.read(meta,"artifact")
+         code = None
+         if "text" in meta["areas"]:
+@@ -135,7 +151,7 @@
+
+ def main():
+     p = argparse.ArgumentParser(description=__doc__)
+-    p.add_argument("command", choices=("describe","help","demo","find","near","spec","assemble","plan"))
++    p.add_argument("command", choices=("describe","help","demo","find","near","spec","assemble","plan","verify"))
+     p.add_argument("--term")
+     p.add_argument("--target")
+     p.add_argument("--mode")
+@@ -147,6 +163,13 @@
+     with Client(root, root) as c:
+         if a.command == "describe":
+             reply = c.description
++        elif a.command == "verify":
++            wire = sys.stdin.buffer.read(524289)
++            check(0 < len(wire) <= 524288, "one JSON request on stdin")
++            reply, obj, text = c.fetch(json.loads(wire),live=True)
++            if a.area != "receipt":
++                sys.stdout.buffer.write(obj if a.area == "artifact" else text)
++                return
+         elif a.command in ("assemble","plan"):
+             raw = sys.stdin.buffer.read(1048501)
+             check(0 < len(raw) <= 1048500 and a.target, "supply target and stdin source")

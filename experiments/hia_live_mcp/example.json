@@ -1,0 +1,7 @@
+{
+  "source": "hia-asm.v2 hepta.hia.program.v9 agent_demo\nexports(context_scale)\nfn context_scale(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock begin(*)\n  three:u32 = const 3\n  product:u32 = int.mul.wrap(a,three)\n  result:u32 = int.add.wrap(product,b)\n  ret(result)\nend\n",
+  "target": "x86_64-unknown-linux-gnu",
+  "objective": "text_bytes",
+  "minimum_saving": 1,
+  "proposal": "HIAREG01 2 context_scale\nmov r0 r1\nadd r0 r0\nadd r0 r1\nadd r0 r2\nret\n"
+}

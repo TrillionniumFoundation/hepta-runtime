@@ -1,0 +1,164 @@
+--- server.py
++++ server.py
+@@ -73,6 +73,19 @@
+ ASSEMBLE = "hia_cross_assemble"
+ PLAN = "hia_cross_plan"
+ READ = "hia_cross_read"
++LIVE = "hia_cross_verify_proposal"
++HELPERS = {
++    "arm_model.py": "d3821bd6adf1bf7eb30236e6678a24f69c2ffc4b6053088f7dd970c676aefc75",
++    "arm_read.py": "ce91349b5d7f3b46471d2d5b029ed81ad9c01629d1eb13236dc82b8a83fad7f9",
++    "coff.py": "6560792406365bd3ba90977306a2659fa7a35a8453a7bd201e5c6e663ddacd1c",
++    "fixtures.py": "738cf8e52e314bed1f1d388007bf3779954cafa55dc5e6c9b023b86839c7d516",
++    "frontend": "f9168f18f9f78a233fec648178f4a9d151c4ee6f8a5b52514c19ebab46597078",
++    "proofbook.py": "7912ad30c9f85510eaa1dbfd82ea13b03dbd2802e983d20486d9a97b513e91ce",
++    "register_check.py": "17ffdd6bac96b93e632b3a12e0daa7a3a3fb6cb59d256cc327a11460d6c1b8a8",
++    "wcheck": "2ae65ab66cea1f21f3256be362231fba8ee70684745fd9edc4e39e35b77948ae",
++    "worker.py": "ae3b4e3ace1d92d6b10b7657dee29a1cd2539dfc0a8ec928b38a2850231ccf6c",
++    "x86_model.py": "140610b56b3b8688c0e397064b8649d54eda504f8e44c0b70af5b476dce30ad5"
++}
+ source = {"type":"string","minLength":1,"maxLength":1048500,
+           "description":"Literal HIA v1/v2 text. Never a path or binary request."}
+ TOOLS = [
+@@ -96,6 +109,15 @@
+                            "minimum_saving":{"type":"integer","minimum":1,"maximum":1048576},
+                            "proposal":{"type":"string","minLength":1,"maxLength":4096}},
+                           ["source","target","objective","minimum_saving"])},
++    {"name":LIVE, "description":"Check one literal flow function and an agent's HIAREG01 proposal "
++     "on demand. Compare unsigned 32-bit return values across source, plan and objects. "
++     "Use text_bytes for verified size reductions or baseline for comparison only. "
++     "No speed claim, object execution or installation. Unknown results keep the original.",
++     "inputSchema":schema({"target":{"type":"string","enum":list(REG_TARGETS)},
++                           "source":dict(source,maxLength=65536),
++                           "proposal":{"type":"string","minLength":1,"maxLength":4096},
++                           "objective":{"type":"string","enum":["text_bytes","baseline"]},
++                           "minimum_saving":{"type":"integer","minimum":1,"maximum":MIB}})},
+     {"name":READ, "description":"Read the current object or its text section in 4096-byte pages. "
+      "Start at offset zero and verify generation, object hash, area and page hashes.",
+      "inputSchema":schema({"generation":{"type":"integer","minimum":1},
+@@ -184,6 +206,12 @@
+                     plan=dict(sha256=BOOK, targets=REG_TARGETS, cases=len(self.proofs)//2,
+                               scope="Exact program bindings. Offline u32 return equivalence only.",
+                               matching="Exact v1 or v2 bytes. No fuzzy matching or substitutions."),
++                    verify_proposal=dict(name=LIVE,targets=list(REG_TARGETS),source_bytes=65536,
++                        scope="One exported pure flow function with 1..6 u32 arguments and u32 return.",
++                        grammar="HIAREG01 N name, LF, instructions, ret, LF. r1..rN input, r0 output.",
++                        verification="Modeled returns for every input. No effects, deployment, or speed test.",
++                        example={"target":REG_TARGETS[0],"objective":"text_bytes","minimum_saving":1,
++                                 "source":EXAMPLE,"proposal":"HIAREG01 2 flow_saturate\nlit r0 ffffffff\nadd r1 r2\ncge r0 r1\nret\n"}),
+                     example={"target":TARGETS[0], "mode":"flow", "source":self.invoke(b"demo").decode()},
+                     plan_example={"target":TARGETS[0], "objective":"text_bytes","minimum_saving":1,
+                                   "source":EXAMPLE})
+@@ -245,6 +273,79 @@
+         info["reason"] = "explicit_baseline" if objective == "baseline" else "saving_below_threshold"
+         return original, base, info
+
++    def check_proposal(self, args):
++        raw = args["source"].encode()
++        name = args["target"]
++        plan = args["proposal"].encode()
++        threshold = args["minimum_saving"]
++        need(len(raw) <= 65536, "source_length")
++        baseline, meta = self.emit("flow",name,raw)
++        btext = meta["areas"]["text"]
++        info = dict(action="KeepBaseline", objective=args["objective"], minimum_saving=threshold,
++                    speed_measured=False, replaced_files=False, baseline_sha256=digest(baseline),
++                    baseline_text=btext["bytes"], proposal_sha256=digest(plan), proof="none")
++        for filename,pin in HELPERS.items():
++            verify(ROOT/filename,pin)
++        reply = self.limited(ROOT/"frontend",raw,build=True,mib=128)
++        need(not reply.returncode and not reply.stderr and 0 < len(reply.stdout) <= 262144, "core")
++        core = reply.stdout
++        doc = json.loads(core,object_pairs_hook=unique)
++        info["core_sha256"] = digest(core)
++        need(len(doc["functions"]) == 1, "arity")
++        fn = doc["functions"][0]
++        symbol = fn["name"]
++        n = len(fn["params"])
++        need(1 <= n <= 6 and doc["exports"] == [symbol] and fn["effects"] == [] and
++             fn["returns"] == ["u32"] and all(p["type"]=="u32" for p in fn["params"]), "abi")
++        header = f"HIAREG01 {n} {symbol}\n".encode("ascii")
++        need(plan.startswith(header) and plan.endswith(b"ret\n"), "interface")
++        candidate,alt = self.emit("reg",name,plan)
++        ctext = alt["areas"]["text"]
++        info.update(candidate_text=ctext["bytes"], candidate_sha256=digest(candidate),
++                    saving_bytes=btext["bytes"]-ctext["bytes"])
++        request = dict(core=core.hex(), plan=args["proposal"], object=candidate.hex(),
++                       target=name, baseline_text=baseline[btext["offset"]:btext["offset"]+btext["bytes"]].hex(),
++                       source_sha256=digest(raw), baseline_sha256=digest(baseline), image=IMAGE)
++        if name == REG_TARGETS[2]:
++            check = self.limited(ROOT/"wcheck",header+candidate,build=True,mib=128)
++            need(not check.returncode and not check.stderr, "win64_receipt")
++            receipt = check.stdout
++            request["sysv"] = self.emit("reg",REG_TARGETS[0],plan)[0].hex()
++        else:
++            receipt = self.invoke(("check "+name+"\n").encode()+header+candidate)
++        need(receipt[64:] == candidate and struct.unpack_from("<8s4Q",receipt) ==
++             (b"HIAOKR01",n,len(symbol),len(candidate),ctext["bytes"]), "native_checker")
++        info["native_receipt_sha256"] = request["receipt_sha256"] = digest(receipt)
++        wire = dumps(request).encode("ascii")
++        info["proof_input_sha256"] = digest(wire)
++        try:
++            worker = subprocess.run([sys.executable,"-IB",ROOT/"worker.py"],cwd=ROOT,
++                                    env={"PATH":"/usr/bin:/bin","LC_ALL":"C"},
++                                    input=wire,timeout=18,capture_output=True)
++        except subprocess.TimeoutExpired:
++            info["reason"] = "proof_timeout"
++            return baseline,meta,info
++        if worker.returncode or worker.stderr or len(worker.stdout)>2048:
++            info["reason"] = "proof_unavailable"
++            return baseline,meta,info
++        verdict = json.loads(worker.stdout,object_pairs_hook=unique)
++        need(verdict["request_id"] == digest(wire),"proof_input")
++        if verdict["status"] == "unproved":
++            info["reason"] = "proof_inconclusive"
++            return baseline,meta,info
++        need(verdict["code_sha256"] == ctext["sha256"],"proof_output")
++        info["solver"] = verdict["z3"]
++        if verdict["status"] == "different":
++            info.update(reason="different_return", witness=verdict["witness"])
++            return baseline,meta,info
++        need(verdict["status"] == "proved","verdict")
++        info.update(proof="live_u32_return",plan=args["proposal"])
++        if args["objective"] == "text_bytes" and info["saving_bytes"] >= threshold:
++            info.update(action="Replace",reason="verified_text_reduction")
++            return candidate,alt,info
++        info["reason"] = "explicit_baseline" if args["objective"] == "baseline" else "saving_below_threshold"
++        return baseline,meta,info
++
+     def produce(self, name, args):
+         self.generation += 1
+         self.current = None
+@@ -266,8 +367,12 @@
+             if "proposal" in args:
+                 need(type(args["proposal"]) is str and 0 < len(args["proposal"].encode()) <= 4096
+                      and args["proposal"].startswith("HIAREG01 "), "proposal")
+-            original, base = self.emit("flow", target, raw)
+-            selected, meta, decision = self.choose(args, digest(raw), original, base)
++            if name == LIVE:
++                need("proposal" in args, "proposal")
++                selected, meta, decision = self.check_proposal(args)
++            else:
++                original, base = self.emit("flow", target, raw)
++                selected, meta, decision = self.choose(args, digest(raw), original, base)
+         self.current = (meta["areas"], selected)
+         return dict(status="ok", generation=self.generation, sha256=digest(selected),
+                     source_sha256=digest(raw), page_bytes=PAGE, assembler_sha256=IMAGE,
+@@ -326,7 +431,7 @@
+                 return failure(rid, -32602, "Invalid initialization")
+             self.state = 1
+             result = {"protocolVersion":requested if requested in VERSIONS else VERSIONS[0],
+-                      "serverInfo":{"name":"hia-cross-native","version":"1.0.0"},
++                      "serverInfo":{"name":"hia-agent-proof","version":"1.1.0"},
+                       "capabilities":{"tools":{"listChanged":False}}}
+         elif method == "ping":
+             result = {}
+@@ -334,7 +439,7 @@
+             return failure(rid, -32002, "Not initialized")
+         elif method == "tools/list" and not set(params)-{"_meta"}:
+             result = {"tools":TOOLS}
+-        elif method == "tools/call" and params.get("name") in (DESCRIBE, LOOKUP, ASSEMBLE, PLAN, READ) and not set(params)-{"name","arguments","_meta"}:
++        elif method == "tools/call" and params.get("name") in (DESCRIBE, LOOKUP, ASSEMBLE, PLAN, LIVE, READ) and not set(params)-{"name","arguments","_meta"}:
+             result = self.call(params["name"], params.get("arguments", {}))
+         elif method in ("tools/list","tools/call"):
+             return failure(rid, -32602, "Invalid tool or params")
