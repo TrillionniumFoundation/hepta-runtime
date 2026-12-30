@@ -1,0 +1,1674 @@
+{
+  "assembler": "e4ff3f3972a052a4e970d83ae7d7e51a434264fa495b41531f80c828bcc5b1c9",
+  "cases": {
+    "bytesum": {
+      "artifacts": {
+        "base": {
+          "core": "a475332ae61e3ac6abf38355434572d04660afb270dac0e5af126e6e2dd9aa9f",
+          "elf": "bc8d94563acf2e6f85b01f972c1dc9e5d4478ac294e46ccbc3ba9f59659a3683",
+          "elf_bytes": 2128,
+          "flat": "73ccc6835e2bb924795067013ff83c7757e9cb859d3f36a27060eb16f879d794",
+          "source": "74bbcc3a6e0ac0962ec32017f4d8c971c91bca0f53c3de7846d65de6194ce4ae",
+          "static": {
+            "branches": 4,
+            "calls": 2,
+            "instructions": 246,
+            "returns": 3,
+            "trap_sites": 3
+          },
+          "text_bytes": 1549
+        },
+        "compact": {
+          "core": "a7b04d6997430e8866f0fc554ed4586b0a5b57f5369b5133541a7853f76eb386",
+          "elf": "e2b38b53ac5edbaecd3737158f3e691f92b7c91e4cf041f02e808352c7bcf5ba",
+          "elf_bytes": 2000,
+          "flat": "da045276a719b234d3aa6b09d9efbbfa1043132c3f8dbfb5d1e70cbf853f89c8",
+          "source": "b768175080624268f6756f140939f24f7255e7cd7913f5e69030cf1bdeffd859",
+          "text_bytes": 1422
+        },
+        "inline": {
+          "core": "a7b04d6997430e8866f0fc554ed4586b0a5b57f5369b5133541a7853f76eb386",
+          "elf": "e2b38b53ac5edbaecd3737158f3e691f92b7c91e4cf041f02e808352c7bcf5ba",
+          "elf_bytes": 2000,
+          "flat": "da045276a719b234d3aa6b09d9efbbfa1043132c3f8dbfb5d1e70cbf853f89c8",
+          "source": "b768175080624268f6756f140939f24f7255e7cd7913f5e69030cf1bdeffd859",
+          "static": {
+            "branches": 4,
+            "calls": 1,
+            "instructions": 224,
+            "returns": 2,
+            "trap_sites": 3
+          },
+          "text_bytes": 1422
+        }
+      },
+      "expanded": "e629405404912b75b386e5b117f6c7a4884845cea7f4e6027a4480d94db10b2c",
+      "expanded_blocks": 5,
+      "expansion_checker": "2730cb2c47168ccf76294ce3980826464c86b4fa7ab593b064669d2448499494",
+      "folded": 0,
+      "leaves": [
+        "f1"
+      ],
+      "path": "examples/hia_bootstrap/bytesum.hepta",
+      "rejected": {
+        "changed_literal": "rejected",
+        "omit_store": "unknown",
+        "stale": "rejected",
+        "swap_stores": "unknown",
+        "wrong_scalar": "rejected"
+      },
+      "removed_constants": 0,
+      "repository": "Hepta",
+      "saved_bytes": 127,
+      "scalar": {
+        "base": "a7b04d6997430e8866f0fc554ed4586b0a5b57f5369b5133541a7853f76eb386",
+        "candidate": "a7b04d6997430e8866f0fc554ed4586b0a5b57f5369b5133541a7853f76eb386",
+        "checker": "bbcd3b662d28f32fb777b1fe973dd85c3da1c27e3d044de6bc77e6be9f94ff4e",
+        "model_obligations": 0,
+        "obligations": 8,
+        "profile": "hia.optimization.scalar-resource-relations.v8-v9.v1",
+        "reason": "all compositional scalar/effect/trap obligations are UNSAT",
+        "status": "verified"
+      },
+      "selected": "inline",
+      "sha256": "74bbcc3a6e0ac0962ec32017f4d8c971c91bca0f53c3de7846d65de6194ce4ae",
+      "sites": [
+        {
+          "block": "b2",
+          "callee": "f1",
+          "caller": "f0",
+          "operation": 1
+        }
+      ],
+      "tests": [
+        {
+          "buffers": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "6f1dcde2527e288cfa0bc3c1a079f3dccf942583b1d92ff9b15b041b2fd9a056",
+            "b8c92d019ac843dc7a30033a7183da2318ba4f101155eaffe8556b8de6b5faf3"
+          ],
+          "capacity": 9,
+          "events_sha256": "c3a4220751e94496c3852ffc645cdf2b79fb02c6b62cec900e33d6c7d6cdd533",
+          "input_bytes": 0,
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "measurements": {
+            "base": {
+              "decoded_steps": 124,
+              "native": "returned",
+              "vm_ticks": 12
+            },
+            "inline": {
+              "decoded_steps": 124,
+              "native": "returned",
+              "vm_ticks": 12
+            }
+          },
+          "name": "length_0",
+          "reads": 0,
+          "result": 5381,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+            "e0b481c191163f934318142ed95c77f6d6601039e4224af74a8d1a66770f033c",
+            "50e6b38e2fa7d57695f6b49932e6db237af106823652a12af552a06e4416ab99"
+          ],
+          "capacity": 9,
+          "events_sha256": "f54f200d74461da8dcfc85563b17bfe9dc9ecf070579d217c6583f1855d0e8f3",
+          "input_bytes": 1,
+          "input_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 251,
+              "native": "returned",
+              "vm_ticks": 25
+            },
+            "inline": {
+              "decoded_steps": 229,
+              "native": "returned",
+              "vm_ticks": 22
+            }
+          },
+          "name": "length_1",
+          "reads": 1,
+          "result": 177573,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+            "baad06a5e0587ec7ca6ee197e09461504e08f2b7a83a28642d5b3ef1823362ac",
+            "8e911b17273be16cfd2cca9770ff19251ea4e8f7487bc8b254ee4a1958585983"
+          ],
+          "capacity": 9,
+          "events_sha256": "5f4f24e449add50f6c15acd722bda5d43c0509607c17ef824bc3a1fd9876dd25",
+          "input_bytes": 2,
+          "input_sha256": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+          "measurements": {
+            "base": {
+              "decoded_steps": 378,
+              "native": "returned",
+              "vm_ticks": 38
+            },
+            "inline": {
+              "decoded_steps": 334,
+              "native": "returned",
+              "vm_ticks": 32
+            }
+          },
+          "name": "length_2",
+          "reads": 2,
+          "result": 5859908,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "57355ac3303c148f11aef7cb179456b9232cde33a818dfda2c2fcb9325749a6b",
+            "1393dec9b746f78d030f793cb225f04a8d68f7ababe297caa6a2f49421b4dc52",
+            "9c0b8de00b3f1a722feae1a61efebf6b07faabaf82e1b4132f01c3309e8f5f87"
+          ],
+          "capacity": 9,
+          "events_sha256": "44579139d65ef9b87a61cab0ecbc9d592a5c42a7835ce37f4892ecabacd6587e",
+          "input_bytes": 7,
+          "input_sha256": "57355ac3303c148f11aef7cb179456b9232cde33a818dfda2c2fcb9325749a6b",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1013,
+              "native": "returned",
+              "vm_ticks": 103
+            },
+            "inline": {
+              "decoded_steps": 859,
+              "native": "returned",
+              "vm_ticks": 82
+            }
+          },
+          "name": "length_7",
+          "reads": 7,
+          "result": 26085570,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "8a851ff82ee7048ad09ec3847f1ddf44944104d2cbd17ef4e3db22c6785a0d45",
+            "6f1dcde2527e288cfa0bc3c1a079f3dccf942583b1d92ff9b15b041b2fd9a056",
+            "b8c92d019ac843dc7a30033a7183da2318ba4f101155eaffe8556b8de6b5faf3"
+          ],
+          "capacity": 9,
+          "events_sha256": "e14acabc4b494eea2383ab30e3f4d8776752105914f4e489f0ebd298e86c7c1d",
+          "input_bytes": 8,
+          "input_sha256": "8a851ff82ee7048ad09ec3847f1ddf44944104d2cbd17ef4e3db22c6785a0d45",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1140,
+              "native": "returned",
+              "vm_ticks": 116
+            },
+            "inline": {
+              "decoded_steps": 964,
+              "native": "returned",
+              "vm_ticks": 92
+            }
+          },
+          "name": "length_8",
+          "reads": 8,
+          "result": 860823813,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "4f23c2ca8c5c962e50cd31e221bfb6d0adca19111dca8e0c62598ff146dd19c4",
+            "075ecc129b2bf68daf2c111ae1f30ade5e8ba6657754cbde8356a790a80d379a",
+            "0c7eba33651ff500c4942b74b5bdb0c92302b89d5a1e019300b6ebc50961ffeb"
+          ],
+          "capacity": 9,
+          "events_sha256": "3f30de8ea97c6356799972cf4f3188d79e4b55b993f800977a62d77e60451d4c",
+          "input_bytes": 31,
+          "input_sha256": "4f23c2ca8c5c962e50cd31e221bfb6d0adca19111dca8e0c62598ff146dd19c4",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4061,
+              "native": "returned",
+              "vm_ticks": 415
+            },
+            "inline": {
+              "decoded_steps": 3379,
+              "native": "returned",
+              "vm_ticks": 322
+            }
+          },
+          "name": "length_31",
+          "reads": 31,
+          "result": 822682074,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd",
+            "6f1dcde2527e288cfa0bc3c1a079f3dccf942583b1d92ff9b15b041b2fd9a056",
+            "b8c92d019ac843dc7a30033a7183da2318ba4f101155eaffe8556b8de6b5faf3"
+          ],
+          "capacity": 9,
+          "events_sha256": "6c5481bd4e775e9b85fe24b381005fec2633dab40dec323c79a6371d755c634e",
+          "input_bytes": 32,
+          "input_sha256": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4188,
+              "native": "returned",
+              "vm_ticks": 428
+            },
+            "inline": {
+              "decoded_steps": 3484,
+              "native": "returned",
+              "vm_ticks": 332
+            }
+          },
+          "name": "length_32",
+          "reads": 32,
+          "result": 1378704645,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "5d8fcfefa9aeeb711fb8ed1e4b7d5c8a9bafa46e8e76e68aa18adce5a10df6ab",
+            "56bbb9a29ef7689901c380088d8acb6d1d6ea372d9ff1127908a11dc164b4f33",
+            "f30eb1afaaa3e439f076e1007919e9c47b88a6db6e4b0bd890f3e23d283b9fd7"
+          ],
+          "capacity": 9,
+          "events_sha256": "b982c5574f7eee2d56b2a71e47eb6906db0dfc0280695ee7598e0e816c53c05a",
+          "input_bytes": 33,
+          "input_sha256": "5d8fcfefa9aeeb711fb8ed1e4b7d5c8a9bafa46e8e76e68aa18adce5a10df6ab",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4315,
+              "native": "returned",
+              "vm_ticks": 441
+            },
+            "inline": {
+              "decoded_steps": 3589,
+              "native": "returned",
+              "vm_ticks": 342
+            }
+          },
+          "name": "length_33",
+          "reads": 33,
+          "result": 2547580293,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "6f1dcde2527e288cfa0bc3c1a079f3dccf942583b1d92ff9b15b041b2fd9a056",
+            "b8c92d019ac843dc7a30033a7183da2318ba4f101155eaffe8556b8de6b5faf3"
+          ],
+          "capacity": 9,
+          "events_sha256": "84fd48e7e3e9500449feef4724ec710343bdbdbdd585c00d065cecddb9f43679",
+          "input_bytes": 256,
+          "input_sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+          "measurements": {
+            "base": {
+              "decoded_steps": 32636,
+              "native": "returned",
+              "vm_ticks": 3340
+            },
+            "inline": {
+              "decoded_steps": 27004,
+              "native": "returned",
+              "vm_ticks": 2572
+            }
+          },
+          "name": "length_256",
+          "reads": 256,
+          "result": 3862580485,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "6375a1044d294c4efc761ce86b9c48d451d11bcf9ef4b586f56d833edb18f6da",
+            "68325720aabd7c82f30f554b313d0570c95accbb7dc4b5aae11204c08ffe732b",
+            "891dd4b276744242b72db0e6f5e9e016301e367bdc6b73d913e3e0b520bc4556"
+          ],
+          "capacity": 1,
+          "events_sha256": "d786f1939e0f844b5aee466e57b86e95f6bb5d2cec064eda6e48810a7ba8fd0e",
+          "input_bytes": 4,
+          "input_sha256": "6375a1044d294c4efc761ce86b9c48d451d11bcf9ef4b586f56d833edb18f6da",
+          "measurements": {
+            "base": {
+              "decoded_steps": 632,
+              "native": "returned",
+              "vm_ticks": 64
+            },
+            "inline": {
+              "decoded_steps": 544,
+              "native": "returned",
+              "vm_ticks": 52
+            }
+          },
+          "name": "exact",
+          "reads": 4,
+          "result": 2083778237,
+          "workspace": 8,
+          "writes": 2
+        },
+        {
+          "buffers": [
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 0,
+          "events_sha256": "7a0e1be8e64409d81817f6f39bd3bdf1b0eb2ebf0faf2af62e66fc00089f4729",
+          "input_bytes": 3,
+          "input_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "measurements": {
+            "base": {
+              "decoded_steps": 486,
+              "native": "SIGILL",
+              "vm_ticks": 49
+            },
+            "inline": {
+              "decoded_steps": 420,
+              "native": "SIGILL",
+              "vm_ticks": 40
+            }
+          },
+          "name": "first_store_trap",
+          "reads": 3,
+          "result": "bounds",
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "c73c65fdb0a663f3ef070e76665576308acebceb864d8240ae8e1a3709df42e2",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "capacity": 5,
+          "events_sha256": "ce3065a01a7afb34ba0e0c7ee3c3ee989c30340cd0def0f7371f59565f13cdd0",
+          "input_bytes": 3,
+          "input_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "measurements": {
+            "base": {
+              "decoded_steps": 494,
+              "native": "SIGILL",
+              "vm_ticks": 50
+            },
+            "inline": {
+              "decoded_steps": 428,
+              "native": "SIGILL",
+              "vm_ticks": 41
+            }
+          },
+          "name": "second_store_trap",
+          "reads": 3,
+          "result": "bounds",
+          "workspace": 0,
+          "writes": 1
+        },
+        {
+          "buffers": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "e824fcdd287f036bbd4be262ab333a3c5747293f203a4e9f5f26968459aba22d",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "capacity": 4,
+          "events_sha256": "7fcc7e393f0d065ac19228363d15381f3e86ef9cdd3eef45c1074f2a06789ad1",
+          "input_bytes": 0,
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "measurements": {
+            "base": {
+              "decoded_steps": 113,
+              "native": "SIGILL",
+              "vm_ticks": 11
+            },
+            "inline": {
+              "decoded_steps": 113,
+              "native": "SIGILL",
+              "vm_ticks": 11
+            }
+          },
+          "name": "empty_second_trap",
+          "reads": 0,
+          "result": "bounds",
+          "workspace": 0,
+          "writes": 1
+        },
+        {
+          "buffers": [
+            "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "capacity": 0,
+          "events_sha256": "2ddb8c6ddcdcd01ba561c08fe3ded10c025809de805f9d11211389c817d08c45",
+          "input_bytes": 1,
+          "input_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+          "measurements": {
+            "base": {
+              "decoded_steps": 232,
+              "native": "SIGILL",
+              "vm_ticks": 23
+            },
+            "inline": {
+              "decoded_steps": 210,
+              "native": "SIGILL",
+              "vm_ticks": 20
+            }
+          },
+          "name": "both_empty",
+          "reads": 1,
+          "result": "bounds",
+          "workspace": 0,
+          "writes": 0
+        }
+      ]
+    },
+    "multi": {
+      "artifacts": {
+        "base": {
+          "core": "d896e8c0725ab9c85f56876faac1b8b08ddd27e0cb8e9ebfe0b8a227cde51ec1",
+          "elf": "917a5cf929602afc66faac1a289d425e8cde45274b4411c3a1a2c40050c1e45d",
+          "elf_bytes": 12280,
+          "flat": "946e5c99c399fc095a3574ad496626acf5b9b5080577c978ab75e435f2795cfb",
+          "source": "b6845ed7cf14f324636aabb7a33200e3351aa462bad9c3fb494c8edb1439b46c",
+          "static": {
+            "branches": 54,
+            "calls": 12,
+            "instructions": 1890,
+            "returns": 10,
+            "trap_sites": 45
+          },
+          "text_bytes": 11697
+        },
+        "compact": {
+          "core": "2fc96b362156d6b734193149f0a9959ace99b7b5ab7b642ee222f91c79a0165c",
+          "elf": "e8d3745ddaeb861d88a0a82796c6730ca7ef4f7f5a05396a4e522bdb55c64f41",
+          "elf_bytes": 11760,
+          "flat": "920f8198744bf479221bbc5a0b055c9fe96c01cde9a50522a2b3379084c87501",
+          "source": "d981a524b6ba7a6b2f891f6a3ad5a601dbb92251a29b5a97aab82aed601201e4",
+          "static": {
+            "branches": 54,
+            "calls": 11,
+            "instructions": 1802,
+            "returns": 9,
+            "trap_sites": 45
+          },
+          "text_bytes": 11183
+        },
+        "inline": {
+          "core": "9340defa748bbf3add6340245ee23d7142974124a25a156adb3989171f8009aa",
+          "elf": "2b08da9b448a10ee5a2ec7569346cb9457667d7b76b7215aa6b3fc3dc1e4aa8a",
+          "elf_bytes": 12136,
+          "flat": "c4ba5e95bb39212819ec105d7207bc49dc213376623d689b728707e3f4b31b48",
+          "source": "ecaa909ffd56787dc86a839c075c2b2c74adc4524cb50964707cdb59b8befdfa",
+          "text_bytes": 11553
+        }
+      },
+      "expanded": "02fd1de6d2bb0e6e932c188da070184dd89517a8d11c551c7ebf7a40b1cee3d6",
+      "expanded_blocks": 24,
+      "expansion_checker": "2730cb2c47168ccf76294ce3980826464c86b4fa7ab593b064669d2448499494",
+      "folded": 22,
+      "leaves": [
+        "f4"
+      ],
+      "path": "hia/native/public_multi_read_result.hepta",
+      "rejected": {
+        "changed_literal": "rejected",
+        "omit_store": "unknown",
+        "read_expansion_bytes": 14027,
+        "stale": "rejected",
+        "swap_stores": "unknown",
+        "wrong_scalar": "rejected"
+      },
+      "removed_constants": 22,
+      "repository": "hepta-runtime",
+      "saved_bytes": 514,
+      "scalar": {
+        "base": "9340defa748bbf3add6340245ee23d7142974124a25a156adb3989171f8009aa",
+        "candidate": "2fc96b362156d6b734193149f0a9959ace99b7b5ab7b642ee222f91c79a0165c",
+        "checker": "bbcd3b662d28f32fb777b1fe973dd85c3da1c27e3d044de6bc77e6be9f94ff4e",
+        "model_obligations": 0,
+        "obligations": 85,
+        "profile": "hia.optimization.scalar-resource-relations.v8-v9.v1",
+        "reason": "all compositional scalar/effect/trap obligations are UNSAT",
+        "status": "verified"
+      },
+      "selected": "compact",
+      "sha256": "b6845ed7cf14f324636aabb7a33200e3351aa462bad9c3fb494c8edb1439b46c",
+      "sites": [
+        {
+          "block": "b13",
+          "callee": "f4",
+          "caller": "f0",
+          "operation": 0
+        }
+      ],
+      "tests": [
+        {
+          "buffers": [
+            "f1234d75178d892a133a410355a5a990cf75d2f33eba25d575943d4df632f3a4",
+            "b10d9b1e0554a5e3e552082842731db9ed0b8a716835154f46010306fe95a103",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 8,
+          "events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "input_bytes": 7,
+          "input_sha256": "f1234d75178d892a133a410355a5a990cf75d2f33eba25d575943d4df632f3a4",
+          "measurements": {
+            "base": {
+              "decoded_steps": 106,
+              "native": "returned",
+              "vm_ticks": 10
+            },
+            "compact": {
+              "decoded_steps": 104,
+              "native": "returned",
+              "vm_ticks": 9
+            }
+          },
+          "name": "short",
+          "reads": 0,
+          "result": 4294967295,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+            "d2359810495d1506e5d3fc761777fdbcfef183238c9da0d3cccdaac75bf93580",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 128,
+          "events_sha256": "a19685516714233c88c3e875d180b83a4aa4e179b4a649ed75ffbd99dd0d9f22",
+          "input_bytes": 32,
+          "input_sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+          "measurements": {
+            "base": {
+              "decoded_steps": 380,
+              "native": "returned",
+              "vm_ticks": 82
+            },
+            "compact": {
+              "decoded_steps": 378,
+              "native": "returned",
+              "vm_ticks": 81
+            }
+          },
+          "name": "magic",
+          "reads": 8,
+          "result": 4294967295,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "4de657b8eeb9603808dca647e016143ba18443d6d4ff5fd28643bd279bffeada",
+            "074a8bfdd755ab2e4b2217abafef2612e97af2937fb6849aa0b27db05d8ad6d9",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 70,
+          "events_sha256": "5ea9ad202903db215b69e276fbee4f8446bd51ac3b798200a058d8371c275217",
+          "input_bytes": 28,
+          "input_sha256": "4de657b8eeb9603808dca647e016143ba18443d6d4ff5fd28643bd279bffeada",
+          "measurements": {
+            "base": {
+              "decoded_steps": 594,
+              "native": "returned",
+              "vm_ticks": 151
+            },
+            "compact": {
+              "decoded_steps": 592,
+              "native": "returned",
+              "vm_ticks": 150
+            }
+          },
+          "name": "declared_length",
+          "reads": 16,
+          "result": 4294967295,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "7712c8ca6e109b049fb88eb93503a8b42474ac72a0b1a4cf7cc750c963cb073a",
+            "d2359810495d1506e5d3fc761777fdbcfef183238c9da0d3cccdaac75bf93580",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 128,
+          "events_sha256": "59453d4f99299dce85731e9fdf71874a79f55b777dedd44f59929e0e09faaad2",
+          "input_bytes": 24,
+          "input_sha256": "7712c8ca6e109b049fb88eb93503a8b42474ac72a0b1a4cf7cc750c963cb073a",
+          "measurements": {
+            "base": {
+              "decoded_steps": 803,
+              "native": "returned",
+              "vm_ticks": 217
+            },
+            "compact": {
+              "decoded_steps": 801,
+              "native": "returned",
+              "vm_ticks": 216
+            }
+          },
+          "name": "flag",
+          "reads": 24,
+          "result": 4294967295,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "173ef680eb66a15cb99a37619227b82e70b8063cb3d86474fde6c1ec9c596901",
+            "135bfb0e719f66207f61eb6e2677ce9761c52419ca3b15413ac487485333d64a",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "5c25ec1f3cf1a27d62a53adf2e266a59e345c7892b4c7d97fca16170c5005196",
+          "input_bytes": 24,
+          "input_sha256": "173ef680eb66a15cb99a37619227b82e70b8063cb3d86474fde6c1ec9c596901",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1830,
+              "native": "returned",
+              "vm_ticks": 489
+            },
+            "compact": {
+              "decoded_steps": 1821,
+              "native": "returned",
+              "vm_ticks": 486
+            }
+          },
+          "name": "flag_0_0",
+          "reads": 24,
+          "result": 32,
+          "workspace": 8,
+          "writes": 33
+        },
+        {
+          "buffers": [
+            "c3c0b9d29a94dbf032c52276defc5bb19b10a7b36a87aa4d518f43e28b6a60a7",
+            "1ee3f848064cc66ed0ee96e26b5d7b73b2002d731e4c08e3b976794e4c848bb3",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "27073448c4b48fb74e03a8bc54d7f34d128f779037e4607354ce16af656a6ea6",
+          "input_bytes": 25,
+          "input_sha256": "c3c0b9d29a94dbf032c52276defc5bb19b10a7b36a87aa4d518f43e28b6a60a7",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1939,
+              "native": "returned",
+              "vm_ticks": 502
+            },
+            "compact": {
+              "decoded_steps": 1930,
+              "native": "returned",
+              "vm_ticks": 499
+            }
+          },
+          "name": "flag_0_1",
+          "reads": 25,
+          "result": 32,
+          "workspace": 8,
+          "writes": 34
+        },
+        {
+          "buffers": [
+            "88f9ec436a36b9acb3aa88bb0e5a01879ac2b0d02b967080916e2fbaf4896a51",
+            "915b3656aed2a1a4ae254c05191a95e8828edf640888b74037b44b22b953a7c6",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "a2848fc9a44e32097383151d640bb54423de9a890036bff95ad1d654a73f0882",
+          "input_bytes": 31,
+          "input_sha256": "88f9ec436a36b9acb3aa88bb0e5a01879ac2b0d02b967080916e2fbaf4896a51",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2593,
+              "native": "returned",
+              "vm_ticks": 580
+            },
+            "compact": {
+              "decoded_steps": 2584,
+              "native": "returned",
+              "vm_ticks": 577
+            }
+          },
+          "name": "flag_0_7",
+          "reads": 31,
+          "result": 32,
+          "workspace": 8,
+          "writes": 40
+        },
+        {
+          "buffers": [
+            "b2b1278e314e25bd7bc6383e637c133f9f495e01d1ce86fd495cca9784024cf6",
+            "1035d20257688da8c5788a71cfb509af1739845d9672306c96aadcab45815732",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "b91ff72e6063ce547b985227903b54b30fbe2818d5510e1d9f59d861b0d24cea",
+          "input_bytes": 32,
+          "input_sha256": "b2b1278e314e25bd7bc6383e637c133f9f495e01d1ce86fd495cca9784024cf6",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2280,
+              "native": "returned",
+              "vm_ticks": 616
+            },
+            "compact": {
+              "decoded_steps": 2271,
+              "native": "returned",
+              "vm_ticks": 613
+            }
+          },
+          "name": "flag_0_8",
+          "reads": 32,
+          "result": 32,
+          "workspace": 8,
+          "writes": 41
+        },
+        {
+          "buffers": [
+            "a3dd5b71ed62a02aa2a9c94242db9120f540be30b7cf715624f7508259f93e38",
+            "af892922b58c76421bed4364d971522341835569c62b62b8a298cd18b273a9d6",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "e79db92459117589249aef5838adfe16db0eb70496e3a6a2c2f24de42c15b8fc",
+          "input_bytes": 33,
+          "input_sha256": "a3dd5b71ed62a02aa2a9c94242db9120f540be30b7cf715624f7508259f93e38",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2389,
+              "native": "returned",
+              "vm_ticks": 629
+            },
+            "compact": {
+              "decoded_steps": 2380,
+              "native": "returned",
+              "vm_ticks": 626
+            }
+          },
+          "name": "flag_0_9",
+          "reads": 33,
+          "result": 32,
+          "workspace": 8,
+          "writes": 42
+        },
+        {
+          "buffers": [
+            "aa0f8dae2620be74dd5a6e447adb9b8e16c2f62f7673c7a884ca579700c19bf3",
+            "3b2592cd05b039cf565a32b585f57ffe1fb17c743b014eb2bd716d4ff11d4402",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "afc230ee44f112163d4e2b6b2a94d08b70cd00fc5b1854999546b92b2edfe725",
+          "input_bytes": 40,
+          "input_sha256": "aa0f8dae2620be74dd5a6e447adb9b8e16c2f62f7673c7a884ca579700c19bf3",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2730,
+              "native": "returned",
+              "vm_ticks": 743
+            },
+            "compact": {
+              "decoded_steps": 2721,
+              "native": "returned",
+              "vm_ticks": 740
+            }
+          },
+          "name": "flag_0_16",
+          "reads": 40,
+          "result": 32,
+          "workspace": 8,
+          "writes": 49
+        },
+        {
+          "buffers": [
+            "78bc356f8a50ccf16fe2ea1889f2e937cbf0bfee76f25f6bd29049b5d32f6a15",
+            "ea86b757634eed492aad930493ceb3d13619f7afa53d2678f6c04f2fafdb6e1a",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "3de067f736d13574349174271841e6e275c1605a72040dcb63a6f32039fa8854",
+          "input_bytes": 55,
+          "input_sha256": "78bc356f8a50ccf16fe2ea1889f2e937cbf0bfee76f25f6bd29049b5d32f6a15",
+          "measurements": {
+            "base": {
+              "decoded_steps": 3943,
+              "native": "returned",
+              "vm_ticks": 961
+            },
+            "compact": {
+              "decoded_steps": 3934,
+              "native": "returned",
+              "vm_ticks": 958
+            }
+          },
+          "name": "flag_0_31",
+          "reads": 55,
+          "result": 32,
+          "workspace": 8,
+          "writes": 64
+        },
+        {
+          "buffers": [
+            "103df4c880b6afae1f1fc97c82d7110fa620b15e9c4a74727e221fffafddd45d",
+            "bd91f00c558910f677e3608ae9c44074832e9e0838dbc5b120e9deb5ae59d51f",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "fc88a7d1a1b3fe2d3bd2e5f93bc01d5f2f3924ec01cd6db820a827c3a1733599",
+          "input_bytes": 57,
+          "input_sha256": "103df4c880b6afae1f1fc97c82d7110fa620b15e9c4a74727e221fffafddd45d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 3739,
+              "native": "returned",
+              "vm_ticks": 1010
+            },
+            "compact": {
+              "decoded_steps": 3730,
+              "native": "returned",
+              "vm_ticks": 1007
+            }
+          },
+          "name": "flag_0_33",
+          "reads": 57,
+          "result": 32,
+          "workspace": 8,
+          "writes": 66
+        },
+        {
+          "buffers": [
+            "3d6fb966ee4514cc772866857c9b606f3e1bdda42866f8e2718d9b2c23cdf3b7",
+            "9dc8ebcf819883d465cfee1c5f5a8cca2ec98e46981269b408983c9b8338abb3",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 42,
+          "events_sha256": "3068ad6d08c80ad967b5bb19b6a4248ab0c3de21da6bd79d894426586cd521c1",
+          "input_bytes": 33,
+          "input_sha256": "3d6fb966ee4514cc772866857c9b606f3e1bdda42866f8e2718d9b2c23cdf3b7",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2389,
+              "native": "returned",
+              "vm_ticks": 629
+            },
+            "compact": {
+              "decoded_steps": 2380,
+              "native": "returned",
+              "vm_ticks": 626
+            }
+          },
+          "name": "exact_0",
+          "reads": 33,
+          "result": 32,
+          "workspace": 8,
+          "writes": 42
+        },
+        {
+          "buffers": [
+            "3d6fb966ee4514cc772866857c9b606f3e1bdda42866f8e2718d9b2c23cdf3b7",
+            "1c5c668a3a2e0284f8888c36851bf2b4fe3ad444d02a2fd3c5d36d9e76777158",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 41,
+          "events_sha256": "68b95463bfd480243eab3146d74e5c30ad025b027630a17a4be236595564adbe",
+          "input_bytes": 33,
+          "input_sha256": "3d6fb966ee4514cc772866857c9b606f3e1bdda42866f8e2718d9b2c23cdf3b7",
+          "measurements": {
+            "base": {
+              "decoded_steps": 872,
+              "native": "returned",
+              "vm_ticks": 233
+            },
+            "compact": {
+              "decoded_steps": 866,
+              "native": "returned",
+              "vm_ticks": 231
+            }
+          },
+          "name": "short_output_0",
+          "reads": 24,
+          "result": 4294967294,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "bc70b4732812360bc328615c339b4cb4644a5a8741d6d07f6b58e09cbfa02a4d",
+            "5e678d6e106380b85025ee01bad8e01cd81ddf90363bf0c5c9cc0e71a6bcb420",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "3780919373e891a5c4496891d99b8a732cc82d4c5b525db644557e01be55f42b",
+          "input_bytes": 24,
+          "input_sha256": "bc70b4732812360bc328615c339b4cb4644a5a8741d6d07f6b58e09cbfa02a4d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2272,
+              "native": "returned",
+              "vm_ticks": 629
+            },
+            "compact": {
+              "decoded_steps": 2192,
+              "native": "returned",
+              "vm_ticks": 608
+            }
+          },
+          "name": "flag_1_0",
+          "reads": 24,
+          "result": 32,
+          "workspace": 8,
+          "writes": 59
+        },
+        {
+          "buffers": [
+            "ec985dfce98c1fe7c5db1caaed9077824c5d076e0268bfb8e1362cfc9fa0314d",
+            "949c792127d78285f19ea116ba87067ef2b49a59d212bdd13ec6114bafbe6efd",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "a049d96b1c40e60e08bd829c4d0d959ae64167a75214a877172bc3e1939668a2",
+          "input_bytes": 25,
+          "input_sha256": "ec985dfce98c1fe7c5db1caaed9077824c5d076e0268bfb8e1362cfc9fa0314d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2381,
+              "native": "returned",
+              "vm_ticks": 642
+            },
+            "compact": {
+              "decoded_steps": 2301,
+              "native": "returned",
+              "vm_ticks": 621
+            }
+          },
+          "name": "flag_1_1",
+          "reads": 25,
+          "result": 32,
+          "workspace": 8,
+          "writes": 60
+        },
+        {
+          "buffers": [
+            "c8fac0f47ac51d23011c69a54dd2c86734c7bd72dd7d1dd59debe13e2aebb42d",
+            "8e905a5f872e8579a20869c94f05dfdeb0cbeb6debeb2fffa9500f6addf8eab9",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "9c16a1115864a3975725eefbb42d42d5ac967c5edde855449dc07e4890ba50d9",
+          "input_bytes": 31,
+          "input_sha256": "c8fac0f47ac51d23011c69a54dd2c86734c7bd72dd7d1dd59debe13e2aebb42d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 3035,
+              "native": "returned",
+              "vm_ticks": 720
+            },
+            "compact": {
+              "decoded_steps": 2955,
+              "native": "returned",
+              "vm_ticks": 699
+            }
+          },
+          "name": "flag_1_7",
+          "reads": 31,
+          "result": 32,
+          "workspace": 8,
+          "writes": 66
+        },
+        {
+          "buffers": [
+            "9a799d7c5bfba7a61539381a11980c65b04a3cc26977df035c21fedacb775dd4",
+            "00f357bdbecba47220b7cd077cf4bee4c9341719e34f2cd1b7c4cc04a1def879",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "2975f3df90a2c0b7d3616ab7773c7770a9e140cb7045cfa5fdc01f0a497d6944",
+          "input_bytes": 32,
+          "input_sha256": "9a799d7c5bfba7a61539381a11980c65b04a3cc26977df035c21fedacb775dd4",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2722,
+              "native": "returned",
+              "vm_ticks": 756
+            },
+            "compact": {
+              "decoded_steps": 2642,
+              "native": "returned",
+              "vm_ticks": 735
+            }
+          },
+          "name": "flag_1_8",
+          "reads": 32,
+          "result": 32,
+          "workspace": 8,
+          "writes": 67
+        },
+        {
+          "buffers": [
+            "81e5d9680b747b7b0d901e5e2754abd3c27a6c23acbe47279684a6b057f6ee46",
+            "b3553768c8d2e81b0ccb9ba4248cdd71e5f9d9e55cfd150cefffab74d893ef2d",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "6ed09cf514ca1bbc7f207f2b7355f5c7fa802df28398eecffa26b5b56bbc30c9",
+          "input_bytes": 33,
+          "input_sha256": "81e5d9680b747b7b0d901e5e2754abd3c27a6c23acbe47279684a6b057f6ee46",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2831,
+              "native": "returned",
+              "vm_ticks": 769
+            },
+            "compact": {
+              "decoded_steps": 2751,
+              "native": "returned",
+              "vm_ticks": 748
+            }
+          },
+          "name": "flag_1_9",
+          "reads": 33,
+          "result": 32,
+          "workspace": 8,
+          "writes": 68
+        },
+        {
+          "buffers": [
+            "801db442e1b66fa6fd34c31101fc739c3fe438b56518209ea41edf4cee366970",
+            "6ee67ecc6206b50a42bd7f56a199f52617a3c0513ed16a04e5548b5e9d34c8c6",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "000ce2ce49667ad27b751964e1db76b7ad1458cc240382bb668f480fd8f3536d",
+          "input_bytes": 40,
+          "input_sha256": "801db442e1b66fa6fd34c31101fc739c3fe438b56518209ea41edf4cee366970",
+          "measurements": {
+            "base": {
+              "decoded_steps": 3172,
+              "native": "returned",
+              "vm_ticks": 883
+            },
+            "compact": {
+              "decoded_steps": 3092,
+              "native": "returned",
+              "vm_ticks": 862
+            }
+          },
+          "name": "flag_1_16",
+          "reads": 40,
+          "result": 32,
+          "workspace": 8,
+          "writes": 75
+        },
+        {
+          "buffers": [
+            "d39977b14c21c84a5501ef0514c9e009cc03960d9a94e8cddedd67789a5fa78a",
+            "433e5ba2f678666719bb00b1d29f389d63d427ad801910484c151913fd9cf818",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "4e89dd3e9e586fa111175e9a1378983a51887cc0ead9bd3553ea363779838c87",
+          "input_bytes": 55,
+          "input_sha256": "d39977b14c21c84a5501ef0514c9e009cc03960d9a94e8cddedd67789a5fa78a",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4385,
+              "native": "returned",
+              "vm_ticks": 1101
+            },
+            "compact": {
+              "decoded_steps": 4305,
+              "native": "returned",
+              "vm_ticks": 1080
+            }
+          },
+          "name": "flag_1_31",
+          "reads": 55,
+          "result": 32,
+          "workspace": 8,
+          "writes": 90
+        },
+        {
+          "buffers": [
+            "46f9a2368c2513c9a306421fa3943180e83353277fe4588b989816b826728ab4",
+            "93105c3966bee27dbf2cd3eecea4cea288600d9e8f41cbdcc7fa4c2078452f5b",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 100,
+          "events_sha256": "67aa863678aa7a8ecb9801372c579392415e2bd018eaf4d462c1e4439bbbb272",
+          "input_bytes": 57,
+          "input_sha256": "46f9a2368c2513c9a306421fa3943180e83353277fe4588b989816b826728ab4",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4181,
+              "native": "returned",
+              "vm_ticks": 1150
+            },
+            "compact": {
+              "decoded_steps": 4101,
+              "native": "returned",
+              "vm_ticks": 1129
+            }
+          },
+          "name": "flag_1_33",
+          "reads": 57,
+          "result": 32,
+          "workspace": 8,
+          "writes": 92
+        },
+        {
+          "buffers": [
+            "f804392e564dea5e71434be9908824febab5abef7a16764f52db3497b2fafaaa",
+            "49f831b70ac9eb4df9cb15d1561f03896c132ae12936b2a8510d9339a18feb15",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 68,
+          "events_sha256": "df4ef9ca7e69a5b2e0a1a0f9c4f506c8065e59ff4029c578379241ef13858468",
+          "input_bytes": 33,
+          "input_sha256": "f804392e564dea5e71434be9908824febab5abef7a16764f52db3497b2fafaaa",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2831,
+              "native": "returned",
+              "vm_ticks": 769
+            },
+            "compact": {
+              "decoded_steps": 2751,
+              "native": "returned",
+              "vm_ticks": 748
+            }
+          },
+          "name": "exact_1",
+          "reads": 33,
+          "result": 32,
+          "workspace": 8,
+          "writes": 68
+        },
+        {
+          "buffers": [
+            "f804392e564dea5e71434be9908824febab5abef7a16764f52db3497b2fafaaa",
+            "790a917ee7484679a88127abaf9a0e6374333e7c8a3cf5f3362334cb6a759495",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 67,
+          "events_sha256": "2306ce42aeee6ef9452fe65757da32850c37668b537ca9e0b32534404b5a7db7",
+          "input_bytes": 33,
+          "input_sha256": "f804392e564dea5e71434be9908824febab5abef7a16764f52db3497b2fafaaa",
+          "measurements": {
+            "base": {
+              "decoded_steps": 872,
+              "native": "returned",
+              "vm_ticks": 233
+            },
+            "compact": {
+              "decoded_steps": 866,
+              "native": "returned",
+              "vm_ticks": 231
+            }
+          },
+          "name": "short_output_1",
+          "reads": 24,
+          "result": 4294967294,
+          "workspace": 8,
+          "writes": 0
+        }
+      ]
+    },
+    "wire": {
+      "artifacts": {
+        "base": {
+          "core": "759786b4093c9395fc6668fb427b896040c5a7d0ec6eed3dd3f5ad589540551d",
+          "elf": "d1c884b8d4158167101052eff24d8d4049a493f8f7f066d1376ddc2ef9166b2e",
+          "elf_bytes": 15168,
+          "flat": "a6880a8fb1d1b0fd91552ea5c4c1deeb2cc527600849d886c1ea71fa639c0738",
+          "source": "0aaa8c4d048dc2ee527ea890dda68f17e1f04a22bc306d042efbe6d3e9aa9b3a",
+          "static": {
+            "branches": 101,
+            "calls": 6,
+            "instructions": 2452,
+            "returns": 12,
+            "trap_sites": 92
+          },
+          "text_bytes": 14588
+        },
+        "compact": {
+          "core": "5ee687791ff16ed38f151a0014b7a396b27d164f1129f2c26f30dd0a74650bb0",
+          "elf": "71a9a57c16773f673bf8c548f225812e843754f8da94ddc902a8416d26db524c",
+          "elf_bytes": 13352,
+          "flat": "647ebde25de499481fa2cd484bfe2c78c87d906d3456debe142b9ea72360c0f2",
+          "source": "cf1abd704519c05eaa5f195c89a9cd132cd5d699a98fa0e4fedb1dd4692e9c3a",
+          "static": {
+            "branches": 101,
+            "calls": 2,
+            "instructions": 2157,
+            "returns": 9,
+            "trap_sites": 92
+          },
+          "text_bytes": 12774
+        },
+        "inline": {
+          "core": "e24198bcc6e72880b97d1ac906de10c921c4fe6aa899039147e32d7458b89788",
+          "elf": "113a91b7fb0f98b490099053fa889e3c2afbf437e71917944b166647bee36db8",
+          "elf_bytes": 14856,
+          "flat": "0421aa8b8559b7e68a526b9d56f91955dc3221740c8779d744a9676a4e5fcda3",
+          "source": "4480c60c829da2ea3e6f0d918b3e6ab40c736c36aa6d5e581ce0f8caa4af4061",
+          "text_bytes": 14273
+        }
+      },
+      "expanded": "ebc6446d3009592ed83f69612f99663128f6fa66078175fe2d9bf533d2f3bd7f",
+      "expanded_blocks": 26,
+      "expansion_checker": "2730cb2c47168ccf76294ce3980826464c86b4fa7ab593b064669d2448499494",
+      "folded": 101,
+      "leaves": [
+        "f2",
+        "f3",
+        "f4"
+      ],
+      "path": "hia/native/process_list_page_wire_v1.hepta",
+      "rejected": {
+        "changed_literal": "rejected",
+        "omit_store": "unknown",
+        "stale": "rejected",
+        "swap_stores": "unknown",
+        "wrong_scalar": "rejected"
+      },
+      "removed_constants": 99,
+      "repository": "hepta-runtime",
+      "saved_bytes": 1814,
+      "scalar": {
+        "base": "e24198bcc6e72880b97d1ac906de10c921c4fe6aa899039147e32d7458b89788",
+        "candidate": "5ee687791ff16ed38f151a0014b7a396b27d164f1129f2c26f30dd0a74650bb0",
+        "checker": "bbcd3b662d28f32fb777b1fe973dd85c3da1c27e3d044de6bc77e6be9f94ff4e",
+        "model_obligations": 0,
+        "obligations": 118,
+        "profile": "hia.optimization.scalar-resource-relations.v8-v9.v1",
+        "reason": "all compositional scalar/effect/trap obligations are UNSAT",
+        "status": "verified"
+      },
+      "selected": "compact",
+      "sha256": "0aaa8c4d048dc2ee527ea890dda68f17e1f04a22bc306d042efbe6d3e9aa9b3a",
+      "sites": [
+        {
+          "block": "b12",
+          "callee": "f3",
+          "caller": "f0",
+          "operation": 0
+        },
+        {
+          "block": "b15",
+          "callee": "f4",
+          "caller": "f0",
+          "operation": 0
+        },
+        {
+          "block": "b5",
+          "callee": "f2",
+          "caller": "f1",
+          "operation": 23
+        },
+        {
+          "block": "b5",
+          "callee": "f2",
+          "caller": "f1",
+          "operation": 31
+        }
+      ],
+      "tests": [
+        {
+          "buffers": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "ac391168f6b14894489c2decb47b67a609d4133f5f6d3c1e4177079c6ab24e9b",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "ed83aac0a60de61ced1448d2411505443ae934e9b687a5a73f1173b27c818701",
+          "input_bytes": 0,
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1284,
+              "native": "returned",
+              "vm_ticks": 350
+            },
+            "compact": {
+              "decoded_steps": 1015,
+              "native": "returned",
+              "vm_ticks": 253
+            }
+          },
+          "name": "empty",
+          "reads": 0,
+          "result": 79,
+          "workspace": 8,
+          "writes": 79
+        },
+        {
+          "buffers": [
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "7c2e292e09f59a29fa5cd904efdfa2a17b96c2130e7cf34f50c31a384991f973",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "85460e9e55df6376a79aae042ff898d6dc8e324fb9d433c9e2e7cea5840a0fd1",
+          "input_bytes": 5,
+          "input_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4259,
+              "native": "returned",
+              "vm_ticks": 750
+            },
+            "compact": {
+              "decoded_steps": 3990,
+              "native": "returned",
+              "vm_ticks": 653
+            }
+          },
+          "name": "hello",
+          "reads": 10,
+          "result": 84,
+          "workspace": 8,
+          "writes": 84
+        },
+        {
+          "buffers": [
+            "386cf314bb05acdaaabdf4da1caf140167271a26bd08bf34c3a7427d4bc4431f",
+            "dc369b6692dca6011dd68c03bd65abc9ab7cf5aab051ce7ea8de00d8db152c94",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "a5bfefcd056977b340e0402e8fa7fb4f0bf24c6b855f950937deac6daedd6f2f",
+          "input_bytes": 2,
+          "input_sha256": "386cf314bb05acdaaabdf4da1caf140167271a26bd08bf34c3a7427d4bc4431f",
+          "measurements": {
+            "base": {
+              "decoded_steps": 2278,
+              "native": "returned",
+              "vm_ticks": 476
+            },
+            "compact": {
+              "decoded_steps": 2003,
+              "native": "returned",
+              "vm_ticks": 377
+            }
+          },
+          "name": "quotes",
+          "reads": 4,
+          "result": 83,
+          "workspace": 8,
+          "writes": 83
+        },
+        {
+          "buffers": [
+            "ea52a3ea9577dfe6118b8922086bb53ac8679bfda85b057f78e20e53e12ae872",
+            "76b729ceb2aa0c3ba2b01c8d9432c87f9768d6e54940b3b12e79c46c3a8ff9b3",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "31a04058b16ddb514db387c61a329b7402e5b96447f8d7bf80e2138acd5154f7",
+          "input_bytes": 5,
+          "input_sha256": "ea52a3ea9577dfe6118b8922086bb53ac8679bfda85b057f78e20e53e12ae872",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4354,
+              "native": "returned",
+              "vm_ticks": 825
+            },
+            "compact": {
+              "decoded_steps": 4070,
+              "native": "returned",
+              "vm_ticks": 723
+            }
+          },
+          "name": "short_escapes",
+          "reads": 10,
+          "result": 89,
+          "workspace": 8,
+          "writes": 89
+        },
+        {
+          "buffers": [
+            "f62ab5f7980d8ae70cf3f6b04890e9cb0d3edaa52854ab1f4c7316cf82410f3d",
+            "f7c5692c10973b1f99999c9237e6af5311cf625293c0ca3703b703e1a2d8ef61",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "85594522615e213f2223bfda12550084c3ac745b484d8dbd57b621822c0c9204",
+          "input_bytes": 4,
+          "input_sha256": "f62ab5f7980d8ae70cf3f6b04890e9cb0d3edaa52854ab1f4c7316cf82410f3d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 4304,
+              "native": "returned",
+              "vm_ticks": 870
+            },
+            "compact": {
+              "decoded_steps": 3855,
+              "native": "returned",
+              "vm_ticks": 737
+            }
+          },
+          "name": "unicode_escapes",
+          "reads": 8,
+          "result": 103,
+          "workspace": 8,
+          "writes": 103
+        },
+        {
+          "buffers": [
+            "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+            "61cf9998a3f48df8aeb2df261c023bb80ec96812e7bc42a8f6fd9e849aa30a60",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "c7e8661f9deda3046344a360ceec6d22d16eec172b9c1a121a25ca3dbfdac751",
+          "input_bytes": 128,
+          "input_sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+          "measurements": {
+            "base": {
+              "decoded_steps": 81663,
+              "native": "returned",
+              "vm_ticks": 11981
+            },
+            "compact": {
+              "decoded_steps": 80158,
+              "native": "returned",
+              "vm_ticks": 11634
+            }
+          },
+          "name": "ascii",
+          "reads": 256,
+          "result": 349,
+          "workspace": 8,
+          "writes": 349
+        },
+        {
+          "buffers": [
+            "d526af3579b0615f7ff31a7c2446a40b205673a70c4b1bd4e9c5b17eeee66e60",
+            "04e458c701c94d9b086b8d788ac1c3bdc2e22c7eebf55f08bdc12c16b8161cdc",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "3e737a7d52016d6f8e6163e01c4b3e8ae37bb33311cd1f026d61d24cd6ba6f4c",
+          "input_bytes": 13,
+          "input_sha256": "d526af3579b0615f7ff31a7c2446a40b205673a70c4b1bd4e9c5b17eeee66e60",
+          "measurements": {
+            "base": {
+              "decoded_steps": 9038,
+              "native": "returned",
+              "vm_ticks": 1405
+            },
+            "compact": {
+              "decoded_steps": 8766,
+              "native": "returned",
+              "vm_ticks": 1307
+            }
+          },
+          "name": "utf8",
+          "reads": 26,
+          "result": 93,
+          "workspace": 8,
+          "writes": 93
+        },
+        {
+          "buffers": [
+            "60ae23ee1dd9974d2f4036aa646f97b13f1a5a8b6304c31faea05c59cb363c65",
+            "5fcbf0403bbd75023211815ea04b3499e89f0746c6e0c54ed505efa709c93cb1",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 512,
+          "events_sha256": "3a402e8abfc84320130b2beacb92dbeb0e837db0cb01ef1cb51646c4f5560ac8",
+          "input_bytes": 128,
+          "input_sha256": "60ae23ee1dd9974d2f4036aa646f97b13f1a5a8b6304c31faea05c59cb363c65",
+          "measurements": {
+            "base": {
+              "decoded_steps": 77444,
+              "native": "returned",
+              "vm_ticks": 10590
+            },
+            "compact": {
+              "decoded_steps": 77175,
+              "native": "returned",
+              "vm_ticks": 10493
+            }
+          },
+          "name": "raw_bytes",
+          "reads": 256,
+          "result": 207,
+          "workspace": 8,
+          "writes": 207
+        },
+        {
+          "buffers": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "9c62cc9e2dbb9ce936449d294ca838db511fe42d22fddd2750b12d68dd753c01",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 79,
+          "events_sha256": "ed83aac0a60de61ced1448d2411505443ae934e9b687a5a73f1173b27c818701",
+          "input_bytes": 0,
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "measurements": {
+            "base": {
+              "decoded_steps": 1284,
+              "native": "returned",
+              "vm_ticks": 350
+            },
+            "compact": {
+              "decoded_steps": 1015,
+              "native": "returned",
+              "vm_ticks": 253
+            }
+          },
+          "name": "exact",
+          "reads": 0,
+          "result": 79,
+          "workspace": 8,
+          "writes": 79
+        },
+        {
+          "buffers": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "75c18350c56d38c809b8d8a706280ad07d84947678654d367386ca40b8a483d7",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 78,
+          "events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "input_bytes": 0,
+          "input_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "measurements": {
+            "base": {
+              "decoded_steps": 195,
+              "native": "returned",
+              "vm_ticks": 20
+            },
+            "compact": {
+              "decoded_steps": 191,
+              "native": "returned",
+              "vm_ticks": 17
+            }
+          },
+          "name": "short_output",
+          "reads": 0,
+          "result": 4294967294,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+            "0363b4b085cbd62facdeaf9730bb804412dbf3637991eb9b07301bbd5cfd06ec",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 84,
+          "events_sha256": "ae561b4dd05786e49e215dd771abc95ef30c7b99e1c221fa4a71e968dce13ae8",
+          "input_bytes": 1,
+          "input_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+          "measurements": {
+            "base": {
+              "decoded_steps": 508,
+              "native": "returned",
+              "vm_ticks": 60
+            },
+            "compact": {
+              "decoded_steps": 504,
+              "native": "returned",
+              "vm_ticks": 57
+            }
+          },
+          "name": "insufficient_escaped",
+          "reads": 1,
+          "result": 4294967294,
+          "workspace": 8,
+          "writes": 0
+        },
+        {
+          "buffers": [
+            "ac72112c832fa4683b15ebff51a8f5f2ca08226c0d59bdb9ac739c2cdc28a05c",
+            "61a4754c65c0369ed1b309c6978cd8c54927371839099908bd237742e3a39c17",
+            "4cf0c1012276f46af31e44d2fbb03ae7af56f03c9996eb9452b99b3e6273698e"
+          ],
+          "capacity": 80,
+          "events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "input_bytes": 65537,
+          "input_sha256": "ac72112c832fa4683b15ebff51a8f5f2ca08226c0d59bdb9ac739c2cdc28a05c",
+          "measurements": {
+            "base": {
+              "decoded_steps": 74,
+              "native": "returned",
+              "vm_ticks": 9
+            },
+            "compact": {
+              "decoded_steps": 74,
+              "native": "returned",
+              "vm_ticks": 8
+            }
+          },
+          "name": "too_long",
+          "reads": 0,
+          "result": 4294967293,
+          "workspace": 8,
+          "writes": 0
+        }
+      ]
+    }
+  },
+  "native": true,
+  "schema": "hia-effect-call-plans.v1"
+}
