@@ -53,6 +53,16 @@ pub enum Constraint {
 		put: usize,
 		tolerance: f64,
 	},
+	/// Upper-first exit, lower-first exit and no exit by the same horizon.
+	/// Columns must be distinct; each mass is in [0,1], and their ordered F64
+	/// sum must be within tolerance of one. Tolerance is finite in [0,1).
+	/// This does not authenticate event definitions or implement latent reset.
+	FirstPassageMass {
+		call: usize,
+		put: usize,
+		survival: usize,
+		tolerance: f64,
+	},
 	/// STOP=0, SUBMIT_1=2*belief-1, SUBMIT_0=1-2*belief; belief is in [0,1].
 	TerminalQ {
 		belief: usize,
@@ -223,6 +233,18 @@ fn check_constraints(
 					distinct && tolerance.is_finite() && (0.0..=1.0).contains(tolerance),
 				)
 			}
+			Constraint::FirstPassageMass {
+				call,
+				put,
+				survival,
+				tolerance,
+			} => (
+				vec![*call, *put, *survival],
+				call != put
+					&& call != survival
+					&& put != survival
+					&& super::weight_first_passage::valid_tolerance(*tolerance),
+			),
 			Constraint::Preserve {
 				column,
 				max_absolute_change,
@@ -263,6 +285,19 @@ fn check_constraints(
 						&& row[*stop].abs() <= *tolerance
 						&& (row[*submit_one] - (2.0 * row[*belief] - 1.0)).abs() <= *tolerance
 						&& (row[*submit_zero] - (1.0 - 2.0 * row[*belief])).abs() <= *tolerance
+				}
+				Constraint::FirstPassageMass {
+					call,
+					put,
+					survival,
+					tolerance,
+				} => {
+					super::weight_first_passage::mass_status(
+						row[*call],
+						row[*put],
+						row[*survival],
+						*tolerance,
+					) == 1
 				}
 				Constraint::Preserve {
 					column,

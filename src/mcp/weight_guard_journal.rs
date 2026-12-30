@@ -83,6 +83,10 @@ mod linux {
 	fn source_fingerprint() -> BTreeMap<&'static str, String> {
 		[
 			("guard", include_bytes!("weight_guard.rs").as_slice()),
+			(
+				"first_passage",
+				include_bytes!("weight_first_passage.rs").as_slice(),
+			),
 			("norm", include_bytes!("weight_norm.rs").as_slice()),
 			("forward", include_bytes!("weight_forward.rs").as_slice()),
 			("tensor", include_bytes!("weight_tensor.rs").as_slice()),

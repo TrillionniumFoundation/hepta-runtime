@@ -76,6 +76,8 @@ pub mod weight_artifact;
 pub mod weight_bellman;
 pub mod weight_certificate;
 pub mod weight_config;
+#[cfg(target_os = "linux")]
+mod weight_first_passage;
 pub mod weight_forward;
 pub mod weight_guard;
 pub mod weight_guard_journal;

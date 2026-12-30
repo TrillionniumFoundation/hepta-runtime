@@ -324,3 +324,115 @@ async fn zero_budget_noop_still_fails_strict_gain_and_is_restored() {
 	assert_eq!(report["gain"], 0.0);
 	assert_eq!(tokio::fs::read(params.patch.path).await.unwrap(), original);
 }
+
+#[tokio::test]
+async fn first_passage_survival_can_be_edited_only_as_a_conserved_partition() {
+	for conserve in [true, false] {
+		let (temp, mut params, original) = fixture(&[0.25, 0.0, 0.125, 0.0, 0.625, 0.0], 2).await;
+		params.inputs = vec![vec![1.0, 0.0]];
+		params.patch.edits[0].replacement_hex = element(0.375);
+		let survivor = if conserve { 0.5 } else { 0.625 };
+		if conserve {
+			params.patch.edits.push(ExactElementEdit {
+				index: 4,
+				expected_hex: element(0.625),
+				replacement_hex: element(survivor),
+			});
+		}
+		params.objective = Objective::SquaredError {
+			targets: vec![vec![0.375, 0.125, survivor]],
+		};
+		params.constraints = vec![Constraint::FirstPassageMass {
+			call: 0,
+			put: 1,
+			survival: 2,
+			tolerance: 0.0,
+		}];
+		let report = run(&temp, params.clone()).await;
+		assert!(report["gain"].as_f64().unwrap() > 0.0);
+		assert_eq!(report["accepted"], conserve);
+		assert_eq!(report["parent_constraint_violations"], json!([]));
+		if conserve {
+			assert_eq!(report["candidate_constraint_violations"], json!([]));
+		} else {
+			assert_eq!(report["candidate_constraint_violations"], json!([0]));
+			assert_eq!(report["outcome"], "rejected_and_restored");
+			assert_eq!(
+				report["restoration"]["sha256"],
+				params.patch.expected_sha256
+			);
+			assert_eq!(
+				tokio::fs::read(report["restoration"]["artifact_path"].as_str().unwrap())
+					.await
+					.unwrap(),
+				original
+			);
+		}
+		assert_eq!(tokio::fs::read(params.patch.path).await.unwrap(), original);
+	}
+}
+
+#[tokio::test]
+async fn invalid_first_passage_contract_fails_before_candidate_publication() {
+	for (call, put, survival, tolerance) in [
+		(0, 0, 2, 1e-6),
+		(0, 1, 0, 1e-6),
+		(0, 1, 1, 1e-6),
+		(0, 1, 3, 1e-6),
+		(0, 1, 2, -1e-6),
+		(0, 1, 2, 1.0),
+		(0, 1, 2, f64::NAN),
+		(0, 1, 2, f64::INFINITY),
+	] {
+		let (temp, mut params, original) = fixture(&[0.25, 0.0, 0.125, 0.0, 0.625, 0.0], 2).await;
+		params.inputs = vec![vec![1.0, 0.0]];
+		params.objective = Objective::SquaredError {
+			targets: vec![vec![0.25, 0.125, 0.625]],
+		};
+		params.constraints = vec![Constraint::FirstPassageMass {
+			call,
+			put,
+			survival,
+			tolerance,
+		}];
+		let path = params.patch.path.clone();
+		assert!(evaluate_with_roots(
+			params,
+			&[temp.path().to_owned()],
+			&temp.path().join("state")
+		)
+		.await
+		.is_err());
+		assert!(!temp.path().join("state/weight-artifacts-v1").exists());
+		assert_eq!(tokio::fs::read(path).await.unwrap(), original);
+	}
+}
+
+#[test]
+fn first_passage_has_distinct_wire_semantics_from_complement() {
+	let valid = vec![vec![0.25, 0.125, 0.625]];
+	let constraints = vec![
+		Constraint::Complement {
+			call: 0,
+			put: 1,
+			tolerance: 0.0,
+		},
+		Constraint::FirstPassageMass {
+			call: 0,
+			put: 1,
+			survival: 2,
+			tolerance: 0.0,
+		},
+	];
+	assert_eq!(
+		check_constraints(&constraints, &valid, &valid).unwrap(),
+		vec![0]
+	);
+	let wire = serde_json::to_value(&constraints[1]).unwrap();
+	assert_eq!(wire["kind"], "first_passage_mass");
+	assert_eq!(wire["survival"], 2);
+	let decoded: Constraint = serde_json::from_value(wire).unwrap();
+	assert!(check_constraints(&[decoded], &valid, &valid)
+		.unwrap()
+		.is_empty());
+}
