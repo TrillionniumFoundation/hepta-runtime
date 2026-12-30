@@ -1,0 +1,51 @@
+--- server.py
++++ server.py
+@@ -3 +3 @@
+-"""Local single-client MCP stdio. Only the pinned HIA executable processes source."""
++"""Local single-client MCP stdio. Pinned HIA emitter and separate host tutor."""
+@@ -15,2 +15,4 @@
+-BIN = ROOT/"hia-self-whitespace"
+-IMAGE = "e4ff3f3972a052a4e970d83ae7d7e51a434264fa495b41531f80c828bcc5b1c9"
++BIN = ROOT/"hia-dispatch"
++TUTOR = "f6feb63c45dd73710841e3bff42a7e17e40c535c1607cd0af1e834a2ca6e1a62"
++HELPER = "73342b8f9002ef8cc87c6023470bb5dd677207c2453e9e3d484009f05d085f81"
++IMAGE = "157b4221e22b411d0df81b7f4ab3eddfadf8fad10c9379257bdabfd001b5493e"
+@@ -22,0 +25 @@
++    "HBW1": (b"HBW1", "elf64-rel"), "HBF1": (b"HBF1", "elf64-rel"),
+@@ -63,0 +67,4 @@
++
++verify(ROOT/"tutorial.py", HELPER)
++sys.path.append(str(ROOT))
++import tutorial
+@@ -85 +92 @@
+-]
++] + tutorial.tools(schema)
+@@ -91,0 +99,5 @@
++                tutorial_sha256=TUTOR,
++                tutorial=dict(operations=list(tutorial.ACTIONS),source_bytes=MIB,
++                              scope="Host-verified v1/v2 HIA. HBF1 research is assembly-only. "
++                                    "Check accepted before using a diagnostic. Suggestions are advisory. "
++                                    "Explicitly submit the chosen source to hia_local_assemble."),
+@@ -93 +105,4 @@
+-                                input=("composite JSON" if head.startswith(b"HBC") else
++                                input=("v1/v2 Core v8 pure u32 ABI, explicit exports, 1..128 arguments"
++                                       if key == "HBW1" else
++                                       "v1 fp64_words_research.v1, borrowed buffers" if key == "HBF1" else
++                                       "composite JSON" if head.startswith(b"HBC") else
+@@ -214 +229,4 @@
+-            if name == ASSEMBLE:
++            if name in tutorial.ACTIONS:
++                value = tutorial.call(name, args, need=need, verify=verify, manifest_sha=TUTOR,
++                                      digest=digest, dumps=dumps, line_limit=LINE)
++            elif name == ASSEMBLE:
+@@ -247 +265 @@
+-                      "serverInfo":{"name":"hia-local-bridge","version":"1.0.0"},
++                      "serverInfo":{"name":"hia-teach-local","version":"1.0.0"},
+@@ -255 +273 @@
+-        elif method == "tools/call" and params.get("name") in (DESCRIBE, ASSEMBLE, READ) and not set(params)-{"name","arguments","_meta"}:
++        elif method == "tools/call" and params.get("name") in (DESCRIBE, ASSEMBLE, READ, *tutorial.ACTIONS) and not set(params)-{"name","arguments","_meta"}:
+@@ -275 +293,3 @@
+-    sys.path.append(str(ROOT))
++    tutorial.verify_tutor(verify, TUTOR)
++    if len(sys.argv) != 1:
++        raise SystemExit("no server arguments accepted")
