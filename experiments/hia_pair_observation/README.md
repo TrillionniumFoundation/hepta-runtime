@@ -106,3 +106,63 @@ store. This exercise leaves the default deployment unchanged.
 To replay both, select the matching checkout and append
 `--revision b02a624f1e3d387968b826433644f0ba6c47061b` to each command
 for `observe.py` and `worker_scene.py` above.
+
+## Portable assembler revision
+
+The [fourth profile](portable.json) selects
+[Hepta 13127fd](https://github.com/TrillionniumFoundation/Hepta/commit/13127fddfeb53bae9c595f2df8f5b1cc92237fd9).
+It adds experimental assembly paths outside the default Worker. The
+Worker, backend and catalog digests match b02a624. The [registration and
+local observation](portable_observed.json) and [separate Worker
+scene](portable_worker.json) were repeated on this checkout.
+Append `--revision 13127fddfeb53bae9c595f2df8f5b1cc92237fd9` to each
+command with the corresponding HEPTA_ROOT.
+
+The [companion slot comparison](../hia_slot_native_comparison/README.md)
+covers the differences between retained and current native sources.
+A separate [read-only query](../hia_slot_native_query/README.md) also
+reproduced the same report and response bytes with Hepta 13127fd. The
+new assembly targets are available through the private HIA command.
+The selected MCP Worker still exposes 12 HIA tools. This experiment
+does not add mobile execution to that service.
+
+### Fresh source and Worker replay on the second Linux machine
+
+The [second host summary](portable_replay.json) binds the 13127fd tree,
+cold bootstrap, rebuilt tool hashes and the two original native suites.
+It uses an ordinary private checkout with no active service or user
+database. [The summary reader](portable_replay.py) checks the original
+tool logs, helper selection, Worker state and published object hashes.
+The four ARM64 linked text digests matched the first Linux qualification.
+The Ubuntu tool names differ from the Debian ones.
+
+Use a new absolute private directory W, with matching Hepta at W/source.
+Set D to this experiment's absolute path. Follow the [Hepta cold
+procedure](https://github.com/TrillionniumFoundation/Hepta/tree/13127fddfeb53bae9c595f2df8f5b1cc92237fd9/experiments/hia_release_replay#reproduction)
+using W as WORK. Stop after producing SEED. Install the original test
+dependencies plus z3-solver 4.15.4.0, lief 0.17.6 and unicorn 2.1.4 in
+a private test environment. Select Clang 20 or newer for the ledger
+suite. Use an LLVM 20.1.8 bin directory for LLVM_BIN.
+
+~~~sh
+set -eu
+umask 077
+export TMPDIR="$W"
+cd "$W/source"
+A=experiments/hia_portable_assembly
+bash "$A/install.sh" "$SEED" "$W/build"
+python3 -IB "$A/check.py" "$W/build/bin" "$LLVM_BIN" > "$W/check.json"
+HEPTA_HIA_SLOT_STATUS_COLD_REPORT="$W/cold.json" \
+HEPTA_HIA_SLOT_STATUS_EVIDENCE="$W/slot-evidence" \
+  python3 -B -m unittest -v tests.test_hia_slot_result_native.SlotResultNativeTests \
+  > "$W/slot.out" 2> "$W/slot.err"
+HEPTA_HIA_SLOT_LEDGER_COLD_REPORT="$W/cold.json" \
+HEPTA_HIA_SLOT_LEDGER_EVIDENCE="$W/ledger-evidence" \
+  python3 -B -m unittest -v tests.test_hia_slot_ledger_native_integration.SlotLedgerNativeIntegrationTests \
+  > "$W/ledger.out" 2> "$W/ledger.err"
+python3 -IB "$D/portable_replay.py" "$W"
+~~~
+
+Raw run times and path-bound receipts vary. Keep the private reports
+until the matching checks finish. Compare the observed installation
+digests with the selected portable profile before interpreting a replay.

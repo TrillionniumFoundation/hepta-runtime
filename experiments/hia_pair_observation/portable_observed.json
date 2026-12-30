@@ -1,0 +1,176 @@
+{
+  "binary_sha256": "5365d0d71584687a461604b465ae2776df0fbf902ed5d581d006547ae47501e5",
+  "candidate_source": "13127fddfeb53bae9c595f2df8f5b1cc92237fd9",
+  "default_pair_sha256": "203864315368d18d4b6eb0cc54d0745b2ed4fcdfe3d14bc5fc6f9b2819ea93ba",
+  "local_execution": {
+    "additional_calls": 2,
+    "adopted": {
+      "epoch": "1",
+      "generation": "1"
+    },
+    "after_rollback": {
+      "claim": "lowering_refinement",
+      "method": "independent_safe_core_machine_validation",
+      "profile": "hia.safe-core.unsigned-acyclic-single-borrow.supplied-elf.x86_64.v1",
+      "queries": {
+        "all_inputs_reach_a_terminal_model_outcome": "unsat",
+        "caller_contract_nonvacuous": "sat",
+        "core_to_final_image_return_abort_and_caller_bytes": "unsat",
+        "machine_memory_access_bounds": "unsat",
+        "sysv_stack_alignment_and_preservation": "unsat"
+      },
+      "solver": "4.15.4",
+      "status": "proved"
+    },
+    "baseline_value": "17816",
+    "candidate_core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+    "candidate_image_sha256": "30e86346cc263e58da246d5f46a1f036cb570a9d98a01bf1221ac34f02078727",
+    "candidate_value": "13720",
+    "metric": "artifact_bytes",
+    "native_cases_each": 256,
+    "net_benefit_proved": false,
+    "original_calls": 42,
+    "original_candidate_checks": [
+      "core_admission",
+      "behavior_equivalence",
+      "encoding_check"
+    ],
+    "outcome": "improved",
+    "rolled_back": {
+      "epoch": "2",
+      "generation": "0"
+    },
+    "scope": "in_process_domain_service",
+    "source_format": "hia-asm.v2",
+    "stale": "E_HIA_GENERATION_STALE"
+  },
+  "production_activated": false,
+  "rust_stdio_registration": [
+    {
+      "catalog_compared": false,
+      "hia_tools": [],
+      "protocol": "2025-03-26",
+      "selected": false,
+      "tools": 114
+    },
+    {
+      "catalog_compared": true,
+      "hia_tools": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "protocol": "2025-03-26",
+      "selected": true,
+      "tools": 126
+    }
+  ],
+  "rust_to_worker_execution_observed": false,
+  "schema": "hepta.runtime.isolated-pair-observation.v1",
+  "worker_discovery": {
+    "agent_discovery": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "assembly_parser_owner": "hosted-python",
+      "automatic_layout_search": false,
+      "backend": "hia-direct",
+      "behavior_equivalence": [
+        "exact Core identity",
+        "exhaustive pure acyclic scalar domain with at most 12 input bits",
+        "optional existing pinned-Z3 structural scalar/effect profile"
+      ],
+      "canonical_core_to_machine_refinement": "unsupported",
+      "example_assembly": "hia-asm.v1 hepta.hia.program.v6 discovery_identity\nfn identity(value:u8) -> (u8) effects() entry(entry)\nblock entry(value:u8)\n  ret(value)\nend\n",
+      "execution_authority_granted": false,
+      "external_assembler": false,
+      "implicit_profitability_optimizer": false,
+      "independent_native_refinement": {
+        "artifact_profile": "hia.safe-core.unsigned-acyclic-single-borrow.supplied-elf.x86_64.v1",
+        "entry_abi": "one unsigned scalar acyclic function; no borrowed or foreign entries",
+        "foreign_buffer_exports": [],
+        "inputs": "the exact retained build object, final ELF and canonical Core; no reemission",
+        "limits": {
+          "abi_argument_words": 6,
+          "blocks": 16,
+          "borrowed_ranges": 1,
+          "core_paths": 1024,
+          "foreign_extent": 1048576,
+          "functions": 1,
+          "machine_paths": 4096,
+          "machine_steps_across_paths": 65536,
+          "machine_text_bytes": 65536,
+          "operations": 64,
+          "stack_bytes": 16384
+        },
+        "method": "independent_safe_core_machine_validation",
+        "output_kind": "shared",
+        "profile": "hia.agent.safe-core.scalar-supplied-elf.x86_64.v1",
+        "proof_scope": "hia.agent.safe-core.scalar-supplied-elf.x86_64.v1: exact retained Core/object/final ELF; one unsigned scalar acyclic function, no borrowed or foreign entries. All-input return/abort refinement, modeled memory bounds, SysV saved state and termination under explicit caller/loader assumptions."
+      },
+      "llvm_codegen": false,
+      "machine_plan_refinement": "separately checked layout, scratch-register, scalar register-lifetime, explicit compact frame and exact encoding choices relative to assumed-correct canonical lowering",
+      "machine_plan_schemas": [
+        "hepta.hia.agent.block-layout.v1",
+        "hepta.hia.agent.machine-plan.v2",
+        "hepta.hia.agent.machine-plan.v3",
+        "hepta.hia.agent.machine-plan.v4",
+        "hepta.hia.agent.machine-plan.v5"
+      ],
+      "manifest_sha256": "b264c40af4c2a622d7594143ceda9f73194bc14690d178372d75a7aa0d4859d5",
+      "output_kinds": [
+        "object",
+        "shared"
+      ],
+      "profile_sha256": {
+        "backend": "77b2559306b0fafe5defa1bf206825061d33c8e03ecbeeec7b20d5694f1ef1ef",
+        "compiler": "c785fbb39b1fa6b93816d12d6dbbb118cfea7aa8afd24df593a545b2d21bf499",
+        "plan": "0c37f15ce4bad94cc28a3ce65acc4239f1ffed4f2e08c0c353c813c489f7285f",
+        "target": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7",
+        "validation": "5654942c556cf21acb32883d4b63e6bbba080d2c6e2a888ba0a48d35d944efc4"
+      },
+      "scope": "local_default_worker_discovery",
+      "shared_linker": "GNU ld only",
+      "source_formats": [
+        "core-json",
+        "hia-asm.v1",
+        "hia-asm.v2"
+      ],
+      "target": "x86_64-unknown-linux-gnu",
+      "target_executed": false,
+      "universal_backend_refinement_proved": false,
+      "whole_worker_self_hosted": false
+    },
+    "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+    "changed": [],
+    "cross_repository_checked": true,
+    "default_worker_installation": {
+      "backend_sha256": "e79ee66504c5f23d7287cd268a68862996a12d79eccffe315bdec85e270d15fb",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "f341f4dbe60bb9cac7f03c6c444f1398267ef2dc2ebf9db3a4508d8ebefb6539"
+    },
+    "default_worker_observed": true,
+    "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+    "hepta_source_sha": "13127fddfeb53bae9c595f2df8f5b1cc92237fd9",
+    "mode": "check",
+    "native_or_mcp_qualified": false,
+    "production_activated": false,
+    "schema": "hepta.runtime.source-pair-check.v1",
+    "source_bytes_checked": true,
+    "source_revision_checked": true,
+    "status": "SOURCE_PAIR_CHECKED",
+    "tool_count": 12
+  }
+}
