@@ -1,0 +1,74 @@
+# Isolated HIA source-pair observation
+
+This experiment keeps [the default Runtime pairing](../../config/hia-source-pair.json)
+unchanged. Its separate [candidate](candidate.json) selects Hepta
+[`780d89b`](https://github.com/TrillionniumFoundation/Hepta/commit/780d89b6dd175fb9fbec183119b9fe23742c4c0b).
+The Runtime source-pair checks correspond to
+[`255bbc7`](https://github.com/TrillionniumFoundation/hepta-runtime/commit/255bbc77c3eaf94fa7fe79f32ffa7b52e1f821a9).
+The Rust sources, Cargo inputs and tool catalog were unchanged from
+[`28bcc3c`](https://github.com/TrillionniumFoundation/hepta-runtime/commit/28bcc3cf2a51cd0614c21a414a2e81b784299f82).
+
+## Recorded result
+
+In the [local observation](observed.json), enabling the offline fixture
+changed the HIA count from 0 to 12. The candidate passed discovery and
+the original 42-call scene. The shared image shrank from 17,816 to 13,720
+bytes. The independent follow-up used two calls and checked the same
+candidate image after rollback. Selecting the default Hepta revision in
+place of the candidate, or supplying an incorrect binary digest, failed
+before registration.
+
+## Reproduce
+
+Use a full, clean Hepta checkout at the selected commit, a Runtime checkout
+containing this experiment and an ordinary Linux x86-64 development environment
+with Python 3.12, GNU binutils and Rust 1.95.0. Leave optional HIA environment
+selections unset. From the Runtime root, prepare the dependencies and the
+default build.
+
+```sh
+python -m pip install jsonschema==4.26.0 z3-solver==4.15.4.0
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --locked --bin hepta-runtime
+sha256sum target/debug/hepta-runtime
+```
+
+Use the SHA-256 of the reviewed local build for `EXPECTED_BINARY_SHA256`.
+Different build environments can yield different binary digests. Set
+`HEPTA_ROOT` to the absolute path of the clean candidate checkout.
+
+```sh
+python -I -B experiments/hia_pair_observation/observe.py \
+  --hepta-root "${HEPTA_ROOT:?}" \
+  --expected-binary-sha256 "${EXPECTED_BINARY_SHA256:?}"
+```
+
+The script emits a JSON summary to standard output. Its independent temporary
+stores disappear on exit. The issued manifest includes fresh artifact identifiers,
+so its digest can change across runs. Do not reuse these references for live work.
+
+## Interpreting the evidence
+
+- The original source-pair checker uses a private copy of the candidate manifest,
+  Runtime catalog and deployment contract. It checks the Hepta tree, index,
+  working bytes and default installation, then reads the local Worker's
+  `hia_describe` and `hia_read` results through the Worker request protocol.
+- The Rust binary starts twice over stdio. An isolated offline fixture checks
+  both disabled and selected registration. The selected `tools/list` is
+  compared with the complete reviewed catalog. The only tool called through
+  this transport is `effective_config`. No SSH connection is opened.
+- In a separate local service, the original `hia-asm.v2` scripted loop imports
+  an intentionally redundant baseline and a simplified candidate, checks Core
+  admission, behavior equivalence and encoding, and runs both native images for
+  all 256 unsigned byte inputs. It exercises conditional adoption, stale
+  rejection, rollback and slot readback.
+- After rollback the same session requests an independent Safe Core proof
+  against the exact retained candidate Core, build receipt and final shared
+  image. The original adoption did not require this additional proof. A smaller
+  library establishes a size change only. Model costs and net benefit remain
+  unproved.
+
+A full Rust MCP to Worker run still requires a configured Linux host with
+the original SSH and user-systemd resource controls. Runtime submits CPU
+and memory limits for every Worker request. The detached launcher cannot
+enforce them. The local observations confer no service or deployment
+qualification.
