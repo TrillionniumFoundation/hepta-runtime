@@ -1,0 +1,120 @@
+{
+  "adopted": {
+    "epoch": "1",
+    "generation": "1"
+  },
+  "baseline": {
+    "checks": [
+      {
+        "name": "caller_contract_nonvacuous",
+        "result": "sat"
+      },
+      {
+        "name": "machine_memory_access_bounds",
+        "result": "unsat"
+      },
+      {
+        "name": "sysv_stack_alignment_and_preservation",
+        "result": "unsat"
+      },
+      {
+        "name": "all_inputs_reach_a_terminal_model_outcome",
+        "result": "unsat"
+      },
+      {
+        "name": "core_to_final_image_return_abort_and_caller_bytes",
+        "result": "unsat"
+      }
+    ],
+    "encoding_check": "proved",
+    "image_sha256": "36158075c9b74531b10aafaa936400bbff49b2ff872b5a35961438c1af0721eb",
+    "object_sha256": "4bcaa582e4bbe836473c46a1017686a86fcfd9a7ba6ba891e90185bd28aa75ff",
+    "proof_profile": "hia.safe-core.unsigned-acyclic-single-borrow.supplied-elf.x86_64.v1",
+    "shared_bytes": 13720,
+    "solver": "4.15.4",
+    "text_bytes": 519
+  },
+  "baseline_core_sha256": "16e0da54524bd1b6bfc4feae366c0bef4f2134865cd4d4282d42cd98af0bd47b",
+  "candidate": {
+    "checks": [
+      {
+        "name": "caller_contract_nonvacuous",
+        "result": "sat"
+      },
+      {
+        "name": "machine_memory_access_bounds",
+        "result": "unsat"
+      },
+      {
+        "name": "sysv_stack_alignment_and_preservation",
+        "result": "unsat"
+      },
+      {
+        "name": "all_inputs_reach_a_terminal_model_outcome",
+        "result": "unsat"
+      },
+      {
+        "name": "core_to_final_image_return_abort_and_caller_bytes",
+        "result": "unsat"
+      }
+    ],
+    "encoding_check": "proved",
+    "image_sha256": "30e86346cc263e58da246d5f46a1f036cb570a9d98a01bf1221ac34f02078727",
+    "object_sha256": "ea5af60788b1e822c8c886b52df106910366a50620f1dea8cb6b320c6372579a",
+    "proof_profile": "hia.safe-core.unsigned-acyclic-single-borrow.supplied-elf.x86_64.v1",
+    "shared_bytes": 13720,
+    "solver": "4.15.4",
+    "text_bytes": 197
+  },
+  "candidate_core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+  "candidate_source": "780d89b6dd175fb9fbec183119b9fe23742c4c0b",
+  "installation": {
+    "backend_sha256": "9b6605202e8cc906128ad3f68b8ed43ca815486de5002d9afdde536565070991",
+    "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+    "worker_sha256": "19450533b3abd10d3307f9111616118f27202a8c2248b9c73bbcca41436aedc5"
+  },
+  "metric_outcome": "unchanged",
+  "native_cases_each": 256,
+  "net_benefit_proved": false,
+  "objective": {
+    "allow_unchanged": true,
+    "metric": "artifact_bytes",
+    "min_improvement_ratio": 0.0,
+    "required_claims": [
+      "core_admission",
+      "behavior_equivalence",
+      "encoding_check",
+      "lowering_refinement"
+    ],
+    "schema": "hepta.hia.agent.objective.v1"
+  },
+  "production_activated": false,
+  "restored": {
+    "epoch": "2",
+    "generation": "0"
+  },
+  "rust_to_worker_execution_observed": false,
+  "scene_calls": 52,
+  "schema": "hepta.runtime.local-worker-scene.v1",
+  "scope": "one_local_worker_process_per_tool_call",
+  "source_format": "hia-asm.v2",
+  "tool_calls": {
+    "hia_adopt": 2,
+    "hia_artifact": 8,
+    "hia_candidate": 2,
+    "hia_context": 2,
+    "hia_describe": 1,
+    "hia_emit": 2,
+    "hia_evaluate": 2,
+    "hia_inspect": 1,
+    "hia_read": 22,
+    "hia_rollback": 1,
+    "hia_slot_status": 3,
+    "hia_verify": 6
+  },
+  "without_candidate_refinement": {
+    "adoption": "E_HIA_CLAIM_REQUIRED",
+    "evaluation": "E_HIA_CLAIM_REQUIRED",
+    "slot_present": false
+  }
+}
