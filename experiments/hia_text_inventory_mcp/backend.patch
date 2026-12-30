@@ -1,0 +1,53 @@
+--- backend.rs
++++ backend.rs
+@@ -22 +22 @@
+-const SOURCE: usize = 131072;
++const SOURCE: usize = 1048576;
+@@ -25 +25 @@
+-const PAGE: usize = 4096;
++const PAGE: usize = 32768;
+@@ -84,2 +83,0 @@
+-	#[serde(default)]
+-	offset: usize,
+@@ -113 +111 @@
+-		ensure!(input.offset < IMAGE && (1..=PAGE).contains(&input.length.unwrap_or(PAGE)));
++		ensure!((1..=PAGE).contains(&input.length.unwrap_or(PAGE)));
+@@ -125,0 +124,8 @@
++		// Reserve framing bytes in the text input bound. The CLI checks
++		// the normalized HIA text and any subsequent native stage limits.
++		let overhead = match input.mode.as_str() {
++			"bounded-flat" => 4,
++			"exports" => 8 + "exports()\n".len() + input.exports.as_ref().unwrap().join(",").len(),
++			_ => 0,
++		};
++		ensure!(input.source.len() + overhead <= limit);
+@@ -139,18 +144,0 @@
+-
+-	fn page(&self, bytes: Vec<u8>) -> Result<CallToolResult> {
+-		let format = self.format(&bytes)?;
+-		if self.offset >= bytes.len() {
+-			return Ok(rejected("offset_out_of_range"));
+-		}
+-		let end = (self.offset + self.length.unwrap_or(PAGE)).min(bytes.len());
+-		Ok(CallToolResult::structured(json!({
+-			"status": "assembled", "target": TARGET, "mode": self.mode, "format": format,
+-			"entrypoint": self.route().0, "entrypoint_sha256": pinned(self.route().0)?,
+-			"exports": self.exports, "max_bytes_per_buffer": self.max_bytes_per_buffer,
+-			"source_sha256": sha(self.source.as_bytes()), "toolchain_sha256": sha(FILES.as_bytes()),
+-			"emitter_sha256": pinned("emit")?, "sha256": sha(&bytes), "total_bytes": bytes.len(),
+-			"offset": self.offset, "bytes_hex": hex(&bytes[self.offset..end]),
+-			"next_offset": (end < bytes.len()).then_some(end),
+-			"executed": false, "proof_included": false
+-		})))
+-	}
+@@ -158,0 +147,2 @@
++include!("cache.rs");
++
+@@ -202 +192 @@
+-pub async fn run(home: &Path, request: Option<Assembly>) -> Result<CallToolResult> {
++pub async fn run(home: &Path, request: Option<Assembly>, slot: &mut Slot) -> Result<CallToolResult> {
+@@ -219 +209 @@
+-		return input.page(bytes);
++		return slot.store(&input, bytes);
+@@ -226,0 +217 @@
++		"retention": "One latest object per session. Read with generation, source_sha256, sha256 and offset. A new assembly attempt discards the previous object.",

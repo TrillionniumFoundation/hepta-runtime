@@ -1,0 +1,63 @@
+--- server.rs
++++ server.rs
+@@ -4 +4 @@
+-//! Standalone, two-tool MCP endpoint. Never links or runs emitted code.
++//! Standalone, three-tool MCP endpoint. Never links or runs emitted code.
+@@ -22,0 +23 @@
++const READ: &str = "hia_inventory_read";
+@@ -26,2 +27,2 @@
+-const DESCRIBE: &str = "hia_core_describe";
+-const ASSEMBLE: &str = "hia_core_assemble";
++const DESCRIBE: &str = "hia_inventory_describe";
++const ASSEMBLE: &str = "hia_inventory_assemble";
+@@ -33 +34 @@
+-	assembler: Mutex<()>,
++	assembler: Mutex<backend::Slot>,
+@@ -49 +50 @@
+-			.with_server_info(Implementation::new("hia-core-offline", "1"))
++			.with_server_info(Implementation::new("hia-inventory-offline", "1"))
+@@ -52 +53 @@
+-				"Call hia_core_describe for HIA text and Core JSON examples. One request at a time. \
++				"Call hia_inventory_describe for HIA text and Core JSON examples. One request at a time. \
+@@ -99,0 +101,7 @@
++		let mut slot = self
++			.assembler
++			.try_lock()
++			.map_err(|_| ErrorData::internal_error("Assembler busy", None))?;
++		if request.name.as_ref() == ASSEMBLE {
++			slot.clear();
++		}
+@@ -104,2 +112,3 @@
+-		let input = match request.name.as_ref() {
+-			DESCRIBE if args.is_empty() => None,
++		let unavailable = || ErrorData::internal_error("Assembler unavailable", None);
++		let result = match request.name.as_ref() {
++			DESCRIBE if args.is_empty() => backend::run(&self.home, None, &mut slot).await.map_err(|_| unavailable())?,
+@@ -107 +116,8 @@
+-			ASSEMBLE => Some(backend::Assembly::parse(Value::Object(args)).map_err(|_| invalid())?),
++			ASSEMBLE => {
++				let input = backend::Assembly::parse(Value::Object(args)).map_err(|_| invalid())?;
++				backend::run(&self.home, Some(input), &mut slot).await.map_err(|_| unavailable())?
++			}
++			READ => {
++				let page = backend::Page::parse(Value::Object(args)).map_err(|_| invalid())?;
++				slot.read(page)
++			}
+@@ -110,7 +126 @@
+-		let _guard = self
+-			.assembler
+-			.try_lock()
+-			.map_err(|_| ErrorData::internal_error("Assembler busy", None))?;
+-		let unavailable = || ErrorData::internal_error("Assembler unavailable", None);
+-		let result = backend::run(&self.home, input).await.map_err(|_| unavailable())?;
+-		if serde_json::to_vec(&result).map_err(|_| unavailable())?.len() > 65536 {
++		if serde_json::to_vec(&result).map_err(|_| unavailable())?.len() > 262144 {
+@@ -129 +139 @@
+-	ensure!(tools.len() == 2 && tools[0].name == DESCRIBE && tools[1].name == ASSEMBLE);
++	ensure!(tools.len() == 3 && tools[2].name == READ && tools[0].name == DESCRIBE && tools[1].name == ASSEMBLE);
+@@ -134 +144 @@
+-		assembler: Mutex::new(()),
++		assembler: Mutex::new(backend::Slot::default()),
+@@ -137 +147 @@
+-	let transport = AsyncRwTransport::new_server(input, output).with_max_line_length(2097152);
++	let transport = AsyncRwTransport::new_server(input, output).with_max_line_length(8388608);
