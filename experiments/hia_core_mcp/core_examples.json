@@ -1,0 +1,14 @@
+[
+  {
+    "mode": "core-elf",
+    "source": "{\"exports\":[\"shift\"],\"functions\":[{\"blocks\":[{\"id\":\"start\",\"ops\":[{\"args\":[],\"attrs\":{\"value\":51},\"op\":\"const\",\"out\":[{\"name\":\"delta\",\"type\":\"u8\"}]},{\"args\":[\"x\",\"delta\"],\"attrs\":{},\"op\":\"int.add.wrap\",\"out\":[{\"name\":\"result\",\"type\":\"u8\"}]}],\"params\":[{\"name\":\"x\",\"type\":\"u8\"}],\"term\":{\"op\":\"ret\",\"values\":[\"result\"]}}],\"effects\":[],\"entry\":\"start\",\"name\":\"shift\",\"params\":[{\"name\":\"x\",\"type\":\"u8\"}],\"returns\":[\"u8\"]}],\"module\":\"agent_choice\",\"schema\":\"hepta.hia.program.v1\"}"
+  },
+  {
+    "mode": "core-exports",
+    "source": "{\"functions\":[{\"blocks\":[{\"id\":\"start\",\"ops\":[{\"args\":[\"input\"],\"attrs\":{},\"op\":\"buffer.len\",\"out\":[{\"name\":\"n\",\"type\":\"usize\"}]},{\"args\":[\"n\"],\"attrs\":{\"mode\":\"checked\"},\"op\":\"int.cast\",\"out\":[{\"name\":\"size\",\"type\":\"u32\"}]}],\"params\":[{\"name\":\"input\",\"type\":\"readbuf\"}],\"term\":{\"op\":\"ret\",\"values\":[\"size\"]}}],\"effects\":[\"read\",\"trap\"],\"entry\":\"start\",\"name\":\"count\",\"params\":[{\"name\":\"input\",\"type\":\"readbuf\"}],\"returns\":[\"u32\"]}],\"module\":\"measured\",\"schema\":\"hepta.hia.program.v9\"}",
+    "max_bytes_per_buffer": 65536,
+    "exports": [
+      "count"
+    ]
+  }
+]

@@ -1,0 +1,74 @@
+--- backend.rs
++++ backend.rs
+@@ -22,0 +23 @@
++const CORE_SOURCE: usize = 262144;
+@@ -49,2 +50,3 @@
+-// Build-time staging puts eight read-only files in bin. The wrapper needs
+-// a private empty TMPDIR for its short-lived, unlinked-on-exit intermediates.
++// Both pinned wrappers inherit this private TMPDIR. The outer JSON wrapper
++// holds its intermediates while hia-x64 uses a second mktemp directory.
++// Check emptiness at the request boundary, never between the two stages.
+@@ -64 +66 @@
+-		let mode = if name == "commands.sha256" { 0o400 } else { 0o500 };
++		let mode = if matches!(name, "commands.sha256" | "extra.sha256") { 0o400 } else { 0o500 };
+@@ -71 +73 @@
+-	ensure!(count == 8);
++	ensure!(count == 13);
+@@ -93,0 +96,12 @@
++	fn route(&self) -> (&'static str, &str) {
++		match self.mode.as_str() {
++			"core-elf" => ("hia-json-core", "elf"),
++			"core-exports" => ("hia-json-core", "exports"),
++			_ => ("hia-x64", &self.mode),
++		}
++	}
++
++	fn core(&self) -> bool {
++		self.route().0 == "hia-json-core"
++	}
++
+@@ -97 +111,2 @@
+-		ensure!((1..=SOURCE).contains(&input.source.len()) && !input.source.contains('\0'));
++		let limit = if input.core() { CORE_SOURCE } else { SOURCE };
++		ensure!((1..=limit).contains(&input.source.len()) && !input.source.contains('\0'));
+@@ -99 +114 @@
+-		match input.mode.as_str() {
++		match input.route().1 {
+@@ -132,0 +148,2 @@
++			"entrypoint": self.route().0, "entrypoint_sha256": pinned(self.route().0)?,
++			"exports": self.exports, "max_bytes_per_buffer": self.max_bytes_per_buffer,
+@@ -147,2 +164,2 @@
+-	// No shell command strings. The frozen hia-x64 script owns its fixed
+-	// HIA stages. Source bytes are never placed in argv or the environment.
++	// hia-json-core has no --describe. Only the text CLI handles discovery.
++	let (entry, mode) = request.map(Assembly::route).unwrap_or(("hia-x64", "--describe"));
+@@ -156 +173 @@
+-			"--", "./bin/hia-x64",
++			"--",
+@@ -157,0 +175 @@
++		.arg(home.join("bin").join(entry)).arg(mode)
+@@ -164 +181,0 @@
+-		cmd.arg(&input.mode);
+@@ -169,2 +185,0 @@
+-	} else {
+-		cmd.arg("--describe");
+@@ -189 +204,3 @@
+-	let (status, bytes) = timeout(Duration::from_secs(45), invoke(home, request.as_ref())).await??;
++	let core = request.as_ref().is_some_and(Assembly::core);
++	let seconds = if core { 120 } else { 45 };
++	let (status, bytes) = timeout(Duration::from_secs(seconds), invoke(home, request.as_ref())).await??;
+@@ -192,0 +210 @@
++		// For Core, status 3 can also mean a schema or renderer refusal.
+@@ -193,0 +212 @@
++			Some(2 | 3) if core => Ok(rejected("core_admission_or_assembly_refused")),
+@@ -209 +228,9 @@
+-		"max_source_bytes": SOURCE, "max_artifact_bytes": IMAGE, "max_page_bytes": PAGE
++		"max_source_bytes": SOURCE, "max_core_source_bytes": CORE_SOURCE,
++		"max_artifact_bytes": IMAGE, "max_page_bytes": PAGE,
++		"core_routes": {
++			"core-elf": ["admit4", "version", "admit4", "render", "hia-x64 elf"],
++			"core-exports": ["admit4", "version", "admit4", "render-flat", "hia-x64 exports"]
++		},
++		"core_cli_sha256": pinned("hia-json-core")?,
++		"admit4_sha256": pinned("admit4")?, "version_sha256": pinned("version")?,
++		"core_contract": "Primitive Core JSON as exact text. Admit before and after the HIA version stage. It maps v1-v8 to v8 and retains v9. No escape sequences. No automatic fallback."

@@ -1,0 +1,19 @@
+--- server.rs
++++ server.rs
+@@ -26,2 +26,2 @@
+-const DESCRIBE: &str = "hia_x64_describe";
+-const ASSEMBLE: &str = "hia_x64_assemble";
++const DESCRIBE: &str = "hia_core_describe";
++const ASSEMBLE: &str = "hia_core_assemble";
+@@ -49 +49 @@
+-			.with_server_info(Implementation::new("hia-x64-offline", "1"))
++			.with_server_info(Implementation::new("hia-core-offline", "1"))
+@@ -52 +52 @@
+-				"Call hia_x64_describe for sources and modes. Assemble one at a time. \
++				"Call hia_core_describe for HIA text and Core JSON examples. One request at a time. \
+@@ -116 +116 @@
+-		if serde_json::to_vec(&result).map_err(|_| unavailable())?.len() > 32768 {
++		if serde_json::to_vec(&result).map_err(|_| unavailable())?.len() > 65536 {
+@@ -137 +137 @@
+-	let transport = AsyncRwTransport::new_server(input, output).with_max_line_length(1048576);
++	let transport = AsyncRwTransport::new_server(input, output).with_max_line_length(2097152);
