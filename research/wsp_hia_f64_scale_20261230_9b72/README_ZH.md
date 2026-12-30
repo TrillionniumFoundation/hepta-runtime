@@ -21,7 +21,7 @@
 - 原始 ELF SHA256：`8290f9c003941a1c11684c3de078f6ce43948bed8e9f902d6abed5ac49db8e8b`。
 - 原始源码 SHA256：`82edaccd1905daa0d8c17b32405377af2b01a5315b327e5efae7730622a411e6`。
 
-原始机器资格报告、源码与独立审查保留在本目录。实验比较是固定输入集的实际证据；全输入机器证明、完整点积、非线性模型、正式 MCP 发布与生产 active-pointer 事务仍须分别验收。
+原始机器资格报告、源码与独立审查保留在本目录。实验比较是固定输入集的实际证据；全输入机器证明、完整点积、非线性模型、生产 active-pointer 事务仍须分别验收。正式 MCP 接线结果见下文。
 
 ## 复现
 
@@ -40,3 +40,12 @@ python3 -B qualify.py --compiler /absolute/path/to/Hepta --output /absolute/new/
 桥由宿主 Python 管理文件和调用，数值缩放由 HIA 执行。完整 Predictor 和 NDU 评价依然使用固定原模型执行环境。
 
 这是离线完整候选工件，不通过拆分来绕过正式 MCP 的 1,024 元素补丁边界。候选经实际数据验证、字节回滚和来源绑定后，才具备进一步接入正式事务的依据。
+
+
+## 后续已完成：MCP、有限域论证与批量入口
+
+- [正式MCP路径](mcp_integration/README_ZH.md)：384次native和384次VM调用全部与独立整数oracle相同。两组为同一ELF，outcome=unchanged、adopted=false；Core admission/encoding通过，lowering refinement对循环/helper返回unsupported，原结果保留。
+- [有限域算法推导](FINITE_DOMAIN_ALGORITHM_PROOF_ZH.md)：覆盖规范化、精确乘积、舍入、subnormal和条件终止界。这是手工源码论证，不是机器全输入证明。
+- [bulk入口](bulk/README_ZH.md)：一次最多65536词；67次固定公共调用、628203输出词逐字一致；38次拒绝全owned字节未变。
+
+完整模型质量见科学仓库[Stage D](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/0b83b0fecd4ae4ccbb74af26e4e17f374f82fc48/research/wsp_weight_edit_20261230_9b72/speech_stage_d)：12组候选均未超过zero。原生正确执行与模型质量分别判定。

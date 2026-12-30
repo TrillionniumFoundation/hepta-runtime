@@ -1,0 +1,50 @@
+fn weight_f64_scale_buffer(source:readbuf,destination:mutbuf,scale:u64) -> (u32) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,destination:mutbuf,scale:u64)
+  length:usize = buffer.len(source)
+  destination_length:usize = buffer.len(destination)
+  maximum:usize = const() {"value":524288}
+  width:usize = const() {"value":8}
+  zero:usize = const() {"value":0}
+  zero_word:u64 = const() {"value":0}
+  one_word:u64 = const() {"value":1}
+  same:bool = compare.eq(length,destination_length)
+  bounded:bool = compare.le(length,maximum)
+  remainder:usize = int.rem.checked(length,width)
+  complete_words:bool = compare.eq(remainder,zero)
+  admissible_scale:u64 = call(zero_word,scale) {"function":"weight_f64_scale_admit"}
+  valid_scale:bool = compare.eq(admissible_scale,one_word)
+  shape:bool = bool.and(same,bounded)
+  domain:bool = bool.and(complete_words,valid_scale)
+  valid:bool = bool.and(shape,domain)
+  branch valid validate(source,destination,scale,length,zero) reject()
+block validate(vsource:readbuf,vdestination:mutbuf,vscale:u64,vlength:usize,vindex:usize)
+  remaining:bool = compare.lt(vindex,vlength)
+  branch remaining check_word(vsource,vdestination,vscale,vlength,vindex) begin_write(vsource,vdestination,vscale,vlength)
+block check_word(csource:readbuf,cdestination:mutbuf,cscale:u64,clength:usize,cindex:usize)
+  word:u64 = buffer.load.u64.le(csource,cindex)
+  admission:u64 = call(word,cscale) {"function":"weight_f64_scale_admit"}
+  accepted:u64 = const() {"value":1}
+  word_valid:bool = compare.eq(admission,accepted)
+  increment:usize = const() {"value":8}
+  following:usize = int.add.checked(cindex,increment)
+  branch word_valid validate(csource,cdestination,cscale,clength,following) reject()
+block begin_write(bsource:readbuf,bdestination:mutbuf,bscale:u64,blength:usize)
+  initial:usize = const() {"value":0}
+  jump write_check(bsource,bdestination,bscale,blength,initial)
+block write_check(wsource:readbuf,wdestination:mutbuf,wscale:u64,wlength:usize,windex:usize)
+  unfinished:bool = compare.lt(windex,wlength)
+  branch unfinished write_word(wsource,wdestination,wscale,wlength,windex) finish()
+block write_word(psource:readbuf,pdestination:mutbuf,pscale:u64,plength:usize,pindex:usize)
+  original:u64 = buffer.load.u64.le(psource,pindex)
+  product:u64 = call(original,pscale) {"function":"weight_f64_scale_rne"}
+  _ = buffer.store.u64.le(pdestination,pindex,product)
+  stride:usize = const() {"value":8}
+  successor:usize = int.add.checked(pindex,stride)
+  jump write_check(psource,pdestination,pscale,plength,successor)
+block reject()
+  rejected:u32 = const() {"value":2}
+  ret(rejected)
+block finish()
+  completed:u32 = const() {"value":1}
+  ret(completed)
+end
