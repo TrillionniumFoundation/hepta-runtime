@@ -1,0 +1,101 @@
+{
+  "choices": {
+    "dense": {
+      "full": "keyed",
+      "repeated": "wide",
+      "rotating": "keyed"
+    },
+    "grouped": {
+      "full": "keyed",
+      "repeated": "keyed",
+      "rotating": "keyed"
+    },
+    "sparse": {
+      "full": "tile",
+      "repeated": "tile",
+      "rotating": "tile"
+    }
+  },
+  "cpu": {
+    "features": [
+      "avx",
+      "avx2",
+      "avx512_vbmi2",
+      "avx512bw",
+      "avx512cd",
+      "avx512dq",
+      "avx512f",
+      "avx512vl",
+      "bmi1",
+      "bmi2",
+      "popcnt",
+      "xsave"
+    ],
+    "model": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S"
+  },
+  "inputs": "eea958d5a517e1c64b0ac153e98b5d130268035dcb75f9d8e1fc4cbfaf4faab7",
+  "schema": "hia.wire.match.v1",
+  "train_sha": "957a2aca090d2fe3a056ac06235fe08cbfdb3238c2e9a59187372ad1fc3af805",
+  "training_ns": {
+    "dense": {
+      "full": {
+        "keyed": 4055.199742126904,
+        "move": 5151.465135031259,
+        "tile": 4753.877553830157,
+        "wide": 4652.498415502677
+      },
+      "repeated": {
+        "keyed": 1977.9131469012295,
+        "move": 1903.70857262116,
+        "tile": 4317.715000051156,
+        "wide": 1751.6900683097658
+      },
+      "rotating": {
+        "keyed": 3383.7688769627375,
+        "move": 4283.070735864494,
+        "tile": 4332.7022515857625,
+        "wide": 3970.201391598632
+      }
+    },
+    "grouped": {
+      "full": {
+        "keyed": 2718.815042742101,
+        "move": 3030.3531717264405,
+        "tile": 4722.016685062897,
+        "wide": 2796.7784291343028
+      },
+      "repeated": {
+        "keyed": 1953.0169984394638,
+        "move": 2066.9829380012447,
+        "tile": 4296.676693722678,
+        "wide": 1954.6938898263952
+      },
+      "rotating": {
+        "keyed": 2237.8889131813353,
+        "move": 2491.071233054673,
+        "tile": 4285.357034028182,
+        "wide": 2485.4240718515825
+      }
+    },
+    "sparse": {
+      "full": {
+        "keyed": 2514.2960096126612,
+        "move": 2487.8059701906263,
+        "tile": 617.5338246848087,
+        "wide": 2125.781010293973
+      },
+      "repeated": {
+        "keyed": 1777.0905582028286,
+        "move": 1646.8726559860454,
+        "tile": 209.3756142115538,
+        "wide": 1640.749194595139
+      },
+      "rotating": {
+        "keyed": 2107.0707536305267,
+        "move": 1978.3848077536288,
+        "tile": 210.96617294693706,
+        "wide": 1735.0225806488936
+      }
+    }
+  }
+}

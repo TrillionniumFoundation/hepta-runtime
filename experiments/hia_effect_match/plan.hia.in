@@ -1,0 +1,332 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# HIA authoring input (read as source by generate_hia_selfhost.Builder).
+# No system assembler or external object is read. Bytes are little-endian.
+# Scratch: positions at 56,240; literals at 320; labels at 1024; fixups at 2048.
+def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 4096 or length(w) < 4096:
+        return 4294967294
+    if length(s) < 19000 or length(s) > 21000:
+        return 4294967295
+    if accept(s, w) != 1:
+        return 4294967295
+    put(w, 48, 2)
+    put(w, 56, 0)
+    put(w, 256, 0)
+    if get(w, 264) == 1:
+        elf_begin(o, w)
+    count(o, w)
+    render(o, w)
+    put(w, 240, get(w, 56))
+    data(o, w)
+    i = 0
+    while i < get(w, 256):
+        pos = get(w, 2048 + 16 * i)
+        label = get(w, 2056 + 16 * i)
+        write4(o, pos, get(w, 1024 + label * 8) - pos - 4)
+        i = i + 1
+    if get(w, 264) == 1:
+        elf_finish(o, w)
+    return get(w, 56)
+
+def bind(w:mutbuf, label:u64) -> u64:
+    put(w, 1024 + label * 8, get(w, 56))
+    return 0
+
+def target(o:mutbuf, w:mutbuf, label:u64) -> u64:
+    i = get(w, 256)
+    put(w, 2048 + 16 * i, get(w, 56))
+    put(w, 2056 + 16 * i, label)
+    put(w, 256, i + 1)
+    emit4(o, w, 0)
+    return 0
+
+def jump(o:mutbuf, w:mutbuf, cond:u64, label:u64) -> u64:
+    if cond == 0:
+        emit(o, w, 233)
+    else:
+        emit(o, w, 15)
+        emit(o, w, cond)
+    return target(o, w, label)
+
+def broadcast(o:mutbuf, w:mutbuf, zmm:u64, value:u64) -> u64:
+    emit(o, w, 184)
+    emit4(o, w, value)
+    emit_bytes(o, w, 0x7a487df262, 5)
+    emit(o, w, 192 + zmm * 8)
+    return 0
+
+def count(o:mutbuf, w:mutbuf) -> u64:
+    # rdi=input, rsi=extent, rdx=output, rcx=capacity; r8=size r9=index.
+    # 1 Next, 2 Test, 3 Tail, 4 Scalar, 5 Byte, 6 Control, 7 Short, 8 Check
+    emit_bytes(o, w, 0x010000fe8148, 7)
+    jump(o, w, 135, 21)
+    emit_bytes(o, w, 0x4fb841, 6)
+    emit_bytes(o, w, 0xc93145, 3)
+    broadcast(o, w, 1, 32)
+    broadcast(o, w, 2, 34)
+    broadcast(o, w, 3, 92)
+    bind(w, 1)
+    emit_bytes(o, w, 0xcb294df38949, 6)
+    jump(o, w, 132, 9)
+    # 65536 - 6 * 64. No vector can skip the first overflow.
+    emit_bytes(o, w, 0xfe80f88141, 7)
+    jump(o, w, 135, 4)
+    emit4(o, w, 0x40fb8341)
+    jump(o, w, 130, 3)
+    emit_bytes(o, w, 0x40bb41, 6)
+    emit_bytes(o, w, 0x0f046f487fb162, 7)
+    bind(w, 2)
+    # k1: control, k2: quote or backslash.
+    emit_bytes(o, w, 0x01c93e487df362, 7)
+    emit_bytes(o, w, 0xd274487df162, 6)
+    emit_bytes(o, w, 0xdb74487df162, 6)
+    emit_bytes(o, w, 0xd345ece1c4, 5)
+    emit_bytes(o, w, 0xd90145d80145, 6)
+    emit_bytes(o, w, 0xca98f8e1c4, 5)
+    jump(o, w, 132, 1)
+    # One extra for every escaped byte.
+    emit_bytes(o, w, 0xd245f4e1c4, 5)
+    emit_bytes(o, w, 0xc293fbe1c4, 5)
+    emit_bytes(o, w, 0xc0b80f48f3, 5)
+    emit_bytes(o, w, 0xc00141, 3)
+    # Another four for controls other than 8,9,10,12,13.
+    broadcast(o, w, 4, 250)
+    emit_bytes(o, w, 0xe0db485df162, 6)
+    broadcast(o, w, 5, 8)
+    emit_bytes(o, w, 0xdd74485df162, 6)
+    broadcast(o, w, 5, 10)
+    emit_bytes(o, w, 0xe574487df162, 6)
+    emit_bytes(o, w, 0xdc45e4e1c4, 5)
+    emit_bytes(o, w, 0xd942e4e1c4, 5)
+    emit_bytes(o, w, 0xc393fbe1c4, 5)
+    emit_bytes(o, w, 0xc0b80f48f3, 5)
+    emit4(o, w, 0x80048d45)
+    jump(o, w, 0, 1)
+    # Only the valid 1..63 bytes are loaded. Fill inactive lanes with 32.
+    bind(w, 3)
+    emit_bytes(o, w, 0xffffffffc0c748, 7)
+    emit_bytes(o, w, 0xc0f5a0e2c4, 5)
+    emit_bytes(o, w, 0xf892fbe1c4, 5)
+    emit_bytes(o, w, 0xc16f48fdf162, 6)
+    emit_bytes(o, w, 0x0f046f4f7fb162, 7)
+    jump(o, w, 0, 2)
+    # One-by-one at the output limit. Load current byte, then check size.
+    bind(w, 4)
+    emit_bytes(o, w, 0x158d4c, 3)
+    target(o, w, 22)
+    bind(w, 5)
+    emit_bytes(o, w, 0x0f04b60f42, 5)
+    emit_bytes(o, w, 0xc0ff41c1ff41, 6)
+    emit_bytes(o, w, 0x20f883, 3)
+    jump(o, w, 130, 6)
+    emit_bytes(o, w, 0x22f883, 3)
+    jump(o, w, 132, 7)
+    emit_bytes(o, w, 0x5cf883, 3)
+    jump(o, w, 133, 8)
+    bind(w, 7)
+    emit_bytes(o, w, 0xc0ff41, 3)
+    jump(o, w, 0, 8)
+    bind(w, 6)
+    emit_bytes(o, w, 0x023c8041, 5)
+    jump(o, w, 133, 7)
+    emit4(o, w, 0x05c08341)
+    bind(w, 8)
+    emit_bytes(o, w, 0x010000f88141, 7)
+    jump(o, w, 135, 21)
+    emit_bytes(o, w, 0xf13941, 3)
+    jump(o, w, 130, 5)
+    return 0
+
+def render(o:mutbuf, w:mutbuf) -> u64:
+    # 9 Ready, 10 Copy, 11 Rest, 12 End, 13 Write, 14 Again,
+    # 15 Advance, 16 Low, 17 Two, 18 Six, 20 Small, 21 Limit
+    bind(w, 9)
+    emit_bytes(o, w, 0xc1394c, 3)
+    jump(o, w, 130, 20)
+    # Exactly 59 prefix bytes under mask k5.
+    emit_bytes(o, w, 0x256f487ff162, 6)
+    target(o, w, 24)
+    emit_bytes(o, w, 0x2d90f8e1c4, 5)
+    target(o, w, 23)
+    emit_bytes(o, w, 0x227f4d7ff162, 6)
+    emit4(o, w, 0x3bc28348)
+    emit_bytes(o, w, 0xc039414f468d, 6)
+    jump(o, w, 133, 13)
+    if 1 == 1:
+        # Plain payload with 64-byte blocks and a masked tail.
+        emit_bytes(o, w, 0xf38941c031, 5)
+        emit4(o, w, 0x40fb8341)
+        jump(o, w, 130, 11)
+        bind(w, 10)
+        emit_bytes(o, w, 0x07046f48fef162, 7)
+        emit_bytes(o, w, 0x02047f48fef162, 7)
+        emit_bytes(o, w, 0x40c083, 3)
+        emit4(o, w, 0x40eb8341)
+        emit4(o, w, 0x40fb8341)
+        jump(o, w, 131, 10)
+        bind(w, 11)
+        emit_bytes(o, w, 0xdb8545c20148, 6)
+        jump(o, w, 132, 12)
+        emit_bytes(o, w, 0xffffffffc2c749, 7)
+        emit_bytes(o, w, 0xd2f5a042c4, 5)
+        emit_bytes(o, w, 0xf292fbc1c4, 5)
+        emit_bytes(o, w, 0x07046fce7ff162, 7)
+        emit_bytes(o, w, 0x027f4e7ff162, 6)
+        emit_bytes(o, w, 0xda014c, 3)
+    else:
+        emit_bytes(o, w, 0xfe8948f18948, 6)
+        emit_bytes(o, w, 0xa4f3fcd78948, 6)
+        emit_bytes(o, w, 0xfa8948, 3)
+    bind(w, 12)
+    # 16+4 suffix bytes, return zero-extended wire length.
+    emit4(o, w, 0x056ffac5)
+    target(o, w, 25)
+    emit4(o, w, 0x027ffac5)
+    emit_bytes(o, w, 0x058b, 2)
+    target(o, w, 26)
+    emit_bytes(o, w, 0x104289, 3)
+    emit_bytes(o, w, 0xc08944, 3)
+    emit4(o, w, 0xc377f8c5)
+    # Compact table dispatch for scalar mixed writes.
+    if VECTOR == 0:
+        bind(w, 13)
+        emit_bytes(o, w, 0x0d8d4c, 3)
+        target(o, w, 27)
+        emit_bytes(o, w, 0xd23145, 3)
+        bind(w, 14)
+        emit_bytes(o, w, 0x1704b60f42, 5)
+        emit_bytes(o, w, 0x20f883, 3)
+        jump(o, w, 130, 16)
+        emit_bytes(o, w, 0x22f883, 3)
+        jump(o, w, 132, 16)
+        emit_bytes(o, w, 0x5cf883, 3)
+        jump(o, w, 132, 16)
+        emit_bytes(o, w, 0xc2ff480288, 5)
+        bind(w, 15)
+        emit_bytes(o, w, 0xc2ff41, 3)
+        emit_bytes(o, w, 0xf23941, 3)
+        jump(o, w, 130, 14)
+        jump(o, w, 0, 12)
+        bind(w, 16)
+        emit4(o, w, 0xc1048b49)
+        emit_bytes(o, w, 0xe06ef9e1c4, 5)
+        emit4(o, w, 0x30e8c148)
+        emit4(o, w, 0xf092f9c5)
+        emit_bytes(o, w, 0x08e8c1, 3)
+        emit_bytes(o, w, 0x227f4e7ff162, 6)
+        emit_bytes(o, w, 0xc20148, 3)
+        jump(o, w, 0, 15)
+    else:
+        # Second pass when at least one byte expands. RDI, RSI track the next
+        # chunk. R11 marks unconsumed bytes. R10 is the subset to encode.
+        bind(w, 13)
+        emit_bytes(o, w, 0xf685, 2)
+        jump(o, w, 132, 12)
+        emit_bytes(o, w, 0x40b941, 6)
+        emit_bytes(o, w, 0x40fe83, 3)
+        emit4(o, w, 0xce420f44)
+        emit_bytes(o, w, 0xffffffffc3c749, 7)
+        emit_bytes(o, w, 0xdbf5b042c4, 5)
+        emit_bytes(o, w, 0xfb92fbc1c4, 5)
+        emit_bytes(o, w, 0xc16f48fdf162, 6)
+        emit_bytes(o, w, 0x076f4f7ff162, 6)
+        emit_bytes(o, w, 0xce2944cf014c, 6)
+        # K2 = control | quote | backslash. Inactive lanes hold spaces.
+        emit_bytes(o, w, 0x01c93e487df362, 7)
+        emit_bytes(o, w, 0xd274487df162, 6)
+        emit_bytes(o, w, 0xdb74487df162, 6)
+        emit_bytes(o, w, 0xd345ece1c4, 5)
+        emit_bytes(o, w, 0xd245f4e1c4, 5)
+        emit_bytes(o, w, 0xd293fb61c4, 5)
+        emit_bytes(o, w, 0xd2854d, 3)
+        jump(o, w, 133, 14)
+        # No special byte in this chunk. Store the whole active set.
+        emit_bytes(o, w, 0x027f4f7ff162, 6)
+        emit_bytes(o, w, 0xca014c, 3)
+        jump(o, w, 0, 13)
+        bind(w, 14)
+        emit_bytes(o, w, 0x0d8d4c, 3)
+        target(o, w, 27)
+        bind(w, 15)
+        # BLSI finds the first escape. RCX = pending ordinary bytes before it.
+        emit_bytes(o, w, 0xdaf3f8c2c4, 5)
+        emit4(o, w, 0xff488d48)
+        emit_bytes(o, w, 0xd9214c, 3)
+        emit_bytes(o, w, 0xcb3149c33149, 6)
+        emit_bytes(o, w, 0xe192fbe1c4, 5)
+        emit_bytes(o, w, 0xe892fbe1c4, 5)
+        # VPCOMPRESSB under one-hot K5, zeroing all other lanes.
+        emit_bytes(o, w, 0xc463cd7df262, 6)
+        emit4(o, w, 0xe07ef9c5)
+        emit4(o, w, 0xc1048b49)
+        # Store the active ordinary prefix and advance its population count.
+        emit_bytes(o, w, 0x02634c7df262, 6)
+        emit_bytes(o, w, 0xc9b80f48f3, 5)
+        emit_bytes(o, w, 0xca0148, 3)
+        # Bits 0..47 = wire bytes, 48..55 = write mask, 56..63 = length.
+        emit_bytes(o, w, 0xe06ef9e1c4, 5)
+        emit4(o, w, 0x30e8c148)
+        emit4(o, w, 0xf092f9c5)
+        emit_bytes(o, w, 0x08e8c1, 3)
+        emit_bytes(o, w, 0x227f4e7ff162, 6)
+        emit_bytes(o, w, 0xc20148, 3)
+        # BLSR drops the handled bit. ZF tests the remaining mask.
+        emit_bytes(o, w, 0xcaf3a8c2c4, 5)
+        jump(o, w, 133, 15)
+        emit_bytes(o, w, 0xe392fbc1c4, 5)
+        emit_bytes(o, w, 0x02634c7df262, 6)
+        emit_bytes(o, w, 0xdbb80f4df3, 5)
+        emit_bytes(o, w, 0xda014c, 3)
+        jump(o, w, 0, 13)
+    bind(w, 20)
+    emit_bytes(o, w, 0xfffffffeb8, 5)
+    emit4(o, w, 0xc377f8c5)
+    bind(w, 21)
+    emit_bytes(o, w, 0xfffffffdb8, 5)
+    emit4(o, w, 0xc377f8c5)
+    return 0
+
+def data(o:mutbuf, w:mutbuf) -> u64:
+    bind(w, 27)
+    c = 0
+    while c < 93:
+        emit8(o, w, token(c))
+        c = c + 1
+    bind(w, 22)
+    emit8(o, w, 0)
+    emit8(o, w, 0x7266006e7462)
+    emit8(o, w, 0)
+    emit8(o, w, 0)
+    emit8(o, w, 0x3736353433323130)
+    emit8(o, w, 0x6665646362613938)
+    bind(w, 23)
+    emit8(o, w, 0x07ffffffffffffff)
+    bind(w, 24)
+    i = 0
+    while i < 79:
+        if i == 59:
+            bind(w, 25)
+        if i == 75:
+            bind(w, 26)
+        emit(o, w, byte(w, 320 + i))
+        i = i + 1
+    return 0
+
+def token(c:u64) -> u64:
+    # Only the selected 34 byte values are reachable.
+    code = 0
+    if c == 34 or c == 92:
+        code = c
+    if c >= 8 and c <= 13:
+        code = (0x7266006e7462 >> ((c - 8) * 8)) & 255
+    if code != 0:
+        return 0x020300000000005c | (code << 8)
+    if c >= 32:
+        return 0
+    low = c & 15
+    if low < 10:
+        low = low + 48
+    else:
+        low = low + 87
+    return 0x063f00003030755c | ((48 + (c >> 4)) << 32) | (low << 40)
