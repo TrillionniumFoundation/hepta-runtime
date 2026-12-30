@@ -1,0 +1,59 @@
+{
+  "schema": "hepta.runtime.prospective-cloud-source-r3-relation.v1",
+  "previous_commit": "44f5962990fb14036116480527f3b6952836d07c",
+  "source_observation": {
+    "run": 52854330714,
+    "job": 163619588674,
+    "artifact": 18283542256,
+    "explicit_stderr": {
+      "bytes": 10742,
+      "sha256": "64fd1deec3bd12810f20313979ece3848619b287dbeaa2cadf72bf586babb064"
+    },
+    "tests": 53,
+    "failures": 1
+  },
+  "before": {
+    "bytes": 23480,
+    "sha256": "10ac1b6e9c7140172ec886a7904165afd2e4d6278a54c13d07fbcebe85b1a02a"
+  },
+  "after": {
+    "bytes": 25671,
+    "sha256": "28f5ad56bea3d95da13301963e3d47e1643ad16f501565195fa2b7bda6860562"
+  },
+  "exact_edits": [
+    {
+      "before": "import argparse, base64,",
+      "after": "import argparse, ast, base64,"
+    },
+    {
+      "before": "BRANCH = \"integration/hia-runtime886-core57-cloud-a79e-r2\"",
+      "after": "BRANCH = \"integration/hia-runtime886-core57-cloud-a79e-r3\""
+    },
+    {
+      "before": "def command_environment():",
+      "after": "\nARM_EXPORTER = \"tests/hia_arm64_subject_export.py\"\nARM_EXPORTER_PIN = {\"bytes\": 106068, \"sha256\": \"21ea113eb70edc556d57d3381afb72a8cb981b2d953e95b0e6af744fec258190\"}\ndef project_arm_sources(raw):\n    \"\"\"Add only this observed source identity; preserve every historical member.\"\"\"\n    require(pin(raw) == ARM_EXPORTER_PIN, \"ARM exporter full preimage differs\")\n    anchor = b\"HEPTA_SOURCES = frozenset({\\n\"\n    require(raw.count(anchor) == 1 and CORE.encode() not in raw, \"ARM source identity projection is not unique\")\n    after = raw.replace(anchor, anchor + ('    \"' + CORE + '\",\\n').encode(), 1)\n    before_tree, after_tree = ast.parse(raw), ast.parse(after)\n    def selection(tree):\n        values = [n for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1\n                  and isinstance(n.targets[0], ast.Name) and n.targets[0].id == \"HEPTA_SOURCES\"]\n        require(len(values) == 1, \"ARM exporter selection declaration differs\")\n        expression = values[0].value\n        require(isinstance(expression, ast.Call) and isinstance(expression.func, ast.Name)\n                and expression.func.id == \"frozenset\" and len(expression.args) == 1\n                and not expression.keywords, \"ARM exporter selection call differs\")\n        values_set = ast.literal_eval(expression.args[0])\n        require(type(values_set) is set and all(type(v) is str and re.fullmatch(\"[0-9a-f]{40}\", v)\n                                              for v in values_set), \"ARM exporter set differs\")\n        return values[0], values_set\n    old_node, old_set = selection(before_tree)\n    new_node, new_set = selection(after_tree)\n    require(CORE not in old_set and new_set == old_set | {CORE}, \"ARM exporter historical members changed\")\n    after_tree.body[after_tree.body.index(new_node)] = old_node\n    require(ast.dump(before_tree) == ast.dump(after_tree), \"ARM exporter code changed outside its source set\")\n    require(after.replace(anchor + ('    \"' + CORE + '\",\\n').encode(), anchor, 1) == raw,\n            \"ARM exporter complete inverse differs\")\n    return after\n\ndef command_environment():"
+    },
+    {
+      "before": "names = set(JSON_PINS) | set(LITERALS) | {ANCESTRY, \"src/mcp/hia_core_language_registry.json\"}",
+      "after": "names = set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, ANCESTRY, \"src/mcp/hia_core_language_registry.json\"}"
+    },
+    {
+      "before": "for name in set(JSON_PINS) | set(LITERALS)}",
+      "after": "for name in set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER}}"
+    },
+    {
+      "before": "    for name, payload in mutations.items():",
+      "after": "    mutations[ARM_EXPORTER] = project_arm_sources(originals[ARM_EXPORTER])\n    for name, payload in mutations.items():"
+    }
+  ],
+  "full_inverse_equal": true,
+  "budgets": {
+    "owners": [
+      180,
+      180
+    ],
+    "cleanup": 3,
+    "whole": 570
+  },
+  "final_tuple": null
+}
