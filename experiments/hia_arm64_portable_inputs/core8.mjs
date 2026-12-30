@@ -9,7 +9,17 @@ export function threeBufferProgram(source, profile = "packing") {
   }
   const message = profile === "message"
   const weights = profile === "weights"
-  invariant(message || weights || profile === "packing", "profile")
+  const protocol = profile === "protocol"
+  const request = profile === "request"
+  const front = profile === "front" || request
+  const projection = protocol || front
+  invariant(message || weights || projection || profile === "packing", "profile")
+  if (projection) {
+    const name = protocol ? "runtime_protocol_span" :
+      request ? "sdk_target_request_projection" : "sdk_target_frontend_call_projection"
+    invariant(typeof source === "string" &&
+      source.startsWith("hia-asm.v1 hepta.hia.program.v8 "+name+"\n"), "projection source")
+  }
   if (weights) invariant(typeof source === "string" &&
     source.startsWith("hia-asm.v1 hepta.hia.program.v8 runtime_weight_profiles_params\n"), "weights source")
   if (message) invariant(typeof source === "string" &&
@@ -38,15 +48,16 @@ export function threeBufferProgram(source, profile = "packing") {
     const [id, actual] = match(/^(b\d+)\(([^()]*)\)$/, str)
     return {id, args: fields(actual)}
   }
-  invariant(typeof source === "string" && source.length > 0 && source.length <= (message ? 450000 : 320000))
+  invariant(typeof source === "string" && source.length > 0 && source.length <= (message ? 450000 : protocol ? 360000 : 320000))
   const lines = source.split("\n")
   invariant(/^hia-asm\.v1 hepta\.hia\.program\.v8 [a-z0-9_]+$/.test(lines.shift()) && lines.pop() === "")
   let fn = null, block = null
   for (const line of lines) {
     if (line.startsWith("fn ")) {
-      const [name, args, result] = match(/^fn (f\d+)\(([^()]*)\) -> \((u32|u64|bool)\) effects\(read,write,trap\) entry\(b0\)$/, line)
+      const [name, args, result, first] = match(/^fn (f\d+)\(([^()]*)\) -> \((u32|u64|bool|usize)\) effects\(read,write,trap\) entry\((b\d+)\)$/, line)
+      invariant(protocol || (first === "b0" && result !== "usize"), "function signature")
       invariant(fn === null && !functions.has(name))
-      fn = {name, params: params(args), result, blocks: new Map()}
+      fn = {name, params: params(args), result, first, blocks: new Map()}
       functions.set(name, fn)
     } else if (line.startsWith("block ")) {
       const [id, args] = match(/^block (b\d+)\(([^()]*)\)$/, line)
@@ -108,6 +119,8 @@ export function threeBufferProgram(source, profile = "packing") {
       const callee = functions.get(op.callee)
       return callee && ty === callee.result && exact(...callee.params.map(p => p[1]))
     }
+    if (code === "borrow.read") return projection && exact("mutbuf") && ty === "readbuf"
+    if (code === "loan.end") return projection && exact("readbuf") && ty === null
     if (code === "buffer.len") return exact(a) && buffer(a) && ty === "usize"
     if (code === "buffer.load") return exact(a,"usize") && buffer(a) && ty === "u8"
     if (code === "buffer.store") return ty === null && exact("mutbuf","usize","u8")
@@ -115,10 +128,10 @@ export function threeBufferProgram(source, profile = "packing") {
     if (code === "buffer.move_within") return ty === null && exact("mutbuf","usize","usize","usize")
     if (code === "buffer.copy_range") return ty === null && buffer(args[1]) &&
       exact("mutbuf",args[1],"usize","usize","usize")
-    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || ((message || weights) && ty === "bool"))
+    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || ((message || weights || projection) && ty === "bool"))
     if (code === "bool.or" || code === "bool.and") return exact("bool","bool") && ty === "bool"
     if (code === "int.div.checked" || code === "int.rem.checked")
-      return message && numbers.has(ty) && exact(ty,ty)
+      return (message || (protocol && code === "int.div.checked")) && numbers.has(ty) && exact(ty,ty)
     if (arithmetic.has(code) || code === "int.shl.checked" || code === "int.shr.checked")
       return numbers.has(ty) && exact(ty,ty)
     if ((code === "compare.eq" || code === "compare.ne") && a === "bool")
@@ -126,7 +139,7 @@ export function threeBufferProgram(source, profile = "packing") {
     return compare.has(code) && ty === "bool" && numbers.has(a) && exact(a,a)
   }
   for (const f of functions.values()) {
-    const entry = f.blocks.get("b0")
+    const entry = f.blocks.get(f.first)
     invariant(entry && JSON.stringify(entry.params) === JSON.stringify(f.params))
     for (const bb of f.blocks.values()) {
       const env = new Map(bb.params)
@@ -134,13 +147,27 @@ export function threeBufferProgram(source, profile = "packing") {
         invariant(env.has(id), "out-of-scope operand")
         return env.get(id)
       }
+      // Only block-local read loans consisting of casts, a single copy and end.
+      // No intervening calls, mutation of the source or escaping references.
+      let loan = null, copied = false
       for (const op of bb.ops) {
+        if (loan !== null) {
+          if (op.code === "loan.end") {
+            invariant(copied && op.args[0] === loan, "loan end")
+          } else if (op.code === "buffer.copy_range") {
+            invariant(!copied && op.args[1] === loan, "borrow copy")
+            copied = true
+          } else invariant(!copied && op.code === "int.cast", "borrow scope")
+        } else invariant(op.code !== "loan.end", "loan start")
         invariant(validate(op,op.args.map(use)), "invalid types or operation " + op.code)
         if (op.dst !== null) {
           invariant(!env.has(op.dst))
           env.set(op.dst,op.ty)
         }
+        if (op.code === "borrow.read") { loan = op.dst; copied = false }
+        if (op.code === "loan.end") { env.delete(loan); loan = null }
       }
+      invariant(loan === null, "unfinished loan")
       const term = bb.term
       if (term.result) invariant(use(term.result) === f.result)
       else {
@@ -167,19 +194,56 @@ export function threeBufferProgram(source, profile = "packing") {
     if (t.edges) for (const e of t.edges) e.args = e.args.map(slot)
   }
   const checkRange = (a,start,n) => invariant(start+n <= BigInt(a.byteLength), "range")
-  const bytes = a => new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
+  // Only "front" and "request" take a size instead of a pre-existing scratch image.
+  // It starts with zeroes and reserves at most 64 actual 4 KiB pages.
+  class Scratch {
+    constructor(n) { this.byteLength = n; this.pages = new Map() }
+    getUint8(i) {
+      invariant(i >= 0 && i < this.byteLength,"range")
+      const page = this.pages.get(i>>>12)
+      return page ? page[i & 4095] : 0
+    }
+    setUint8(i,x) {
+      invariant(i >= 0 && i < this.byteLength,"range")
+      const key = i>>>12
+      if (!this.pages.has(key)) {
+        invariant(this.pages.size < 64,"page limit")
+        this.pages.set(key,new Uint8Array(4096))
+      }
+      this.pages.get(key)[i & 4095] = x
+    }
+    subarray(start,end) {
+      invariant(end-start<=65536 && end>=start,"copy limit")
+      const result = new Uint8Array(end-start)
+      for (let i=start; i<end; i++) result[i-start] = this.getUint8(i)
+      return result
+    }
+    set(source,start) {
+      invariant(source.length<=65536,"copy limit")
+      for (let i=0; i<source.length; i++) this.setUint8(start+i,source[i])
+    }
+    copyWithin(dst,start,end) { this.set(this.subarray(start,end),dst) }
+    fill(x,start,end) {
+      invariant(end-start<=65536 && end>=start,"fill limit")
+      for (let i=start; i<end; i++) this.setUint8(i,x)
+    }
+  }
+  const bytes = a => a instanceof Scratch ? a : new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   return function run(input, output, work, budget) {
     const bounded = (a, limit) => a instanceof Uint8Array && a.length <= limit
-    invariant(bounded(input,2097152) && bounded(output,2097152) && bounded(work,weights ? 73728 : message ? 65536 : 4096), "size")
+    const cap = projection ? 65536 : 2097152
+    const workspace = front ? Number.isInteger(work) && work >= 0 && work <= 100663296 :
+      bounded(work,protocol ? 65536 : weights ? 73728 : message ? 65536 : 4096)
+    invariant(bounded(input,cap) && bounded(output,cap) && workspace, "size")
     invariant(Number.isInteger(budget) && budget > 0 && budget <= 40000000, "step limit")
-    const out = Uint8Array.from(output), state = Uint8Array.from(work)
+    const out = Uint8Array.from(output), state = front ? new Scratch(work) : Uint8Array.from(work)
     let left = budget, entries = 0
     const spend = () => invariant(--left >= 0, "step limit")
     function call(name, params, depth) {
       invariant(depth < 16, "call depth")
       entries++
       const f = functions.get(name)
-      let id = "b0"
+      let id = f.first
       const env = []
       const get = x => env[x]
       for (;;) {
@@ -211,6 +275,8 @@ export function threeBufferProgram(source, profile = "packing") {
               invariant(b < BigInt(widths.get(ty)), "shift")
               v = code === "int.shl.checked" ? cast(a << b,ty) : a >> b
               break
+            case "borrow.read": v = a; break
+            case "loan.end": env[args[0]] = undefined; break
             case "buffer.len": v = BigInt(a.byteLength); break
             case "buffer.load": v = BigInt(a.getUint8(Number(b))); break
             case "buffer.store": a.setUint8(Number(b),Number(c)); break
@@ -245,7 +311,7 @@ export function threeBufferProgram(source, profile = "packing") {
       }
     }
     const result = Number(call("f0",[new DataView(input.buffer,input.byteOffset,input.length),
-                                     new DataView(out.buffer),new DataView(state.buffer)],0))
+                                     new DataView(out.buffer),front ? state : new DataView(state.buffer)],0))
     return {result, steps: budget-left, entries, output: out, scratch: state}
   }
 }
