@@ -1,0 +1,49 @@
+--- a/peer.rs
++++ b/peer.rs
+@@ -255,7 +255,7 @@
+     if MODE>=5 && n<=64 {
+         text=_mm512_maskz_loadu_epi8(mask,src.cast());
+         _mm512_mask_storeu_epi8(w.add(16384).cast(),mask,text);
+-    } else {
++    } else if MODE!=11 || total!=n {
+         copy_nonoverlapping(src,w.add(16384),n);
+     }
+     let prefix:&[u8]=if policy==1 {b"{\"content\":[{\"type\":\"text\",\"text\":\""}
+@@ -265,7 +265,10 @@
+     put(8232,0);
+     put(8248,cursor);
+     let Some(need)=cursor.checked_add(suffix.len()-1) else {return 0xffff_fffc};
+-    if need>cap {return grow(2,need)}
++    if need>cap {
++        if MODE==11 && n>64 && total==n {copy_nonoverlapping(src,w.add(16384),n);}
++        return grow(2,need);
++    }
+     put(8232,1);
+     set(0,3544424519522603592);
+     set(8,0);
+@@ -279,7 +282,19 @@
+     let dst=out.add(64+prefix.len());
+     if n==total {
+         if MODE>=5 && n<=64 {_mm512_mask_storeu_epi8(dst.cast(),mask,text)}
+-        else {copy_nonoverlapping(src,dst,n)}
++        else if MODE==11 {
++            let mut j=0;
++            while n-j>=64 {
++                let v=_mm512_loadu_si512(src.add(j).cast());
++                _mm512_storeu_si512(w.add(16384+j).cast(),v);
++                _mm512_storeu_si512(dst.add(j).cast(),v);
++                j+=64;
++            }
++            let tail=_bzhi_u64(!0,(n-j) as u32);
++            let v=_mm512_maskz_loadu_epi8(tail,src.add(j).cast());
++            _mm512_mask_storeu_epi8(w.add(16384+j).cast(),tail,v);
++            _mm512_mask_storeu_epi8(dst.add(j).cast(),tail,v);
++        } else {copy_nonoverlapping(src,dst,n)}
+     }
+     else if MODE%5==0 {grouped::<false>(src,n,dst)}
+     else if MODE%5==3 {grouped::<true>(src,n,dst)}
+@@ -308,3 +323,4 @@
+ export!(rvsplit,7);
+ export!(rvduet,8);
+ export!(rvlane,9);
++export!(rtwin,11);

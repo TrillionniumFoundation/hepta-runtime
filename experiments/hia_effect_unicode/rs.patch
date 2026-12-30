@@ -1,0 +1,87 @@
+--- a/peer.rs
++++ b/peer.rs
+@@ -180,6 +180,36 @@
+     true
+ }
+
++// The preceding three bytes are always within the checked request.
++#[inline(always)]
++unsafe fn bulk(s:*const u8,total:usize)->bool {
++    if *s.add(total-1)>=192 || *s.add(total-2)>=224 || *s.add(total-3)>=240 {return false}
++    let mut i=64;
++    while i<total {
++        let mask=_bzhi_u64(!0,(total-i).min(64) as u32);
++        let x=_mm512_maskz_loadu_epi8(mask,s.add(i).cast());
++        let a=_mm512_maskz_loadu_epi8(mask,s.add(i-1).cast());
++        let b=_mm512_maskz_loadu_epi8(mask,s.add(i-2).cast());
++        let c=_mm512_maskz_loadu_epi8(mask,s.add(i-3).cast());
++        let required=_mm512_cmpge_epu8_mask(a,_mm512_set1_epi8(-64))|
++                     _mm512_cmpge_epu8_mask(b,_mm512_set1_epi8(-32))|
++                     _mm512_cmpge_epu8_mask(c,_mm512_set1_epi8(-16));
++        let lead=_mm512_cmpge_epu8_mask(x,_mm512_set1_epi8(-64));
++        let mut invalid=required ^ _mm512_movepi8_mask(x) ^ lead;
++        let delta=_mm512_sub_epi8(x,_mm512_set1_epi8(-62));
++        invalid|=lead & _mm512_cmpgt_epu8_mask(delta,_mm512_set1_epi8(50));
++        let small=_mm512_cmplt_epu8_mask(x,_mm512_set1_epi8(-96));
++        let low=_mm512_cmplt_epu8_mask(x,_mm512_set1_epi8(-112));
++        invalid|=small & _mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-32));
++        invalid|=!small & _mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-19));
++        invalid|=low & _mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-16));
++        invalid|=!low & _mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-12));
++        if invalid!=0 {return false}
++        i+=64;
++    }
++    true
++}
++
+ #[inline(always)]
+ unsafe fn construct<const MODE:u8>(s:*const u8,size:usize,out:*mut u8,cap:usize,w:*mut u8,space:usize)->u64 {
+     let get=|offset:usize|s.add(offset).cast::<usize>().read_unaligned();
+@@ -219,8 +249,15 @@
+         }
+         i+=q;
+     }
+-    if !ascii && !valid(src,n) {return invalid}
+-    copy_nonoverlapping(src,w.add(16384),n);
++    if !ascii && !(if MODE>=5 {bulk(s,size)} else {valid(src,n)}) {return invalid}
++    let mask=_bzhi_u64(!0,n.min(64) as u32);
++    let mut text=_mm512_setzero_si512();
++    if MODE>=5 && n<=64 {
++        text=_mm512_maskz_loadu_epi8(mask,src.cast());
++        _mm512_mask_storeu_epi8(w.add(16384).cast(),mask,text);
++    } else {
++        copy_nonoverlapping(src,w.add(16384),n);
++    }
+     let prefix:&[u8]=if policy==1 {b"{\"content\":[{\"type\":\"text\",\"text\":\""}
+                          else {b"{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\""};
+     let suffix:&[u8]=if error==1 {b"\"}],\"isError\":true}"} else {b"\"}],\"isError\":false}"};
+@@ -240,11 +277,15 @@
+     set(56,0);
+     copy_nonoverlapping(prefix.as_ptr(),out.add(64),prefix.len());
+     let dst=out.add(64+prefix.len());
+-    if n==total {copy_nonoverlapping(src,dst,n)}
+-    else if MODE==0 {grouped::<false>(src,n,dst)}
+-    else if MODE==3 {grouped::<true>(src,n,dst)}
+-    else if MODE==4 {scatter::<true>(src,n,dst)}
+-    else {by_block::<MODE>(src,n,dst)}
++    if n==total {
++        if MODE>=5 && n<=64 {_mm512_mask_storeu_epi8(dst.cast(),mask,text)}
++        else {copy_nonoverlapping(src,dst,n)}
++    }
++    else if MODE%5==0 {grouped::<false>(src,n,dst)}
++    else if MODE%5==3 {grouped::<true>(src,n,dst)}
++    else if MODE%5==4 {scatter::<true>(src,n,dst)}
++    else if MODE%5==1 {by_block::<1>(src,n,dst)}
++    else {by_block::<2>(src,n,dst)}
+     copy_nonoverlapping(suffix.as_ptr(),out.add(cursor-1),suffix.len());
+     64
+ }
+@@ -262,3 +303,8 @@
+ export!(rsplit,2);
+ export!(rduet,3);
+ export!(rlane,4);
++export!(rvgroups,5);
++export!(rvblock,6);
++export!(rvsplit,7);
++export!(rvduet,8);
++export!(rvlane,9);

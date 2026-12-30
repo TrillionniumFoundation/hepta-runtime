@@ -1,0 +1,41 @@
+--- a/peer.cpp
++++ b/peer.cpp
+@@ -248,10 +248,11 @@
+         mask=_bzhi_u64(~U(0),n);
+         text=_mm512_maskz_loadu_epi8(mask,src);
+         _mm512_mask_storeu_epi8(w+16384,mask,text);
+-    } else std::memcpy(w+16384,src,n);
++    } else if(Method!=11 || encoded!=n) std::memcpy(w+16384,src,n);
+     U prefix=policy==1 ? 35 : 59;
+     U cursor=65+prefix+encoded;
+     U sizeOut=cursor+19-error;
++    if(Method==11 && n>64 && encoded==n && cap<sizeOut) std::memcpy(w+16384,src,n);
+     put(w+8248,cursor);
+     put(w+8232,0);
+     if(sizeOut<cursor) return 0xfffffffcu;
+@@ -270,7 +271,19 @@
+     B* d=out+64+prefix;
+     if(encoded==n) {
+         if(Method>=5 && n<=64) _mm512_mask_storeu_epi8(d,mask,text);
+-        else std::memcpy(d,src,n);
++        else if constexpr(Method==11) {
++            U i=0;
++            while(n-i>=64) {
++                auto v=_mm512_loadu_si512(src+i);
++                _mm512_storeu_si512(w+16384+i,v);
++                _mm512_storeu_si512(d+i,v);
++                i+=64;
++            }
++            U tail=_bzhi_u64(~U(0),n-i);
++            auto v=_mm512_maskz_loadu_epi8(tail,src+i);
++            _mm512_mask_storeu_epi8(w+16384+i,tail,v);
++            _mm512_mask_storeu_epi8(d+i,tail,v);
++        } else std::memcpy(d,src,n);
+     } else if constexpr(Method%5==0) grouped<false>(src,n,d);
+     else if constexpr(Method%5==3) grouped<true>(src,n,d);
+     else if constexpr(Method%5==4) scatter<true>(src,n,d);
+@@ -291,3 +304,4 @@
+ EXPORT(cvsplit,7)
+ EXPORT(cvduet,8)
+ EXPORT(cvlane,9)
++EXPORT(ctwin,11)

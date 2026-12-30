@@ -1,0 +1,81 @@
+--- a/peer.cpp
++++ b/peer.cpp
+@@ -179,6 +179,33 @@
+     return true;
+ }
+
++// s points at the header. Its final three bytes are checked zeros.
++static inline bool bulk(const B* s,U total) {
++    if(s[total-1]>=192 || s[total-2]>=224 || s[total-3]>=240) return false;
++    for(U i=64;i<total;i+=64) {
++        U mask=_bzhi_u64(~U(0),std::min<U>(total-i,64));
++        auto x=_mm512_maskz_loadu_epi8(mask,s+i);
++        auto a=_mm512_maskz_loadu_epi8(mask,s+i-1);
++        auto b=_mm512_maskz_loadu_epi8(mask,s+i-2);
++        auto c=_mm512_maskz_loadu_epi8(mask,s+i-3);
++        U required=_mm512_cmpge_epu8_mask(a,_mm512_set1_epi8(-64))|
++                   _mm512_cmpge_epu8_mask(b,_mm512_set1_epi8(-32))|
++                   _mm512_cmpge_epu8_mask(c,_mm512_set1_epi8(-16));
++        U lead=_mm512_cmpge_epu8_mask(x,_mm512_set1_epi8(-64));
++        U invalid=required ^ _mm512_movepi8_mask(x) ^ lead;
++        auto delta=_mm512_sub_epi8(x,_mm512_set1_epi8(-62));
++        invalid|=lead&_mm512_cmpgt_epu8_mask(delta,_mm512_set1_epi8(50));
++        U small=_mm512_cmplt_epu8_mask(x,_mm512_set1_epi8(-96));
++        U low=_mm512_cmplt_epu8_mask(x,_mm512_set1_epi8(-112));
++        invalid|=small&_mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-32));
++        invalid|=~small&_mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-19));
++        invalid|=low&_mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-16));
++        invalid|=~low&_mm512_cmpeq_epi8_mask(a,_mm512_set1_epi8(-12));
++        if(invalid) return false;
++    }
++    return true;
++}
++
+ template<unsigned Method>
+ static inline U construct(const B* s,U size,B* out,U cap,B* w,U extent) {
+     constexpr U invalid=0xffffffffu;
+@@ -214,8 +241,14 @@
+         }
+         i+=q;
+     }
+-    if(!ascii && !valid(src,n)) return invalid;
+-    std::memcpy(w+16384,src,n);
++    if(!ascii && !(Method>=5 ? bulk(s,size) : valid(src,n))) return invalid;
++    U mask=0;
++    auto text=_mm512_setzero_si512();
++    if(Method>=5 && n<=64) {
++        mask=_bzhi_u64(~U(0),n);
++        text=_mm512_maskz_loadu_epi8(mask,src);
++        _mm512_mask_storeu_epi8(w+16384,mask,text);
++    } else std::memcpy(w+16384,src,n);
+     U prefix=policy==1 ? 35 : 59;
+     U cursor=65+prefix+encoded;
+     U sizeOut=cursor+19-error;
+@@ -235,11 +268,13 @@
+     if(policy==1) std::memcpy(out+64,"{\"content\":[{\"type\":\"text\",\"text\":\"",35);
+     else std::memcpy(out+64,"{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"",59);
+     B* d=out+64+prefix;
+-    if(encoded==n) std::memcpy(d,src,n);
+-    else if constexpr(Method==0) grouped<false>(src,n,d);
+-    else if constexpr(Method==3) grouped<true>(src,n,d);
+-    else if constexpr(Method==4) scatter<true>(src,n,d);
+-    else by_block<Method>(src,n,d);
++    if(encoded==n) {
++        if(Method>=5 && n<=64) _mm512_mask_storeu_epi8(d,mask,text);
++        else std::memcpy(d,src,n);
++    } else if constexpr(Method%5==0) grouped<false>(src,n,d);
++    else if constexpr(Method%5==3) grouped<true>(src,n,d);
++    else if constexpr(Method%5==4) scatter<true>(src,n,d);
++    else by_block<Method%5>(src,n,d);
+     if(error) std::memcpy(out+cursor-1,"\"}],\"isError\":true}",19);
+     else std::memcpy(out+cursor-1,"\"}],\"isError\":false}",20);
+     return 64;
+@@ -251,3 +286,8 @@
+ EXPORT(csplit,2)
+ EXPORT(cduet,3)
+ EXPORT(clane,4)
++EXPORT(cvgroups,5)
++EXPORT(cvblock,6)
++EXPORT(cvsplit,7)
++EXPORT(cvduet,8)
++EXPORT(cvlane,9)
