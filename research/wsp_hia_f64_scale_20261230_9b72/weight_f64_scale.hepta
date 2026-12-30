@@ -1,0 +1,225 @@
+hia-asm.v1 hepta.hia.program.v8 weight_f64_scale
+exports(weight_f64_scale_admit,weight_f64_scale_rne)
+fn weight_f64_scale_admit(w:u64,k:u64) -> (u64) effects(trap) entry(entry)
+block entry(w:u64,k:u64)
+  am:u64 = const() {"value":9223372036854775807}
+  sm:u64 = const() {"value":9223372036854775808}
+  em:u64 = const() {"value":9218868437227405312}
+  ob:u64 = const() {"value":4607182418800017408}
+  z:u64 = const() {"value":0}
+  wa:u64 = bit.and(w,am)
+  ka:u64 = bit.and(k,am)
+  we:u64 = bit.and(wa,em)
+  ke:u64 = bit.and(ka,em)
+  ks:u64 = bit.and(k,sm)
+  wf:bool = compare.ne(we,em)
+  kf:bool = compare.ne(ke,em)
+  kp:bool = compare.eq(ks,z)
+  kz:bool = compare.eq(ka,z)
+  nn:bool = bool.or(kp,kz)
+  bound:bool = compare.le(ka,ob)
+  finite:bool = bool.and(wf,kf)
+  domain:bool = bool.and(nn,bound)
+  valid:bool = bool.and(finite,domain)
+  yes:u64 = const() {"value":1}
+  no:u64 = const() {"value":2}
+  status:u64 = select(valid,yes,no)
+  ret(status)
+end
+fn normalize_mantissa(a:u64) -> (u64) effects(trap) entry(entry)
+block entry(a:u64)
+  sh:u64 = const() {"value":52}
+  fm:u64 = const() {"value":4503599627370495}
+  ib:u64 = const() {"value":4503599627370496}
+  z:u64 = const() {"value":0}
+  e:u64 = int.shr.checked(a,sh)
+  f:u64 = bit.and(a,fm)
+  normal:bool = compare.ne(e,z)
+  with_bit:u64 = bit.or(f,ib)
+  m:u64 = select(normal,with_bit,f)
+  jump loop(m,z)
+block loop(lm:u64,ln:u64)
+  ib_loop:u64 = const() {"value":4503599627370496}
+  done:bool = compare.ge(lm,ib_loop)
+  branch done finish(lm,ln) step(lm,ln)
+block step(sm:u64,sn:u64)
+  one:u64 = const() {"value":1}
+  next_m:u64 = int.shl.checked(sm,one)
+  next_n:u64 = int.add.checked(sn,one)
+  jump loop(next_m,next_n)
+block finish(em:u64,en:u64)
+  six:u64 = const() {"value":6}
+  shifted:u64 = int.shl.checked(em,six)
+  packed:u64 = bit.or(shifted,en)
+  ret(packed)
+end
+fn round_two_words(lo:u64,hi:u64,d:u64) -> (u64) effects(trap) entry(entry)
+block entry(lo:u64,hi:u64,d:u64)
+  width:u64 = const() {"value":64}
+  below:bool = compare.lt(d,width)
+  branch below low(lo,hi,d) high_or_equal(lo,hi,d)
+block low(ll:u64,lh:u64,ld:u64)
+  w:u64 = const() {"value":64}
+  one:u64 = const() {"value":1}
+  up:u64 = int.sub.checked(w,ld)
+  ql:u64 = int.shr.checked(ll,ld)
+  qh:u64 = int.shl.checked(lh,up)
+  q:u64 = bit.or(ql,qh)
+  boundary:u64 = int.shl.checked(one,ld)
+  mask:u64 = int.sub.checked(boundary,one)
+  rem:u64 = bit.and(ll,mask)
+  hs:u64 = int.sub.checked(ld,one)
+  half:u64 = int.shl.checked(one,hs)
+  greater:bool = compare.gt(rem,half)
+  equal:bool = compare.eq(rem,half)
+  jump decide(q,greater,equal)
+block high_or_equal(hl:u64,hh:u64,hd:u64)
+  wm:u64 = const() {"value":64}
+  exactly:bool = compare.eq(hd,wm)
+  branch exactly middle(hl,hh) high(hl,hh,hd)
+block middle(ml:u64,mh:u64)
+  hm:u64 = const() {"value":9223372036854775808}
+  mg:bool = compare.gt(ml,hm)
+  me:bool = compare.eq(ml,hm)
+  jump decide(mh,mg,me)
+block high(ul:u64,uh:u64,ud:u64)
+  wh:u64 = const() {"value":64}
+  oh:u64 = const() {"value":1}
+  zh:u64 = const() {"value":0}
+  us:u64 = int.sub.checked(ud,wh)
+  uq:u64 = int.shr.checked(uh,us)
+  ub:u64 = int.shl.checked(oh,us)
+  um:u64 = int.sub.checked(ub,oh)
+  ur:u64 = bit.and(uh,um)
+  uhs:u64 = int.sub.checked(us,oh)
+  uhalf:u64 = int.shl.checked(oh,uhs)
+  hg:bool = compare.gt(ur,uhalf)
+  he:bool = compare.eq(ur,uhalf)
+  ln:bool = compare.ne(ul,zh)
+  lz:bool = compare.eq(ul,zh)
+  sticky:bool = bool.and(he,ln)
+  ug:bool = bool.or(hg,sticky)
+  ue:bool = bool.and(he,lz)
+  jump decide(uq,ug,ue)
+block decide(dq:u64,dg:bool,de:bool)
+  od:u64 = const() {"value":1}
+  zd:u64 = const() {"value":0}
+  parity:u64 = bit.and(dq,od)
+  odd:bool = compare.eq(parity,od)
+  tie_up:bool = bool.and(de,odd)
+  inc:bool = bool.or(dg,tie_up)
+  addend:u64 = select(inc,od,zd)
+  rounded:u64 = int.add.checked(dq,addend)
+  ret(rounded)
+end
+fn weight_f64_scale_rne(w:u64,k:u64) -> (u64) effects(trap) entry(entry)
+block entry(w:u64,k:u64)
+  status:u64 = call(w,k) {"function":"weight_f64_scale_admit"}
+  one_entry:u64 = const() {"value":1}
+  valid:bool = compare.eq(status,one_entry)
+  branch valid admitted(w,k) invalid()
+block invalid()
+  qnan:u64 = const() {"value":9221120237041090560}
+  ret(qnan)
+block admitted(aw:u64,ak:u64)
+  am:u64 = const() {"value":9223372036854775807}
+  sm:u64 = const() {"value":9223372036854775808}
+  za:u64 = const() {"value":0}
+  wa:u64 = bit.and(aw,am)
+  ka:u64 = bit.and(ak,am)
+  xs:u64 = bit.xor(aw,ak)
+  sign:u64 = bit.and(xs,sm)
+  wz:bool = compare.eq(wa,za)
+  kz:bool = compare.eq(ka,za)
+  any_zero:bool = bool.or(wz,kz)
+  branch any_zero signed_zero(sign) multiply(wa,ka,sign)
+block signed_zero(zsign:u64)
+  ret(zsign)
+block multiply(mw:u64,mk:u64,ms:u64)
+  six:u64 = const() {"value":6}
+  c52:u64 = const() {"value":52}
+  c64:u64 = const() {"value":64}
+  c32:u64 = const() {"value":32}
+  c41:u64 = const() {"value":41}
+  c1152:u64 = const() {"value":1152}
+  cm:u64 = const() {"value":63}
+  lm:u64 = const() {"value":4294967295}
+  zm:u64 = const() {"value":0}
+  om:u64 = const() {"value":1}
+  wn:u64 = call(mw) {"function":"normalize_mantissa"}
+  kn:u64 = call(mk) {"function":"normalize_mantissa"}
+  wm:u64 = int.shr.checked(wn,six)
+  km:u64 = int.shr.checked(kn,six)
+  wc:u64 = bit.and(wn,cm)
+  kc:u64 = bit.and(kn,cm)
+  we:u64 = int.shr.checked(mw,c52)
+  ke:u64 = int.shr.checked(mk,c52)
+  wez:bool = compare.eq(we,zm)
+  kez:bool = compare.eq(ke,zm)
+  web:u64 = select(wez,om,we)
+  keb:u64 = select(kez,om,ke)
+  we64:u64 = int.add.checked(web,c64)
+  ke64:u64 = int.add.checked(keb,c64)
+  wt:u64 = int.sub.checked(we64,wc)
+  kt:u64 = int.sub.checked(ke64,kc)
+  tags:u64 = int.add.checked(wt,kt)
+  a0:u64 = bit.and(wm,lm)
+  b0:u64 = bit.and(km,lm)
+  a1:u64 = int.shr.checked(wm,c32)
+  b1:u64 = int.shr.checked(km,c32)
+  p00:u64 = int.mul.checked(a0,b0)
+  p01:u64 = int.mul.checked(a0,b1)
+  p10:u64 = int.mul.checked(a1,b0)
+  p11:u64 = int.mul.checked(a1,b1)
+  p00h:u64 = int.shr.checked(p00,c32)
+  p01l:u64 = bit.and(p01,lm)
+  p10l:u64 = bit.and(p10,lm)
+  ca:u64 = int.add.checked(p00h,p01l)
+  carry:u64 = int.add.checked(ca,p10l)
+  cl:u64 = bit.and(carry,lm)
+  cs:u64 = int.shl.checked(cl,c32)
+  p00l:u64 = bit.and(p00,lm)
+  lo:u64 = bit.or(p00l,cs)
+  p01h:u64 = int.shr.checked(p01,c32)
+  p10h:u64 = int.shr.checked(p10,c32)
+  ch:u64 = int.shr.checked(carry,c32)
+  ha:u64 = int.add.checked(p11,p01h)
+  hb:u64 = int.add.checked(ha,p10h)
+  hi:u64 = int.add.checked(hb,ch)
+  top:u64 = int.shr.checked(hi,c41)
+  tt:u64 = int.add.checked(tags,top)
+  normal:bool = compare.ge(tt,c1152)
+  branch normal normal_result(lo,hi,tt,top,ms) subnormal_result(lo,hi,tags,ms)
+block normal_result(nl:u64,nh:u64,nt:u64,topbit:u64,ns:u64)
+  c1151:u64 = const() {"value":1151}
+  c52n:u64 = const() {"value":52}
+  full:u64 = const() {"value":9007199254740992}
+  exponent:u64 = int.sub.checked(nt,c1151)
+  distance:u64 = int.add.checked(c52n,topbit)
+  mantissa:u64 = call(nl,nh,distance) {"function":"round_two_words"}
+  carry_out:bool = compare.eq(mantissa,full)
+  branch carry_out renormalize(exponent,mantissa,ns) encode(exponent,mantissa,ns)
+block renormalize(re:u64,rm:u64,rs:u64)
+  ore:u64 = const() {"value":1}
+  next_e:u64 = int.add.checked(re,ore)
+  next_m:u64 = int.shr.checked(rm,ore)
+  jump encode(next_e,next_m,rs)
+block encode(ee:u64,em:u64,es:u64)
+  c52e:u64 = const() {"value":52}
+  ibe:u64 = const() {"value":4503599627370496}
+  eword:u64 = int.shl.checked(ee,c52e)
+  fraction:u64 = int.sub.checked(em,ibe)
+  magnitude:u64 = bit.or(eword,fraction)
+  normal_word:u64 = bit.or(magnitude,es)
+  ret(normal_word)
+block subnormal_result(sl:u64,sh:u64,st:u64,ss:u64)
+  c1204:u64 = const() {"value":1204}
+  c107:u64 = const() {"value":107}
+  sd:u64 = int.sub.checked(c1204,st)
+  tiny:bool = compare.ge(sd,c107)
+  branch tiny signed_zero(ss) subnormal_round(sl,sh,sd,ss)
+block subnormal_round(rl:u64,rh:u64,rd:u64,sg:u64)
+  sub_mantissa:u64 = call(rl,rh,rd) {"function":"round_two_words"}
+  sub_word:u64 = bit.or(sub_mantissa,sg)
+  ret(sub_word)
+end
