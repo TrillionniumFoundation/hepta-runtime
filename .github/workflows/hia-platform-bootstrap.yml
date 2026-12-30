@@ -1,0 +1,160 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: HIA platform bootstrap and device state
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-platform-bootstrap.yml'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_device_recovery/**'
+      - 'experiments/hia_device_restart/**'
+      - 'experiments/hia_portable_projection/**'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-platform-bootstrap.yml'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_device_recovery/**'
+      - 'experiments/hia_device_restart/**'
+      - 'experiments/hia_portable_projection/**'
+      - 'experiments/hia_arm64_portable/portable.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  generations:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_portable_platform/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/bytesum.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /examples/hia_program/cooperative_task.hepta
+            /examples/hia_program/generic_owned_enum.hepta
+            /examples/hia_program/overlap_move_v3.hepta
+            /examples/hia_program/partial_record.hepta
+            /examples/hia_recursive_chain/composite_v2.hepta
+            /examples/hia_safe_core/scalar_add.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u32.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u8.core.hepta
+            /experiments/hia_a64_cli/cli.hepta
+            /experiments/hia_arm64_core_json/entry.patch
+            /experiments/hia_arm64_expanded_host/cli.patch
+            /experiments/hia_arm64_fp_words/emit.patch
+            /experiments/hia_arm64_fp_words/route.patch
+            /experiments/hia_arm64_fp_words/writer.patch
+            /experiments/hia_arm64_platform_boot/Calls.lean
+            /experiments/hia_arm64_platform_boot/differential.json
+            /experiments/hia_arm64_platform_boot/route.patch
+            /experiments/hia_arm64_platform_boot/writer.patch
+            /experiments/hia_arm64_regions/extend.patch
+            /experiments/hia_arm64_runtime_objects/assembler.patch
+            /experiments/hia_arm64_runtime_objects/route.hepta.inc
+            /experiments/hia_arm64_runtime_objects/writer.hepta.inc
+            /experiments/hia_arm64_runtime_owned/emit.patch
+            /experiments/hia_arm64_runtime_owned/route.patch
+            /experiments/hia_arm64_runtime_owned/writer.patch
+            /experiments/hia_arm64_runtime_targets/driver.hepta.inc
+            /experiments/hia_arm64_runtime_targets/hepta.jsonl
+            /experiments/hia_arm64_runtime_targets/windows.hepta.inc
+            /experiments/hia_arm64_scalar_assembly/portable-v1.hepta
+            /experiments/hia_arm64_scalar_assembly/portable-v2.hepta
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_complete_nominal/lower.hepta
+            /experiments/hia_enum_native/lower.hepta
+            /experiments/hia_mobile_app/mix.hepta
+            /experiments/hia_portable_buffer/reverse.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_mutable/word.hepta
+            /experiments/hia_v9_arm64/word.hepta
+            /experiments/hia_x64_additional/version.hepta
+      - name: Build an eleven-module ELF and compare successive compiler generations
+        run: |
+          set -euo pipefail
+          umask 077
+          W=$(mktemp -d)
+          D=experiments/hia_portable_platform
+          H=hepta-source
+          node --version
+          uname -sm
+          node "$D/run.mjs" "$H" test | cmp - "$D/results.json"
+          node "$D/run.mjs" "$H" changes | cmp - "$D/changes.json"
+          node "$D/native.mjs" "$H" --prepare | cmp - "$D/native-inputs.json"
+          node "$D/run.mjs" "$H" image > "$W/g0"
+          TMPDIR="$W" node "$D/native.mjs" "$H" "$W/g0" > "$W/actual.json"
+          cmp "$W/actual.json" "$D/native-expected.json"
+          sha256sum "$W/g0" "$W/actual.json"
+          cat "$W/actual.json"
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_arm64_portable_inputs/
+            /experiments/hia_device_recovery/
+            /experiments/hia_device_restart/
+            /experiments/hia_local_device_contract/install.py
+            /experiments/hia_local_device_contract/linux.json
+            /experiments/hia_local_device_contract/macos.json
+            /experiments/hia_local_device_contract/server.py
+            /experiments/hia_local_device_contract/verify_host.py
+            /experiments/hia_portable_flow_targets/readback.mjs
+            /experiments/hia_portable_projection/
+            /hia/native/directory_service_prefix.hepta
+            /hia/native/runtime_mcp_protocol.hepta
+            /hia/native/sdk_frontend_bridge_target.hepta
+            /hia/native/sdk_message.hepta
+            /hia/native/sdk_message_target.hepta
+            /hia/native/sdk_request_target.hepta
+            /hia/native/workdir_service_prefix.hepta
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_mobile_app/mix.hepta
+            /experiments/hia_mobile_app/prepare.py
+            /experiments/hia_portable_kit/hia-portable
+            /experiments/hia_portable_mutable/mutable.hepta.inc
+            /experiments/hia_portable_mutable/offset.patch
+      - name: Compare two independent projections and replay device state after process exits
+        run: |
+          set -euo pipefail
+          umask 077
+          W=$(mktemp -d)
+          node --version
+          node experiments/hia_portable_projection/check.mjs
+          node experiments/hia_device_recovery/run.mjs hepta-source | cmp - experiments/hia_device_recovery/results.json
+          TMPDIR="$W" bash experiments/hia_device_restart/check.sh hepta-source | tee "$W/restart.json"

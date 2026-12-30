@@ -1,0 +1,114 @@
+{
+  "schema": "hia.mix.restart.model.v1",
+  "storage": "in_memory",
+  "child_processes": 0,
+  "network": false,
+  "scope": "fixed offline model only",
+  "conflicts": [
+    "endpoint",
+    "same_elf",
+    "version",
+    "offer",
+    "source_byte",
+    "output_byte",
+    "mask",
+    "seed",
+    "package",
+    "abi"
+  ],
+  "mismatch_checks": 100,
+  "interleavings": {
+    "transactions": "serial writers, simulated",
+    "points": [
+      "prepared",
+      "claimed",
+      "after_marker",
+      "after_model",
+      "after_result",
+      "confirmed"
+    ],
+    "schedules": 22
+  },
+  "rows": [
+    {
+      "cut": "before_prepare",
+      "initial": "absent",
+      "witness": "",
+      "authorized_recovery": "fresh_model",
+      "repeated": "journal",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "prepare_open",
+      "initial": "absent",
+      "witness": "",
+      "authorized_recovery": "fresh_model",
+      "repeated": "journal",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "prepared",
+      "initial": "ready",
+      "witness": "",
+      "authorized_recovery": "fresh_model",
+      "repeated": "journal",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "claim_open",
+      "initial": "ready",
+      "witness": "",
+      "authorized_recovery": "fresh_model",
+      "repeated": "journal",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "claimed",
+      "initial": "unconfirmed",
+      "witness": "",
+      "authorized_recovery": "unconfirmed",
+      "repeated": "unconfirmed",
+      "final_witness": ""
+    },
+    {
+      "cut": "after_marker",
+      "initial": "unconfirmed",
+      "witness": "D",
+      "authorized_recovery": "unconfirmed",
+      "repeated": "unconfirmed",
+      "final_witness": "D"
+    },
+    {
+      "cut": "after_model",
+      "initial": "unconfirmed",
+      "witness": "DM",
+      "authorized_recovery": "unconfirmed",
+      "repeated": "unconfirmed",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "after_result",
+      "initial": "unconfirmed",
+      "witness": "DM",
+      "authorized_recovery": "unconfirmed",
+      "repeated": "unconfirmed",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "confirm_open",
+      "initial": "unconfirmed",
+      "witness": "DM",
+      "authorized_recovery": "unconfirmed",
+      "repeated": "unconfirmed",
+      "final_witness": "DM"
+    },
+    {
+      "cut": "confirmed",
+      "initial": "confirmed",
+      "witness": "DM",
+      "authorized_recovery": "journal",
+      "repeated": "journal",
+      "final_witness": "DM"
+    }
+  ]
+}
