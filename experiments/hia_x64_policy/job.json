@@ -1,0 +1,11 @@
+{
+  "context": {
+    "metric": "text_bytes",
+    "minimum_saving": 1,
+    "max_stack_bytes": 4096,
+    "allow_new_mul": true,
+    "rollback": false
+  },
+  "source": "hia-asm.v2 hepta.hia.program.v8 demo\nexports(triple)\nfn triple(x:u32) -> (u32) effects() entry(start)\nblock start(*)\n  twice:u32 = int.add.wrap(x,x)\n  answer:u32 = int.add.wrap(twice,x)\n  ret(answer)\nend\n",
+  "alternatives": []
+}
