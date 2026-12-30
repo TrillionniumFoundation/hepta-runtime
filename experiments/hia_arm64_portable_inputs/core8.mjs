@@ -3,10 +3,14 @@
 // Adapted from ../hia_arm64_portable/portable.mjs at 00beba8e.
 // Its parser, block and type checks and interpreter are specialized for the
 // pinned v8 fixtures here. Test code only. Never run candidate programs.
-export function threeBufferProgram(source) {
+export function threeBufferProgram(source, profile = "packing") {
   const invariant = (test, reason = "unsupported tool source") => {
     if (!test) throw new TypeError(reason)
   }
+  const message = profile === "message"
+  invariant(message || profile === "packing", "profile")
+  if (message) invariant(typeof source === "string" &&
+    source.startsWith("hia-asm.v1 hepta.hia.program.v8 runtime_sdk_message\n"), "message source")
   const widths = new Map([["u8",8],["u32",32],["u64",64],["usize",64]])
   const numbers = new Set(widths.keys())
   const types = new Set([...numbers, "bool", "readbuf", "mutbuf"])
@@ -31,7 +35,7 @@ export function threeBufferProgram(source) {
     const [id, actual] = match(/^(b\d+)\(([^()]*)\)$/, str)
     return {id, args: fields(actual)}
   }
-  invariant(typeof source === "string" && source.length > 0 && source.length <= 320000)
+  invariant(typeof source === "string" && source.length > 0 && source.length <= (message ? 450000 : 320000))
   const lines = source.split("\n")
   invariant(/^hia-asm\.v1 hepta\.hia\.program\.v8 [a-z0-9_]+$/.test(lines.shift()) && lines.pop() === "")
   let fn = null, block = null
@@ -108,8 +112,10 @@ export function threeBufferProgram(source) {
     if (code === "buffer.move_within") return ty === null && exact("mutbuf","usize","usize","usize")
     if (code === "buffer.copy_range") return ty === null && buffer(args[1]) &&
       exact("mutbuf",args[1],"usize","usize","usize")
-    if (code === "select") return exact("bool",ty,ty) && numbers.has(ty)
+    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || (message && ty === "bool"))
     if (code === "bool.or" || code === "bool.and") return exact("bool","bool") && ty === "bool"
+    if (code === "int.div.checked" || code === "int.rem.checked")
+      return message && numbers.has(ty) && exact(ty,ty)
     if (arithmetic.has(code) || code === "int.shl.checked" || code === "int.shr.checked")
       return numbers.has(ty) && exact(ty,ty)
     if ((code === "compare.eq" || code === "compare.ne") && a === "bool")
@@ -161,13 +167,14 @@ export function threeBufferProgram(source) {
   const bytes = a => new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   return function run(input, output, work, budget) {
     const bounded = (a, limit) => a instanceof Uint8Array && a.length <= limit
-    invariant(bounded(input,2097152) && bounded(output,2097152) && bounded(work,4096), "size")
+    invariant(bounded(input,2097152) && bounded(output,2097152) && bounded(work,message ? 65536 : 4096), "size")
     invariant(Number.isInteger(budget) && budget > 0 && budget <= 40000000, "step limit")
     const out = Uint8Array.from(output), state = Uint8Array.from(work)
-    let left = budget
+    let left = budget, entries = 0
     const spend = () => invariant(--left >= 0, "step limit")
     function call(name, params, depth) {
       invariant(depth < 16, "call depth")
+      entries++
       const f = functions.get(name)
       let id = "b0"
       const env = []
@@ -191,6 +198,11 @@ export function threeBufferProgram(source) {
             case "select": v = a ? b : c; break
             case "bool.or": v = a || b; break
             case "bool.and": v = a && b; break
+            case "int.div.checked":
+            case "int.rem.checked":
+              invariant(b !== 0n, "zero divisor")
+              v = code === "int.div.checked" ? a / b : a % b
+              break
             case "int.shl.checked":
             case "int.shr.checked":
               invariant(b < BigInt(widths.get(ty)), "shift")
@@ -231,6 +243,6 @@ export function threeBufferProgram(source) {
     }
     const result = Number(call("f0",[new DataView(input.buffer,input.byteOffset,input.length),
                                      new DataView(out.buffer),new DataView(state.buffer)],0))
-    return {result, steps: budget-left, output: out, scratch: state}
+    return {result, steps: budget-left, entries, output: out, scratch: state}
   }
 }
