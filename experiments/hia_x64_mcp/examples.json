@@ -1,0 +1,30 @@
+[
+  {
+    "mode": "elf",
+    "source": "hia-asm.v2 hepta.hia.program.v8 agent_choice\nexports(shift)\nfn shift(x:u8) -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 51\n  result:u8 = int.add.wrap(x,delta)\n  ret(result)\nend\n"
+  },
+  {
+    "mode": "flat",
+    "source": "hia-asm.v2 hepta.hia.program.v9 sample\nfn first(input:readbuf,output:mutbuf,work:mutbuf) -> (u32) effects(write,trap) entry(start)\nblock start(*)\n  zero:usize = const 0\n  answer:u8 = const 42\n  _ = buffer.store(output,zero,answer)\n  size:u32 = const 1\n  ret(size)\nend\n"
+  },
+  {
+    "mode": "bounded-flat",
+    "source": "hia-asm.v2 hepta.hia.program.v9 sample\nfn first(input:readbuf,output:mutbuf,work:mutbuf) -> (u32) effects(write,trap) entry(start)\nblock start(*)\n  zero:usize = const 0\n  answer:u8 = const 42\n  _ = buffer.store(output,zero,answer)\n  size:u32 = const 1\n  ret(size)\nend\n"
+  },
+  {
+    "mode": "exec-wide",
+    "source": "hia-asm.v2 hepta.hia.program.v9 selfhost_exec\nfn first(input:readbuf,output:mutbuf,work:mutbuf) -> (u32) effects(write,trap) entry(start)\nblock start(*)\n  zero:usize = const 0\n  answer:u8 = const 42\n  _ = buffer.store(output,zero,answer)\n  size:u32 = const 1\n  ret(size)\nend\n"
+  },
+  {
+    "mode": "exports",
+    "source": "hia-asm.v2 hepta.hia.program.v8 measured\nfn count(input:readbuf) -> (u32) effects(read,trap) entry(start)\nblock start(*)\n  n:usize = buffer.len(input)\n  size:u32 = int.cast(n) {\"mode\":\"checked\"}\n  ret(size)\nend\n",
+    "max_bytes_per_buffer": 65536,
+    "exports": [
+      "count"
+    ]
+  },
+  {
+    "mode": "v6-elf",
+    "source": "hia-asm.v2 hepta.hia.program.v6 checked_sum\nexports(target)\nfn target(left:i32,right:i32) -> (i32) effects(trap) entry(start)\nblock start(*)\n  value:i32 = int.add.checked(left,right)\n  ret(value)\nend\n"
+  }
+]
