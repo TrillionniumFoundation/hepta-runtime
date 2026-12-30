@@ -1,0 +1,7 @@
+{
+  "source": "hia-asm.v2 hepta.hia.program.v8 scalar\nexports(pair)\nfn pair(x:u32,y:u32) -> (u32) effects() entry(e)\nblock e(*)\n  a:u32 = const 3\n  b:u32 = int.mul.wrap(x,a)\n  c:u32 = int.mul.wrap(y,a)\n  d:u32 = int.add.wrap(b,c)\n  e0:u32 = const 10\n  f:u32 = int.add.wrap(d,e0)\n  ret(f)\nend\n",
+  "symbol": "pair",
+  "plan": "HIAREG02 2 pair\nadd w0 w1 w0\nadd.lsl w0 w0 w0 1\nadd.i w0 w0 10\nret\n",
+  "objective": "textBytes",
+  "minimumSaving": 4
+}

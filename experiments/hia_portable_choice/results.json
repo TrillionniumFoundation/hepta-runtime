@@ -1,0 +1,292 @@
+{
+  "arithmetic": {
+    "accepts": 57,
+    "witnesses": 135,
+    "factorials": 34
+  },
+  "instructions": {
+    "points": 896,
+    "refusals": 10
+  },
+  "generatedCodeExecuted": false,
+  "sources": 20,
+  "rows": [
+    {
+      "name": "pair",
+      "base": {
+        "textBytes": 264,
+        "objectBytes": 944,
+        "frame": 64
+      },
+      "selected": {
+        "words": [
+          "0x0b000020",
+          "0x0b000400",
+          "0x11002800",
+          "0xd65f03c0"
+        ],
+        "textBytes": 16,
+        "objectBytes": 624
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "scale",
+      "base": {
+        "textBytes": 208,
+        "objectBytes": 888,
+        "frame": 48
+      },
+      "selected": {
+        "words": [
+          "0x4b010001",
+          "0x1b027c20",
+          "0xd65f03c0"
+        ],
+        "textBytes": 12,
+        "objectBytes": 624
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "dot",
+      "base": {
+        "textBytes": 340,
+        "objectBytes": 1024,
+        "frame": 96
+      },
+      "selected": {
+        "words": [
+          "0x1b037c46",
+          "0x1b001827",
+          "0x1b051c80",
+          "0xd65f03c0"
+        ],
+        "textBytes": 16,
+        "objectBytes": 624
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "carry",
+      "base": {
+        "textBytes": 180,
+        "objectBytes": 864,
+        "frame": 48
+      },
+      "selected": {
+        "words": [
+          "0x528acf02",
+          "0x72a24682",
+          "0x2a2003e0",
+          "0x0b020000",
+          "0xd65f03c0"
+        ],
+        "textBytes": 20,
+        "objectBytes": 632
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "negative",
+      "base": {
+        "textBytes": 284,
+        "objectBytes": 976,
+        "frame": 80
+      },
+      "selected": {
+        "words": [
+          "0x4b0003e0",
+          "0x4b010c00",
+          "0x51000c00",
+          "0xd65f03c0"
+        ],
+        "textBytes": 16,
+        "objectBytes": 624
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "wrap",
+      "base": {
+        "textBytes": 192,
+        "objectBytes": 872,
+        "frame": 48
+      },
+      "selected": {
+        "words": [
+          "0x52800000",
+          "0xd65f03c0"
+        ],
+        "textBytes": 8,
+        "objectBytes": 616
+      },
+      "basis": "binomial"
+    },
+    {
+      "name": "double",
+      "base": {
+        "textBytes": 320,
+        "objectBytes": 1000,
+        "frame": 80
+      },
+      "selected": {
+        "words": [
+          "0x52800000",
+          "0xd65f03c0"
+        ],
+        "textBytes": 8,
+        "objectBytes": 616
+      },
+      "basis": "binomial"
+    },
+    {
+      "name": "high",
+      "base": {
+        "textBytes": 176,
+        "objectBytes": 856,
+        "frame": 48
+      },
+      "selected": {
+        "words": [
+          "0x53010029",
+          "0x0b090000",
+          "0xd65f03c0"
+        ],
+        "textBytes": 12,
+        "objectBytes": 624
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "identity",
+      "base": {
+        "textBytes": 60,
+        "objectBytes": 752,
+        "frame": 16
+      },
+      "selected": {
+        "words": [
+          "0x2a0003e0",
+          "0xd65f03c0"
+        ],
+        "textBytes": 8,
+        "objectBytes": 616
+      },
+      "basis": "monomial"
+    },
+    {
+      "name": "voidop",
+      "base": {
+        "textBytes": 60,
+        "objectBytes": 744,
+        "frame": 16
+      },
+      "selected": {
+        "words": [
+          "0xd65f03c0"
+        ],
+        "textBytes": 4,
+        "objectBytes": 616
+      },
+      "basis": "monomial"
+    }
+  ],
+  "kept": {
+    "policy": {
+      "reason": "explicit_baseline",
+      "example": null
+    },
+    "threshold": {
+      "reason": "below_threshold",
+      "example": null
+    },
+    "symbol": {
+      "reason": "identity",
+      "example": null
+    },
+    "arity": {
+      "reason": "identity",
+      "example": null
+    },
+    "undefined": {
+      "reason": "invalid_plan",
+      "example": null
+    },
+    "flag": {
+      "reason": "unsupported_word",
+      "example": null
+    },
+    "wrongAdd": {
+      "reason": "counterexample",
+      "example": {
+        "inputs": [
+          0,
+          0
+        ],
+        "expected": 10,
+        "observed": 11
+      }
+    },
+    "missingTerm": {
+      "reason": "counterexample",
+      "example": {
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "expected": 0,
+        "observed": 1
+      }
+    },
+    "wrap": {
+      "reason": "counterexample",
+      "example": {
+        "inputs": [
+          2
+        ],
+        "expected": 2147483648,
+        "observed": 0
+      }
+    },
+    "double": {
+      "reason": "counterexample",
+      "example": {
+        "inputs": [
+          2,
+          2
+        ],
+        "expected": 2147483648,
+        "observed": 0
+      }
+    },
+    "complexity": {
+      "reason": "expression_limit",
+      "example": null
+    },
+    "firstWord": {
+      "reason": "object_disagreement",
+      "example": null
+    },
+    "header": {
+      "reason": "object_disagreement",
+      "example": null
+    },
+    "table": {
+      "reason": "object_disagreement",
+      "example": null
+    }
+  },
+  "rejected": [
+    "source",
+    "symbol",
+    "objective",
+    "threshold",
+    "width"
+  ],
+  "objectSaving": 320
+}
