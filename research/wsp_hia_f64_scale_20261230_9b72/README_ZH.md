@@ -35,6 +35,8 @@ python3 -B qualify.py --compiler /absolute/path/to/Hepta --output /absolute/new/
 
 ## 接入真实 checkpoint 的边界
 
-下一层桥将一个候选的 `decoder.2.weight` 与 `decoder.2.bias` 共 266,240 个存储字交给上述 HIA 导出，逐字生成文件，再与实际 Torch 参数编辑的文件比较。该桥由宿主 Python 管理文件和调用，数值缩放由 HIA 执行。完整 Predictor 和 NDU 评价依然使用固定原模型执行环境。
+完整工件桥已经实际完成：四个真实 CURRENT、每个三个候选，共 3,194,880 次原生缩放及 12 次 admission。每候选的 `decoder.2.weight` 与 `decoder.2.bias` 共 266,240 个存储字均由 HIA 返回，12 个完整文件全部与实际 Torch 参数编辑结果逐字节相同。墙钟 6.9184 秒，CPU 4.8407 秒，内存峰值 298,606,592 字节。详情和原始块日志见 `bridge/`。
+
+桥由宿主 Python 管理文件和调用，数值缩放由 HIA 执行。完整 Predictor 和 NDU 评价依然使用固定原模型执行环境。
 
 这是离线完整候选工件，不通过拆分来绕过正式 MCP 的 1,024 元素补丁边界。候选经实际数据验证、字节回滚和来源绑定后，才具备进一步接入正式事务的依据。
