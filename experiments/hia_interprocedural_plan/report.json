@@ -1,0 +1,1208 @@
+{
+  "reports": {
+    "bias": {
+      "controls": {
+        "different": {
+          "arguments": [
+            13,
+            4294967295
+          ],
+          "left": 12,
+          "right": 13
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 2,
+        "calls": 1,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "0a358e420ce4ba6965fdbc4da3ceb06566e4b4be78e605ec5bca3333468e9194"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "475a64375f9d2576fb2d7f6b476e6a5ba6b433f6f99f639506832ca0802ddf5f"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "475a64375f9d2576fb2d7f6b476e6a5ba6b433f6f99f639506832ca0802ddf5f"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "991a585dfe47b3be2131ab762145c3c27e989f463fbbc544a364aca5ed06db11",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "bias",
+                "operation": 2
+              }
+            ]
+          }
+        ],
+        "symbol": "bias"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "52f04c4e3492bd855c65cd2586621beec537774af79861e500ffb5d211bec464",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "a1d0180e379a0bc0273186dded954ce3abcb1da0c3633a32e5b4229de1e71bcb",
+        "modules": 2,
+        "workspace_sha256": "ab3da688ce9b276c7df6faf4822e937927bad8aa69eed8cb381b392ef725f35b"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "7982f2eb517837fd047d7e43403b7158a335d986d0678bbaa185e5aa6b82356a",
+          "cost": {
+            "functions": 1,
+            "instructions": 33,
+            "internal_calls": 0,
+            "stack_bytes": 776,
+            "text_bytes": 157
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "4cf717cd14afba2b514f2b19f7c2b61c9c5782e987f3bd5869c4086ac3d725e2"
+          },
+          "object_sha256": "6b4d4870937bde13d9a07fbcb94a163f107040cd402724f957266a23f124a8d2",
+          "source_sha256": "da8cd1af304522a98ac759352e1d6fdc10be68406373de812c46dbcfeab36dd2"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 8
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "299b57afc52f7b916a02a4eda3588c1ae8dd5752a79e54d980eaee9a0b0be80c"
+          },
+          "native_receipt_sha256": "91887aea7296dfed12c6574936158f08fa10aaee7f3e5542d3d37257b610aee7",
+          "object_sha256": "3d00e465cf63e4480926453ea690d6a8ba74874ab790cc611b3f374a0119bd57",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "4d2f244fc6b5d6892edb8a5cb0a2326fa5fd8fd641b0a053b13afeb2b0a7ca96"
+          },
+          "plan": "HIAREG01 2 bias\nlit r0 0000000d\nadd r0 r2\nret\n"
+        },
+        "flat": {
+          "core_sha256": "0a21f3e810223e7e457f45be1344b17b1af547ee73a87503c1406ae1e7fe3d1b",
+          "cost": {
+            "functions": 1,
+            "instructions": 43,
+            "internal_calls": 0,
+            "stack_bytes": 856,
+            "text_bytes": 220
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "bee1ba6147e0945fa612d4d7773e84606280e979d1c0e5e8941cc0e8fc8f5d35"
+          },
+          "object_sha256": "f1c330c53d70e4937256f967a59d104499fff1e568d436e4ac76a0118cedf8cb",
+          "source_sha256": "e5db68e6983e51a0b08d249c47fd81ac56314d38fa0a2ab57394ac5c52be4db1"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 8,
+            "text_bytes": 23
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "725c1b4fdd994f6f00d344c0c3a0a2c5056693c704b73684e78858c35ea7f609"
+          },
+          "native_receipt_sha256": "43aa33d675ad58f7e4d87e0fc190fb60222d1ffc5f774c2de0dadbb9d54cc147",
+          "object_sha256": "eb7d76a9820c37fad6d3bd625b13bf380de98541ccf015a5b181761fb1ca087c",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "3aa196cd0be9a05fff54d3f30d760696e9026232796b60f8e720a638d407edfb"
+          },
+          "plan": "HIAREG01 2 bias\nlit r0 00010000\nmul r0 r0\nlit r3 0000000d\nmul r1 r0\nadd r1 r3\nadd r1 r2\nmov r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "5d4ebd4f3be1d0eb35bd45e6208b7debff29f8efe0000675ae3c1698986277a7",
+          "cost": {
+            "functions": 2,
+            "instructions": 69,
+            "internal_calls": 1,
+            "stack_bytes": 1512,
+            "text_bytes": 375
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "bee1ba6147e0945fa612d4d7773e84606280e979d1c0e5e8941cc0e8fc8f5d35"
+          },
+          "object_sha256": "3b187fcad1021fad763f53250abc2a331855d749fcefe58ff50a3dfa3f8b3096",
+          "source_sha256": "d0074eead15e32514309129e49c90b4a4ad5a9ecf53516be364aa1d868bc54a2"
+        },
+        "original": {
+          "core_sha256": "52f04c4e3492bd855c65cd2586621beec537774af79861e500ffb5d211bec464",
+          "cost": {
+            "functions": 2,
+            "instructions": 69,
+            "internal_calls": 1,
+            "stack_bytes": 1528,
+            "text_bytes": 375
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "bee1ba6147e0945fa612d4d7773e84606280e979d1c0e5e8941cc0e8fc8f5d35"
+          },
+          "object_sha256": "4fb004ec16c45538fe544bf4e82434e11f5d34532fe3d67633290a84a78e0559",
+          "source_sha256": "f5cd8bd87cd9f3f94eca9ded3215407b5ef34f12ff8303e11337024819b2ee1e"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "cancel": {
+      "controls": {
+        "different": {
+          "arguments": [
+            0,
+            0,
+            4294967295
+          ],
+          "left": 4294967295,
+          "right": 0
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 3,
+        "calls": 2,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "5ae596adf4c44ad470bb2215b3580a4ac22e98d8c0f10f383a31dbb84f201cad"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "a822cda6690b7988892d1ebf12c28389b94a2ead9b2b14c1354216c1ecbad167"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "a822cda6690b7988892d1ebf12c28389b94a2ead9b2b14c1354216c1ecbad167"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "6dc8f4d164250c19f5d1d24e079b041bbc7ab7fae231e6b95441096853224c77",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "cancel",
+                "operation": 0
+              },
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "cancel",
+                "operation": 1
+              }
+            ]
+          }
+        ],
+        "symbol": "cancel"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "3d230607c3288db4aa4f95ef57fd10f72301121a9fb4deada7cb490a6fc061d7",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "1ce4b06c87ed4354387b74f3275bac67bfde016c14102606d479cfb94eac8e64",
+        "modules": 1,
+        "workspace_sha256": "9d601a649e55e4e44afd41d7ea66f8c87424d7fb0c0620944774c73706f16be2"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "93d48cf0827be2a5edb96929cb7d24e1dfea2ccf7982ec829193f983e1002aa7",
+          "cost": {
+            "functions": 1,
+            "instructions": 35,
+            "internal_calls": 0,
+            "stack_bytes": 776,
+            "text_bytes": 164
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "902cd8ae5931abc1a2186173598b001bcf8e94a37f0b47424761566e2b3e1a37"
+          },
+          "object_sha256": "ded29dc2b4ed7f441c045087c8a48872e3fb0ee4ae1a5c7bfcf079f401ef876a",
+          "source_sha256": "4ef3a6e0eea3b8a4f7401583c8bf4110f0fa4e5c7a820cb9dbeeab7c8ac8dcae"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 2,
+            "text_bytes": 3
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "5ae596adf4c44ad470bb2215b3580a4ac22e98d8c0f10f383a31dbb84f201cad"
+          },
+          "native_receipt_sha256": "eb32e7e2a74ca591f7d360a1bf35aa254fe28664b4451ca71277ad6c0f81ef48",
+          "object_sha256": "b51bd221ffdaa1c88b6432df5c573ee7fdc8b796fbab630e32ae48af3d782ba0",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "1b52fe6c91ab3719ea7bc79657f465fd8b6771c06e339f208f18b6794596bb6d"
+          },
+          "plan": "HIAREG01 3 cancel\nmov r0 r3\nret\n"
+        },
+        "flat": {
+          "core_sha256": "9a24713d3a550ad938b3a60697761b1801095b6b22e95e57817cb637890c8082",
+          "cost": {
+            "functions": 1,
+            "instructions": 77,
+            "internal_calls": 0,
+            "stack_bytes": 968,
+            "text_bytes": 398
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "49eafc0d43e2883096956434e273aa610d35e004101c8d34f2f9e4d81e095476"
+          },
+          "object_sha256": "2f065a651cae48bf7ee99f33c40001893324a3d615b6444afe9251cbf79df537",
+          "source_sha256": "8452a097ee6327f643e36179ac7873c644e13a316bdf7e14aa566d0438ed5577"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 9,
+            "text_bytes": 17
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "12ceb50881f3a932736a5ecafabc018f3b0f528a1a06b1473e3468bb5e674235"
+          },
+          "native_receipt_sha256": "d39442df3f29e5afadbeea3b77e9a65c60d03dcb2882cec3d0f90b5a54502de5",
+          "object_sha256": "3451334a23f7a5805f1d4d1f21d6343abfa721e22b36f991ce89deb4adcfe0d2",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "09ce54c4e5dc078a11bebbadbe394395ed9467407cf3a8658de2b5074cb77159"
+          },
+          "plan": "HIAREG01 3 cancel\nmov r0 r1\nsub r0 r2\nadd r2 r1\nxor r0 r2\nand r0 r3\nior r0 r1\nsub r0 r0\nadd r0 r3\nret\n"
+        },
+        "local": {
+          "core_sha256": "3d230607c3288db4aa4f95ef57fd10f72301121a9fb4deada7cb490a6fc061d7",
+          "cost": {
+            "functions": 2,
+            "instructions": 129,
+            "internal_calls": 2,
+            "stack_bytes": 1576,
+            "text_bytes": 527
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "49eafc0d43e2883096956434e273aa610d35e004101c8d34f2f9e4d81e095476"
+          },
+          "object_sha256": "caab7c0a3da5501736ab035ecf4b6d2ce280f28e645b65cb8444917b9df2b52e",
+          "source_sha256": "df8c86817487d0b64919f805c7a038362d06a3caef66a17bdcedc5375366363a"
+        },
+        "original": {
+          "core_sha256": "3d230607c3288db4aa4f95ef57fd10f72301121a9fb4deada7cb490a6fc061d7",
+          "cost": {
+            "functions": 2,
+            "instructions": 129,
+            "internal_calls": 2,
+            "stack_bytes": 1576,
+            "text_bytes": 527
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "49eafc0d43e2883096956434e273aa610d35e004101c8d34f2f9e4d81e095476"
+          },
+          "object_sha256": "caab7c0a3da5501736ab035ecf4b6d2ce280f28e645b65cb8444917b9df2b52e",
+          "source_sha256": "df8c86817487d0b64919f805c7a038362d06a3caef66a17bdcedc5375366363a"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "credit": {
+      "controls": {
+        "different": {
+          "arguments": [
+            2147483647,
+            0,
+            2147483648
+          ],
+          "left": 4294967295,
+          "right": 2147483647
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 3,
+        "calls": 3,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "2dfc9a012473b5a1e004fe7549c1313871f46207e0056c4ad7697f258d6f4c08"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "5ea806a4616e6bc88d01c535b5c8e4b0d5489241d1fd5213674386df5891476b"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "d6d854275c4b820debb949240cd8ec287e65789dff6338da6e0c140e9baa0103"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "aa2419b7e47fad71bfb121fec5466d277024c4c42c2c668fda9d7c700b10496d",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f3",
+                "caller": "credit",
+                "operation": 1
+              },
+              {
+                "block": "start",
+                "callee": "f2",
+                "caller": "f1",
+                "operation": 0
+              }
+            ]
+          },
+          {
+            "sha256": "fcaefa709b79131cc598322476bf6c3e7e02b57e151f45c2f26c60b8892b3323",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "credit",
+                "operation": 0
+              }
+            ]
+          }
+        ],
+        "symbol": "credit"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "15b67ec2985c9efc8f81ca6fb63d8340a3ab514f7992dc51f20c0070c45e4724",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "610f53da9b222ac6d4bf0959c6a5f8e9d9996658f8348a130908f5e8df972c2b",
+        "modules": 3,
+        "workspace_sha256": "81349f64bf90517ddf3c0bdf7622181cd53aedf8a5120cac9cefb75eda52869c"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "2767da1e22d433710252c3ce955ba1ecfb4e7e1d1de47ae011b666862f2bb607",
+          "cost": {
+            "functions": 1,
+            "instructions": 38,
+            "internal_calls": 0,
+            "stack_bytes": 792,
+            "text_bytes": 180
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "98bf6904b8904679851423572370d55e96b47268a844b7fb5598125895bc51d7"
+          },
+          "object_sha256": "7bb61aca9ba5a6480c975ca433113d18fad628e607e4dd8e3fc37949d5b69b65",
+          "source_sha256": "99f16bd2f84c144c0eb99d2ad9084e449b7c0617d3c9273383ee6acaeac0e963"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 5
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "2dfc9a012473b5a1e004fe7549c1313871f46207e0056c4ad7697f258d6f4c08"
+          },
+          "native_receipt_sha256": "5ea1446db801ee3b526bfbfe3358908fc1d592c128f8c5e1ca4db8457b291aea",
+          "object_sha256": "d36c7a5d0d1ca31c61d5b115202a05bb7e1bf4fd1fd8500a7a64060dc05e4993",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "73b8ca5c82786086049ec6aa11d5e11a3a53d5c108c837c605010e9f1995ef47"
+          },
+          "plan": "HIAREG01 3 credit\nxor r1 r3\nmov r0 r1\nret\n"
+        },
+        "flat": {
+          "core_sha256": "3ddc590b5c03a9f1950b17baf124425baa51cd74096395a1eb24762daa524b8b",
+          "cost": {
+            "functions": 1,
+            "instructions": 47,
+            "internal_calls": 0,
+            "stack_bytes": 856,
+            "text_bytes": 231
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "8c66cf25bf82d7d9ec9b77ec9444809726c8a80403e20f9393b56c6ad8f84893"
+          },
+          "object_sha256": "206768a98a0cbdbfa21e5f57e09fc45647294da5aa3bfb6ca17a63cbae1d01cb",
+          "source_sha256": "a245c8bdc48741cc2cd58b7e44e4ab13b51f32180237dc650cc2cc3ae41f6268"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 7,
+            "text_bytes": 16
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "23bfd42063ea7de580f52c9a0cdf4e8f1a9caaad1700cd68898608094e026929"
+          },
+          "native_receipt_sha256": "6740d10993629244c0d822ee0baca5b7d2c0656017d3fdc96026a3c75fee8fa5",
+          "object_sha256": "e3039426044a275b287d5134e0e2ab7e8594066c6c7c31cc773d73d16100ef2e",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "272e05a6941791dc79ec674ecc7451d6d9f429cfe2e5937b67288c85c7c77519"
+          },
+          "plan": "HIAREG01 3 credit\nadd r1 r2\nlit r0 00000000\nxor r1 r0\nsub r1 r2\nxor r1 r3\nmov r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "5265819bfa3845a6add6650888bf3a41ade261fb619ead98f9192576a893e77c",
+          "cost": {
+            "functions": 4,
+            "instructions": 110,
+            "internal_calls": 3,
+            "stack_bytes": 2136,
+            "text_bytes": 593
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "bd2b220827ff12b02fbe473cb2f8ef4ae36bbc3e8d952155fd1868f14c3a4c6d"
+          },
+          "object_sha256": "b701a4afa8947490c69459b54f5355543b67249e4ca4283e8fdf030c52b86960",
+          "source_sha256": "e0e3792d43c5e6d64ffb4b9b08cad4c50dcea793f00401566394925d4e66fbce"
+        },
+        "original": {
+          "core_sha256": "15b67ec2985c9efc8f81ca6fb63d8340a3ab514f7992dc51f20c0070c45e4724",
+          "cost": {
+            "functions": 4,
+            "instructions": 113,
+            "internal_calls": 3,
+            "stack_bytes": 2168,
+            "text_bytes": 612
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "8c66cf25bf82d7d9ec9b77ec9444809726c8a80403e20f9393b56c6ad8f84893"
+          },
+          "object_sha256": "953d0920e945fb6c3df3f74cd9bd1b24223966768a79111c3004d07b5f5519ea",
+          "source_sha256": "5f8de2d8c99761e07b7b501ec6a01a02905613cef1f15f0b8d18f824857dafca"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "polynomial": {
+      "changed_context": [
+        {
+          "witness": {
+            "arguments": [
+              4290510847,
+              262144,
+              4294705151
+            ],
+            "left": 0,
+            "right": 4294967295
+          },
+          "x": 1
+        },
+        {
+          "witness": {
+            "arguments": [
+              18,
+              4261412848,
+              33685512
+            ],
+            "left": 24,
+            "right": 4294836216
+          },
+          "x": 2
+        },
+        {
+          "witness": {
+            "arguments": [
+              2520471999,
+              262144,
+              4294705151
+            ],
+            "left": 0,
+            "right": 4294967295
+          },
+          "x": 37
+        }
+      ],
+      "controls": {
+        "different": {
+          "arguments": [
+            4294967295,
+            0,
+            0
+          ],
+          "left": 0,
+          "right": 4294967295
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 3,
+        "calls": 1,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "c78be607d68f5eb9ca09a5b141c64bd60aee7dcb0f7670f66301338283f1412d"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "d866c6856d63cc62c59e07f5d446a77ded6abdaaf881fd26194c5a6251df8a87"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "d866c6856d63cc62c59e07f5d446a77ded6abdaaf881fd26194c5a6251df8a87"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "440a3c1af143e4f205001c17564ebcf5f231cc52f40703f15fc4587ace921317",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "polynomial",
+                "operation": 1
+              }
+            ]
+          }
+        ],
+        "symbol": "polynomial"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "0079968245539c3d02e416a4ed24fe77060d87ec7708b8c43d04a60e42962877",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "bf811e008ee9607dd895942280e38fb7d35e8b91f81f7e6583f76327909b6623",
+        "modules": 2,
+        "workspace_sha256": "c724b706f8c7af031a002aebe101f2a2b31ed5c9ded1424ee026843146ba8c33"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "5ecf7cb1dc7f4bfccf8df273283b0b21274e5974462b047646da918cd337a939",
+          "cost": {
+            "functions": 1,
+            "instructions": 38,
+            "internal_calls": 0,
+            "stack_bytes": 792,
+            "text_bytes": 180
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "1777a25817cb53404aff9de75e47b3095c1fda0db9c0c59ca607dea262452b70"
+          },
+          "object_sha256": "9032f22d99c67d8fcccee026320de8bd80ed67862a53d9e931833a7f4b0cb313",
+          "source_sha256": "4c5ae3a079e58df1a49417c480551025164ad922a2327472c54bd73323856579"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 5
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "c78be607d68f5eb9ca09a5b141c64bd60aee7dcb0f7670f66301338283f1412d"
+          },
+          "native_receipt_sha256": "46db601c96e48d5e4c27b768b257dc19ead41b9f9e00e7f3adb47a4fd5065664",
+          "object_sha256": "a2dd97c5a1fac050608502d3b462ea6e5f62e755e0a35f4a16c00393727c2474",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "30d9908b1082403acc86bb95981d1fc5bcb995f641ba95bca58e03a9e614978f"
+          },
+          "plan": "HIAREG01 3 polynomial\nxor r2 r3\nmov r0 r2\nret\n"
+        },
+        "flat": {
+          "core_sha256": "0f74048460f9fc8c7581496be86e982dfaaa7508389c2406ef995bf9cf235c31",
+          "cost": {
+            "functions": 1,
+            "instructions": 134,
+            "internal_calls": 0,
+            "stack_bytes": 1320,
+            "text_bytes": 756
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "ef070c5e750438fe15e4e56f66cd27ab3ca273aa60baaebfce461fb9d2b6cb4b"
+          },
+          "object_sha256": "901cdc232a6c8a285d926185380e3abb3030310975204426974c092b9d786d85",
+          "source_sha256": "e9c1fc4e87582570cb5a342af8db59719f6ce9bccc0df0cc0ba7425c6a46d1dd"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 36,
+            "text_bytes": 90
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "c9004007f5235e2fb9374282d747e5ba79fc42dff93146f4fec34acfcb314fd6"
+          },
+          "native_receipt_sha256": "76e83373f0e32e36ad4b3d82e86193ef48a9c9f1e7c3f36cbdc3b0185fedb717",
+          "object_sha256": "065247e36d28b9e28c8cdcbf2d3fe4f2c1203d0568f36b3f1eeb761f0ff1254f",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "c2f7836115d1fa8d08f5c9246f627a740973013714f81001a6521cdf307640d9"
+          },
+          "plan": "HIAREG01 3 polynomial\nlit r0 00000000\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nmul r1 r0\nadd r1 r2\nxor r1 r3\nmov r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "0079968245539c3d02e416a4ed24fe77060d87ec7708b8c43d04a60e42962877",
+          "cost": {
+            "functions": 2,
+            "instructions": 160,
+            "internal_calls": 1,
+            "stack_bytes": 1992,
+            "text_bytes": 866
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "ef070c5e750438fe15e4e56f66cd27ab3ca273aa60baaebfce461fb9d2b6cb4b"
+          },
+          "object_sha256": "318397e82840f1ce767463fb634a1de77b757ff3df520752d12cd4db672aa92b",
+          "source_sha256": "fdad4f60df189ed49935a05ecb7af4b4e94c96173d193a15c52dae0593b3eeb6"
+        },
+        "original": {
+          "core_sha256": "0079968245539c3d02e416a4ed24fe77060d87ec7708b8c43d04a60e42962877",
+          "cost": {
+            "functions": 2,
+            "instructions": 160,
+            "internal_calls": 1,
+            "stack_bytes": 1992,
+            "text_bytes": 866
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "ef070c5e750438fe15e4e56f66cd27ab3ca273aa60baaebfce461fb9d2b6cb4b"
+          },
+          "object_sha256": "318397e82840f1ce767463fb634a1de77b757ff3df520752d12cd4db672aa92b",
+          "source_sha256": "fdad4f60df189ed49935a05ecb7af4b4e94c96173d193a15c52dae0593b3eeb6"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "sweep": {
+      "controls": {
+        "different": {
+          "arguments": [
+            0,
+            4294959103,
+            0
+          ],
+          "left": 4294959103,
+          "right": 0
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 3,
+        "calls": 2,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "7fe08d4c5cc3df5d67a220d095404f2fef20b20605803c08bd48ccabd1266c82"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "23447853d3ee798ae14c74fe5f2b1b6a9eb0c9b3da1f5968b6b9a13176670a30"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "23447853d3ee798ae14c74fe5f2b1b6a9eb0c9b3da1f5968b6b9a13176670a30"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "451c58db3b67055dcd8fd8227fd637b9a10270014907d213387b7438954b409d",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "sweep",
+                "operation": 0
+              },
+              {
+                "block": "start",
+                "callee": "f2",
+                "caller": "sweep",
+                "operation": 1
+              }
+            ]
+          }
+        ],
+        "symbol": "sweep"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "528b73954cf935efa0c511ff3098dc6b60626561ad4df594be06ef59cc8e6548",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "7aa4656a46305a5eb53892a670bd77aaa057565449bc84c044915cf0b36c9364",
+        "modules": 2,
+        "workspace_sha256": "53ac0ac72fb8ff7f61dd6be34d18cfd74949ea9aa69c8b6d7d20d0c14af9b702"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "3a4b20f29091151fb284aa188f09ce3f2798d5dacc89f9ca1fd1d00c055e46c9",
+          "cost": {
+            "functions": 1,
+            "instructions": 38,
+            "internal_calls": 0,
+            "stack_bytes": 792,
+            "text_bytes": 180
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "10d2d55b8d5ea47632433c59723d3264466a8680cd1f34f425d4c07dab86ea82"
+          },
+          "object_sha256": "19b933d83f747299f0ec3f9e7b83dc8f03245444f7f1d20f3e642a617be4d70c",
+          "source_sha256": "d86fe13b87ffdd103fdff40efe9f93d0610127af56342af78c204404b70acf56"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 5
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "7fe08d4c5cc3df5d67a220d095404f2fef20b20605803c08bd48ccabd1266c82"
+          },
+          "native_receipt_sha256": "6082968f218d1745d44b81304737017be6af0eeae95382c386b8a184511ae833",
+          "object_sha256": "2d7cdc80adff49183498da15b37e704ef1588fe068fd8b281c4cc56a40a84629",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "22fb17d729fa092f0a7aaa44414bc2386b6735649b0bd1f1dfca20726c185033"
+          },
+          "plan": "HIAREG01 3 sweep\nior r1 r2\nmov r0 r1\nret\n"
+        },
+        "flat": {
+          "core_sha256": "5326c1ae1dbae2c8f840b8fd7d1bf9290a873f377ed2958c6548bc91fa797359",
+          "cost": {
+            "functions": 1,
+            "instructions": 182,
+            "internal_calls": 0,
+            "stack_bytes": 1560,
+            "text_bytes": 948
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "520cf95f16b6d765718277989cdf7d0ce97c07ca5076cb82e173506353fb1d42"
+          },
+          "object_sha256": "2773913f9aaf3b0995ca4d54c2ab56a4fae0052d0d8bd77a1dc345359c1aa204",
+          "source_sha256": "08e163d24dd75aa5c33053c785b3b35e6f7fa494c57d66827185d1f9ae9fe1ba"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 51,
+            "text_bytes": 101
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "fc4ab47d3d4ce2735e73cbc30133644b46837924df81d7a2dbc4bbbd68d66a8f"
+          },
+          "native_receipt_sha256": "330519170ac5dbdc127c3b136495ff75a965e38a6c605b1c473ac468db78a96f",
+          "object_sha256": "39c263c4fca79ab93d8299214c896fefb640c61d84413beb6ae91dd09b13995b",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "eb166787c4f9503c5e8bf1255421e13b4fa5cfe009c8b6d2deb63384a2b76da7"
+          },
+          "plan": "HIAREG01 3 sweep\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nadd r1 r2\nxor r1 r3\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nxor r1 r3\nsub r1 r2\nior r1 r2\nmov r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "528b73954cf935efa0c511ff3098dc6b60626561ad4df594be06ef59cc8e6548",
+          "cost": {
+            "functions": 3,
+            "instructions": 234,
+            "internal_calls": 2,
+            "stack_bytes": 1864,
+            "text_bytes": 1258
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "520cf95f16b6d765718277989cdf7d0ce97c07ca5076cb82e173506353fb1d42"
+          },
+          "object_sha256": "7be6c6de8789f12cd85c3d76b6021811a8e6e03b9738d30ff4740ccf07e86526",
+          "source_sha256": "3bf444bbcc76de2c7252d3e55114173bf3708f3c3aab7dccd7416bac77130f7c"
+        },
+        "original": {
+          "core_sha256": "528b73954cf935efa0c511ff3098dc6b60626561ad4df594be06ef59cc8e6548",
+          "cost": {
+            "functions": 3,
+            "instructions": 234,
+            "internal_calls": 2,
+            "stack_bytes": 1864,
+            "text_bytes": 1258
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "520cf95f16b6d765718277989cdf7d0ce97c07ca5076cb82e173506353fb1d42"
+          },
+          "object_sha256": "7be6c6de8789f12cd85c3d76b6021811a8e6e03b9738d30ff4740ccf07e86526",
+          "source_sha256": "3bf444bbcc76de2c7252d3e55114173bf3708f3c3aab7dccd7416bac77130f7c"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "unmask": {
+      "controls": {
+        "different": {
+          "arguments": [
+            0,
+            4294967295
+          ],
+          "left": 4294967295,
+          "right": 0
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 2,
+        "calls": 2,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "04eafcca23e99c4dc9b7b8d27ea93880add0b26e40ed55e5fc72be69f9f1f25c"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "08a3d53e193633979b0ebe1eeb720cbcdabf7cbc14e6beecb19f07b24b152a36"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "9c6d23781a9cdd511acfc272b0b0249844d54aad2312cd268eb3c576826a084f"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "f115307dc4a3178d5bb803228a7b557107c8a286c53a92d532ab4ea1cbda0cfc",
+            "sites": [
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "unmask",
+                "operation": 0
+              },
+              {
+                "block": "start",
+                "callee": "f1",
+                "caller": "unmask",
+                "operation": 1
+              }
+            ]
+          }
+        ],
+        "symbol": "unmask"
+      },
+      "selected": "contextreg",
+      "source": {
+        "core_sha256": "a4d978cf6a8c661a4b2fb541edd35251f5288d65c927e4507786b28bbef68cec",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "1169f88ff62f2f091c3cf34f54d5c0715f6d9ba8addd9dde2c46daa1e162b5f7",
+        "modules": 2,
+        "workspace_sha256": "663444bc877a8a6baf56f4f6837af5cc81ae38c50780992cf3d9609a5229be3f"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "1fe4b240b8d5037f3c20fc7ac746dacf3fd349ba3b683ae304e69c6b3503144d",
+          "cost": {
+            "functions": 1,
+            "instructions": 33,
+            "internal_calls": 0,
+            "stack_bytes": 760,
+            "text_bytes": 154
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "80c3658f576eebf8bffd0b36c217fb1a112d993d441af15f790791a9d8e0e136"
+          },
+          "object_sha256": "0d8f76cd625d4a677569381291c8fd16986b0f064bd57321ad33594b98e0499a",
+          "source_sha256": "9641944dcc3efe363cd5316ead0f5430c519b535da7b3f795e19eece31adf1ea"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 5
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "67d7106b82e66326b967a46da8c3a7f285ca5c8994120313b59a4452b3642e2e"
+          },
+          "native_receipt_sha256": "1d2342606b3e1b9cbbcc6d31f0d0bbe89922b792d87368bc0c5c361d6b506474",
+          "object_sha256": "28079dfaeed50a2eb621ec310124c0a4fa031b7d092a40cf75ac1c6036e91901",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "9ff11dea9e4ee8f8e7c56be66af3b1b485acbc2ef7d8aa426e4ca4e60fcb834d"
+          },
+          "plan": "HIAREG01 2 unmask\nadd r1 r2\nmov r0 r1\nret\n"
+        },
+        "flat": {
+          "core_sha256": "661419510d9e86e635704b56da375f4a00bef6e7113f53b47cb4c7d1b7c3fc8d",
+          "cost": {
+            "functions": 1,
+            "instructions": 45,
+            "internal_calls": 0,
+            "stack_bytes": 856,
+            "text_bytes": 224
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "83ed47de785dd15fe301ae991e8ff9c59342de12c5f992ee95b0450351ffb5b7"
+          },
+          "object_sha256": "4bcce2e1e809dfd0d7c8cc91156e218c5e3034a295de86f5c75cf074c081b5dd",
+          "source_sha256": "0ca145acbf2a23f12eb31bf9b8012c4106cbe7cce6b78ed936bc7846103bf882"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 8,
+            "text_bytes": 18
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "4ce4cd5e68bc422ac89e0325fd9b592c4842b8119dd1f9af9f0bc80d0b1e1ac1"
+          },
+          "native_receipt_sha256": "1520507e628ccfff8e862f7854f6212bac99280140c74414bdd6d7949bda9fe6",
+          "object_sha256": "f62a879a5d211d67bbad42b4ec600caf807e6cd0cf4ad3f18b2db914121e4244",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "ace59f4c28a0f94807fb5ca2e7cdf6f033230dfea9761e5ce8525f32c2a817b9"
+          },
+          "plan": "HIAREG01 2 unmask\nlit r0 00000000\nadd r1 r0\nxor r1 r2\nadd r1 r0\nxor r1 r2\nadd r1 r2\nmov r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "8f4cc03d4b2d7a22184ece3eaeda8511d414bdda27a4591ed016e4e62aedb2a2",
+          "cost": {
+            "functions": 2,
+            "instructions": 83,
+            "internal_calls": 2,
+            "stack_bytes": 1448,
+            "text_bytes": 351
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "be113c0a5b19a60df5083cf574deccbee1e83e416b3f98236ad5eb0861ddd1c1"
+          },
+          "object_sha256": "31f2134008acf0f9f0d449d72efd7c162ee2ee3fdbf350765387a4f0e2888214",
+          "source_sha256": "53c786240f6f72ffeefb4144bda18d773302e6cdb5c78b8d47d68cc731540c3a"
+        },
+        "original": {
+          "core_sha256": "a4d978cf6a8c661a4b2fb541edd35251f5288d65c927e4507786b28bbef68cec",
+          "cost": {
+            "functions": 2,
+            "instructions": 89,
+            "internal_calls": 2,
+            "stack_bytes": 1480,
+            "text_bytes": 370
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "83ed47de785dd15fe301ae991e8ff9c59342de12c5f992ee95b0450351ffb5b7"
+          },
+          "object_sha256": "297497d757964b7d223944c27a9ff3bf5164bf3b44428aca7afc11f375e961df",
+          "source_sha256": "9253d5222da6c17230d4c72c2024fdb76d0b2e0c5a5182b684b0b0d3e21cb3c9"
+        }
+      },
+      "vm_inputs": 128
+    },
+    "work": {
+      "controls": {
+        "different": {
+          "arguments": [
+            0
+          ],
+          "left": 1,
+          "right": 0
+        },
+        "rejected": [
+          "changed_core_pin",
+          "dropped_sites",
+          "wrong_target",
+          "local_inlining",
+          "changed_export",
+          "stale_source_bytes"
+        ]
+      },
+      "proof": {
+        "arity": 1,
+        "calls": 1,
+        "source_equivalence": {
+          "context": {
+            "different": "unsat",
+            "formula_sha256": "f09a6e33745f3bfe9d6d93e5a4f55888e38094f9ea394b97cfd34022f394eecc"
+          },
+          "flat": {
+            "different": "unsat",
+            "formula_sha256": "f09a6e33745f3bfe9d6d93e5a4f55888e38094f9ea394b97cfd34022f394eecc"
+          },
+          "local": {
+            "different": "unsat",
+            "formula_sha256": "f09a6e33745f3bfe9d6d93e5a4f55888e38094f9ea394b97cfd34022f394eecc"
+          }
+        },
+        "steps": [
+          {
+            "sha256": "1ba3ef4aaeb70527f34ec085b88ed570a5b7f8dc368eefc9081e8759d75c8c8e",
+            "sites": [
+              {
+                "block": "entry",
+                "callee": "f1",
+                "caller": "work",
+                "operation": 0
+              }
+            ]
+          }
+        ],
+        "symbol": "work"
+      },
+      "selected": "flatreg",
+      "source": {
+        "core_sha256": "846761b22138ee5010542654c35a02fc55646e538ca3ab2f8a02862981aae321",
+        "image_sha256": "b0c888d84dacf24ca391ec6dc36fcdf2e21005476fa3f570aa8c8edce62150b8",
+        "lock_sha256": "8d666cc05ba0f3f863f683f128d040a9a1c28cf746b9f9aa4f84513385718205",
+        "modules": 2,
+        "workspace_sha256": "3807c45f081293344d8ee6b5046361c77618410d487a5b6ed0fdc33943465ad6"
+      },
+      "versions": {
+        "context": {
+          "core_sha256": "eb620040b71219851117fddc91c767ad198cd4ebca873ae1decb9e5f6d0661e6",
+          "cost": {
+            "functions": 1,
+            "instructions": 28,
+            "internal_calls": 0,
+            "stack_bytes": 744,
+            "text_bytes": 131
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "d61b027d71328ded93b7021b8637423d8f360a17249b4043f06da156af841e97"
+          },
+          "object_sha256": "2952016acbd3fd94e0b6b80951d6a54d99a0e817a7736e4f135ed2d2548b55c3",
+          "source_sha256": "1f65393a38eb5d95fecd437dde4662df41478f012d684dedac011ab4468cf291"
+        },
+        "contextreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 8
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "17a955c57f34bb7f3517c51760b77c37f18c2ab61635bf19728c4ecc2438a76c"
+          },
+          "native_receipt_sha256": "84d635a3ad141b040bcb78ba26942a5203e6e1cf6641b03936426829487c5c0c",
+          "object_sha256": "23e900b38caf97c5533149b1bc4a549e0251eda1b17474b432e9672c5b6efda3",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "a3f7a1c4ffe8f8544d6ecc85e098bd2b4d1276fa8bfb71b1f219a05e757559b7"
+          },
+          "plan": "HIAREG01 1 work\nlit r0 00000001\nadd r0 r1\nret\n"
+        },
+        "flat": {
+          "core_sha256": "eb620040b71219851117fddc91c767ad198cd4ebca873ae1decb9e5f6d0661e6",
+          "cost": {
+            "functions": 1,
+            "instructions": 28,
+            "internal_calls": 0,
+            "stack_bytes": 744,
+            "text_bytes": 131
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "d61b027d71328ded93b7021b8637423d8f360a17249b4043f06da156af841e97"
+          },
+          "object_sha256": "2952016acbd3fd94e0b6b80951d6a54d99a0e817a7736e4f135ed2d2548b55c3",
+          "source_sha256": "1f65393a38eb5d95fecd437dde4662df41478f012d684dedac011ab4468cf291"
+        },
+        "flatreg": {
+          "cost": {
+            "instructions": 3,
+            "text_bytes": 8
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "17a955c57f34bb7f3517c51760b77c37f18c2ab61635bf19728c4ecc2438a76c"
+          },
+          "native_receipt_sha256": "84d635a3ad141b040bcb78ba26942a5203e6e1cf6641b03936426829487c5c0c",
+          "object_sha256": "23e900b38caf97c5533149b1bc4a549e0251eda1b17474b432e9672c5b6efda3",
+          "original_machine": {
+            "different": "unsat",
+            "formula_sha256": "a3f7a1c4ffe8f8544d6ecc85e098bd2b4d1276fa8bfb71b1f219a05e757559b7"
+          },
+          "plan": "HIAREG01 1 work\nlit r0 00000001\nadd r0 r1\nret\n"
+        },
+        "local": {
+          "core_sha256": "846761b22138ee5010542654c35a02fc55646e538ca3ab2f8a02862981aae321",
+          "cost": {
+            "functions": 2,
+            "instructions": 46,
+            "internal_calls": 1,
+            "stack_bytes": 1384,
+            "text_bytes": 230
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "d61b027d71328ded93b7021b8637423d8f360a17249b4043f06da156af841e97"
+          },
+          "object_sha256": "9aea0d0f920193194966b629c226cadcfa5b7787d3e7ebaf07de44c8312f80ee",
+          "source_sha256": "fbdc2b4e29d78c2e8e66f71eb0a058feb08b0915f06aea442f8ad42e77a99141"
+        },
+        "original": {
+          "core_sha256": "846761b22138ee5010542654c35a02fc55646e538ca3ab2f8a02862981aae321",
+          "cost": {
+            "functions": 2,
+            "instructions": 46,
+            "internal_calls": 1,
+            "stack_bytes": 1384,
+            "text_bytes": 230
+          },
+          "goal": {
+            "different": "unsat",
+            "formula_sha256": "d61b027d71328ded93b7021b8637423d8f360a17249b4043f06da156af841e97"
+          },
+          "object_sha256": "9aea0d0f920193194966b629c226cadcfa5b7787d3e7ebaf07de44c8312f80ee",
+          "source_sha256": "fbdc2b4e29d78c2e8e66f71eb0a058feb08b0915f06aea442f8ad42e77a99141"
+        }
+      },
+      "vm_inputs": 128
+    }
+  },
+  "rpc": 17
+}
