@@ -1,0 +1,23 @@
+--- worker.py
++++ worker.py
+@@ -50,6 +50,20 @@
+     original = bytes.fromhex(request["baseline_text"])
+     plan = request["plan"].encode("ascii")
+     target = request["target"]
++    mobile = target in ("aarch64-linux-android","arm64-apple-macos13","arm64-apple-ios16.0")
++    if mobile:
++        import mobile_check
++        ref = bytes.fromhex(request["reference_elf"])
++        need(request["reference_target"] == proofbook.TARGETS[1] == "aarch64-unknown-linux-gnu",
++             "reference")
++        need(arm_read.ALLOWED == {0,1,2,3,4,5,9,10,11}, "leaf registers")
++        symbol, arity, _ = fixtures.parts(plan)
++        reloc = arm_read.inspect(ref,symbol)
++        mobile_check.leaf(reloc,arity)
++        expected = (ref if target=="aarch64-linux-android" else mobile_check.mach(symbol,reloc,target))
++        need(candidate==expected, "final object")
++        candidate = ref
++        target = request["reference_target"]
+     need(target in proofbook.TARGETS, "target")
+     program = json.loads(core)
+     function, = program["functions"]

@@ -1,0 +1,122 @@
+--- server.py
++++ server.py
+@@ -1,6 +1,6 @@
+ # Copyright 2026 TrillionniumFoundation
+ # SPDX-License-Identifier: Apache-2.0
+-"""Local single-client MCP stdio. Only the pinned HIA executable processes source."""
++"""Local single-client MCP stdio. Source and register plans go only to pinned local executables."""
+ from base64 import b64encode
+ from hashlib import sha256
+ import json
+@@ -66,6 +66,8 @@
+ TARGETS = ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-linux-android",
+            "arm64-apple-macos13", "arm64-apple-ios16.0", "x86_64-pc-windows-msvc")
+ REG_TARGETS = (TARGETS[0], TARGETS[1], TARGETS[5])
++MOBILE = TARGETS[2:5]
++MOBILE_IMAGE = "032c33e75a4003130545c1768367eb5874cfaa223446fc5d581435ccd2bc3e62"
+ MODES = ("flow", "buffer", "mutable", "rollback")
+ BOOK = "625d218810ba852fd3f85c40a84252253ca7c5dbbe574333f1004452fe92eaf3"
+ DESCRIBE = "hia_cross_describe"
+@@ -75,6 +77,8 @@
+ READ = "hia_cross_read"
+ LIVE = "hia_cross_verify_proposal"
+ HELPERS = {
++    "mobile-reg": MOBILE_IMAGE,
++    "mobile_check.py": "addc6977cc9f0679c1ec6b5851922b50c19381ddce781b2d7ccf4276e86cd23a",
+     "arm_model.py": "d3821bd6adf1bf7eb30236e6678a24f69c2ffc4b6053088f7dd970c676aefc75",
+     "arm_read.py": "ce91349b5d7f3b46471d2d5b029ed81ad9c01629d1eb13236dc82b8a83fad7f9",
+     "coff.py": "6560792406365bd3ba90977306a2659fa7a35a8453a7bd201e5c6e663ddacd1c",
+@@ -83,7 +87,7 @@
+     "proofbook.py": "7912ad30c9f85510eaa1dbfd82ea13b03dbd2802e983d20486d9a97b513e91ce",
+     "register_check.py": "17ffdd6bac96b93e632b3a12e0daa7a3a3fb6cb59d256cc327a11460d6c1b8a8",
+     "wcheck": "2ae65ab66cea1f21f3256be362231fba8ee70684745fd9edc4e39e35b77948ae",
+-    "worker.py": "ae3b4e3ace1d92d6b10b7657dee29a1cd2539dfc0a8ec928b38a2850231ccf6c",
++    "worker.py": "dbee6fc85cc7513e7a4ae1730bef6c043c86a5c7f588e15e4003a85a3b1141c3",
+     "x86_model.py": "140610b56b3b8688c0e397064b8649d54eda504f8e44c0b70af5b476dce30ad5"
+ }
+ source = {"type":"string","minLength":1,"maxLength":1048500,
+@@ -113,7 +117,7 @@
+      "on demand. Compare unsigned 32-bit return values across source, plan and objects. "
+      "Use text_bytes for verified size reductions or baseline for comparison only. "
+      "No speed claim, object execution or installation. Unknown results keep the original.",
+-     "inputSchema":schema({"target":{"type":"string","enum":list(REG_TARGETS)},
++     "inputSchema":schema({"target":{"type":"string","enum":list(TARGETS)},
+                            "source":dict(source,maxLength=65536),
+                            "proposal":{"type":"string","minLength":1,"maxLength":4096},
+                            "objective":{"type":"string","enum":["text_bytes","baseline"]},
+@@ -206,7 +210,8 @@
+                     plan=dict(sha256=BOOK, targets=REG_TARGETS, cases=len(self.proofs)//2,
+                               scope="Exact program bindings. Offline u32 return equivalence only.",
+                               matching="Exact v1 or v2 bytes. No fuzzy matching or substitutions."),
+-                    verify_proposal=dict(name=LIVE,targets=list(REG_TARGETS),source_bytes=65536,
++                    verify_proposal=dict(name=LIVE,targets=list(TARGETS),source_bytes=65536,
++                        extra_register_image=MOBILE_IMAGE,additional_targets=list(MOBILE),
+                         scope="One exported pure flow function with 1..6 u32 arguments and u32 return.",
+                         grammar="HIAREG01 N name, LF, instructions, ret, LF. r1..rN input, r0 output.",
+                         verification="Modeled returns for every input. No effects, deployment, or speed test.",
+@@ -299,22 +304,42 @@
+              fn["returns"] == ["u32"] and all(p["type"]=="u32" for p in fn["params"]), "abi")
+         header = f"HIAREG01 {n} {symbol}\n".encode("ascii")
+         need(plan.startswith(header) and plan.endswith(b"ret\n"), "interface")
+-        candidate,alt = self.emit("reg",name,plan)
++        mobile = name in MOBILE
++        check_target = TARGETS[1] if mobile else name
++        checked_elf,refmeta = self.emit("reg",check_target,plan)
++        candidate,alt = checked_elf,refmeta
++        if mobile:
++            wire = ("reg "+name+"\n").encode("ascii")+plan
++            child = self.limited(ROOT/"mobile-reg",wire,build=True,mib=128)
++            need(not child.stderr and not child.returncode and 0 < len(child.stdout) <= MIB,
++                 "mobile_register")
++            candidate = child.stdout
++            alt = package(candidate,name,"reg")
++            alt.update(wire_bytes=len(wire),wire_sha256=digest(wire))
++            need(alt["areas"]["text"]["sha256"] == refmeta["areas"]["text"]["sha256"]
++                 and alt["areas"]["text"]["bytes"] == refmeta["areas"]["text"]["bytes"],
++                 "register_body")
++            info.update(reference_elf_sha256=digest(checked_elf),reference_target=check_target,
++                        candidate_emitter_sha256=MOBILE_IMAGE,
++                        baseline_emitter_sha256=IMAGE, required_format_check="whole_object")
+         ctext = alt["areas"]["text"]
+         info.update(candidate_text=ctext["bytes"], candidate_sha256=digest(candidate),
+                     saving_bytes=btext["bytes"]-ctext["bytes"])
+         request = dict(core=core.hex(), plan=args["proposal"], object=candidate.hex(),
+                        target=name, baseline_text=baseline[btext["offset"]:btext["offset"]+btext["bytes"]].hex(),
+                        source_sha256=digest(raw), baseline_sha256=digest(baseline), image=IMAGE)
++        if mobile:
++            request.update(reference_elf=checked_elf.hex(),reference_target=check_target,
++                           candidate_emitter_sha256=MOBILE_IMAGE,checker_sha256=HELPERS["mobile_check.py"])
+         if name == REG_TARGETS[2]:
+             check = self.limited(ROOT/"wcheck",header+candidate,build=True,mib=128)
+             need(not check.returncode and not check.stderr, "win64_receipt")
+             receipt = check.stdout
+             request["sysv"] = self.emit("reg",REG_TARGETS[0],plan)[0].hex()
+         else:
+-            receipt = self.invoke(("check "+name+"\n").encode()+header+candidate)
+-        need(receipt[64:] == candidate and struct.unpack_from("<8s4Q",receipt) ==
+-             (b"HIAOKR01",n,len(symbol),len(candidate),ctext["bytes"]), "native_checker")
++            receipt = self.invoke(("check "+check_target+"\n").encode()+header+checked_elf)
++        need(receipt[64:] == checked_elf and struct.unpack_from("<8s4Q",receipt) ==
++             (b"HIAOKR01",n,len(symbol),len(checked_elf),ctext["bytes"]), "native_checker")
+         info["native_receipt_sha256"] = request["receipt_sha256"] = digest(receipt)
+         wire = dumps(request).encode("ascii")
+         info["proof_input_sha256"] = digest(wire)
+@@ -361,7 +386,7 @@
+             decision = {"action":"Assemble"}
+         else:
+             required = {"target","source","objective","minimum_saving"}
+-            need(set(args) in (required, required | {"proposal"}) and target in REG_TARGETS
++            need(set(args) in (required, required | {"proposal"}) and target in (TARGETS if name == LIVE else REG_TARGETS)
+                  and args["objective"] in ("text_bytes", "baseline")
+                  and type(args["minimum_saving"]) is int and 1 <= args["minimum_saving"] <= MIB, "arguments")
+             if "proposal" in args:
+@@ -375,7 +400,8 @@
+                 selected, meta, decision = self.choose(args, digest(raw), original, base)
+         self.current = (meta["areas"], selected)
+         return dict(status="ok", generation=self.generation, sha256=digest(selected),
+-                    source_sha256=digest(raw), page_bytes=PAGE, assembler_sha256=IMAGE,
++                    source_sha256=digest(raw), page_bytes=PAGE,
++                    assembler_sha256=MOBILE_IMAGE if target in MOBILE and meta["mode"]=="reg" else IMAGE,
+                     artifact_execution=False, decision=decision, **meta)
+
+     def call(self, name, args):

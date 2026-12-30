@@ -1,0 +1,45 @@
+--- client.py
++++ client.py
+@@ -9,7 +9,9 @@
+ import sys
+
+ TRANSPORT = "86c100d949c1740f040e2aa3759b2709a0e5fb153a6c9860931fc67720e06dc4"
+-SERVER = "e283e057eafe84f3080e2e83588885926d20312a80e3ba156acaf281df9c6292"
++SERVER = "7f811cf376bffce31b96650e0a79a30208fbae874940a133d153e5bf9e9a28ca"
++MOBILE = ("aarch64-linux-android","arm64-apple-macos13","arm64-apple-ios16.0")
++MOBILE_IMAGE = "032c33e75a4003130545c1768367eb5874cfaa223446fc5d581435ccd2bc3e62"
+ LIVE = "hia_cross_verify_proposal"
+ IMAGE = "0509d9849004970579408c8db52c07ac2cabf01924055b1827ee94ee96213d60"
+ DESCRIBE, ASSEMBLE, READ = "hia_cross_describe", "hia_cross_assemble", "hia_cross_read"
+@@ -37,6 +39,7 @@
+         pinned(root/"tools/hia_agent_native_transport.py", TRANSPORT)
+         pinned(home/"server.py", SERVER)
+         pinned(home/"hia-cross", IMAGE)
++        pinned(home/"mobile-reg", MOBILE_IMAGE)
+         sys.path.insert(0,str(root))
+         from tools.hia_agent_native_transport import MCPStdio
+         self.conn = MCPStdio([str(python),"-IBS",str(home/"server.py")], timeout=45,
+@@ -76,7 +79,9 @@
+     def assemble(self, args, live=False):
+         tool = LIVE if live else PLAN if "objective" in args else ASSEMBLE
+         meta = self.call(tool, args)
+-        check(meta["assembler_sha256"] == IMAGE and meta["target"] == args["target"]
++        moving = tool == LIVE and args["target"] in MOBILE
++        emitter = MOBILE_IMAGE if moving and meta["mode"] == "reg" else IMAGE
++        check(meta["assembler_sha256"] == emitter and meta["target"] == args["target"]
+               and meta["source_sha256"] == digest(args["source"].encode())
+               and meta["sha256"] == meta["areas"]["artifact"]["sha256"]
+               and type(meta["generation"]) is int and meta["generation"] > 0
+@@ -86,6 +91,12 @@
+             check(meta["mode"] == args["mode"] and meta["decision"]["action"] == "Assemble", "mode")
+         elif tool == LIVE:
+             d = meta["decision"]
++            if moving:
++                check(d["reference_target"]=="aarch64-unknown-linux-gnu"
++                      and d["candidate_emitter_sha256"]==MOBILE_IMAGE
++                      and d["baseline_emitter_sha256"]==IMAGE
++                      and d["required_format_check"]=="whole_object"
++                      and len(d["reference_elf_sha256"])==64,"target binding")
+             check(d["proposal_sha256"] == digest(args["proposal"].encode()) and
+                   d["objective"] == args["objective"] and d["minimum_saving"] == args["minimum_saving"] and
+                   d["speed_measured"] is False and d["replaced_files"] is False and
