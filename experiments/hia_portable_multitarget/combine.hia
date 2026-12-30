@@ -1,0 +1,9 @@
+hia-asm.v2 hepta.hia.program.v8 sample
+exports(combine)
+fn combine(left:u32,right:u32) -> (u32) effects() entry(e)
+block e(*)
+  factor:u32 = const 65537
+  part:u32 = int.mul.wrap(left,factor)
+  y:u32 = int.add.wrap(part,right)
+  ret(y)
+end
