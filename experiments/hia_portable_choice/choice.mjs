@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {budget,literal,variable,add,sub,compare} from "./polynomial.mjs"
 import {reference} from "../hia_portable_scalars/model.mjs"
+import {targets} from "../hia_portable_objects/objects.mjs"
 import {referenceObject} from "../hia_portable_objects/reference.mjs"
 
 const requireThat = (ok,why) => { if (!ok) throw new RangeError(why) }
@@ -10,10 +11,10 @@ const target = "aarch64-linux-android"
 
 // scalarPipeline has already validated the exact Core wire and shapes.
 // Narrow it here, recheck types and definitions, and bind the baseline bytes.
-function baseline(out,symbol) {
+function specification(out,symbol) {
   const [f] = JSON.parse(String.fromCharCode(...out.core)).functions
   const [block] = f.blocks
-  requireThat(out.target===target && f.name===symbol && out.name===symbol &&
+  requireThat(f.name===symbol && out.name===symbol &&
     f.returns[0]==="u32" && f.params.length>=1 && f.params.length<=6,"scalar_domain")
   const names = new Set()
   function define({type,name}) {
@@ -31,7 +32,12 @@ function baseline(out,symbol) {
   }
   const [result] = block.term.values
   requireThat(names.has(result),"return")
-  const spec = {name:symbol,width:32,params,ops,result}
+  return {name:symbol,width:32,params,ops,result}
+}
+
+function baseline(out,symbol) {
+  requireThat(out.target===target,"baseline_target")
+  const spec = specification(out,symbol)
   const check = reference(spec)
   requireThat(out.frame===check.frame && ["bytes","packet","code"].every(k=>same(out[k],check[k])),
               "baseline_disagreement")
@@ -89,12 +95,16 @@ function decode(words,arity,mul) {
   return read(0)
 }
 
-function chooser({scalar,diagnose,build}) {
+// Accept only a trusted assembler and a validator for its baseline format.
+function checkedChoice({assemble,validate,diagnose,build}) {
   return ({source,symbol,plan,objective,minimumSaving}) => {
     requireThat(["textBytes","objectBytes","baseline"].includes(objective) &&
       Number.isSafeInteger(minimumSaving) && minimumSaving>=0,"policy")
-    const base = scalar.assemble(source,symbol)
-    const spec = baseline(base,symbol)
+    const base = assemble(source,symbol)
+    const target = base.target
+    const platform = targets.indexOf(target)
+    requireThat(platform>=0 && platform<=4,"baseline_target")
+    const spec = validate(base,symbol)
     const receipt = {target,symbol,arity:spec.params.length,objective,minimumSaving,
       action:"KeepBaseline",base:{textBytes:base.code.length,objectBytes:base.bytes.length,frame:base.frame},
       artifactExecution:false,speedMeasured:false}
@@ -113,8 +123,9 @@ function chooser({scalar,diagnose,build}) {
       if (proposal.rejected) return keep("object_rejected")
       const bytes=proposal.bytes
       const words=diag.words.map(Number)
-      if (!same(bytes,referenceObject(1,symbol,words))) return keep("object_disagreement")
-      const code=new DataView(bytes.buffer,bytes.byteOffset+64,words.length*4)
+      if (!same(bytes,referenceObject(platform,symbol,words))) return keep("object_disagreement")
+      const offset=platform===2 || platform===3 ? 320 : 64
+      const code=new DataView(bytes.buffer,bytes.byteOffset+offset,words.length*4)
       const actual=words.map((_,i)=>code.getUint32(4*i,true))
       const {mul,charge}=budget()
       const candidate=decode(actual,n,mul)
@@ -131,4 +142,7 @@ function chooser({scalar,diagnose,build}) {
   }
 }
 
-export {chooser,decode,target}
+function chooser({scalar,diagnose,build}) {
+  return checkedChoice({assemble:scalar.assemble,validate:baseline,diagnose,build})
+}
+export {chooser,decode,target,checkedChoice,specification}
