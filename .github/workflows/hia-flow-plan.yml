@@ -85,7 +85,7 @@ jobs:
           P="$RUNNER_TEMP/env/bin/python"
           "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
           "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
-          "$P" -B hepta-source/tools/install_hia_proof_checker.py --destination "$RUNNER_TEMP/checker"
+          "$P" -B experiments/hia_flow_plans/checker.py hepta-source "$RUNNER_TEMP/checker"
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flow.lean"
   compare:
     needs: proof
