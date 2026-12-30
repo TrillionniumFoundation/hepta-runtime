@@ -72,3 +72,19 @@ the original SSH and user-systemd resource controls. Runtime submits CPU
 and memory limits for every Worker request. The detached launcher cannot
 enforce them. The local observations confer no service or deployment
 qualification.
+
+## Emitter revision
+
+The [second immutable profile](emitter.json) selects Hepta
+[ed420bc](https://github.com/TrillionniumFoundation/Hepta/commit/ed420bcb02e64655a74f8b9b7da2a14124d73dc7).
+The catalog matches the earlier observation. Both backend and Worker
+identities changed, so this revision required fresh observations.
+The [Rust registration and local execution](emitter_observed.json)
+and the [52-call proof-required Worker scene](emitter_worker.json)
+used the same build of Runtime as the earlier case.
+
+To replay, point HEPTA_ROOT to that exact clean checkout. Pass
+`--revision ed420bcb02e64655a74f8b9b7da2a14124d73dc7` to either
+`observe.py` or [worker_scene.py](WORKER_SCENE.md). Omitting the
+revision continues to use the original 780d89b fixture. Both are
+isolated from the ordinary production source selection.

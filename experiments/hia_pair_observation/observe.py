@@ -17,6 +17,10 @@ from sync_hia_catalog import DEPLOY_CONTRACT, RUNTIME_CATALOG
 from hia_mcp_catalog import verify_native
 
 CANDIDATE = "780d89b6dd175fb9fbec183119b9fe23742c4c0b"
+REVISIONS = {
+    CANDIDATE: "candidate.json",
+    "ed420bcb02e64655a74f8b9b7da2a14124d73dc7": "emitter.json",
+}
 BINARY = ROOT / "target/debug/hepta-runtime"
 
 
@@ -25,14 +29,14 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def discovery(hepta, scratch):
+def discovery(hepta, scratch, revision=CANDIDATE):
     """Use the original byte checker with a temporary candidate input tree."""
     for relative in (RUNTIME_CATALOG, DEPLOY_CONTRACT, PAIR):
-        source = HERE / "candidate.json" if relative == PAIR else ROOT / relative
+        source = HERE / REVISIONS[revision] if relative == PAIR else ROOT / relative
         destination = scratch / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
-    require(read_pair(scratch / PAIR)["hepta_source_sha"] == CANDIDATE, "unexpected candidate")
+    require(read_pair(scratch / PAIR)["hepta_source_sha"] == revision, "unexpected candidate")
     return check_pair(hepta, runtime_root=scratch, observe_agent_discovery=True)
 
 
@@ -140,6 +144,7 @@ def local_execution(pins, scratch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revision", choices=tuple(REVISIONS), default=CANDIDATE)
     parser.add_argument("--hepta-root", type=Path, required=True)
     parser.add_argument("--expected-binary-sha256", required=True)
     args = parser.parse_args()
@@ -149,7 +154,7 @@ def main():
     require(sha256(BINARY.read_bytes()).hexdigest() == args.expected_binary_sha256, "binary differs")
     with tempfile.TemporaryDirectory(prefix="hia-observation-") as name:
         scratch = Path(name)
-        checked = discovery(hepta, scratch / "pair")
+        checked = discovery(hepta, scratch / "pair", args.revision)
         pins = checked["default_worker_installation"]
         sys.path.insert(0, str(hepta))
         listed = []
@@ -161,7 +166,7 @@ def main():
     require((ROOT / PAIR).read_bytes() == original, "default pairing changed")
     require(sha256(BINARY.read_bytes()).hexdigest() == args.expected_binary_sha256, "binary changed")
     print(json.dumps({"schema": "hepta.runtime.isolated-pair-observation.v1",
-                      "default_pair_sha256": sha256(original).hexdigest(), "candidate_source": CANDIDATE,
+                      "default_pair_sha256": sha256(original).hexdigest(), "candidate_source": args.revision,
                       "binary_sha256": args.expected_binary_sha256, "rust_stdio_registration": listed,
                       "worker_discovery": checked, "local_execution": execution,
                       "rust_to_worker_execution_observed": False, "production_activated": False},

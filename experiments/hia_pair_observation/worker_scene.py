@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from observe import CANDIDATE, discovery, require
+from observe import CANDIDATE, REVISIONS, discovery, require
 from check_hia_source_pair import _decode, _wire
 
 TOOLS = frozenset("hia_describe hia_read hia_artifact hia_context hia_candidate hia_inspect "
@@ -46,7 +46,7 @@ def worker(hepta, state, pins, tool, arguments):
     return response
 
 
-def run(session, scratch):
+def run(session, scratch, revision=CANDIDATE):
     from tools.hia_agent_native_qualification import add_assembly_v2, exhaustive_u8_workload
     from experiments.hia_agent_plan_comparison.compare import measure_image
 
@@ -115,7 +115,7 @@ def run(session, scratch):
             and restored["active_artifact"] == first["native_artifact"], "baseline identity differs")
     counts = Counter(row["tool"] for row in client.records)
     require(set(counts) == TOOLS, "incomplete tool coverage")
-    return {"schema": "hepta.runtime.local-worker-scene.v1", "candidate_source": CANDIDATE,
+    return {"schema": "hepta.runtime.local-worker-scene.v1", "candidate_source": revision,
             "scope": "one_local_worker_process_per_tool_call", "installation": session.manifest["installation"],
             "source_format": "hia-asm.v2", "objective": objective, "metric_outcome": evaluated["outcome"],
             "baseline": base, "candidate": proposal, "native_cases_each": 256,
@@ -130,19 +130,20 @@ def run(session, scratch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revision", choices=tuple(REVISIONS), default=CANDIDATE)
     parser.add_argument("--hepta-root", type=Path, required=True)
     args = parser.parse_args()
     require(sys.flags.isolated and sys.dont_write_bytecode, "run with python -I -B")
     hepta = args.hepta_root.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="hia-proof-required-") as name:
         scratch = Path(name)
-        pins = discovery(hepta, scratch / "pair")["default_worker_installation"]
+        pins = discovery(hepta, scratch / "pair", args.revision)["default_worker_installation"]
         sys.path.insert(0, str(hepta))
         from tools.hia_agent_native_qualification import Session, ToolClient
         client = ToolClient(partial(worker, hepta, scratch / "state", pins))
         session = Session(client, prefix="local-proof")
         require(session.manifest["installation"] == pins, "unexpected installation")
-        result = run(session, scratch)
+        result = run(session, scratch, args.revision)
     print(json.dumps(result, indent=2, sort_keys=True))
 
 
