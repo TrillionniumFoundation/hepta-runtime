@@ -1,0 +1,1116 @@
+{
+  "assembler": "801f1099dc08ff2b0aa14096f44d7746830742720cd109782bf20c1bd176376e",
+  "decisions": {
+    "invalid": 11,
+    "results": {
+      "boolean": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 policy\nexports(flow_logic)\nfn flow_logic(a:u32,b:u32,c:u32,d:u32,e:u32,f:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.eq(a,b)\n  temp1:bool = compare.ne(b,c)\n  temp2:bool = compare.lt(c,d)\n  temp3:bool = compare.le(d,e)\n  temp4:bool = compare.gt(e,f)\n  temp5:bool = compare.ge(f,a)\n  temp6:bool = bool.and(temp4,temp5)\n  temp7:bool = bool.or(temp2,temp3)\n  temp8:bool = bool.and(temp7,temp6)\n  temp9:bool = bool.not(temp8)\n  temp10:u32 = bit.not(c)\n  temp11:u32 = bit.and(d,temp10)\n  temp12:u32 = bit.or(temp11,e)\n  temp13:u32 = bit.xor(temp12,f)\n  temp14:u32 = int.add.wrap(a,b)\n  temp15:u32 = int.mul.wrap(temp14,temp13)\n  temp16:u32 = int.sub.wrap(temp15,d)\n  temp17:u32 = select(temp1,temp15,temp13)\n  temp18:u32 = select(temp0,temp16,temp12)\n  temp19:u32 = select(temp2,temp17,temp18)\n  temp20:u32 = select(temp4,temp18,temp17)\n  temp21:u32 = select(temp9,temp19,temp20)\n  ret(temp21)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "ab4e003d6861f8b0118beb60e3440e500bff7b1a47acc94fe00f266224163f5d"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              159,
+              159
+            ],
+            "entry": 819,
+            "instructions": 172,
+            "paths": 2,
+            "stack_bytes": 1240,
+            "text_bytes": 932,
+            "weighted_instructions": 318
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "54888e11b86ab18d2b580863ee6721330c6267c66229fdb73b13403341517baf",
+            "generation": [
+              45,
+              46
+            ],
+            "object_bytes": 1592,
+            "object_sha256": "9a4672ed476786dd1d31a869c2ea058e262a0ba700c1d9fde9d5805be76b4811",
+            "source_sha256": "b88b0f88202f9d6f75a5a476e98e50c5c2a63b5e62bc8430c8ab9ff71f747625",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "296673b7b282c228b4d25d9f554ce6b5580dbb0e782e7906695a20d16cdb76bf"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "1af28dd4e372c5ccedb62b069792d97606e05b60a5a89615bf37ed4ee72bb19a"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                155,
+                155
+              ],
+              "entry": 695,
+              "instructions": 155,
+              "paths": 1,
+              "stack_bytes": 1224,
+              "text_bytes": 808,
+              "weighted_instructions": 310
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "89c749ddcdefbbced79adea605925e3b605bf547168831915735dbaa76318d23"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "3ba679dc06d9abc309e44d2ab4aac6c7736543fba33d022fcb11d3a2baf284bf",
+              "generation": [
+                47,
+                48
+              ],
+              "object_bytes": 1464,
+              "object_sha256": "4810e1fd4987801e89d0f823af68816e354dabbabe787e3767e85ed7d273e2d3",
+              "source_sha256": "4d1402b5096dd966b18de3255c52c3a4da48ffe4bcef8dea9afa6c65088e2c4f",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "text_bytes",
+        "profile_sha256": "2366604db6f724f81c4e6ffa18bada243911732494e3c44cba03c6587ed89d87",
+        "restored": null,
+        "selected": {
+          "generation": 49,
+          "name": "flatten",
+          "object_sha256": "4810e1fd4987801e89d0f823af68816e354dabbabe787e3767e85ed7d273e2d3",
+          "source_sha256": "4d1402b5096dd966b18de3255c52c3a4da48ffe4bcef8dea9afa6c65088e2c4f"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 policy\nexports(flow_logic)\nfn flow_logic(a:u32,b:u32,c:u32,d:u32,e:u32,f:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.eq(a,b)\n  temp1:bool = compare.ne(b,c)\n  temp2:bool = compare.lt(c,d)\n  temp3:bool = compare.le(d,e)\n  temp4:bool = compare.gt(e,f)\n  temp5:bool = compare.ge(f,a)\n  temp6:bool = bool.and(temp4,temp5)\n  temp7:bool = bool.or(temp2,temp3)\n  temp8:bool = bool.and(temp7,temp6)\n  temp9:bool = bool.not(temp8)\n  temp10:u32 = bit.not(c)\n  temp11:u32 = bit.and(d,temp10)\n  temp12:u32 = bit.or(temp11,e)\n  temp13:u32 = bit.xor(temp12,f)\n  temp14:u32 = int.add.wrap(a,b)\n  temp15:u32 = int.mul.wrap(temp14,temp13)\n  temp16:u32 = int.sub.wrap(temp15,d)\n  temp17:u32 = select(temp1,temp15,temp13)\n  temp18:u32 = select(temp0,temp16,temp12)\n  temp19:u32 = select(temp2,temp17,temp18)\n  temp20:u32 = select(temp4,temp18,temp17)\n  temp21:u32 = select(temp9,temp19,temp20)\n  ret(temp21)\nend\n",
+        "total_weight": 2
+      },
+      "eighth": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 mode\nexports(choose_pair)\nfn choose_pair(a:u32,b:u32,c:u32,d:u32,e:u32,f:u32,g:u32,h:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.lt(g,h)\n  temp1:u32 = int.sub.wrap(g,a)\n  temp2:u32 = int.sub.wrap(h,b)\n  temp3:u32 = select(temp0,temp1,temp2)\n  ret(temp3)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "cb081cad87d80550524deae845be2199c96f3d3ffd76428cf8fab6476da03eaf"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              80,
+              80
+            ],
+            "entry": 334,
+            "instructions": 89,
+            "paths": 2,
+            "stack_bytes": 1000,
+            "text_bytes": 479,
+            "weighted_instructions": 320
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d90fcce157fe5136db4ef65eb7fbe466baf466124bdc1f8123b948acd4a96f28",
+            "generation": [
+              50,
+              51
+            ],
+            "object_bytes": 1144,
+            "object_sha256": "898d0ce80307ae4b6ace8b5346d7f27e21dc9cf05863e708ea2e1f161e2e4add",
+            "source_sha256": "34c6650711b02b5d3e511d88387075a41656d64c055f373be5863c6c25fdf886",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "fd1814a3e1b6abe6df716371e2b9c65ebbf84c784fe10d26a5b454fe2d4dd3c4"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "489805bc882b5d2b9847c66357193864baf26c0058de8df3e3d01c854bf69aed"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                79,
+                79
+              ],
+              "entry": 261,
+              "instructions": 79,
+              "paths": 1,
+              "stack_bytes": 1000,
+              "text_bytes": 406,
+              "weighted_instructions": 316
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "42d69cd7ce17b17cd8bb3f0bb11bd2e603970aa0b683101f139cdd01939bdf87"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "9c5feaa61847463274ae6c489ae8abc8bb9ff00eaeab298e23cca8671801983e",
+              "generation": [
+                52,
+                53
+              ],
+              "object_bytes": 1072,
+              "object_sha256": "9b3f7b6aaf9012ddcfbf5932d29bc5a45511c4e2bde4880c41d59d8b71847593",
+              "source_sha256": "594a86430355ad775ff2df300eb350f93d57806550d88e4d22b2cadb7e9f1ed6",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "text_bytes",
+        "profile_sha256": "18e3997da1b9bd4085a11fcab13b639ccdb5a0928880081b5625986d4b7212dc",
+        "restored": null,
+        "selected": {
+          "generation": 54,
+          "name": "flatten",
+          "object_sha256": "9b3f7b6aaf9012ddcfbf5932d29bc5a45511c4e2bde4880c41d59d8b71847593",
+          "source_sha256": "594a86430355ad775ff2df300eb350f93d57806550d88e4d22b2cadb7e9f1ed6"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 mode\nexports(choose_pair)\nfn choose_pair(a:u32,b:u32,c:u32,d:u32,e:u32,f:u32,g:u32,h:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.lt(g,h)\n  temp1:u32 = int.sub.wrap(g,a)\n  temp2:u32 = int.sub.wrap(h,b)\n  temp3:u32 = select(temp0,temp1,temp2)\n  ret(temp3)\nend\n",
+        "total_weight": 4
+      },
+      "mixed": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v9 blend\nexports(flow_mix)\nfn flow_mix(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.lt(a,b)\n  temp1:u32 = int.mul.wrap(a,b)\n  temp2:u32 = bit.xor(b,a)\n  temp3:u32 = select(temp0,temp1,temp2)\n  ret(temp3)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "909b0fb2cfe649ab86a7169858a537ba877a97aa057860f1aa3d55c152b9fc17"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              55,
+              55
+            ],
+            "entry": 333,
+            "instructions": 72,
+            "paths": 2,
+            "stack_bytes": 872,
+            "text_bytes": 398,
+            "weighted_instructions": 110
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "07e5c90b6e7576bca33ad9408ece55780156bd0101cfc11ae6ee492a01a86a33",
+            "generation": [
+              40,
+              41
+            ],
+            "object_bytes": 1056,
+            "object_sha256": "a417dd7c6e2f6d5796565858b4982aa6fec94ca7ecad8806e9e4955e27118bf0",
+            "source_sha256": "559acf4efb887fdbace8e25bad30f794755af3c7c6d91666e96403bf3c0b23ab",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "84e28981e21575cc96f887afbf9ae37d74ad52f92f135bd8afe653933552f058"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "e8b054278f3951b99296db8de6ea6d7319f4a0bd7dc77ce31acd97c6188d7178"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                49,
+                49
+              ],
+              "entry": 178,
+              "instructions": 49,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 243,
+              "weighted_instructions": 98
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "39200969265bba3027a86ea2c84a071ab047c67ee48c32155edfb1307c50b410"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "1d782da818a39587fcf22fb66779376df7d98dec155724cc4c4741f7bb28bdc6",
+              "generation": [
+                42,
+                43
+              ],
+              "object_bytes": 904,
+              "object_sha256": "a468e2dc6891800f45fe120e206f7600025cfbd57046b8e028a40929cff897db",
+              "source_sha256": "93275242b3e23061b8ace87bbb998f89369a3fe2c1d732f24ed2a06cd76ca162",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "ee45cf6f14cb949637e765fb2f06e3caae8bb63a190cea85baaa6acd40f1d2b4",
+        "restored": null,
+        "selected": {
+          "generation": 44,
+          "name": "flatten",
+          "object_sha256": "a468e2dc6891800f45fe120e206f7600025cfbd57046b8e028a40929cff897db",
+          "source_sha256": "93275242b3e23061b8ace87bbb998f89369a3fe2c1d732f24ed2a06cd76ca162"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v9 blend\nexports(flow_mix)\nfn flow_mix(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.lt(a,b)\n  temp1:u32 = int.mul.wrap(a,b)\n  temp2:u32 = bit.xor(b,a)\n  temp3:u32 = select(temp0,temp1,temp2)\n  ret(temp3)\nend\n",
+        "total_weight": 2
+      },
+      "nested": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 reorder\nexports(span)\nfn span(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.eq(a,b)\n  temp1:u32 = const 0\n  temp2:bool = compare.gt(a,b)\n  temp3:u32 = int.sub.wrap(a,b)\n  temp4:u32 = int.sub.wrap(b,a)\n  temp5:u32 = select(temp2,temp3,temp4)\n  temp6:u32 = select(temp0,temp1,temp5)\n  ret(temp6)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "6b57337fb60b5a057cb162edfb4b6b392f1cc3b8c5d422d491e83b82b83ee287"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              67,
+              67,
+              39,
+              39
+            ],
+            "entry": 381,
+            "instructions": 82,
+            "paths": 3,
+            "stack_bytes": 872,
+            "text_bytes": 446,
+            "weighted_instructions": 212
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "dbbed462a05f0f2090167b6dbba24d5d3f25b91585e27bda0d1505557690121f",
+            "generation": [
+              55,
+              56
+            ],
+            "object_bytes": 1104,
+            "object_sha256": "0badd0587972544cd9cbd0cf5dca7a8817a9bbc1195862f1ac1770db256f054e",
+            "source_sha256": "48f56a58d08ef241892a711a349557be9604e0fae30c73c40e2a1f68c4aaac1e",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "61cb051a66099a6cdcaede8d089d9e6fc491c62db8498f13f0d26deff029ab21"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "4f5c1f3067fd234b71b474ea51d5064d9f749d07749b992ab7fd7c630c684b42"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                61,
+                61,
+                61,
+                61
+              ],
+              "entry": 245,
+              "instructions": 61,
+              "paths": 1,
+              "stack_bytes": 856,
+              "text_bytes": 310,
+              "weighted_instructions": 244
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "f1ddd1c1c6c9c5d9705e33463b6d52505c591f8a51f6d128964b1bf72b0d4a04"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "12c7fe51b8e0379b1436d3c1634fe9a0b378d79e19d6053af8f84d567351d12e",
+              "generation": [
+                57,
+                58
+              ],
+              "object_bytes": 968,
+              "object_sha256": "9cfdaf154a597f65f0d7dae80e47974b27a5a583d5c1c21d90ca4fa1a69cbd69",
+              "source_sha256": "c2ba463dc46d13cb1f514a641aa8aa40a1d425882d59832454cd5d7b8a46447e",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "text_bytes",
+        "profile_sha256": "5e1e9fc945d81b27cc8a9ddfa0822aee4d5670cbaf01be8ee3eb73fff25cd845",
+        "restored": null,
+        "selected": {
+          "generation": 59,
+          "name": "flatten",
+          "object_sha256": "9cfdaf154a597f65f0d7dae80e47974b27a5a583d5c1c21d90ca4fa1a69cbd69",
+          "source_sha256": "c2ba463dc46d13cb1f514a641aa8aa40a1d425882d59832454cd5d7b8a46447e"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 reorder\nexports(span)\nfn span(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:bool = compare.eq(a,b)\n  temp1:u32 = const 0\n  temp2:bool = compare.gt(a,b)\n  temp3:u32 = int.sub.wrap(a,b)\n  temp4:u32 = int.sub.wrap(b,a)\n  temp5:u32 = select(temp2,temp3,temp4)\n  temp6:u32 = select(temp0,temp1,temp5)\n  ret(temp6)\nend\n",
+        "total_weight": 4
+      },
+      "normal": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:u32 = int.add.wrap(a,b)\n  temp1:bool = compare.lt(temp0,a)\n  temp2:u32 = const 4294967295\n  temp3:u32 = select(temp1,temp2,temp0)\n  ret(temp3)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 4660
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              1,
+              2
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "counterexample": {
+                "arguments": [
+                  4221291730,
+                  0
+                ],
+                "left": 4221291730,
+                "raw_words": [
+                  4221291730,
+                  0
+                ],
+                "right": 4294967295
+              },
+              "different": "sat",
+              "query_sha256": "509941f6189c280b033496c80d7f942e334fb6d28b27e0ada58c3aa7db503d0e"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "4d328399f5c1736d8bbfde88ff2ee0182b49813ff3dc6c84b2872adc7947427d"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                47,
+                43
+              ],
+              "entry": 197,
+              "instructions": 53,
+              "paths": 2,
+              "stack_bytes": 808,
+              "text_bytes": 262,
+              "weighted_instructions": 4660
+            },
+            "decision": "different_return",
+            "machine_change": {
+              "counterexample": {
+                "arguments": [
+                  3420584954,
+                  0
+                ],
+                "left": 3420584954,
+                "raw_words": [
+                  3420584954,
+                  0
+                ],
+                "right": 4294967295
+              },
+              "different": "sat",
+              "query_sha256": "4f11ba21935b5499c5bf1cb3d5a0ffc630f5df788ee99d234ff36253872a783d"
+            },
+            "name": "external0",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "38e1c90b95410cfb1db11981b5cc454dcc0424951d6b1aaea026dc4d0e39a3da",
+              "generation": [
+                3,
+                4
+              ],
+              "object_bytes": 928,
+              "object_sha256": "2e4f0d6d70fc5a2972ee0accbdb7f248c9cc7598d1f68fe3aca6e4468b733b18",
+              "source_sha256": "9221d0d1026ca52b6007017b9a0fe88f721439bd82bd3994e21c3ad8030340a7",
+              "text_pages": 2
+            },
+            "restored": {
+              "generation": 5,
+              "name": "baseline",
+              "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+              "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+            }
+          },
+          {
+            "core_change": {
+              "counterexample": {
+                "arguments": [
+                  1,
+                  4294967295
+                ],
+                "left": 4294967295,
+                "raw_words": [
+                  1,
+                  4294967295
+                ],
+                "right": 0
+              },
+              "different": "sat",
+              "query_sha256": "94cb9e8b00698c6e1e5c7405980a219aff8386f1fc0c710d777a57475347adcb"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "72323d8803549e03feb2b6e9886292d7b7a7501306e13bc3daa4fb0636517815"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                45,
+                45
+              ],
+              "entry": 157,
+              "instructions": 45,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 222,
+              "weighted_instructions": 4500
+            },
+            "decision": "different_return",
+            "machine_change": {
+              "counterexample": {
+                "arguments": [
+                  1,
+                  4294967295
+                ],
+                "left": 4294967295,
+                "raw_words": [
+                  1,
+                  4294967295
+                ],
+                "right": 0
+              },
+              "different": "sat",
+              "query_sha256": "a2a1aa1a177b9d5a05936282b6fa0cf0200fe6d0ed1d5336fad38efacf178820"
+            },
+            "name": "external1",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "bd6a3c8e5c873214082096a5c6a79fee5df4987770373a302c620995191e5872",
+              "generation": [
+                6,
+                7
+              ],
+              "object_bytes": 888,
+              "object_sha256": "89f5643c504d41f1c9c321353abdd5d23ddb8e19f6e8ba3baab22f387981d4a6",
+              "source_sha256": "cb26fb68b3c5b0f30ace1fde6d07b754795844a4d2a68f462cd49097b2860947",
+              "text_pages": 2
+            },
+            "restored": {
+              "generation": 8,
+              "name": "baseline",
+              "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+              "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+            }
+          },
+          {
+            "decision": "outside_model_or_interface",
+            "name": "external2"
+          },
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                9,
+                10
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "d25b83ca928af498a96a757be2b22f8e26cb0ebe3918e1ddb703f7140249d4f5",
+        "restored": null,
+        "selected": {
+          "generation": 11,
+          "name": "flatten",
+          "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+          "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:u32 = int.add.wrap(a,b)\n  temp1:bool = compare.lt(temp0,a)\n  temp2:u32 = const 4294967295\n  temp3:u32 = select(temp1,temp2,temp0)\n  ret(temp3)\nend\n",
+        "total_weight": 100
+      },
+      "overflow": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 4340
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              12,
+              13
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "no_strict_improvement",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                14,
+                15
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": false,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "cf290ca846c58da2eb0ab98cca709d73e0145fdcca302f687bac63e08e028efd",
+        "restored": null,
+        "selected": {
+          "generation": 16,
+          "name": "baseline",
+          "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+          "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "total_weight": 100
+      },
+      "restore": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 4660
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              27,
+              28
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "external0",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                29,
+                30
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          },
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                31,
+                32
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": false,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "d25b83ca928af498a96a757be2b22f8e26cb0ebe3918e1ddb703f7140249d4f5",
+        "restored": {
+          "generation": 34,
+          "name": "baseline",
+          "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+          "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+        },
+        "selected": {
+          "generation": 33,
+          "name": "external0",
+          "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+          "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:u32 = int.add.wrap(a,b)\n  temp1:bool = compare.lt(temp0,a)\n  temp2:u32 = const 4294967295\n  temp3:u32 = select(temp1,temp2,temp0)\n  ret(temp3)\nend\n",
+        "total_weight": 100
+      },
+      "size": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:u32 = int.add.wrap(a,b)\n  temp1:bool = compare.lt(temp0,a)\n  temp2:u32 = const 4294967295\n  temp3:u32 = select(temp1,temp2,temp0)\n  ret(temp3)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 4340
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              22,
+              23
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "eligible",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                24,
+                25
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": true,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "text_bytes",
+        "profile_sha256": "cf290ca846c58da2eb0ab98cca709d73e0145fdcca302f687bac63e08e028efd",
+        "restored": null,
+        "selected": {
+          "generation": 26,
+          "name": "flatten",
+          "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+          "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(start)\nblock start(*)\n  temp0:u32 = int.add.wrap(a,b)\n  temp1:bool = compare.lt(temp0,a)\n  temp2:u32 = const 4294967295\n  temp3:u32 = select(temp1,temp2,temp0)\n  ret(temp3)\nend\n",
+        "total_weight": 100
+      },
+      "stack": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 4660
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              35,
+              36
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 4400
+            },
+            "decision": "stack_limit",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                37,
+                38
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": false,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "d25b83ca928af498a96a757be2b22f8e26cb0ebe3918e1ddb703f7140249d4f5",
+        "restored": null,
+        "selected": {
+          "generation": 39,
+          "name": "baseline",
+          "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+          "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "total_weight": 100
+      },
+      "tie": {
+        "active_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "baseline": {
+          "core_to_machine": {
+            "different": "unsat",
+            "query_sha256": "35ea7edf930564c852ad64c2677c298396b96a55dca158f2266699a9a747456c"
+          },
+          "cost": {
+            "dynamic_by_row": [
+              47,
+              43
+            ],
+            "entry": 197,
+            "instructions": 53,
+            "paths": 2,
+            "stack_bytes": 808,
+            "text_bytes": 262,
+            "weighted_instructions": 176
+          },
+          "name": "baseline",
+          "receipt": {
+            "core_pages": 2,
+            "core_sha256": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+            "generation": [
+              17,
+              18
+            ],
+            "object_bytes": 928,
+            "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+            "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c",
+            "text_pages": 2
+          }
+        },
+        "candidates": [
+          {
+            "core_change": {
+              "different": "unsat",
+              "query_sha256": "76f298bd0006e98edefa4d791e672354dd7341ed5f6c2e4df12a49737e0d0dfc"
+            },
+            "core_to_machine": {
+              "different": "unsat",
+              "query_sha256": "ff49f4ded315e4d21831d26969d74a225eacd7619364998b11037eae3b150bd2"
+            },
+            "cost": {
+              "dynamic_by_row": [
+                44,
+                44
+              ],
+              "entry": 150,
+              "instructions": 44,
+              "paths": 1,
+              "stack_bytes": 808,
+              "text_bytes": 215,
+              "weighted_instructions": 176
+            },
+            "decision": "no_strict_improvement",
+            "machine_change": {
+              "different": "unsat",
+              "query_sha256": "bf66810998dbec6f014ed91109462bc21f98c6f73145197a6fa7376ab3904d7b"
+            },
+            "name": "flatten",
+            "receipt": {
+              "core_pages": 2,
+              "core_sha256": "b5175159e11dc58f26394e0b0e3317e8d311052b77ab998d497c341fdb3a9945",
+              "generation": [
+                19,
+                20
+              ],
+              "object_bytes": 880,
+              "object_sha256": "f6efda4ef198cb9ef3edc79f13a59de38faa0afbbe4b3dc29ffefef68eeea672",
+              "source_sha256": "6a80b7ce274d05beb28d843abaccf82d31cc021285f20cea7ca703c7ed217236",
+              "text_pages": 2
+            }
+          }
+        ],
+        "changed": false,
+        "executed": false,
+        "generated": true,
+        "installed": false,
+        "objective": "weighted_instructions",
+        "profile_sha256": "9cfb668a51c90295a8e04464e0e53cfbe75f4b50494112fdb7201d1329cc4d89",
+        "restored": null,
+        "selected": {
+          "generation": 21,
+          "name": "baseline",
+          "object_sha256": "3d138acfd2ac2d4e895ca7cb2c96ae7e3f1efa9020a42b266d8cfd68ba0293e3",
+          "source_sha256": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+        },
+        "selected_source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+        "total_weight": 4
+      }
+    }
+  },
+  "proof_counts": {
+    "sat": 4,
+    "unsat": 45
+  },
+  "rpc": 108
+}

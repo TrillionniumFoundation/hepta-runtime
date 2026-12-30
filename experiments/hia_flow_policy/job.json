@@ -1,0 +1,21 @@
+{
+  "source": "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n",
+  "profile": [
+    [
+      90,
+      123,
+      342
+    ],
+    [
+      10,
+      4294967295,
+      1
+    ]
+  ],
+  "alternatives": [
+    "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.le(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n"
+  ],
+  "stack_limit": 1024,
+  "objective": "weighted_instructions",
+  "rollback": false
+}
