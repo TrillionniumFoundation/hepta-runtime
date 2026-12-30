@@ -1,0 +1,72 @@
+--- old/peer.rs
++++ new/peer.rs
+@@ -116,7 +116,39 @@
+ #[inline(always)]
++unsafe fn pairs(v:__m256i,escape:u32)->__m512i {
++    let words=_mm512_cvtepu8_epi16(v);
++    let pair=_mm512_or_si512(_mm512_slli_epi16::<8>(words),_mm512_set1_epi16(92));
++    _mm512_mask_mov_epi16(words,escape,pair)
++}
++
++#[inline(always)]
++unsafe fn short_only(mut src:*const u8,mut n:usize,mut dst:*mut u8) {
++    let map=_mm512_broadcast_i32x4(_mm_loadu_si128(CODES.as_ptr().cast()));
++    while n!=0 {
++        let width=n.min(64);
++        let active=_bzhi_u64(!0,width as u32);
++        let v=if width==64 {_mm512_loadu_si512(src.cast())} else {_mm512_maskz_loadu_epi8(active,src.cast())};
++        let ctrl=active & _mm512_cmplt_epu8_mask(v,_mm512_set1_epi8(32));
++        let esc=ctrl | _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(34))|
++                       _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(92));
++        if esc==0 && width==64 {
++            _mm512_storeu_si512(dst.cast(),v);
++            dst=dst.add(64);
++        } else {
++            let codes=_mm512_mask_shuffle_epi8(v,ctrl,map,v);
++            let lo=pairs(_mm512_castsi512_si256(codes),esc as u32);
++            let hi=pairs(_mm512_extracti64x4_epi64::<1>(codes),(esc>>32) as u32);
++            dst=commit(commit(dst,lo),hi);
++        }
++        src=src.add(width);
++        n-=width;
++    }
++}
++
++#[inline(always)]
+ unsafe fn wire<const METHOD:u8>(src:*const u8,n:usize,out:*mut u8,cap:usize)->u64 {
+     const LIMIT:u64=0xffff_fffd;
+     if n>65536 {return LIMIT}
++    let mut longer=0u64;
+     let mut len=79usize;
+     let mut i=0;
+     while i<n && len<=65536-6*64 {
+@@ -131,10 +163,12 @@
+             let group=_mm512_and_si512(v,_mm512_set1_epi8(-6));
+             let short=_mm512_cmpeq_epi8_mask(group,_mm512_set1_epi8(8))|
+                       _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(10));
++            longer|=ctrl & !short;
+             len+=(ctrl|quoted).count_ones() as usize+4*(ctrl & !short).count_ones() as usize;
+         }
+         i+=chunk;
+     }
++    if i<n {longer=1;}
+     while i<n {
+         let c=*src.add(i);
+         len+=if c<32 {if CODES[c as usize]==0 {6} else {2}} else if c==34 || c==92 {2} else {1};
+@@ -154,6 +188,8 @@
+         scatter::<true>(src,n,dst);
+     } else if METHOD==4 {
+         grouped::<false>(src,n,dst);
++    } else if METHOD==6 {
++        if longer==0 {short_only(src,n,dst)} else {scatter::<true>(src,n,dst)}
+     } else if METHOD==5 {
+         grouped::<true>(src,n,dst);
+     } else {
+@@ -218,3 +254,7 @@
+ pub unsafe extern "C" fn rduet(src:*const u8,n:usize,out:*mut u8,cap:usize,_w:*mut u8,_k:usize)->u64 {
+     wire::<5>(src,n,out,cap)
+ }
++#[no_mangle]
++pub unsafe extern "C" fn rshort(src:*const u8,n:usize,out:*mut u8,cap:usize,_w:*mut u8,_k:usize)->u64 {
++    wire::<6>(src,n,out,cap)
++}

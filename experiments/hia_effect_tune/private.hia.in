@@ -1,0 +1,59 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# HIA second-stage on the exact ordinary .text of text_result_constructor.
+# accept() compares all 35742 bytes before any output.
+def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 36320 or length(w) < 4096:
+        return 4294967294
+    if length(s) != 35742 or accept(s, w) != 1:
+        return 4294967295
+    put(w, 48, 2)
+    put(w, 56, 0)
+    put(w, 240, 142)
+    put(w, 256, 0)
+    elf_begin(o, w)
+    i = 0
+    while i < 0x54ee:
+        emit(o, w, byte(s, i))
+        i = i + 1
+    # f14 private ABI: RDI=argument slots, RSI=u64 result.
+    # Both reviewed calls have offset=0. Save result pointer in XMM7.
+    emit_bytes(o, w, 0xfe6ef9e1c4, 5)
+    emit4(o, w, 0x10578b4c)
+    emit4(o, w, 0x30778b48)
+    emit_bytes(o, w, 0x178b48, 3)
+    emit_bytes(o, w, 0x20288a8b49, 7)
+    emit_bytes(o, w, 0x2038828b4d, 7)
+    emit_bytes(o, w, 0x4000ba8d49, 7)
+    quote(o, w, 35)
+    grouped(o, w, 1)
+    quote(o, w, 36)
+    # Commit cursor for either mode. Return the single zero result.
+    emit_bytes(o, w, 0x203882894d, 7)
+    emit_bytes(o, w, 0xf87ef9e1c4, 5)
+    emit_bytes(o, w, 0xc748, 7)
+    emit4(o, w, 0xc377f8c5)
+    bind(w, 27)
+    formulas(o, w)
+    while get(w, 56) < 64 + 0x6bf1:
+        emit(o, w, 144)
+    i = 0x6bf1
+    while i < length(s):
+        emit(o, w, byte(s, i))
+        i = i + 1
+    i = 0
+    while i < get(w, 256):
+        pos = get(w, 2048 + 16 * i)
+        label = get(w, 2056 + 16 * i)
+        write4(o, pos, get(w, 1024 + label * 8) - pos - 4)
+        i = i + 1
+    elf_finish(o, w)
+    return get(w, 56)
+
+def quote(o:mutbuf, w:mutbuf, skip:u64) -> u64:
+    emit_bytes(o, w, 0xc98548, 3)
+    jump(o, w, 132, skip)
+    emit_bytes(o, w, 0x220204c642, 5)
+    bind(w, skip)
+    emit_bytes(o, w, 0xc0ff49, 3)
+    return 0

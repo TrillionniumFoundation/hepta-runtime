@@ -1,0 +1,72 @@
+--- old/peer.cpp
++++ new/peer.cpp
+@@ -105,8 +105,40 @@
++alignas(64) constexpr B brief[64]={
++    0,0,0,0,0,0,0,0,98,116,110,0,102,114,0,0,
++    0,0,0,0,0,0,0,0,98,116,110,0,102,114,0,0,
++    0,0,0,0,0,0,0,0,98,116,110,0,102,114,0,0,
++    0,0,0,0,0,0,0,0,98,116,110,0,102,114,0,0};
++static inline __m512i pairs(__m256i v,uint32_t escape) {
++    auto words=_mm512_cvtepu8_epi16(v);
++    auto pair=_mm512_or_si512(_mm512_slli_epi16(words,8),_mm512_set1_epi16(92));
++    return _mm512_mask_mov_epi16(words,escape,pair);
++}
++static inline void short_only(const B* src,U n,B* dst) {
++    while(n) {
++        U width=std::min<U>(n,64);
++        U active=_bzhi_u64(~U(0),width);
++        auto v=width==64 ? _mm512_loadu_si512(src) : _mm512_maskz_loadu_epi8(active,src);
++        U ctrl=active & _mm512_cmplt_epu8_mask(v,_mm512_set1_epi8(32));
++        U esc=ctrl | _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(34))|
++                     _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(92));
++        if(!esc && width==64) {
++            _mm512_storeu_si512(dst,v);
++            dst+=64;
++        } else {
++            auto codes=_mm512_mask_shuffle_epi8(v,ctrl,_mm512_load_si512(brief),v);
++            auto lo=pairs(_mm512_castsi512_si256(codes),uint32_t(esc));
++            auto hi=pairs(_mm512_extracti64x4_epi64(codes,1),uint32_t(esc>>32));
++            dst=commit(commit(dst,lo),hi);
++        }
++        src+=width;
++        n-=width;
++    }
++}
++
+ template<unsigned Method>
+ static inline U wire(const B* src,U n,B* out,U cap) {
+     constexpr U limit=0xfffffffdu;
+     if(n>65536) return limit;
+-    U len=79,i=0;
++    U len=79,i=0,longer=0;
+     while(i<n && len<=65536-6*64) {
+         U chunk=std::min<U>(n-i,64);
+         auto v=chunk==64 ? _mm512_loadu_si512(src+i)
+@@ -119,10 +151,12 @@
+             auto group=_mm512_and_si512(v,_mm512_set1_epi8(-6));
+             auto brief=_mm512_cmpeq_epi8_mask(group,_mm512_set1_epi8(8))|
+                        _mm512_cmpeq_epi8_mask(v,_mm512_set1_epi8(10));
++            longer|=ctrl & ~brief;
+             len+=_mm_popcnt_u64(ctrl|quoted)+4*_mm_popcnt_u64(ctrl & ~brief);
+         }
+         i+=chunk;
+     }
++    if(i<n) longer=1;
+     while(i<n) {
+         B c=src[i++];
+         len+=c<32 ? (codes[c]?2:6) : (c==34 || c==92 ? 2 : 1);
+@@ -138,6 +172,9 @@
+         std::memcpy(dst,src,n);
+     } else if constexpr(Method==1 || Method==3) {
+         scatter<Method==3>(src,n,dst);
++    } else if constexpr(Method==6) {
++        if(longer) scatter<true>(src,n,dst);
++        else short_only(src,n,dst);
+     } else if constexpr(Method>=4) {
+         grouped<Method==5>(src,n,dst);
+     } else {
+@@ -174,3 +211,4 @@
+ extern "C" U clane(const B* s,U n,B* d,U cap,B*,U) {return wire<3>(s,n,d,cap);}
+ extern "C" U cgather(const B* s,U n,B* d,U cap,B*,U) {return wire<4>(s,n,d,cap);}
+ extern "C" U cduet(const B* s,U n,B* d,U cap,B*,U) {return wire<5>(s,n,d,cap);}
++extern "C" U cshort(const B* s,U n,B* d,U cap,B*,U) {return wire<6>(s,n,d,cap);}
