@@ -1,0 +1,8 @@
+--- cache.rs
++++ cache.rs
+@@ -51 +51 @@
+-			"entrypoint": request.route().0, "entrypoint_sha256": pinned(request.route().0)?,
++			"entrypoint": APP, "entrypoint_sha256": pinned(APP)?,
+@@ -54 +54 @@
+-			"emitter_sha256": pinned("emit")?, "sha256": sha(&bytes), "total_bytes": bytes.len(),
++			"emitter_sha256": pinned(APP)?, "sha256": sha(&bytes), "total_bytes": bytes.len(),

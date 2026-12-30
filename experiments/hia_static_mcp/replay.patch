@@ -1,0 +1,28 @@
+--- replay.py
++++ replay.py
+@@ -36 +36 @@
+-    def __init__(self, client, home, helper, core, pins, base):
++    def __init__(self, client, home, helper, bundle, pins, catalog_sha):
+@@ -40 +40 @@
+-        self.bundle = core.BUNDLE
++        self.bundle = bundle
+@@ -47 +47 @@
+-        require(listed == catalog(core, base), "catalog")
++        require(sha(json.dumps(listed, indent=2, sort_keys=True).encode()+b"\n") == catalog_sha, "catalog")
+@@ -56 +56,3 @@
+-                and self.desc["emitter_sha256"] == pins["emit"], "wrong assembler")
++                and self.desc["cli"]["entrypoint"] == "hia-all"
++                and self.desc["cli"]["entrypoint_sha256"] == self.desc["core_cli_sha256"]
++                == self.desc["emitter_sha256"] == pins["hia-all"], "wrong assembler")
+@@ -72 +74 @@
+-            require(not any((self.home / "scratch").iterdir()), "temporary files remain")
++            require({p.name for p in self.home.iterdir()} == {"bin", "server"}, "session changed")
+@@ -78 +80 @@
+-        entry = "hia-json-core" if mode.startswith("core-") else "hia-x64"
++        entry = "hia-all"
+@@ -84 +86 @@
+-                and first["emitter_sha256"] == self.pins["emit"] and first["sha256"] == expected
++                and first["emitter_sha256"] == self.pins["hia-all"] and first["sha256"] == expected
+@@ -174 +176 @@
+-            require(first["entrypoint"] == entry, "wrong route")
++            require(first["entrypoint"] == "hia-all", "wrong route")

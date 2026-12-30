@@ -1,0 +1,201 @@
+--- backend.rs
++++ backend.rs
+@@ -20,0 +21 @@
++const APP: &str = "hia-all";
+@@ -50,3 +51,2 @@
+-// Both pinned wrappers inherit this private TMPDIR. The outer JSON wrapper
+-// holds its intermediates while hia-x64 uses a second mktemp directory.
+-// Check emptiness at the request boundary, never between the two stages.
++// The fused pipeline needs no writable intermediates. Only the pinned
++// native program may be present in the private bin directory.
+@@ -55,3 +55,3 @@
+-	for (name, mode) in [("", 0o500), ("bin", 0o500), ("scratch", 0o700)] {
+-		let info = fs::symlink_metadata(home.join(name)).await?;
+-		ensure!(info.is_dir() && info.uid() == owner && info.permissions().mode() & 0o7777 == mode);
++	for dir in [home.to_owned(), home.join("bin")] {
++		let info = fs::symlink_metadata(dir).await?;
++		ensure!(info.is_dir() && info.uid() == owner && info.permissions().mode() & 0o7777 == 0o500);
+@@ -59 +58,0 @@
+-	ensure!(fs::read_dir(home.join("scratch")).await?.next_entry().await?.is_none());
+@@ -61,13 +60,6 @@
+-	let mut count = 0;
+-	while let Some(entry) = entries.next_entry().await? {
+-		let file = entry.file_name();
+-		let name = file.to_str().context("invalid tool name")?;
+-		let expected = pinned(name)?;
+-		let mode = if matches!(name, "commands.sha256" | "extra.sha256") { 0o400 } else { 0o500 };
+-		let info = fs::symlink_metadata(entry.path()).await?;
+-		ensure!(info.is_file() && info.uid() == owner && info.nlink() == 1);
+-		ensure!(info.len() <= IMAGE as u64 && info.permissions().mode() & 0o7777 == mode);
+-		ensure!(sha(&fs::read(entry.path()).await?) == expected);
+-		count += 1;
+-	}
+-	ensure!(count == 13);
++	let entry = entries.next_entry().await?.context("missing assembler")?;
++	ensure!(entry.file_name() == APP && entries.next_entry().await?.is_none());
++	let info = fs::symlink_metadata(entry.path()).await?;
++	ensure!(info.is_file() && info.uid() == owner && info.nlink() == 1);
++	ensure!(info.len() == 2641920 && info.permissions().mode() & 0o7777 == 0o500);
++	ensure!(sha(&fs::read(entry.path()).await?) == pinned(APP)?);
+@@ -94 +86 @@
+-	fn route(&self) -> (&'static str, &str) {
++	fn route(&self) -> &str {
+@@ -96,3 +88,3 @@
+-			"core-elf" => ("hia-json-core", "elf"),
+-			"core-exports" => ("hia-json-core", "exports"),
+-			_ => ("hia-x64", &self.mode),
++			"core-elf" => "elf",
++			"core-exports" => "exports",
++			_ => &self.mode,
+@@ -103 +95,24 @@
+-		self.route().0 == "hia-json-core"
++		matches!(self.mode.as_str(), "core-elf" | "core-exports")
++	}
++
++	// Framing belongs to the adapter. Never interpret a caller's source as
++	// a second command header. The native program selects the output form
++	// for unframed sources, so check the requested format before caching.
++	fn prefix(&self) -> Vec<u8> {
++		let mut bytes = Vec::new();
++		if self.core() {
++			bytes.extend_from_slice(b"HBJ1");
++		}
++		match self.route() {
++			"bounded-flat" => bytes.extend_from_slice(b"HBR1"),
++			"v6-elf" => bytes.extend_from_slice(b"HBV1"),
++			"exports" => {
++				bytes.extend_from_slice(b"HBE1");
++				bytes.extend_from_slice(&(self.max_bytes_per_buffer.unwrap() as u32).to_le_bytes());
++				bytes.extend_from_slice(b"exports(");
++				bytes.extend_from_slice(self.exports.as_ref().unwrap().join(",").as_bytes());
++				bytes.extend_from_slice(b")\n");
++			}
++			_ => {}
++		}
++		bytes
+@@ -112 +127 @@
+-		match input.route().1 {
++		match input.route() {
+@@ -124,8 +139,3 @@
+-		// Reserve framing bytes in the text input bound. The CLI checks
+-		// the normalized HIA text and any subsequent native stage limits.
+-		let overhead = match input.mode.as_str() {
+-			"bounded-flat" => 4,
+-			"exports" => 8 + "exports()\n".len() + input.exports.as_ref().unwrap().join(",").len(),
+-			_ => 0,
+-		};
+-		ensure!(input.source.len() + overhead <= limit);
++		// The 1 MiB transport bound includes every header. The separate
++		// primitive Core bound applies to its source bytes, before framing.
++		ensure!(input.source.len() + input.prefix().len() <= SOURCE);
+@@ -153,5 +163,5 @@
+-async fn invoke(home: &Path, request: Option<&Assembly>) -> Result<(ExitStatus, Vec<u8>)> {
+-	// hia-json-core has no --describe. Only the text CLI handles discovery.
+-	let (entry, mode) = request.map(Assembly::route).unwrap_or(("hia-x64", "--describe"));
+-	let mut cmd = Command::new("/usr/bin/prlimit");
+-	cmd.current_dir(home)
++async fn invoke(home: &Path, request: &Assembly) -> Result<(ExitStatus, Vec<u8>)> {
++	// prlimit sets limits and execs hia-all in the same child. There is
++	// no shell, file argument, temporary directory or second assembler.
++	let mut child = Command::new("/usr/bin/prlimit")
++		.current_dir(home)
+@@ -159,2 +168,0 @@
+-		.env("TMPDIR", home.join("scratch"))
+-		.env("LC_ALL", "C")
+@@ -162,2 +170 @@
+-			"--as=134217728", "--fsize=1048576", "--cpu=6", "--core=0", "--nofile=64",
+-			"--",
++			"--as=134217728", "--fsize=0", "--cpu=6", "--core=0", "--nofile=64", "--",
+@@ -165 +172 @@
+-		.arg(home.join("bin").join(entry)).arg(mode)
++		.arg(home.join("bin").join(APP))
+@@ -168,10 +175,3 @@
+-		.stderr(Stdio::null())
+-		.kill_on_drop(true);
+-	let mut source = &[][..];
+-	if let Some(input) = request {
+-		if let (Some(limit), Some(names)) = (input.max_bytes_per_buffer, &input.exports) {
+-			cmd.arg(limit.to_string()).arg(names.join(","));
+-		}
+-		source = input.source.as_bytes();
+-	}
+-	let mut child = cmd.spawn()?;
++		.stderr(Stdio::piped())
++		.kill_on_drop(true)
++		.spawn()?;
+@@ -179 +179,2 @@
+-	let stdout = child.stdout.take().context("no output pipe")?;
++	let mut stdout = child.stdout.take().context("no output pipe")?.take(IMAGE as u64 + 1);
++	let mut stderr = child.stderr.take().context("no error pipe")?;
+@@ -181 +182,2 @@
+-		stdin.write_all(source).await?;
++		stdin.write_all(&request.prefix()).await?;
++		stdin.write_all(request.source.as_bytes()).await?;
+@@ -186,3 +188,3 @@
+-	let mut reader = stdout.take(IMAGE as u64 + 1);
+-	tokio::try_join!(write, reader.read_to_end(&mut output))?;
+-	ensure!(output.len() <= IMAGE);
++	let mut diagnostic = [0u8; 1];
++	let (_, size, error) = tokio::try_join!(write, stdout.read_to_end(&mut output), stderr.read(&mut diagnostic))?;
++	ensure!(size <= IMAGE && error == 0);
+@@ -194,14 +195,0 @@
+-	let core = request.as_ref().is_some_and(Assembly::core);
+-	let seconds = if core { 120 } else { 45 };
+-	let (status, bytes) = timeout(Duration::from_secs(seconds), invoke(home, request.as_ref())).await??;
+-	ensure!(fs::read_dir(home.join("scratch")).await?.next_entry().await?.is_none());
+-	if !status.success() {
+-		ensure!(request.is_some() && bytes.is_empty());
+-		// For Core, status 3 can also mean a schema or renderer refusal.
+-		return match status.code() {
+-			Some(2 | 3) if core => Ok(rejected("core_admission_or_assembly_refused")),
+-			Some(2) => Ok(rejected("source_or_mode_rejected")),
+-			Some(3) => Ok(rejected("assembler_capacity_exceeded")),
+-			_ => anyhow::bail!("assembler unavailable"),
+-		};
+-	}
+@@ -208,0 +197,19 @@
++		let core = input.core();
++		let refusal = if core { "core_admission_or_assembly_refused" } else { "source_or_mode_rejected" };
++		if input.source.starts_with("HB") {
++			return Ok(rejected(refusal));
++		}
++		let seconds = if core { 120 } else { 45 };
++		let (status, bytes) = timeout(Duration::from_secs(seconds), invoke(home, &input)).await??;
++		if !status.success() {
++			ensure!(bytes.is_empty());
++			return match status.code() {
++				Some(2) => Ok(rejected(refusal)),
++				Some(3) if core => Ok(rejected(refusal)),
++				Some(3) => Ok(rejected("assembler_capacity_exceeded")),
++				_ => anyhow::bail!("assembler unavailable"),
++			};
++		}
++		if input.format(&bytes).is_err() {
++			return Ok(rejected(refusal));
++		}
+@@ -211,3 +218,10 @@
+-	let cli: Value = serde_json::from_slice(&bytes)?;
+-	ensure!(cli["target"] == TARGET);
+-	ensure!(cli["runs_result"] == false && cli["proof_included"] == false);
++	let cli = json!({
++		"target": TARGET, "formats": ["hia-asm.v1", "hia-asm.v2", "primitive Core JSON"],
++		"entrypoint": APP, "entrypoint_sha256": pinned(APP)?,
++		"max_input_with_framing": SOURCE, "automatic_fallback": false,
++		"runs_result": false, "proof_included": false,
++		"framing": {
++			"bounded-flat": "HBR1", "exports": "HBE1", "v6-elf": "HBV1",
++			"core-elf": "HBJ1", "core-exports": "HBJ1+HBE1"
++		}
++	});
+@@ -218 +232 @@
+-		"toolchain_sha256": sha(FILES.as_bytes()), "emitter_sha256": pinned("emit")?,
++		"toolchain_sha256": sha(FILES.as_bytes()), "emitter_sha256": pinned(APP)?,
+@@ -222,2 +236,2 @@
+-			"core-elf": ["admit4", "version", "admit4", "render", "hia-x64 elf"],
+-			"core-exports": ["admit4", "version", "admit4", "render-flat", "hia-x64 exports"]
++			"core-elf": ["admit", "version", "admit", "render", "normalize", "emit"],
++			"core-exports": ["admit", "version", "admit", "render-flat", "normalize", "emit"]
+@@ -225,2 +239 @@
+-		"core_cli_sha256": pinned("hia-json-core")?,
+-		"admit4_sha256": pinned("admit4")?, "version_sha256": pinned("version")?,
++		"core_cli_sha256": pinned(APP)?,

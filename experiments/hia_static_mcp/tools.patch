@@ -1,0 +1,30 @@
+--- tools.json
++++ tools.json
+@@ -19,4 +18,0 @@
+-        "admit4_sha256": {
+-          "pattern": "^[a-f0-9]{64}$",
+-          "type": "string"
+-        },
+@@ -69,4 +64,0 @@
+-        },
+-        "version_sha256": {
+-          "pattern": "^[a-f0-9]{64}$",
+-          "type": "string"
+@@ -88,2 +79,0 @@
+-        "admit4_sha256",
+-        "version_sha256",
+@@ -189 +179 @@
+-          "description": "Exact HIA text, up to 1048576 UTF-8 bytes including HBE1/HBR1 framing, or primitive Core JSON as a string up to 262144 bytes. No NUL. Native limits also apply.",
++          "description": "Exact HIA text up to 1048576 UTF-8 bytes including adapter framing (HBE1, HBR1, HBV1), or primitive Core JSON up to 262144 source bytes. Do not supply frames. No NUL. Native limits also apply.",
+@@ -224,4 +214 @@
+-              "enum": [
+-                "hia-x64",
+-                "hia-json-core"
+-              ]
++              "const": "hia-all"
+@@ -438,4 +425 @@
+-              "enum": [
+-                "hia-x64",
+-                "hia-json-core"
+-              ]
++              "const": "hia-all"

@@ -1,0 +1,8 @@
+--- selftest.sh
++++ selftest.sh
+@@ -33 +33 @@
+-printf '%s\n' "$reply" | jq -e '.result.structuredContent | .status=="ready" and .max_page_bytes==32768 and (.examples|length)==8' >/dev/null
++printf '%s\n' "$reply" | jq -e '.result.structuredContent | .status=="ready" and .cli.entrypoint=="hia-all" and .max_page_bytes==32768 and (.examples|length)==8' >/dev/null
+@@ -49 +49 @@
+-                $p.status=="assembled" and $p.mode==$mode and $p.executed==false and
++                $p.entrypoint=="hia-all" and $p.status=="assembled" and $p.mode==$mode and $p.executed==false and

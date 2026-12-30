@@ -1,0 +1,9 @@
+--- install.sh
++++ install.sh
+@@ -31 +31 @@
+-mkdir -m 700 -- "$stage"/{examples,session,session/bin,session/scratch}
++mkdir -m 700 -- "$stage"/{examples,session,session/bin}
+@@ -36,2 +36 @@
+-install -m 400 -- session/bin/{commands.sha256,extra.sha256} "$stage/session/bin/"
+-install -m 500 -- session/bin/{admit,admit4,emit,frontend,gate,hia-json-core,hia-x64,normalize,render,render-flat,version} "$stage/session/bin/"
++install -m 500 -- session/bin/hia-all "$stage/session/bin/"

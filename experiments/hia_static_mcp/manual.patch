@@ -1,0 +1,37 @@
+--- 使用说明.md
++++ 使用说明.md
+@@ -7 +7 @@
+-在可信的私有目录操作。需要允许执行程序的本地文件系统、glibc 2.39 或更新版本、libgcc_s、Bash、GNU coreutils、cmp 和 util-linux 提供的 prlimit、flock。解包需要 GNU tar 和 xz。自检还用到 jq 和 GNU basenc。
++在可信的私有目录操作。需要允许执行程序的本地文件系统、glibc 2.39 或更新版本、libgcc_s、Bash、GNU coreutils 和 util-linux 提供的 prlimit、flock。解包需要 GNU tar 和 xz。自检还用到 jq 和 GNU basenc。
+@@ -14 +14 @@
+-sha256sum --check hia-mcp-linux-x86_64.tar.xz.sha256
++sha256sum --check hia-static-mcp-linux-x86_64.tar.xz.sha256
+@@ -16,3 +16,3 @@
+-tar -xJf hia-mcp-linux-x86_64.tar.xz -C "$work"
+-bash "$work/hia-mcp-linux-x86_64/install.sh" "$HOME/hia-mcp"
+-"$HOME/hia-mcp/selftest.sh"
++tar -xJf hia-static-mcp-linux-x86_64.tar.xz -C "$work"
++bash "$work/hia-static-mcp-linux-x86_64/install.sh" "$HOME/hia-static"
++"$HOME/hia-static/selftest.sh"
+@@ -21 +21 @@
+-如已解压，直接运行 `bash install.sh "$HOME/hia-mcp"` 即可。可替换为其他新目录，父目录须已存在。安装器拒绝覆盖已有目录，也不会修改 Agent 配置或系统服务。自检通过后，应看到三条结果及 `HIA MCP offline check passed`。大样本会从 143,935 字节基础 Core JSON 生成 78,568 字节 ELF，分三页读取。
++如已解压，直接运行 `bash install.sh "$HOME/hia-static"` 即可。可替换为其他新目录，父目录须已存在。安装器拒绝覆盖已有目录，也不会修改 Agent 配置或系统服务。自检通过后，应看到三条结果及 `HIA MCP offline check passed`。大样本会从 143,935 字节基础 Core JSON 生成 78,568 字节 ELF，分三页读取。
+@@ -26,2 +26,2 @@
+-"$HOME/hia-mcp/config.sh" --json
+-"$HOME/hia-mcp/config.sh" --toml
++"$HOME/hia-static/config.sh" --json
++"$HOME/hia-static/config.sh" --toml
+@@ -52,0 +53,4 @@
++## 核对来源
++
++发现结果中的 `cli.entrypoint` 和产物每页的 `entrypoint` 均为 `hia-all`。所有模式直接使用同一份程序。每页的 `entrypoint_sha256` 与 `emitter_sha256` 都是该程序摘要，`toolchain_sha256` 是只含它的清单摘要。源文件摘要不含服务添加的协议头。服务不会接受客户端预先封装的协议头。旧包中独立可执行的版本转换与验收工具在此已链接到同一程序，发现结果不再宣称存在两份独立工具。
++
+@@ -55,4 +59,4 @@
+-- 本包固定 Linux x86-64 输出。没有手机探测、跨设备部署、自动回退或执行许可。文本的传输上限为 1 MiB，含相关帧头。基础 Core JSON 上限 262,144 字节。单份产物上限 1 MiB。各原生阶段还有独立限制。
+-- HIA 阶段处理源码、基础 Core 版本适配与两次验收。Bash 负责固定流程，Rust rmcp 负责本地协议和分页。版本适配要求唯一且无转义的基础版本标识。v1 至 v7 变为 v8，v8 与 v9 保留。复合类型须另行降为基础 Core。
+-- 验收和摘要一致不能证明全部程序语义安全、运行性能或可部署性。请使用经过审阅的输入及可信安装目录。资源限制按进程设置，不能替代进程树隔离。异常中断后若临时目录未清空，建议关闭旧会话并重新安装到新目录。
+-- `SHA256SUMS` 用于核对本目录文件。依赖许可见 `LICENSES.txt`。复现材料位于 hepta-runtime 仓库的 `experiments/hia_mcp_install`。
++- 本包使用单个静态 HIA 程序 hia-all，固定 Linux x86-64 输出。没有手机探测、跨设备部署、自动回退或执行许可。文本的传输上限为 1 MiB，含 HBR1、HBE1、HBV1 等协议头。只提交源码，由服务构造协议头。基础 Core JSON 上限 262,144 字节。单份产物上限 1 MiB。各原生阶段还有独立限制。
++- HIA 阶段处理源码、基础 Core 版本适配与两次验收。Bash 仅负责安装、启动与自检。Rust rmcp 负责本地协议和分页。每次汇编启动一个子进程，prlimit 设限后在同一进程运行 hia-all。版本适配要求唯一且无转义的基础版本标识。v1 至 v7 变为 v8，v8 与 v9 保留。复合类型须另行降为基础 Core。
++- 验收和摘要一致不能证明全部程序语义安全、运行性能或可部署性。请使用经过审阅的输入及可信安装目录。资源限制按进程设置，不能替代进程树隔离。装配过程中无需临时目录。客户端请求中断时应关闭旧会话再重启。
++- `SHA256SUMS` 用于核对本目录文件。依赖许可见 `LICENSES.txt`。复现材料位于 hepta-runtime 仓库的 `experiments/hia_static_mcp`。
