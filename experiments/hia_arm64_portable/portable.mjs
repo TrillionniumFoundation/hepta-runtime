@@ -1,6 +1,6 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-// Small interpreter for the two trusted Core v9 HIA tools, never for an agent's proposal.
+// Small interpreter for trusted HIA tools, never for an agent's proposal.
 function threeBufferProgram(source) {
   const invariant = (test, reason = "unsupported tool source") => {
     if (!test) throw new TypeError(reason)
@@ -13,7 +13,7 @@ function threeBufferProgram(source) {
   const fields = s => s === "" ? [] : s.split(",")
   const match = (re, s) => {
     const m = re.exec(s)
-    invariant(m !== null)
+    invariant(m !== null, "unsupported grammar "+s.slice(0,100))
     return m.slice(1)
   }
   const params = src => {
@@ -29,9 +29,9 @@ function threeBufferProgram(source) {
     const [id, actual] = match(/^(b\d+)\(([^()]*)\)$/, str)
     return {id, args: fields(actual)}
   }
-  invariant(typeof source === "string" && source.length > 0 && source.length <= 65536)
+  invariant(typeof source === "string" && source.length > 0 && source.length <= 1048576)
   const lines = source.split("\n")
-  invariant(lines.shift() === "hia-asm.v1 hepta.hia.program.v9 selfhost_exec" && lines.pop() === "")
+  invariant(/^hia-asm\.v1 hepta\.hia\.program\.v[89] [A-Za-z][A-Za-z0-9_]*$/.test(lines.shift()) && lines.pop() === "")
   let fn = null, block = null
   for (const line of lines) {
     if (line.startsWith("fn ")) {
@@ -57,11 +57,14 @@ function threeBufferProgram(source) {
       } else if (line.startsWith("  ret(")) {
         block.term = {result: match(/^  ret\((v\d+)\)$/, line)[0]}
       } else {
-        const [out, code, args, attr] = match(/^  (\S+) = ([a-z0-9.]+)\(([^()]*)\)(?: (\{.*\}))?$/,line)
+        const [out, code, args, attr] = match(/^  (\S+) = ([a-z0-9._]+)\(([^()]*)\)(?: (\{.*\}))?$/,line)
         const dest = out === "_" ? [null,null] : params(out)[0]
         invariant(dest && !out.includes(","))
         const op = {dst: dest[0], ty: dest[1], code, args: fields(args)}
-        if (code === "const") {
+        if (code === "const" && op.ty === "bool") {
+          const [b] = match(/^\{"value":(true|false)\}$/,attr || "")
+          op.literal = b === "true"
+        } else if (code === "const") {
           const [literal] = match(/^\{"value":(0|[1-9]\d{0,19})\}$/, attr || "")
           op.literal = BigInt(literal)
         } else if (code === "call") {
@@ -80,7 +83,7 @@ function threeBufferProgram(source) {
   const buffer = ty => ty === "readbuf" || ty === "mutbuf"
   const arithmetic = new Map([
     ["int.add.wrap", (a,b) => a+b], ["int.sub.wrap", (a,b) => a-b],
-    ["int.mul.wrap", (a,b) => a*b], ["bit.and", (a,b) => a&b], ["bit.or", (a,b) => a|b]
+    ["int.mul.wrap", (a,b) => a*b], ["bit.and", (a,b) => a&b], ["bit.or", (a,b) => a|b], ["bit.xor", (a,b) => a^b]
   ])
   const compare = new Map([
     ["compare.eq", (a,b) => a===b], ["compare.ne", (a,b) => a!==b],
@@ -91,6 +94,7 @@ function threeBufferProgram(source) {
     const {code,ty} = op
     const [a] = args
     const exact = (...x) => x.length === args.length && x.every((item,i) => args[i] === item)
+    if (code === "const" && ty === "bool") return exact() && typeof op.literal === "boolean"
     if (code === "const") return exact() && numbers.has(ty) && cast(op.literal,ty) === op.literal
     if (code === "int.cast") return args.length === 1 && numbers.has(a) && numbers.has(ty)
     if (code === "call") {
@@ -100,12 +104,14 @@ function threeBufferProgram(source) {
     if (code === "buffer.len") return exact(a) && buffer(a) && ty === "usize"
     if (code === "buffer.load" || code === "buffer.load.u64.le")
       return exact(a,"usize") && buffer(a) && ty === (code === "buffer.load" ? "u8" : "u64")
+    if (code === "buffer.store") return ty === null && exact("mutbuf","usize","u8")
+    if (code === "buffer.fill_range") return ty === null && exact("mutbuf","usize","usize","u8")
     if (code === "buffer.store.u64.le") return ty === null && exact("mutbuf","usize","u64")
-    if (code === "select") return exact("bool",ty,ty) && numbers.has(ty)
+    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || ty === "bool")
     if (code === "bool.or" || code === "bool.and") return exact("bool","bool") && ty === "bool"
     if (arithmetic.has(code) || code === "int.shl.checked" || code === "int.shr.checked")
       return numbers.has(ty) && exact(ty,ty)
-    return compare.has(code) && ty === "bool" && numbers.has(a) && exact(a,a)
+    return compare.has(code) && ty === "bool" && (numbers.has(a) || a === "bool" && (code === "compare.eq" || code === "compare.ne")) && exact(a,a)
   }
   for (const f of functions.values()) {
     const entry = f.blocks.get("b0")
@@ -135,15 +141,17 @@ function threeBufferProgram(source) {
       }
     }
   }
-  return function run(input, capacity = 4096, budget = 1000000) {
-    invariant(input instanceof Uint8Array && input.length <= 16384, "input size")
-    invariant(Number.isInteger(capacity) && capacity >= 0 && capacity <= 4096, "output size")
-    invariant(Number.isInteger(budget) && budget > 0 && budget <= 1000000, "step limit")
+  return function run(input, capacity = 4096, budget = 1000000, workSize = 0, full = false) {
+    invariant(input instanceof Uint8Array && input.length <= 8388608, "input size")
+    invariant(Number.isInteger(capacity) && capacity >= 0 && capacity <= 8388608, "output size")
+    invariant(Number.isInteger(budget) && budget > 0 && budget <= 100000000, "step limit")
+    invariant(Number.isInteger(workSize) && workSize >= 0 && workSize <= 8388608, "workspace size")
+    const work = new Uint8Array(workSize)
     const out = new Uint8Array(capacity)
     let left = budget
     const spend = () => invariant(--left >= 0, "step limit")
     function call(name, params, depth) {
-      invariant(depth < 8, "call depth")
+      invariant(depth < 64, "call depth")
       const f = functions.get(name)
       let id = "b0"
       for (;;) {
@@ -174,6 +182,11 @@ function threeBufferProgram(source) {
             case "buffer.len": v = BigInt(a.byteLength); break
             case "buffer.load": v = BigInt(a.getUint8(Number(b))); break
             case "buffer.load.u64.le": v = a.getBigUint64(Number(b),true); break
+            case "buffer.store": a.setUint8(Number(b),Number(c)); break
+            case "buffer.fill_range":
+              invariant(b+c <= BigInt(a.byteLength), "fill range")
+              new Uint8Array(a.buffer,a.byteOffset+Number(b),Number(c)).fill(Number(args[3]))
+              break
             case "buffer.store.u64.le": a.setBigUint64(Number(b),c,true); break
             default: throw new TypeError("operation")
           }
@@ -187,7 +200,8 @@ function threeBufferProgram(source) {
       }
     }
     const n = Number(call("f0",[new DataView(input.buffer,input.byteOffset,input.length),
-                               new DataView(out.buffer),new DataView(new ArrayBuffer(0))],0))
+                               new DataView(out.buffer),new DataView(work.buffer)],0))
+    if (full) return {n,out,work,steps:budget-left}
     const rejected = n === 0xffffffff
     invariant(rejected || n <= capacity,"reply length")
     return {rejected, steps: budget-left, bytes: out.slice(0,rejected ? 0 : n)}
@@ -266,4 +280,4 @@ function portableTools(diagnosticSource, trialSource) {
   return {diagnose, count}
 }
 
-export {portableTools}
+export {threeBufferProgram,portableTools}
