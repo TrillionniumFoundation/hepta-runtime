@@ -32,3 +32,16 @@ node experiments/hia_portable_message_chain/check.mjs
 node experiments/hia_portable_message_chain/check.mjs \
   --native-receipts "$HEPTA/experiments/hia_runtime_memory_packing/events.jsonl"
 ```
+
+## 逐字节复原调用帧
+
+如已检出 [Hepta bd83e57](https://github.com/TrillionniumFoundation/Hepta/tree/bd83e57e522d5717e22e8b2bd2aded9208f0caaa/experiments/hia_runtime_memory_packing)，可额外复核完整传输。以下命令只读取冻结的 JSONL。
+
+```sh
+node experiments/hia_portable_message_chain/verify_frames.mjs \
+  "$HEPTA/experiments/hia_runtime_memory_packing/events.jsonl"
+```
+
+[复原程序](wire.mjs)按调用器的 32 字节小端头、四段边界标记和三个缓冲区重新构造输入帧。用实际 HIA 解释结果的返回值、完整输出和最终工作区构造回读帧。逐次比较原始台账中的 initial 和 readback 摘要，同时复核各个缓冲区、帧大小和 VM 计步。
+
+在 V8 中复算七个程序共 63 次调用的 126 个方向帧，发送和回读各 30,797,716 字节，计步 84,535,335。另检查四个帧边界与原生回执内容变更。本次复核没有加载打包产物，不增加原生调用或业务路径数。

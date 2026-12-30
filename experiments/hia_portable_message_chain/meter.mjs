@@ -7,7 +7,7 @@ import {exercise, need} from "../hia_arm64_portable_inputs/fixtures.mjs"
 
 const previous = "experiments/hia_arm64_portable_inputs/"
 
-export function meter(read, sha) {
+export function meter(read, sha, observe) {
   const summary = read(previous+"summary.json")
   need(sha(summary) === "a4e1202f52195b0488f963fac7a38273a3e8d79d12d28a0e4dcadb17d5edab1b", "summary identity")
   const meta = JSON.parse(summary), source = read(previous+"receipts.jsonl")
@@ -28,6 +28,7 @@ export function meter(read, sha) {
     const r = programs.get(index)(input,output,scratch,budget)
     need(prior.steps === r.steps && prior.result === r.result && prior.output === sha(r.output) &&
          prior.state === sha(r.scratch), "prior behavior")
+    if (observe) observe(prior,input,output,scratch,r)
     records.push({index,label,steps:r.steps,entries:r.entries,vm:r.steps+r.entries})
     return r
   }

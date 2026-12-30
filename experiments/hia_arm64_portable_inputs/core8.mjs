@@ -8,7 +8,10 @@ export function threeBufferProgram(source, profile = "packing") {
     if (!test) throw new TypeError(reason)
   }
   const message = profile === "message"
-  invariant(message || profile === "packing", "profile")
+  const weights = profile === "weights"
+  invariant(message || weights || profile === "packing", "profile")
+  if (weights) invariant(typeof source === "string" &&
+    source.startsWith("hia-asm.v1 hepta.hia.program.v8 runtime_weight_profiles_params\n"), "weights source")
   if (message) invariant(typeof source === "string" &&
     source.startsWith("hia-asm.v1 hepta.hia.program.v8 runtime_sdk_message\n"), "message source")
   const widths = new Map([["u8",8],["u32",32],["u64",64],["usize",64]])
@@ -112,7 +115,7 @@ export function threeBufferProgram(source, profile = "packing") {
     if (code === "buffer.move_within") return ty === null && exact("mutbuf","usize","usize","usize")
     if (code === "buffer.copy_range") return ty === null && buffer(args[1]) &&
       exact("mutbuf",args[1],"usize","usize","usize")
-    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || (message && ty === "bool"))
+    if (code === "select") return exact("bool",ty,ty) && (numbers.has(ty) || ((message || weights) && ty === "bool"))
     if (code === "bool.or" || code === "bool.and") return exact("bool","bool") && ty === "bool"
     if (code === "int.div.checked" || code === "int.rem.checked")
       return message && numbers.has(ty) && exact(ty,ty)
@@ -167,7 +170,7 @@ export function threeBufferProgram(source, profile = "packing") {
   const bytes = a => new Uint8Array(a.buffer,a.byteOffset,a.byteLength)
   return function run(input, output, work, budget) {
     const bounded = (a, limit) => a instanceof Uint8Array && a.length <= limit
-    invariant(bounded(input,2097152) && bounded(output,2097152) && bounded(work,message ? 65536 : 4096), "size")
+    invariant(bounded(input,2097152) && bounded(output,2097152) && bounded(work,weights ? 73728 : message ? 65536 : 4096), "size")
     invariant(Number.isInteger(budget) && budget > 0 && budget <= 40000000, "step limit")
     const out = Uint8Array.from(output), state = Uint8Array.from(work)
     let left = budget, entries = 0
