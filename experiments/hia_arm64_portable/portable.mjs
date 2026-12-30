@@ -141,13 +141,24 @@ function threeBufferProgram(source) {
       }
     }
   }
-  return function run(input, capacity = 4096, budget = 1000000, workSize = 0, full = false) {
+  // Optional snapshots continue a trusted three-buffer tool in full-result mode.
+  // Input, output and workspace are disjoint in the tool even for aliased seeds.
+  return function run(input, capacity = 4096, budget = 1000000, workSize = 0, full = false,
+                      previousOut = undefined, previousWork = undefined) {
     invariant(input instanceof Uint8Array && input.length <= 8388608, "input size")
     invariant(Number.isInteger(capacity) && capacity >= 0 && capacity <= 8388608, "output size")
     invariant(Number.isInteger(budget) && budget > 0 && budget <= 100000000, "step limit")
     invariant(Number.isInteger(workSize) && workSize >= 0 && workSize <= 8388608, "workspace size")
+    const seeded = previousOut !== undefined || previousWork !== undefined
+    invariant(!seeded || full === true, "snapshots require full mode")
+    invariant(previousOut === undefined || (previousOut instanceof Uint8Array &&
+              previousOut.length === capacity), "output snapshot")
+    invariant(previousWork === undefined || (previousWork instanceof Uint8Array &&
+              previousWork.length === workSize), "workspace snapshot")
     const work = new Uint8Array(workSize)
     const out = new Uint8Array(capacity)
+    if (previousOut !== undefined) out.set(previousOut)
+    if (previousWork !== undefined) work.set(previousWork)
     let left = budget
     const spend = () => invariant(--left >= 0, "step limit")
     function call(name, params, depth) {
