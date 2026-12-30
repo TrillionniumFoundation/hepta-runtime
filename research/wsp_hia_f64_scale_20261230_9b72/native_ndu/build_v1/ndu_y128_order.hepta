@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.v9 ndu_y128_order
+fn ndu_y128_order(previous:readbuf,candidate:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(previous:readbuf,candidate:readbuf)
+  old_length:usize = buffer.len(previous)
+  new_length:usize = buffer.len(candidate)
+  required_length:usize = const() {"value":1024}
+  old_complete:bool = compare.eq(old_length,required_length)
+  new_complete:bool = compare.eq(new_length,required_length)
+  layout_valid:bool = bool.and(old_complete,new_complete)
+  initial_position:usize = const() {"value":0}
+  no_improvement:bool = const() {"value":false}
+  no_regression:bool = const() {"value":false}
+  branch layout_valid scan(previous,candidate,initial_position,no_improvement,no_regression) reject_layout()
+block scan(scan_old:readbuf,scan_new:readbuf,scan_position:usize,scan_improved:bool,scan_regressed:bool)
+  scan_extent:usize = const() {"value":1024}
+  scan_remaining:bool = compare.lt(scan_position,scan_extent)
+  branch scan_remaining inspect(scan_old,scan_new,scan_position,scan_improved,scan_regressed) finish(scan_improved,scan_regressed)
+block inspect(inspect_old:readbuf,inspect_new:readbuf,inspect_position:usize,inspect_improved:bool,inspect_regressed:bool)
+  old_word:u64 = buffer.load.u64.le(inspect_old,inspect_position)
+  new_word:u64 = buffer.load.u64.le(inspect_new,inspect_position)
+  minimum_word:u64 = const() {"value":13821547256400052224}
+  maximum_word:u64 = const() {"value":13835621005235585024}
+  old_lower:bool = compare.ge(old_word,minimum_word)
+  old_upper:bool = compare.le(old_word,maximum_word)
+  new_lower:bool = compare.ge(new_word,minimum_word)
+  new_upper:bool = compare.le(new_word,maximum_word)
+  old_domain:bool = bool.and(old_lower,old_upper)
+  new_domain:bool = bool.and(new_lower,new_upper)
+  both_domains:bool = bool.and(old_domain,new_domain)
+  branch both_domains accumulate(inspect_old,inspect_new,inspect_position,inspect_improved,inspect_regressed,old_word,new_word) reject_domain()
+block accumulate(acc_old:readbuf,acc_new:readbuf,acc_position:usize,acc_improved:bool,acc_regressed:bool,acc_old_word:u64,acc_new_word:u64)
+  this_improved:bool = compare.lt(acc_new_word,acc_old_word)
+  this_regressed:bool = compare.gt(acc_new_word,acc_old_word)
+  any_improved:bool = bool.or(acc_improved,this_improved)
+  any_regressed:bool = bool.or(acc_regressed,this_regressed)
+  word_width:usize = const() {"value":8}
+  next_position:usize = int.add.checked(acc_position,word_width)
+  jump scan(acc_old,acc_new,next_position,any_improved,any_regressed)
+block finish(finish_improved:bool,finish_regressed:bool)
+  branch finish_regressed unordered() ordered(finish_improved)
+block ordered(ordered_improved:bool)
+  branch ordered_improved dominates() unchanged()
+block unchanged()
+  unchanged_status:u32 = const() {"value":0}
+  ret(unchanged_status)
+block dominates()
+  dominates_status:u32 = const() {"value":1}
+  ret(dominates_status)
+block unordered()
+  unordered_status:u32 = const() {"value":2}
+  ret(unordered_status)
+block reject_layout()
+  layout_status:u32 = const() {"value":3}
+  ret(layout_status)
+block reject_domain()
+  domain_status:u32 = const() {"value":4}
+  ret(domain_status)
+end

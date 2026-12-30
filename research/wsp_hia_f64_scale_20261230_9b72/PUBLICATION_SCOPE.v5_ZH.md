@@ -1,0 +1,19 @@
+# 第五次运行时研究发布
+
+父提交e071576b70eac253bacc2b8c4d283436280de12e。本次增加已完成的固定NDU只读原生判据，
+保留此前scalar/bulk/sparse实现及真实检查点桥；没有修改现有MCP限制、权限或生产指针。
+
+公开348次矩阵的全部输入生成器、预期规则、冻结协议、实际结果与完整日志。
+observations.ndjson.gz为无损gzip，解压534091字节，SHA256为
+c3db32921984d254427fc85c32994170b7c84080b7fd336857a11964ac958b83。
+全部dispatch/native_return/verified记录保留。独立复核不计作新原生实验。
+
+另公开实际G终值上的120次只读调用，RESULT.public.json为340031字节，SHA256为
+cb47b619730bf053ce8a3375317e4db51e4f8dc91b816809eeb6feffa307fd63。
+observations.public.ndjson.gz无损解压为886991字节，SHA256为
+d2a1fd71022dabefff1c00551478e55c6de1f1bc13d20eac7109d9042aef1cd2。
+全部360条事件保留，实际终值向量只读于私有原证据，公开结果仅含标量、身份与调用记录。
+
+v1 runner只有冻结、没有实际调用。公开结果不含真实模型参数、输入媒体或私有激活。
+没有全输入lowering证明、生产部署或新增模型质量声明。事务边界报告绑定v4源码，安装服务另需实际资格。
+新head CI以GitHub实际返回为准，旧head结果不移记。

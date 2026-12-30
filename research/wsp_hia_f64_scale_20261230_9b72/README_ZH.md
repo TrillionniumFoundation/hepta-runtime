@@ -58,3 +58,27 @@ python3 -B qualify.py --compiler /absolute/path/to/Hepta --output /absolute/new/
 - [真实checkpoint批量桥](bulk_bridge/README_ZH.md)：4CURRENT、60次buffer FFI、3194880词、12份完整文件，全部与C/scalar两条路径逐字相同。没有额外标量FFI、forward、梯度或原件写入；bulk内部仍逐词执行原RNE算法。wall2.445785s是单次执行测量，不是受控加速比。
 
 公开范围与压缩文件说明见[本次发布说明](PUBLICATION_SCOPE.v4_ZH.md)。生产模型generation提交、真实质量改进与全输入lowering证明仍按各自独立结果判定。
+
+
+## 固定 NDU 的原生充分判据
+
+[ndu_y128_order实际资格](native_ndu/QUALIFICATION_RESULTS_ZH.md)已完成348次真实机器调用。
+固定128项均匀终值、epsilon=1、beta=binary64(0.1)、Y在[-9/4,-1/4]内时，
+逐坐标不降且至少一项提高推出固定NDU严格提高。该核只读两个1024字节向量，比较负FP64原字顺序，无浮点或平方根。
+130个严格改善例、4个相同例、132个不能由此判据决定方向的例，以及80个Core域/长度拒绝与2个ABI拒绝，全部符合参考；348次完整owner字节保持不变。
+
+状态2表示存在坐标下降，完整NDU可能提高、降低或不变；保留完整评价路径。
+派发前日志修订的v1源码/协议保留，v1调用为0，实际只有一次v2矩阵。
+本组件没有模型调用、训练、快照激活或生产采用。
+
+[实际终值桥](native_ndu/actual_shadow/ACTUAL_SHADOW_RESULTS_ZH.md)另完成固定120次原生调用：
+4个真实checkpoint×5组数据×6候选全部与各自原模型比较，102次满足逐坐标占优，18次需完整NDU评价。
+120次输入owner全部保持不变；实际G的2080个Predictor batch、24次修改与完整恢复、140组终值身份均绑定。
+完整NDU相对原模型全部改善，但输出头直接编辑/GD512在16个非TRAIN组合上均差于零输出和常数输出。
+这说明相对原模型的单一非退化条件不足以支持采用。此桥没有重跑模型或改变候选，也没有把只读判据当作采用权限。
+
+[现有事务边界](literature/RUNTIME_TRANSACTION_BOUNDARY_ZH.md)确认源码已有generation/epoch CAS、
+完整工件隔离发布与持久guard日志。需要连接的是代码槽、完整模型快照、状态与evaluator结果的同一事务。
+当前安装服务F64合同与公开源码的差异仍未确认。
+
+本次范围与原始日志身份见[第五次发布说明](PUBLICATION_SCOPE.v5_ZH.md)。
