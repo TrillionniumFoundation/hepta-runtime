@@ -1,0 +1,116 @@
+{
+  "arm_actions": {
+    "KeepBaseline": 9,
+    "Replace": 55
+  },
+  "arm_replay_sha256": "901b59aa340317acdfbdd688b75dd127e8b20b690ac55d6d44956c0dc6e16bd0",
+  "arm_statuses": {
+    "different": 1,
+    "eligible": 131,
+    "invalid_plan": 1,
+    "no_improvement": 4,
+    "too_large": 17,
+    "wrong_interface": 1
+  },
+  "budgets_x64_then_arm": {
+    "10": [
+      "KeepBaseline",
+      "KeepBaseline"
+    ],
+    "11": [
+      "Replace",
+      "KeepBaseline"
+    ],
+    "19": [
+      "Replace",
+      "KeepBaseline"
+    ],
+    "20": [
+      "Replace",
+      "Replace"
+    ]
+  },
+  "contexts": [
+    {
+      "action": "KeepBaseline",
+      "baseline": 18,
+      "cheapest": 20,
+      "profile": [
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "source_sha256": "9a5b5998082aaa99da820306319f47cbf14b8a24087902623907510758dc89e9"
+    },
+    {
+      "action": "Replace",
+      "baseline": 82,
+      "cheapest": 20,
+      "profile": [
+        [
+          1,
+          2,
+          1
+        ]
+      ],
+      "source_sha256": "9a5b5998082aaa99da820306319f47cbf14b8a24087902623907510758dc89e9"
+    },
+    {
+      "action": "KeepBaseline",
+      "baseline": 18,
+      "cheapest": 18,
+      "profile": [
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "source_sha256": "7b2f6e87729aa775bccf68a6160e9945d1999f8c98b39c9c1a2de1be7067d8ac"
+    }
+  ],
+  "executed": false,
+  "llvm_mnemonics_and_links": 55,
+  "original": {
+    "arm_actions": {
+      "KeepBaseline": 2,
+      "Replace": 51
+    },
+    "arm_statuses": {
+      "different": 1,
+      "eligible": 118,
+      "invalid_plan": 1,
+      "too_large": 3,
+      "wrong_interface": 1
+    },
+    "invalid_per_target": 9,
+    "jobs": 53,
+    "unique_arm_baselines": 51
+  },
+  "rejected": {
+    "baseline_unverified": 1,
+    "outside_contract_or_unverified": 22
+  },
+  "rpc": 155,
+  "sample": {
+    "baseline": {
+      "frame_bytes": 576,
+      "instructions": 30,
+      "paths": 2,
+      "profile_instructions": [
+        23,
+        22
+      ],
+      "text_bytes": 120,
+      "weighted_instructions": 2290
+    },
+    "external": {
+      "instructions": 5,
+      "operations": 3,
+      "text_bytes": 20,
+      "weighted_instructions": 500
+    }
+  }
+}
