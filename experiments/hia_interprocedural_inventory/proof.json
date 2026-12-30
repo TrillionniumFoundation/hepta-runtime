@@ -1,0 +1,1272 @@
+{
+  "cases": [
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "82e9521cd9d66364cde584296776f860f854ed3ce6c5c3c5fd5a0041f7a68328",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "63e012a6f3a18502c4fbd939103b38d380046a25508cc117dad1f3df0d4e2489"
+          },
+          "text_bytes": 76
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "a551109710e18e05725bf87a074442d07c305ec801415cce9a180c92b10762d4"
+          },
+          "object": "feb1259c0ab04d0ee91904230d223a51cd4807e79c38fb68402ece1b08c19208",
+          "plan": "HIAREG01 1 fn0\nlit r0 000000fd\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "804ba9245c049d021d22593b8918c34280bcf124e0c33754f262fb75fb4f2300"
+          },
+          "receipt": "6939772f1808e77364dbb1d59649a1ce609ec871836d64b08d357c02c2cd80a9",
+          "text_bytes": 24
+        }
+      },
+      "core": "500cf43598b1011e1822e91e29700d064dd7171dc2402684ed65e290b829d4de",
+      "folded": "hia-asm.v2 hepta.hia.program.v9 loaded_nested_scalar_calls\nexports(fn0)\nfn fn0(input:u8) -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 253\n  total:u8 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 253,
+        "right": 252
+      },
+      "path": "examples/hia_safe_core/scalar_calls_depth4.core.hepta",
+      "proofs": [
+        "1e72b5b2ed9d5c4865a328deedf6a4394b0d80c27ac06f9082ebb1ca3a92456f",
+        "aa19c53a0ebcbf5022a853f6ace61f376ea0420a094cfb9977efda077ac5a049",
+        "b3ec461024bbcf0ab16d3aba7d178618a234036c42aceeb9ae85c40302c5e605"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "698e1ac86b57af6541b90b6d772a52ed4caa8c848eec10fd3fd813339fb4bd49",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "fn3",
+            "caller": "fn2",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn2",
+            "caller": "fn1",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn1",
+            "caller": "fn0",
+            "operation": 0
+          }
+        ]
+      ],
+      "source": "97a9eb524590c53266e1c0577e7297bbdff12ce84de6ab30b6668bd253f66d1d",
+      "symbol": "fn0",
+      "transport": "hia-asm.v2 hepta.hia.program.v9 loaded_nested_scalar_calls\nexports(fn0)\nfn fn0(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 253\n  total:u32 = int.add.wrap(input,delta)\n  mask:u32 = const 255\n  output:u32 = bit.and(total,mask)\n  ret(output)\nend\n",
+      "value": 253,
+      "vm_rows": 256,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "709d0ec37833f0324b936eb1784d8c300d9ae9fb2af1615de341f30d5a01bf09"
+          },
+          "object": "1d46ef9129dd0f6e4fbad70f4dff09a47c31674fc38be20f130e0e90ec3cd7b2",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c616577ea9931a1ba60b1d97135463cf210c4a8d3fb543bdf60d20d68b199ea6"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "f74fbfc8bdcb3a7e38312a6be1e348f4f3fcb52952d9b52685e336869c264fec"
+          },
+          "object": "9fd77d34c9ffc243ec1f8f1b98695ec2408fee8529bcc0e1d13cd48c71448acd",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "db7f246d88e76a037845669be889b4f7111a63281199520ebf4eb39639c79cb1"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 4,
+          "internal_calls": 3,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "709d0ec37833f0324b936eb1784d8c300d9ae9fb2af1615de341f30d5a01bf09"
+          },
+          "object": "0fe51206958b865161034166fbcb30563682fd2379ec33fa43fdf7edf0296399",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c616577ea9931a1ba60b1d97135463cf210c4a8d3fb543bdf60d20d68b199ea6"
+          },
+          "public_index": 0,
+          "text_bytes": 443,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "a551109710e18e05725bf87a074442d07c305ec801415cce9a180c92b10762d4"
+          },
+          "object": "698e1ac86b57af6541b90b6d772a52ed4caa8c848eec10fd3fd813339fb4bd49",
+          "plan": "HIAREG01 1 fn0\nlit r0 000000fd\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "804ba9245c049d021d22593b8918c34280bcf124e0c33754f262fb75fb4f2300"
+          },
+          "receipt": "1679657eebafc31be181481ee2d444545e3f792beb70b4c850e0eb2cf75a98c6",
+          "text_bytes": 15
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "021f365114d510b42aeb68a08d9ebb9f7f9ae2893733e626cf0b8e3d912e3845"
+          },
+          "text_bytes": 48
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "06a36ad0085f3cf92354a0851222cc5264fc1292c1a6aee3b38759055a8bf09a"
+          },
+          "object": "2282391c2ae08a2ec9a2e2a4e9c1a15cf95750eb075302aecb8070ac7df5712a",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "f3522718a167ddd8f789ecc222a16d9466b9a6db9651154ce4249906eac2faea"
+          },
+          "receipt": "3637cb335e7dcb5f8edf93dd044d992081b9e2ccbd32bc7ee7e7709ca5cda09b",
+          "text_bytes": 16
+        }
+      },
+      "core": "f6e340d997418848ceb8029b664264453429dd2db7aa56b9410e406d2e041ae6",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 loaded_repeated_scalar_calls\nexports(entry)\nfn entry(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 2\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 2,
+        "right": 3
+      },
+      "path": "examples/hia_safe_core/scalar_calls_repeated.core.hepta",
+      "proofs": [
+        "83dd753b7d615dbcfbd59fc8e3c8300163b06b8860893908ea839914d5c140bc"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "ce13df8a8f0f110bcbdf8a1afda7d8819d7f30c5f3f745d29e6a44c3da5ab2f3",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 0
+          },
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 1
+          }
+        ]
+      ],
+      "source": "370624f47933ba1979fc3dbcf44282e288435ade29cb452d3d15cd19102eef23",
+      "symbol": "entry",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 loaded_repeated_scalar_calls\nexports(entry)\nfn entry(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 2\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "value": 2,
+      "vm_rows": 256,
+      "width": 32,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4572b6901723e8fcbbda3e28b3042b83d7c593aef43c1b4577a17d32eb1dbca3"
+          },
+          "object": "0a94dfb339171d8ffd1b0747ff26b02c5a7dd4882c3b298baf88f122a11a97f2",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "af4c87ec29c06c8936d2e40b0ca58216517bdff4a6285796db5d17e8c8eb65bf"
+          },
+          "public_index": 0,
+          "text_bytes": 150,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "9853cd2d1bd6f48db54cf353f050abac32703bdc8604eb97d6a9071dbbe4fcbd"
+          },
+          "object": "62b7e4277724db2a21fdfc414f96c1e853cdd06b33dd42b5b7ece49c181a722c",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "ed8752057c87bb1d3a6cf505b9f37cebd91b8f6b2e0bf50b24f87ba2a45ce752"
+          },
+          "public_index": 0,
+          "text_bytes": 131,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 2,
+          "internal_calls": 2,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4572b6901723e8fcbbda3e28b3042b83d7c593aef43c1b4577a17d32eb1dbca3"
+          },
+          "object": "7f68cdfed1b8dbb4fa856354fa82a8ddd6a217738684f6e2d8fc38c116fadc9c",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "af4c87ec29c06c8936d2e40b0ca58216517bdff4a6285796db5d17e8c8eb65bf"
+          },
+          "public_index": 0,
+          "text_bytes": 270,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "06a36ad0085f3cf92354a0851222cc5264fc1292c1a6aee3b38759055a8bf09a"
+          },
+          "object": "ce13df8a8f0f110bcbdf8a1afda7d8819d7f30c5f3f745d29e6a44c3da5ab2f3",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "f3522718a167ddd8f789ecc222a16d9466b9a6db9651154ce4249906eac2faea"
+          },
+          "receipt": "6cf24e065a56691e4a2889407188f7c9964ef991326b336013c54bb623233740",
+          "text_bytes": 8
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "18d0597880d2e158d6a91f3f746a57b6ed65e0d3b52ca7e079245f1f5ac223bc",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "6ec102c3ded82d4cb5737ceacb507848fe0561c92bffaa0c07d84892e6242109"
+          },
+          "text_bytes": 48
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "911a62d9cbd7e822c964f23a073dba406228c7bcbea60d20542f361007e28227"
+          },
+          "object": "5975db9a410b81357c5724bd98a9f0a66040efcbb794e85c3dbcd2ec2523ec97",
+          "plan": "HIAREG01 1 fn0\nlit r0 fffffffd\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "3a38e0e0dd43d1b18c4246e421d7a39c41d35ec52c3f5b4fd062298ace021d98"
+          },
+          "receipt": "1732e3f65a6664f866cc8d97b66fc6a905c58ed302584473755c43effafc1051",
+          "text_bytes": 16
+        }
+      },
+      "core": "5a6ae704533a317de7b0e534155ebc6e583d3b84e9d23f7f669e318754ad1f6b",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_calls_depth4_u32\nexports(fn0)\nfn fn0(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 4294967293\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 4294967293,
+        "right": 4294967292
+      },
+      "path": "examples/hia_safe_core/source_calls_depth4_u32.core.hepta",
+      "proofs": [
+        "df297fc3f5355beb58f4c12e3a33c6256fda9c67eb0af549172827691ddc52cf",
+        "deec55609decc99bb8ec5fb6b02047eb477206605482a9f972a8b5f1914cdd6a",
+        "7424b0b809d8cafd3f8bda1400396c15f7c086c4ccb27d9f32c4f6f8077ad192"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "bc0952afae32c6ad86be9719ae1ccde7721999aa51d0046c0a7482ebb015b425",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "fn3",
+            "caller": "fn2",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn2",
+            "caller": "fn1",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn1",
+            "caller": "fn0",
+            "operation": 0
+          }
+        ]
+      ],
+      "source": "81f2a5557062026ec4faaf615a96afbf4a4b59c16bfd351250ce3bff127c3baa",
+      "symbol": "fn0",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_calls_depth4_u32\nexports(fn0)\nfn fn0(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 4294967293\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "value": 4294967293,
+      "vm_rows": 256,
+      "width": 32,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "745f02584002281540516a6595d259c1ca49460dbbf1d8721d2016c8e1658fe3"
+          },
+          "object": "e4a141608a7037c6bfa76d0ea2d55995ddbcf144c67141534624c4bb91f6d8a8",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "617b22555f5a850d9d0f9589a8258830e9e9a886c4d8aee24171f0264cd675fc"
+          },
+          "public_index": 0,
+          "text_bytes": 131,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "93b53e28f4b4c01407ae0f9a71723627299ae8abf5f1f1a584715b5168bd13bd"
+          },
+          "object": "d7e2b92950cb94e2601c101cb244a51243a81e2a4892f10ba457be207e6cc22a",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "92e85a7ed26606673761fb86c4ea02499ca8610d4efcf428406d7798380e7f26"
+          },
+          "public_index": 0,
+          "text_bytes": 131,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 4,
+          "internal_calls": 3,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "745f02584002281540516a6595d259c1ca49460dbbf1d8721d2016c8e1658fe3"
+          },
+          "object": "6547fda2d79a008d9d107ca3b03756b6f86001143cdaab702f2de615b829ef04",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "617b22555f5a850d9d0f9589a8258830e9e9a886c4d8aee24171f0264cd675fc"
+          },
+          "public_index": 0,
+          "text_bytes": 428,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "911a62d9cbd7e822c964f23a073dba406228c7bcbea60d20542f361007e28227"
+          },
+          "object": "bc0952afae32c6ad86be9719ae1ccde7721999aa51d0046c0a7482ebb015b425",
+          "plan": "HIAREG01 1 fn0\nlit r0 fffffffd\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "3a38e0e0dd43d1b18c4246e421d7a39c41d35ec52c3f5b4fd062298ace021d98"
+          },
+          "receipt": "6c1e65be288db39049cebe0bc1c9204794c0f1b09ebfb61316a9a2385b2d59d0",
+          "text_bytes": 8
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "82e9521cd9d66364cde584296776f860f854ed3ce6c5c3c5fd5a0041f7a68328",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "63e012a6f3a18502c4fbd939103b38d380046a25508cc117dad1f3df0d4e2489"
+          },
+          "text_bytes": 76
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "a551109710e18e05725bf87a074442d07c305ec801415cce9a180c92b10762d4"
+          },
+          "object": "feb1259c0ab04d0ee91904230d223a51cd4807e79c38fb68402ece1b08c19208",
+          "plan": "HIAREG01 1 fn0\nlit r0 000000fd\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "804ba9245c049d021d22593b8918c34280bcf124e0c33754f262fb75fb4f2300"
+          },
+          "receipt": "6939772f1808e77364dbb1d59649a1ce609ec871836d64b08d357c02c2cd80a9",
+          "text_bytes": 24
+        }
+      },
+      "core": "8131b34121a6c87b57011f1ef35677c4e109e1ac9a59003def1375eb5f4ca9b8",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_calls_depth4_u8\nexports(fn0)\nfn fn0(input:u8) -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 253\n  total:u8 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 253,
+        "right": 252
+      },
+      "path": "examples/hia_safe_core/source_calls_depth4_u8.core.hepta",
+      "proofs": [
+        "bcacd561594c339b1c93ed9ca075c1bdbf75709e85e08821e67d51723453f24e",
+        "a9b8de7b85deced8064274ab9b63c3b38ac373d7206c0d4bc058009701534676",
+        "6f2bda39de9f1595d4be3cf6acd7ebb57f0d62b6ce0ea6f512a4b0c4424a75dd"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "698e1ac86b57af6541b90b6d772a52ed4caa8c848eec10fd3fd813339fb4bd49",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "fn3",
+            "caller": "fn2",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn2",
+            "caller": "fn1",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn1",
+            "caller": "fn0",
+            "operation": 0
+          }
+        ]
+      ],
+      "source": "5b81b2dd54a761619cfb09289262ce3a3118c45d4b1e4e974ccc61e915d4bb77",
+      "symbol": "fn0",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_calls_depth4_u8\nexports(fn0)\nfn fn0(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 253\n  total:u32 = int.add.wrap(input,delta)\n  mask:u32 = const 255\n  output:u32 = bit.and(total,mask)\n  ret(output)\nend\n",
+      "value": 253,
+      "vm_rows": 256,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "709d0ec37833f0324b936eb1784d8c300d9ae9fb2af1615de341f30d5a01bf09"
+          },
+          "object": "1d46ef9129dd0f6e4fbad70f4dff09a47c31674fc38be20f130e0e90ec3cd7b2",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c616577ea9931a1ba60b1d97135463cf210c4a8d3fb543bdf60d20d68b199ea6"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "f74fbfc8bdcb3a7e38312a6be1e348f4f3fcb52952d9b52685e336869c264fec"
+          },
+          "object": "9fd77d34c9ffc243ec1f8f1b98695ec2408fee8529bcc0e1d13cd48c71448acd",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "db7f246d88e76a037845669be889b4f7111a63281199520ebf4eb39639c79cb1"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 4,
+          "internal_calls": 3,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "709d0ec37833f0324b936eb1784d8c300d9ae9fb2af1615de341f30d5a01bf09"
+          },
+          "object": "0fe51206958b865161034166fbcb30563682fd2379ec33fa43fdf7edf0296399",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c616577ea9931a1ba60b1d97135463cf210c4a8d3fb543bdf60d20d68b199ea6"
+          },
+          "public_index": 0,
+          "text_bytes": 443,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "a551109710e18e05725bf87a074442d07c305ec801415cce9a180c92b10762d4"
+          },
+          "object": "698e1ac86b57af6541b90b6d772a52ed4caa8c848eec10fd3fd813339fb4bd49",
+          "plan": "HIAREG01 1 fn0\nlit r0 000000fd\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "804ba9245c049d021d22593b8918c34280bcf124e0c33754f262fb75fb4f2300"
+          },
+          "receipt": "1679657eebafc31be181481ee2d444545e3f792beb70b4c850e0eb2cf75a98c6",
+          "text_bytes": 15
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "021f365114d510b42aeb68a08d9ebb9f7f9ae2893733e626cf0b8e3d912e3845"
+          },
+          "text_bytes": 48
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "06a36ad0085f3cf92354a0851222cc5264fc1292c1a6aee3b38759055a8bf09a"
+          },
+          "object": "2282391c2ae08a2ec9a2e2a4e9c1a15cf95750eb075302aecb8070ac7df5712a",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "f3522718a167ddd8f789ecc222a16d9466b9a6db9651154ce4249906eac2faea"
+          },
+          "receipt": "3637cb335e7dcb5f8edf93dd044d992081b9e2ccbd32bc7ee7e7709ca5cda09b",
+          "text_bytes": 16
+        }
+      },
+      "core": "f6b311514c5628e9140df931761a17fcb8ba084aa60874ab3916a6555990bfe4",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_calls_repeated_u32\nexports(entry)\nfn entry(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 2\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 2,
+        "right": 3
+      },
+      "path": "examples/hia_safe_core/source_calls_repeated_u32.core.hepta",
+      "proofs": [
+        "5e666d6b7878d9c46847effaa6bb55d9398458b5f84464e126551ecbd53b9294"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "ce13df8a8f0f110bcbdf8a1afda7d8819d7f30c5f3f745d29e6a44c3da5ab2f3",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 0
+          },
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 1
+          }
+        ]
+      ],
+      "source": "4a10606534c4a8827563c5d1725885f914a677dbffeab395fe8dcd4232d8de3b",
+      "symbol": "entry",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_calls_repeated_u32\nexports(entry)\nfn entry(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 2\n  total:u32 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "value": 2,
+      "vm_rows": 256,
+      "width": 32,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4572b6901723e8fcbbda3e28b3042b83d7c593aef43c1b4577a17d32eb1dbca3"
+          },
+          "object": "0a94dfb339171d8ffd1b0747ff26b02c5a7dd4882c3b298baf88f122a11a97f2",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "af4c87ec29c06c8936d2e40b0ca58216517bdff4a6285796db5d17e8c8eb65bf"
+          },
+          "public_index": 0,
+          "text_bytes": 150,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "9853cd2d1bd6f48db54cf353f050abac32703bdc8604eb97d6a9071dbbe4fcbd"
+          },
+          "object": "62b7e4277724db2a21fdfc414f96c1e853cdd06b33dd42b5b7ece49c181a722c",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "ed8752057c87bb1d3a6cf505b9f37cebd91b8f6b2e0bf50b24f87ba2a45ce752"
+          },
+          "public_index": 0,
+          "text_bytes": 131,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 2,
+          "internal_calls": 2,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4572b6901723e8fcbbda3e28b3042b83d7c593aef43c1b4577a17d32eb1dbca3"
+          },
+          "object": "8f7a9d8a5dd2a3e33700ba21a9fc127f1073cd92ef8a760034627e958e4d039d",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "af4c87ec29c06c8936d2e40b0ca58216517bdff4a6285796db5d17e8c8eb65bf"
+          },
+          "public_index": 1,
+          "text_bytes": 270,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "06a36ad0085f3cf92354a0851222cc5264fc1292c1a6aee3b38759055a8bf09a"
+          },
+          "object": "ce13df8a8f0f110bcbdf8a1afda7d8819d7f30c5f3f745d29e6a44c3da5ab2f3",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "f3522718a167ddd8f789ecc222a16d9466b9a6db9651154ce4249906eac2faea"
+          },
+          "receipt": "6cf24e065a56691e4a2889407188f7c9964ef991326b336013c54bb623233740",
+          "text_bytes": 8
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "fb95ef66ccaa15dc850721a702f36ccc64adfb300b2aa8f5b139ea625f066b33",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "d71050d488c54fc93c3654f580b400662bb6d89439269c75b79e72cc2e2ccd30"
+          },
+          "text_bytes": 76
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "45462f35c6e52d2db1e76ba9f3e4d991c8bbb05e0673e3d28083abf379e64519"
+          },
+          "object": "c65694e5a697f47622a8964c66126c29fcb76ca72a5c5ac5f4c0a77088ed491c",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "7308ffcf05e17d1a994df07d1e466f2efe1cd71f1249e64ed40005aec151092a"
+          },
+          "receipt": "a5b0116cfe55815fe2d78bc9ab696f686feb994bf6c838a8c1c2ba95921d09af",
+          "text_bytes": 24
+        }
+      },
+      "core": "e9e980bf851f8ffa0e99bd26e29eb569dcdbbadff01a44c34b3e797238e27ab9",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_calls_repeated_u8\nexports(entry)\nfn entry(input:u8) -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 2\n  total:u8 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 2,
+        "right": 3
+      },
+      "path": "examples/hia_safe_core/source_calls_repeated_u8.core.hepta",
+      "proofs": [
+        "ecfc2188bcc120256ae264ae2ba83af3859ececeebef4a8263146f7ddf52ae11"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "d8a11857a5472633046761cfc7fe775ec78f0e6ede5f15f8f30bee015fe70380",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 0
+          },
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 1
+          }
+        ]
+      ],
+      "source": "68cb8d6ea76d1249aa181ef3aab8e658b74dd6c591d1840b06d6d90c3c79fe33",
+      "symbol": "entry",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_calls_repeated_u8\nexports(entry)\nfn entry(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 2\n  total:u32 = int.add.wrap(input,delta)\n  mask:u32 = const 255\n  output:u32 = bit.and(total,mask)\n  ret(output)\nend\n",
+      "value": 2,
+      "vm_rows": 256,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "24ca99d29f867922d0c67e2bd021a75dae709cda4fd46ecfff8c94334612a3cf"
+          },
+          "object": "32bcbbdd5d15e58d1472514e2124044bfd3dcfe1044158535bc73052deabbb74",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c298766308eacfe735b0453f10ae7f7af814fd2e312310e93acb5c64aabeca30"
+          },
+          "public_index": 0,
+          "text_bytes": 172,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "54872f353d89d2b43a920ea6e1c828005a45eab9f51f8092e76109de0db41a93"
+          },
+          "object": "85bfd3f34ef53389052239a81679e90e3270f597e09a0cdc246f38677fedf723",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "a4c4afdd204653c9b484b2e33c39b65c033b3cbe89a1bc477df2d27a6b497210"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 2,
+          "internal_calls": 2,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "24ca99d29f867922d0c67e2bd021a75dae709cda4fd46ecfff8c94334612a3cf"
+          },
+          "object": "76f9249bbb01569d1a03739c53aa64a89775637291b6d3f9abea1c1b4f2c002a",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c298766308eacfe735b0453f10ae7f7af814fd2e312310e93acb5c64aabeca30"
+          },
+          "public_index": 1,
+          "text_bytes": 285,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "45462f35c6e52d2db1e76ba9f3e4d991c8bbb05e0673e3d28083abf379e64519"
+          },
+          "object": "d8a11857a5472633046761cfc7fe775ec78f0e6ede5f15f8f30bee015fe70380",
+          "plan": "HIAREG01 1 entry\nlit r0 00000002\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "7308ffcf05e17d1a994df07d1e466f2efe1cd71f1249e64ed40005aec151092a"
+          },
+          "receipt": "fc71ca212fc1fa9e1628bcb8d7f580f7d1e9bf8acc6f26f455cb22dc27d085a9",
+          "text_bytes": 15
+        }
+      }
+    },
+    {
+      "arity": 0,
+      "arm": {
+        "folded": {
+          "object": "acb2888aa88b4c0e0351cc4a3c6811f55f676787e4dc2f5f08f60980d4cc1c00",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "d39cca6a4119a8448f5cf93af7f6111fe2d6153c8137263b70091c659d563112"
+          },
+          "text_bytes": 28
+        }
+      },
+      "core": "dbb8836774657cc2ccec3a1011aa849019bd305ee3347311c8b1dfd69f24b9a0",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_static_calls_depth4_u8\nexports(fn0)\nfn fn0() -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 254\n  ret(delta)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [],
+        "left": 254,
+        "right": 255
+      },
+      "path": "examples/hia_safe_core/source_static_calls_depth4_u8.core.hepta",
+      "proofs": [
+        "0aec49554a3a77479b716ecfd5b26645b0ad23df7e0ec634650746b2572f0e1c",
+        "550497297937446a32ac5787167538accbfd6a07fd8c95184aa9348beeb53788",
+        "36808ae8cda457872dd9ba3d238b3f6d4fb45c64bb3fd10892074c830daff32a"
+      ],
+      "repository": "Hepta",
+      "selected": "folded",
+      "selected_sha256": "64d52df3e95c951e72f95f8542c48b9f363c43418db499bcc64b76c79aa54d80",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "fn3",
+            "caller": "fn2",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn2",
+            "caller": "fn1",
+            "operation": 0
+          }
+        ],
+        [
+          {
+            "block": "entry",
+            "callee": "fn1",
+            "caller": "fn0",
+            "operation": 1
+          }
+        ]
+      ],
+      "source": "968b3a733bd045be59ea008f0a90652f2e7bf95ff17d0600fc0dbb7fe8d40718",
+      "symbol": "fn0",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_static_calls_depth4_u8\nexports(fn0)\nfn fn0() -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 254\n  ret(delta)\nend\n",
+      "value": 254,
+      "vm_rows": 1,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4a2bbe2b626932d920e183c958f64ad8088e1098334ab689de59c34b57cccd65"
+          },
+          "object": "f486db5f1d0cfb141aa6098f4255a63aef8ad8f551baa68525806dec5747028e",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c7e748997fc50194a724dcdf794e7cee1cc94fc2ea366200240345a62ded736d"
+          },
+          "public_index": 0,
+          "text_bytes": 119,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "2aca4b1d96b28deb835d0ae986c3cad0cc7ef08d624cae88584bb75e24460fc1"
+          },
+          "object": "64d52df3e95c951e72f95f8542c48b9f363c43418db499bcc64b76c79aa54d80",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "d4177fa533ee6ca8442d15c8e2ca31c7054213118944f37621f8f32776f5af7d"
+          },
+          "public_index": 0,
+          "text_bytes": 93,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 4,
+          "internal_calls": 3,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "4a2bbe2b626932d920e183c958f64ad8088e1098334ab689de59c34b57cccd65"
+          },
+          "object": "5ddd1c79698a285e5564f22b418c3c75f5e7963b29398e81be5f4045c920f9ce",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c7e748997fc50194a724dcdf794e7cee1cc94fc2ea366200240345a62ded736d"
+          },
+          "public_index": 0,
+          "text_bytes": 416,
+          "unreached": 0
+        }
+      }
+    },
+    {
+      "arity": 0,
+      "arm": {
+        "folded": {
+          "object": "feb8fad0f87a0be77545cb12309531da46003ee433f92d02af95666420211e63",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "852267d3a256b96a9da94760670251ce3149ddebd0df5e4a73da6d80a8fdc944"
+          },
+          "text_bytes": 28
+        }
+      },
+      "core": "d25e6d2e6ef03f7fad643966c5f561e1ebc5f14f5d59e3d8f21974474fb748b8",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 source_static_calls_repeated_u8\nexports(entry)\nfn entry() -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 255\n  ret(delta)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [],
+        "left": 255,
+        "right": 254
+      },
+      "path": "examples/hia_safe_core/source_static_calls_repeated_u8.core.hepta",
+      "proofs": [
+        "17df7ab847daaae2d2f7857ea0170ae338d5e121fe763f0e245bc94b7bb8f751"
+      ],
+      "repository": "Hepta",
+      "selected": "folded",
+      "selected_sha256": "1194d52c7296d77092c5ff32996475de5a7c30e72d307f42e9d49425d79ee006",
+      "sites": [
+        [
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 1
+          },
+          {
+            "block": "entry",
+            "callee": "helper",
+            "caller": "entry",
+            "operation": 2
+          }
+        ]
+      ],
+      "source": "89d5d13a69d04726fdab33654bc300ec5986723991d3f30089b3c60ba502ccd4",
+      "symbol": "entry",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 source_static_calls_repeated_u8\nexports(entry)\nfn entry() -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 255\n  ret(delta)\nend\n",
+      "value": 255,
+      "vm_rows": 1,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "732703fdc89fe97f9b9523de1b9a7041ecc059a8caef01a872bec49a2d6e606c"
+          },
+          "object": "047c69d422db17cd722c98e7db0625725f76e21100f49cb672801cbf0d199540",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "de9eb7823836fe007f4174f6f90fd9d8bc979f673a85a2c89dcb0a3aa1bcb113"
+          },
+          "public_index": 0,
+          "text_bytes": 145,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "9a449e143034b9b0a94e15537fa9ee7ccaea2103de6406353861d878e8d2dee3"
+          },
+          "object": "1194d52c7296d77092c5ff32996475de5a7c30e72d307f42e9d49425d79ee006",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "3f7d86ed2958b29cbb1c2649633bb957f875cd9b8823c3c9546edfb5c73a707c"
+          },
+          "public_index": 0,
+          "text_bytes": 93,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 2,
+          "internal_calls": 2,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "732703fdc89fe97f9b9523de1b9a7041ecc059a8caef01a872bec49a2d6e606c"
+          },
+          "object": "b02f23780d19d6eac6c4f6be8e44f96d18d91c3a85a7fe6db864ae5abe8a3a30",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "de9eb7823836fe007f4174f6f90fd9d8bc979f673a85a2c89dcb0a3aa1bcb113"
+          },
+          "public_index": 1,
+          "text_bytes": 258,
+          "unreached": 0
+        }
+      }
+    },
+    {
+      "arity": 1,
+      "arm": {
+        "folded": {
+          "object": "8d0217f629430a7b92944cd2d3b11bacbfce4cadb973d086f35e10b53f04137e",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "90d75f98cc5f31cb871c4b65f7d9ddd946858151a5b648f28c70d9b538d06ddc"
+          },
+          "text_bytes": 76
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "ca48ac715aca9a8dbdd131e07e3000cc86b6c8f8c82a19cf62e2a1e7f7ca4784"
+          },
+          "object": "8dfdcb57f6c870d037acd4e4aa5a90a5b1890c75b13ad379bd7aecac83fa2739",
+          "plan": "HIAREG01 1 work\nlit r0 00000001\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "2c1f2153d7742e9b7c39e173fe96ec931a9d915f5d56cd641d06e062fa005bb8"
+          },
+          "receipt": "a4279571d36dbb1894c74d96a6b72e627329481c37deb416eb46445a25aafcd7",
+          "text_bytes": 24
+        }
+      },
+      "core": "d607fecf1538a8cf95ffc8c3040fe357f083d8109974cbd697597d4cb8bddde2",
+      "folded": "hia-asm.v2 hepta.hia.program.v8 calls\nexports(work)\nfn work(input:u8) -> (u8) effects() entry(start)\nblock start(*)\n  delta:u8 = const 1\n  total:u8 = int.add.wrap(input,delta)\n  ret(total)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0
+        ],
+        "left": 1,
+        "right": 0
+      },
+      "path": "experiments/hia_agent_edits/calls.hepta",
+      "proofs": [
+        "5d8c7fb27acd25ee79cdab97765996b73049bf017fb0ba23a75c7d6e36a4f6cb"
+      ],
+      "repository": "hepta-runtime",
+      "selected": "reg",
+      "selected_sha256": "4f9ab94b1d45bd09184a9555747e10b70fbbe081a44c3ffbed5929ed96cf24fc",
+      "sites": [
+        [
+          {
+            "block": "start",
+            "callee": "one",
+            "caller": "work",
+            "operation": 0
+          }
+        ]
+      ],
+      "source": "1a503575ae6b6ec0e12d0e3e4c867e674b0b23b1e7a6bbbf18a1d7f7f8fcd0e2",
+      "symbol": "work",
+      "transport": "hia-asm.v2 hepta.hia.program.v8 calls\nexports(work)\nfn work(input:u32) -> (u32) effects() entry(start)\nblock start(*)\n  delta:u32 = const 1\n  total:u32 = int.add.wrap(input,delta)\n  mask:u32 = const 255\n  output:u32 = bit.and(total,mask)\n  ret(output)\nend\n",
+      "value": 1,
+      "vm_rows": 256,
+      "width": 8,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "c6aaa136d6fe80aba1a55c830405493fe82422ae64816bed7c1c25743262194d"
+          },
+          "object": "df959174ac5ad74641e074e015cf71677ac997697b4c5836b6aed60216c1c8fa",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "1484872516a0744544dd2704782e5f0cb63a373bf68fc7aa78e7f2271f50e73d"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "c6aaa136d6fe80aba1a55c830405493fe82422ae64816bed7c1c25743262194d"
+          },
+          "object": "df959174ac5ad74641e074e015cf71677ac997697b4c5836b6aed60216c1c8fa",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "1484872516a0744544dd2704782e5f0cb63a373bf68fc7aa78e7f2271f50e73d"
+          },
+          "public_index": 0,
+          "text_bytes": 146,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 3,
+          "internal_calls": 1,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "c6aaa136d6fe80aba1a55c830405493fe82422ae64816bed7c1c25743262194d"
+          },
+          "object": "cfb132b8d4da901226114fdf3f842f3d8e73688cb9799e8d41fcb9d556fe91a0",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "1484872516a0744544dd2704782e5f0cb63a373bf68fc7aa78e7f2271f50e73d"
+          },
+          "public_index": 2,
+          "text_bytes": 330,
+          "unreached": 1
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "ca48ac715aca9a8dbdd131e07e3000cc86b6c8f8c82a19cf62e2a1e7f7ca4784"
+          },
+          "object": "4f9ab94b1d45bd09184a9555747e10b70fbbe081a44c3ffbed5929ed96cf24fc",
+          "plan": "HIAREG01 1 work\nlit r0 00000001\nadd r1 r0\nlit r0 000000ff\nand r0 r1\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "2c1f2153d7742e9b7c39e173fe96ec931a9d915f5d56cd641d06e062fa005bb8"
+          },
+          "receipt": "de175234bed1d40ee1ae37cfa7bb4ee708ca865863f1a293f7da8da9d68e3b90",
+          "text_bytes": 15
+        }
+      }
+    },
+    {
+      "arity": 2,
+      "arm": {
+        "folded": {
+          "object": "424d84f10b1d11edecbda146fe58482acceeb444325af2a062778fe47131b104",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "80853b6f5390c80cd1b918556c6eb981b12caf2a5726faf669b4ce2ad9984741"
+          },
+          "text_bytes": 128
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "9630d7f23cabdabde59e10c053fa2493bcfc09a2a181282ac73b12ca4618b8ae"
+          },
+          "object": "1060f3b3ebe23354fd7ce9f506a6621d73fbb06749d398a77f6782598d83e2a9",
+          "plan": "HIAREG01 2 choose\nlit r0 00000001\nadd r1 r0\nmov r3 r1\nadd r3 r1\nand r2 r0\ncmp r2 r0\nceq r3 r1\nmov r0 r3\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "c05745cb15be135a38cec242d305f34491d6539496267dc676b9ed3373807e4d"
+          },
+          "receipt": "9b8ac5bac47a368089d73a8e085b2e3991f23806cb4ad9fa8d56f78ffdb7740b",
+          "text_bytes": 40
+        }
+      },
+      "core": "72b845bc607e30a9d29b346c8e6b20f42d17bd58bb2f8d5371eec556db462588",
+      "folded": "hia-asm.v2 hepta.hia.program.v9 branches\nexports(choose)\nfn choose(x:u32,flag:bool) -> (u32) effects() entry(entry)\nblock entry(*)\n  one:u32 = const 1\n  inc:u32 = int.add.wrap(x,one)\n  twice:u32 = int.add.wrap(inc,inc)\n  out:u32 = select(flag,inc,twice)\n  ret(out)\nend\n",
+      "incorrect_proposal": {
+        "arguments": [
+          0,
+          1
+        ],
+        "left": 1,
+        "right": 2
+      },
+      "path": "tests/test_hia_machine_source_map.py#FLOW",
+      "proofs": [
+        "e58d305be78a93f005c8ab0d66e0ce87fba0ffbd9b37044e07e5a3b4af8848f9"
+      ],
+      "repository": "Hepta",
+      "selected": "reg",
+      "selected_sha256": "ec64ecaa2f9839c77be542c1171e457711f69f10d8f905f043089700d86a069e",
+      "sites": [
+        [
+          {
+            "block": "right",
+            "callee": "helper",
+            "caller": "choose",
+            "operation": 1
+          }
+        ]
+      ],
+      "source": "f776a8b275852299362cbdd4dc99e120f228fbd86ff1cc7cc135d8a1108d8652",
+      "symbol": "choose",
+      "transport": "hia-asm.v2 hepta.hia.program.v9 branches\nexports(choose)\nfn choose(x:u32,word:u32) -> (u32) effects() entry(entry)\nblock entry(*)\n  one:u32 = const 1\n  inc:u32 = int.add.wrap(x,one)\n  twice:u32 = int.add.wrap(inc,inc)\n  bit:u32 = bit.and(word,one)\n  flag:bool = compare.eq(bit,one)\n  out:u32 = select(flag,inc,twice)\n  ret(out)\nend\n",
+      "value": null,
+      "vm_rows": 512,
+      "width": 32,
+      "x64": {
+        "flat": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "84de3356fb6cfddeda17cc531454fefd6e803b1bf45679c2f5e80217ab6a772e"
+          },
+          "object": "bf3cdb99b90e6123743140975025cb5f3af06ee62573e8c7d6b0886d2c84a3db",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "2c28627a0b890cb5379ae274792abf0a55eab9e6718bb3d0b9aa32503ca9006d"
+          },
+          "public_index": 0,
+          "text_bytes": 299,
+          "unreached": 0
+        },
+        "folded": {
+          "functions": 1,
+          "internal_calls": 0,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "acabc19b62c6ee961c839be3f95006acdec95b1518a0b7f4ddd86606251639a8"
+          },
+          "object": "5250f0385451f0599946ab3b6f8a03c06eee2f063c75ba6448a1a92923a12b9d",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "967275144883e4c550406597577eb83a97484179672d7e55d5a0ad6310ab1612"
+          },
+          "public_index": 0,
+          "text_bytes": 210,
+          "unreached": 0
+        },
+        "original": {
+          "functions": 2,
+          "internal_calls": 1,
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "84de3356fb6cfddeda17cc531454fefd6e803b1bf45679c2f5e80217ab6a772e"
+          },
+          "object": "c595818d38789fe691e7cf9646fe05eeda0f98888ba362f96a06787b2a981c68",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "2c28627a0b890cb5379ae274792abf0a55eab9e6718bb3d0b9aa32503ca9006d"
+          },
+          "public_index": 1,
+          "text_bytes": 398,
+          "unreached": 0
+        },
+        "reg": {
+          "machine": {
+            "different": "unsat",
+            "formula_sha256": "209b67637e9ff8013f1ef3ab02aa0a6a0e143399ccf8aef9c824f6aaa2daf133"
+          },
+          "object": "ec64ecaa2f9839c77be542c1171e457711f69f10d8f905f043089700d86a069e",
+          "plan": "HIAREG01 2 choose\nlit r0 00000001\nadd r1 r0\nmov r3 r1\nadd r3 r1\nand r2 r0\ncmp r2 r0\nceq r3 r1\nmov r0 r3\nret\n",
+          "proof": {
+            "different": "unsat",
+            "formula_sha256": "fb872c17db35d03fe810ae92002ffc6db0c5a9f5b0b18e6fd3f7056bd2233265"
+          },
+          "receipt": "dfa1ec0670ca93a2253015d8fe99bd7ce612cb79ed140e860cf81b572c9beb15",
+          "text_bytes": 21
+        }
+      }
+    }
+  ],
+  "rpc": 19
+}
