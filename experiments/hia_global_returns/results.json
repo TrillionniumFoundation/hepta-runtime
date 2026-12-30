@@ -1,0 +1,979 @@
+{
+  "cases": [
+    {
+      "case": "scalar_calls_depth4",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "500cf43598b1011e1822e91e29700d064dd7171dc2402684ed65e290b829d4de",
+        "expected": 253,
+        "export": "fn0",
+        "input_types": [
+          "u8"
+        ],
+        "observed": 254,
+        "output_type": "u8",
+        "proposal_sha256": "8979b0fea1570dea116c2fe274efef483d4782b374aaa74c47ded69c266ab3d1",
+        "solver": "4.15.4",
+        "source_sha256": "97a9eb524590c53266e1c0577e7297bbdff12ce84de6ab30b6668bd253f66d1d",
+        "steps": 9,
+        "symbol": "lift_fn0"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "500cf43598b1011e1822e91e29700d064dd7171dc2402684ed65e290b829d4de",
+        "export": "fn0",
+        "input_types": [
+          "u8"
+        ],
+        "output_type": "u8",
+        "proposal_sha256": "1b761cfeb0c00d103a878737653b1572bba9296763b843582c53822f33c59281",
+        "solver": "4.15.4",
+        "source_sha256": "97a9eb524590c53266e1c0577e7297bbdff12ce84de6ab30b6668bd253f66d1d",
+        "steps": 9,
+        "symbol": "lift_fn0"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "19abc63fd3dd3f63643a222e6f0fa756ce0df93e9ff913a7ce7e50c68527685a",
+          "flow_text": 99,
+          "selected_sha256": "568bae5321aa076519ec486428f1f412215e6e445d8823e8cf8129cd3a7b46c6",
+          "selected_text": 21,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f3b750c40144a4b71381dadecfb5ad6b1e65321e271d2be27f574c32b4e2daf9",
+          "flow_text": 76,
+          "selected_sha256": "4739acbc4bbb190b5387b76de11ed4cdac03c56bfd12be190d9e15e22ece3009",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f3b750c40144a4b71381dadecfb5ad6b1e65321e271d2be27f574c32b4e2daf9",
+          "flow_text": 76,
+          "selected_sha256": "4739acbc4bbb190b5387b76de11ed4cdac03c56bfd12be190d9e15e22ece3009",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "dff7e816f0413d48a8691b76425ef7b769f4bc333d2b18d8d5da344ac4262734",
+          "flow_text": 76,
+          "selected_sha256": "88a7c7a4406854115471879a45c7a93073043da8ebbb5476e8520586bfbabeb9",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "0f40fd5a1b9582156ac25c168497c4b2a9ea1b2e99a07570bd9d28224bba7c6a",
+          "flow_text": 76,
+          "selected_sha256": "68cd36a954914666f5e4a74be64cf863f7ff62dad454ce37ce6b83459e2b0981",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "12babe3dba6ba1e934e399400ae92204a8996b4fdf9e613e745e9682b02f2574",
+          "flow_text": 99,
+          "selected_sha256": "be1213d269ab49d215f0829a5141f91ecbc7e9c03de7f51339ed8aed4da2ebc8",
+          "selected_text": 29,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "scalar_calls_repeated",
+      "negative": {
+        "action": "Reject",
+        "adapter": false,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "f6e340d997418848ceb8029b664264453429dd2db7aa56b9410e406d2e041ae6",
+        "expected": 2,
+        "export": "entry",
+        "input_types": [
+          "u32"
+        ],
+        "observed": 3,
+        "output_type": "u32",
+        "proposal_sha256": "43664095dd1047c6ce6c603a292e126819e6712a6e1dfff9a20b80b104b966c9",
+        "solver": "4.15.4",
+        "source_sha256": "370624f47933ba1979fc3dbcf44282e288435ade29cb452d3d15cd19102eef23",
+        "steps": 9,
+        "symbol": "entry"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": false,
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "f6e340d997418848ceb8029b664264453429dd2db7aa56b9410e406d2e041ae6",
+        "export": "entry",
+        "input_types": [
+          "u32"
+        ],
+        "output_type": "u32",
+        "proposal_sha256": "5967ef6acb9766dee9499aa70b21bdcf7c979aae5b8a43d03ba8f650ea9a94d3",
+        "solver": "4.15.4",
+        "source_sha256": "370624f47933ba1979fc3dbcf44282e288435ade29cb452d3d15cd19102eef23",
+        "steps": 9,
+        "symbol": "entry"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "160df7c652d9cbbf2d413832bd9a526cde72ab462ec79c5ffccdca05f1c018cb",
+          "flow_text": 64,
+          "selected_sha256": "d71dee78e90d3c82412fe8ac4c3b6f8089ae6a313931d445cafe8b749b174fb5",
+          "selected_text": 12,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "flow_text": 48,
+          "selected_sha256": "112e7a15bd9ed1b11aa54ef4fee386024bf37d2ab4297c2f849ce1265f9621b3",
+          "selected_text": 20,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "flow_text": 48,
+          "selected_sha256": "112e7a15bd9ed1b11aa54ef4fee386024bf37d2ab4297c2f849ce1265f9621b3",
+          "selected_text": 20,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "e082d3646b92920b7a44636d4e3c2ae31c767f8b3066d2b5d9684558fe8f35f6",
+          "flow_text": 48,
+          "selected_sha256": "22aeda2a44441788f8307d62ba1b7fb70fd7382fd75c12c177bace38f66ac4e4",
+          "selected_text": 20,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "6cf31c63228f565d4617d0f50efdabebf2b0a149f9da827a9faa1be8d18b5acc",
+          "flow_text": 48,
+          "selected_sha256": "3132d5ae43eda7c334178998e106fd7bd20ba337b938de435adc059400dbe21c",
+          "selected_text": 20,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "512072953a5b7bfbf9cebc2bd5f50d0097fd8edcfa1406ff413def0fcbbd902d",
+          "flow_text": 64,
+          "selected_sha256": "b24645d07132a7eecee9e2efad9a7cac1fc2e23ba2ca7c5c28ea1a20667d8376",
+          "selected_text": 22,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_calls_depth4_u32",
+      "negative": {
+        "action": "Reject",
+        "adapter": false,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "5a6ae704533a317de7b0e534155ebc6e583d3b84e9d23f7f669e318754ad1f6b",
+        "expected": 4294967293,
+        "export": "fn0",
+        "input_types": [
+          "u32"
+        ],
+        "observed": 4294967294,
+        "output_type": "u32",
+        "proposal_sha256": "abccf7d6f97ea31450c47ce66bb46c274e71c71c4b7f63ae9097d3e530f84bf4",
+        "solver": "4.15.4",
+        "source_sha256": "81f2a5557062026ec4faaf615a96afbf4a4b59c16bfd351250ce3bff127c3baa",
+        "steps": 9,
+        "symbol": "fn0"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": false,
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "5a6ae704533a317de7b0e534155ebc6e583d3b84e9d23f7f669e318754ad1f6b",
+        "export": "fn0",
+        "input_types": [
+          "u32"
+        ],
+        "output_type": "u32",
+        "proposal_sha256": "4c7c76927101c65efd4520581a1a1b40d4bb9b92ea5ad1576863a9db58d90e28",
+        "solver": "4.15.4",
+        "source_sha256": "81f2a5557062026ec4faaf615a96afbf4a4b59c16bfd351250ce3bff127c3baa",
+        "steps": 9,
+        "symbol": "fn0"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f3143a34e4ff14ffdd62fac2de38fb72b9712f97cd2f4a857d1fbca1cb991176",
+          "flow_text": 64,
+          "selected_sha256": "b7ca4a752d26612b83cebc987027876a5d85a6f771f6d4ed5ee468826a96e706",
+          "selected_text": 12,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "08fa4eadd2a234a05106871ed712c85e835cfb93319603c5266453cea985e925",
+          "flow_text": 48,
+          "selected_sha256": "cb802c5ccaccc0c8e81f8e1581e512afa0436ca7f8b6f1166caf35a791ce7c2c",
+          "selected_text": 20,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "08fa4eadd2a234a05106871ed712c85e835cfb93319603c5266453cea985e925",
+          "flow_text": 48,
+          "selected_sha256": "cb802c5ccaccc0c8e81f8e1581e512afa0436ca7f8b6f1166caf35a791ce7c2c",
+          "selected_text": 20,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "5acfd5047fabccbe8a0811f2f3782d3b007860b24d145a7d8af8734b3b1f1762",
+          "flow_text": 48,
+          "selected_sha256": "165415190f677d355e61aae4265919d834c5246308966bdf421143e27487517d",
+          "selected_text": 20,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "601b9d7eb926d2e605ec35efb5fcef2ce69b246f832fe137c02763ab16518248",
+          "flow_text": 48,
+          "selected_sha256": "9acfad31c4fb079b643d85f69b422eb11c787efb48315852d051549e5c61747b",
+          "selected_text": 20,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "1e906164841aaf0e762513d322aecd79dcd274ab47bb3fae7085655e62d440e9",
+          "flow_text": 64,
+          "selected_sha256": "589a02ffd5552693f358b09ce7bb62eeb064b7685546c59a3a45c146a7033db1",
+          "selected_text": 22,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_calls_depth4_u8",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "8131b34121a6c87b57011f1ef35677c4e109e1ac9a59003def1375eb5f4ca9b8",
+        "expected": 253,
+        "export": "fn0",
+        "input_types": [
+          "u8"
+        ],
+        "observed": 254,
+        "output_type": "u8",
+        "proposal_sha256": "8979b0fea1570dea116c2fe274efef483d4782b374aaa74c47ded69c266ab3d1",
+        "solver": "4.15.4",
+        "source_sha256": "5b81b2dd54a761619cfb09289262ce3a3118c45d4b1e4e974ccc61e915d4bb77",
+        "steps": 9,
+        "symbol": "lift_fn0"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "8131b34121a6c87b57011f1ef35677c4e109e1ac9a59003def1375eb5f4ca9b8",
+        "export": "fn0",
+        "input_types": [
+          "u8"
+        ],
+        "output_type": "u8",
+        "proposal_sha256": "1b761cfeb0c00d103a878737653b1572bba9296763b843582c53822f33c59281",
+        "solver": "4.15.4",
+        "source_sha256": "5b81b2dd54a761619cfb09289262ce3a3118c45d4b1e4e974ccc61e915d4bb77",
+        "steps": 9,
+        "symbol": "lift_fn0"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "19abc63fd3dd3f63643a222e6f0fa756ce0df93e9ff913a7ce7e50c68527685a",
+          "flow_text": 99,
+          "selected_sha256": "568bae5321aa076519ec486428f1f412215e6e445d8823e8cf8129cd3a7b46c6",
+          "selected_text": 21,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f3b750c40144a4b71381dadecfb5ad6b1e65321e271d2be27f574c32b4e2daf9",
+          "flow_text": 76,
+          "selected_sha256": "4739acbc4bbb190b5387b76de11ed4cdac03c56bfd12be190d9e15e22ece3009",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f3b750c40144a4b71381dadecfb5ad6b1e65321e271d2be27f574c32b4e2daf9",
+          "flow_text": 76,
+          "selected_sha256": "4739acbc4bbb190b5387b76de11ed4cdac03c56bfd12be190d9e15e22ece3009",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "dff7e816f0413d48a8691b76425ef7b769f4bc333d2b18d8d5da344ac4262734",
+          "flow_text": 76,
+          "selected_sha256": "88a7c7a4406854115471879a45c7a93073043da8ebbb5476e8520586bfbabeb9",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "0f40fd5a1b9582156ac25c168497c4b2a9ea1b2e99a07570bd9d28224bba7c6a",
+          "flow_text": 76,
+          "selected_sha256": "68cd36a954914666f5e4a74be64cf863f7ff62dad454ce37ce6b83459e2b0981",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "12babe3dba6ba1e934e399400ae92204a8996b4fdf9e613e745e9682b02f2574",
+          "flow_text": 99,
+          "selected_sha256": "be1213d269ab49d215f0829a5141f91ecbc7e9c03de7f51339ed8aed4da2ebc8",
+          "selected_text": 29,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_calls_repeated_u32",
+      "negative": {
+        "action": "Reject",
+        "adapter": false,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "f6b311514c5628e9140df931761a17fcb8ba084aa60874ab3916a6555990bfe4",
+        "expected": 2,
+        "export": "entry",
+        "input_types": [
+          "u32"
+        ],
+        "observed": 3,
+        "output_type": "u32",
+        "proposal_sha256": "43664095dd1047c6ce6c603a292e126819e6712a6e1dfff9a20b80b104b966c9",
+        "solver": "4.15.4",
+        "source_sha256": "4a10606534c4a8827563c5d1725885f914a677dbffeab395fe8dcd4232d8de3b",
+        "steps": 9,
+        "symbol": "entry"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": false,
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "f6b311514c5628e9140df931761a17fcb8ba084aa60874ab3916a6555990bfe4",
+        "export": "entry",
+        "input_types": [
+          "u32"
+        ],
+        "output_type": "u32",
+        "proposal_sha256": "5967ef6acb9766dee9499aa70b21bdcf7c979aae5b8a43d03ba8f650ea9a94d3",
+        "solver": "4.15.4",
+        "source_sha256": "4a10606534c4a8827563c5d1725885f914a677dbffeab395fe8dcd4232d8de3b",
+        "steps": 9,
+        "symbol": "entry"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "160df7c652d9cbbf2d413832bd9a526cde72ab462ec79c5ffccdca05f1c018cb",
+          "flow_text": 64,
+          "selected_sha256": "d71dee78e90d3c82412fe8ac4c3b6f8089ae6a313931d445cafe8b749b174fb5",
+          "selected_text": 12,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "flow_text": 48,
+          "selected_sha256": "112e7a15bd9ed1b11aa54ef4fee386024bf37d2ab4297c2f849ce1265f9621b3",
+          "selected_text": 20,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "2399400a92fab3f5ceecfa13ec383a3b413329354a21267c6d4c8c0c3f76a67a",
+          "flow_text": 48,
+          "selected_sha256": "112e7a15bd9ed1b11aa54ef4fee386024bf37d2ab4297c2f849ce1265f9621b3",
+          "selected_text": 20,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "e082d3646b92920b7a44636d4e3c2ae31c767f8b3066d2b5d9684558fe8f35f6",
+          "flow_text": 48,
+          "selected_sha256": "22aeda2a44441788f8307d62ba1b7fb70fd7382fd75c12c177bace38f66ac4e4",
+          "selected_text": 20,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "6cf31c63228f565d4617d0f50efdabebf2b0a149f9da827a9faa1be8d18b5acc",
+          "flow_text": 48,
+          "selected_sha256": "3132d5ae43eda7c334178998e106fd7bd20ba337b938de435adc059400dbe21c",
+          "selected_text": 20,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "512072953a5b7bfbf9cebc2bd5f50d0097fd8edcfa1406ff413def0fcbbd902d",
+          "flow_text": 64,
+          "selected_sha256": "b24645d07132a7eecee9e2efad9a7cac1fc2e23ba2ca7c5c28ea1a20667d8376",
+          "selected_text": 22,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_calls_repeated_u8",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "e9e980bf851f8ffa0e99bd26e29eb569dcdbbadff01a44c34b3e797238e27ab9",
+        "expected": 2,
+        "export": "entry",
+        "input_types": [
+          "u8"
+        ],
+        "observed": 3,
+        "output_type": "u8",
+        "proposal_sha256": "8b1f23652a7f6696bdd195cc9cc902a9c778578acc94610eb184798b895898f0",
+        "solver": "4.15.4",
+        "source_sha256": "68cb8d6ea76d1249aa181ef3aab8e658b74dd6c591d1840b06d6d90c3c79fe33",
+        "steps": 9,
+        "symbol": "lift_entry"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "e9e980bf851f8ffa0e99bd26e29eb569dcdbbadff01a44c34b3e797238e27ab9",
+        "export": "entry",
+        "input_types": [
+          "u8"
+        ],
+        "output_type": "u8",
+        "proposal_sha256": "66f344d158f375e8ba1c3f07a1fd8de95459da42f8b4da21e5cf56c39422ea9b",
+        "solver": "4.15.4",
+        "source_sha256": "68cb8d6ea76d1249aa181ef3aab8e658b74dd6c591d1840b06d6d90c3c79fe33",
+        "steps": 9,
+        "symbol": "lift_entry"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "33945200cbd12c901ecede1347f7d8081ce416a85ca7235f28d14876f12a4901",
+          "flow_text": 99,
+          "selected_sha256": "d833e42ab167ed8f62ae80181d197d83f38ca877431d3a12fcbc833f5fc86d75",
+          "selected_text": 21,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "fcae3e97a6a72971c6696e2138108ad5e668e73450ddf705859a2b4cb1d90401",
+          "flow_text": 76,
+          "selected_sha256": "f44c0f04d0de31bce8e92564f1544cbd4aabc33b4e29864e4c305dd46d382f57",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "fcae3e97a6a72971c6696e2138108ad5e668e73450ddf705859a2b4cb1d90401",
+          "flow_text": 76,
+          "selected_sha256": "f44c0f04d0de31bce8e92564f1544cbd4aabc33b4e29864e4c305dd46d382f57",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "846a763cb4dfd70526b3562e0d90cefa3747261e51cd02b704e95e37d73cc639",
+          "flow_text": 76,
+          "selected_sha256": "416c97c4b392186fc47f96b6586bc36a41292d8c39611d810a44b694b2c26f26",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f2a05b8c442facb1fdbb3b23b42b3a7ffa7bd1ff4e057849bd019ba6094a33a1",
+          "flow_text": 76,
+          "selected_sha256": "b539b97540e7c2c12113e6835803c539575ef8ebfedc5438b908beb269cd0deb",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "af2f8eb15733dfd1340f6e661a2a36ebf284e7d33964949d0f4d1e3baa85ec70",
+          "flow_text": 99,
+          "selected_sha256": "8877ce4e6c732e5b5ecf0c5fa57e35cb8657310be4076aab83c54d9af7c5b3ec",
+          "selected_text": 29,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_static_calls_depth4_u8",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [],
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "dbb8836774657cc2ccec3a1011aa849019bd305ee3347311c8b1dfd69f24b9a0",
+        "expected": 254,
+        "export": "fn0",
+        "input_types": [],
+        "observed": 255,
+        "output_type": "u8",
+        "proposal_sha256": "efc16c0f8fc52aa39bc45de5bbc495666fb41b6c2c0c3d5b430cdcb466d4a1c0",
+        "solver": "4.15.4",
+        "source_sha256": "968b3a733bd045be59ea008f0a90652f2e7bf95ff17d0600fc0dbb7fe8d40718",
+        "steps": 10,
+        "symbol": "lift_fn0"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 3,
+        "checked_core_sha256": "dbb8836774657cc2ccec3a1011aa849019bd305ee3347311c8b1dfd69f24b9a0",
+        "export": "fn0",
+        "input_types": [],
+        "output_type": "u8",
+        "proposal_sha256": "f6e0331f50469936987b28ac7d850033b91840acc6cb91b93d7be6c8dae006e4",
+        "solver": "4.15.4",
+        "source_sha256": "968b3a733bd045be59ea008f0a90652f2e7bf95ff17d0600fc0dbb7fe8d40718",
+        "steps": 10,
+        "symbol": "lift_fn0"
+      },
+      "targets": [
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "368a57986fe8945231d3be675ff8a4d0f8dba12e55c9ca8ee066642439f0c012",
+          "flow_text": 34,
+          "selected_sha256": "368a57986fe8945231d3be675ff8a4d0f8dba12e55c9ca8ee066642439f0c012",
+          "selected_text": 34,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "57972693d2f2b712bc183c85d81d3a6f3af1273ba50f7a4694863bbacce6c0bc",
+          "flow_text": 28,
+          "selected_sha256": "57972693d2f2b712bc183c85d81d3a6f3af1273ba50f7a4694863bbacce6c0bc",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "57972693d2f2b712bc183c85d81d3a6f3af1273ba50f7a4694863bbacce6c0bc",
+          "flow_text": 28,
+          "selected_sha256": "57972693d2f2b712bc183c85d81d3a6f3af1273ba50f7a4694863bbacce6c0bc",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "946df44370d20c538d15fee6408f8579e7d0f472230483a3737742a79eefb256",
+          "flow_text": 28,
+          "selected_sha256": "946df44370d20c538d15fee6408f8579e7d0f472230483a3737742a79eefb256",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "e668a795183f76b27884ba232877dafe8db3d766392afd2cd4c616d5b025a49e",
+          "flow_text": 28,
+          "selected_sha256": "e668a795183f76b27884ba232877dafe8db3d766392afd2cd4c616d5b025a49e",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "80048e78d779ec45ad45337e32bee215f4f713bc049d945d2ba73253fa113fe9",
+          "flow_text": 34,
+          "selected_sha256": "80048e78d779ec45ad45337e32bee215f4f713bc049d945d2ba73253fa113fe9",
+          "selected_text": 34,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "source_static_calls_repeated_u8",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [],
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "d25e6d2e6ef03f7fad643966c5f561e1ebc5f14f5d59e3d8f21974474fb748b8",
+        "expected": 255,
+        "export": "entry",
+        "input_types": [],
+        "observed": 254,
+        "output_type": "u8",
+        "proposal_sha256": "9de295fcac183b2509ff0fe7ccf8444489f3c319ea43d4ac7ce495d71f9efdfe",
+        "solver": "4.15.4",
+        "source_sha256": "89d5d13a69d04726fdab33654bc300ec5986723991d3f30089b3c60ba502ccd4",
+        "steps": 10,
+        "symbol": "lift_entry"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 2,
+        "checked_core_sha256": "d25e6d2e6ef03f7fad643966c5f561e1ebc5f14f5d59e3d8f21974474fb748b8",
+        "export": "entry",
+        "input_types": [],
+        "output_type": "u8",
+        "proposal_sha256": "9215f852a82218d72cf3d1da2e8638db4a309ae6ba0e435c5bacd26379243cad",
+        "solver": "4.15.4",
+        "source_sha256": "89d5d13a69d04726fdab33654bc300ec5986723991d3f30089b3c60ba502ccd4",
+        "steps": 10,
+        "symbol": "lift_entry"
+      },
+      "targets": [
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "786ab1e80bb4d4f829293973fcc076324a4564994a6f98feafe1a523f8a81d91",
+          "flow_text": 34,
+          "selected_sha256": "786ab1e80bb4d4f829293973fcc076324a4564994a6f98feafe1a523f8a81d91",
+          "selected_text": 34,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "06cb447e52559ef2229139de065f96f06a84a5a56143c2b2e0b39067d1712fd0",
+          "flow_text": 28,
+          "selected_sha256": "06cb447e52559ef2229139de065f96f06a84a5a56143c2b2e0b39067d1712fd0",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "06cb447e52559ef2229139de065f96f06a84a5a56143c2b2e0b39067d1712fd0",
+          "flow_text": 28,
+          "selected_sha256": "06cb447e52559ef2229139de065f96f06a84a5a56143c2b2e0b39067d1712fd0",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "d07d5bca7ce1e660140cb8533422ef1db8a7e4676cef79c958f481d18959fd25",
+          "flow_text": 28,
+          "selected_sha256": "d07d5bca7ce1e660140cb8533422ef1db8a7e4676cef79c958f481d18959fd25",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "5526449184d0a924cc15098f3bbc0636ae62b557ad0a6b787b5a9eb670a40c94",
+          "flow_text": 28,
+          "selected_sha256": "5526449184d0a924cc15098f3bbc0636ae62b557ad0a6b787b5a9eb670a40c94",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "CheckedFlow",
+          "flow_paths": 1,
+          "flow_sha256": "79564e811f15701e4919d722925a9164f54c6c77e392ff04dd1a06f69489cff4",
+          "flow_text": 34,
+          "selected_sha256": "79564e811f15701e4919d722925a9164f54c6c77e392ff04dd1a06f69489cff4",
+          "selected_text": 34,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "calls",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [
+          0
+        ],
+        "branches": 0,
+        "calls": 1,
+        "checked_core_sha256": "d607fecf1538a8cf95ffc8c3040fe357f083d8109974cbd697597d4cb8bddde2",
+        "expected": 1,
+        "export": "work",
+        "input_types": [
+          "u8"
+        ],
+        "observed": 0,
+        "output_type": "u8",
+        "proposal_sha256": "d4aad74c7f16ffc45c471d9268c28947e076dc305fa8aef1e38bfbad9266c049",
+        "solver": "4.15.4",
+        "source_sha256": "1a503575ae6b6ec0e12d0e3e4c867e674b0b23b1e7a6bbbf18a1d7f7f8fcd0e2",
+        "steps": 5,
+        "symbol": "lift_work"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 0,
+        "calls": 1,
+        "checked_core_sha256": "d607fecf1538a8cf95ffc8c3040fe357f083d8109974cbd697597d4cb8bddde2",
+        "export": "work",
+        "input_types": [
+          "u8"
+        ],
+        "output_type": "u8",
+        "proposal_sha256": "d742f65707967b9acc39b63b9cff9b1310e4bec92e5bba62e4bb2230237bea04",
+        "solver": "4.15.4",
+        "source_sha256": "1a503575ae6b6ec0e12d0e3e4c867e674b0b23b1e7a6bbbf18a1d7f7f8fcd0e2",
+        "steps": 5,
+        "symbol": "lift_work"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "335c4460f478643373a108640a3b247660ac1f2aaed4459865cc05343daf960a",
+          "flow_text": 99,
+          "selected_sha256": "47901977ba668d7bcfddc60fa9ab499c4bb709e6608128e6611e59ec6c3dbd5d",
+          "selected_text": 21,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "73ef8b67fd210298c65909d93f4d7ddb0eb3a50e7ce46aeff84633c24c135b0b",
+          "flow_text": 76,
+          "selected_sha256": "dc95290a463df7cb27351e4668072c500db0a4b665ce3a980f121273585da92f",
+          "selected_text": 28,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "73ef8b67fd210298c65909d93f4d7ddb0eb3a50e7ce46aeff84633c24c135b0b",
+          "flow_text": 76,
+          "selected_sha256": "dc95290a463df7cb27351e4668072c500db0a4b665ce3a980f121273585da92f",
+          "selected_text": 28,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "4096cfff7b72cdc5c59dec23178642fbaba53d28ace1515bca43cde7772a94b4",
+          "flow_text": 76,
+          "selected_sha256": "fa88c2168b357270d6fa2c276a54e3c06874dc3b99209441fc050833aa6e5c9f",
+          "selected_text": 28,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "4754e59f274ff63f918a561689ccb44b0b12a17e055b3b7e15e4f922757ef899",
+          "flow_text": 76,
+          "selected_sha256": "8a61661cf62f197bd866f3e9c757de885cc46c8fdf7568b1093675e66dece007",
+          "selected_text": 28,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "c2838bae579462f54546b54d5df26f585e84997afa35a40cfa6d0dcb3c6beafd",
+          "flow_text": 99,
+          "selected_sha256": "6b17b65d27457b2636f75b97a17294999a9115b2d89a02bdf3e5c0d54eec34bc",
+          "selected_text": 29,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    },
+    {
+      "case": "branch",
+      "negative": {
+        "action": "Reject",
+        "adapter": true,
+        "arguments": [
+          277941631,
+          1
+        ],
+        "branches": 1,
+        "calls": 1,
+        "checked_core_sha256": "72b845bc607e30a9d29b346c8e6b20f42d17bd58bb2f8d5371eec556db462588",
+        "expected": 277941632,
+        "export": "choose",
+        "input_types": [
+          "u32",
+          "bool"
+        ],
+        "observed": 277941631,
+        "output_type": "u32",
+        "proposal_sha256": "b2290a4c8c902160a1178e424d7cf68f9f3441ad8013ae2f695b98669260ddeb",
+        "solver": "4.15.4",
+        "source_sha256": "f776a8b275852299362cbdd4dc99e120f228fbd86ff1cc7cc135d8a1108d8652",
+        "steps": 10,
+        "symbol": "lift_choose"
+      },
+      "source": {
+        "action": "ProvedReturn",
+        "adapter": true,
+        "branches": 1,
+        "calls": 1,
+        "checked_core_sha256": "72b845bc607e30a9d29b346c8e6b20f42d17bd58bb2f8d5371eec556db462588",
+        "export": "choose",
+        "input_types": [
+          "u32",
+          "bool"
+        ],
+        "output_type": "u32",
+        "proposal_sha256": "5edd2f246945114b9f5367a6fc3e07a7bc6711fdbe16786c7e310a18644da764",
+        "solver": "4.15.4",
+        "source_sha256": "f776a8b275852299362cbdd4dc99e120f228fbd86ff1cc7cc135d8a1108d8652",
+        "steps": 10,
+        "symbol": "lift_choose"
+      },
+      "targets": [
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "c11993a736504944c05c412d51534116d01a3b096a299f97ecb2177d5c3896f2",
+          "flow_text": 181,
+          "selected_sha256": "5a70606d3bdd9ed59ac7d8222dff11978e95f7eb385b52fa9185d8cb187bd9ef",
+          "selected_text": 23,
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "7f84307bbb23d77bf67ff2e3a74c7f0f3a549a22ab0bec25ea07df749e0b9d10",
+          "flow_text": 128,
+          "selected_sha256": "f86085586d37482ae6c52b633ed21b60e24178e03fcdb2db144a49ef1d4bbe1d",
+          "selected_text": 36,
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "7f84307bbb23d77bf67ff2e3a74c7f0f3a549a22ab0bec25ea07df749e0b9d10",
+          "flow_text": 128,
+          "selected_sha256": "f86085586d37482ae6c52b633ed21b60e24178e03fcdb2db144a49ef1d4bbe1d",
+          "selected_text": 36,
+          "target": "aarch64-linux-android"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "b36b4bf5ddc450406f2b020e7f77cacbffe9239a3c18da1ac895098b0ae94d51",
+          "flow_text": 128,
+          "selected_sha256": "861d1ee9a8209ed53aaf75807a222225e6014ae3a95cec6774e6b64f8fbf557a",
+          "selected_text": 36,
+          "target": "arm64-apple-macos13"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "f55fd4b6dc7df0563e852fca82054d2d5063a91cd5c20e18d31b2f67ff59d053",
+          "flow_text": 128,
+          "selected_sha256": "377f90fce9efdd0faaa18edf7fe0c66ae37abe6ade4a5654fe4b4e640373a604",
+          "selected_text": 36,
+          "target": "arm64-apple-ios16.0"
+        },
+        {
+          "decision": "Replace",
+          "flow_paths": 1,
+          "flow_sha256": "86299279fd249f1453584d102c79f036a60961c100fc5449dc0c95dbcfb0e392",
+          "flow_text": 181,
+          "selected_sha256": "9f5ed4520d2f62d8ae6dcbd4dc511e46cc99bcc96759fc4a092c41f92de8b18b",
+          "selected_text": 31,
+          "target": "x86_64-pc-windows-msvc"
+        }
+      ]
+    }
+  ],
+  "configuration": {
+    "CheckedFlow": 12,
+    "Replace": 48
+  }
+}
