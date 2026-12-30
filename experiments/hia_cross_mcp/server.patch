@@ -1,0 +1,374 @@
+--- a/server.py
++++ b/server.py
+@@ -15,2 +15,2 @@
+-BIN = ROOT/"hia-self-whitespace"
+-IMAGE = "e4ff3f3972a052a4e970d83ae7d7e51a434264fa495b41531f80c828bcc5b1c9"
++BIN = ROOT/"hia-cross"
++IMAGE = "0509d9849004970579408c8db52c07ac2cabf01924055b1827ee94ee96213d60"
+@@ -22,10 +22 @@
+-MODES = {
+-    "elf": (b"", "elf64-rel"), "flat": (b"", "flat"),
+-    "exec-wide": (b"", "elf64-exec"), "v6-elf": (b"HBV1", "elf64-rel"),
+-    "bounded-flat": (b"HBR1", "flat"), "exports": (b"", "elf64-rel"),
+-    "core-elf": (b"HBJ1", "elf64-rel"), "core-exports": (b"HBJ1", "elf64-rel"),
+-    "nominal-core": (b"HBC0", "core-json"), "nominal-elf": (b"HBC1", "elf64-rel")}
+-EXPLICIT = {"exports", "core-exports"}
+-DESCRIBE, ASSEMBLE, READ = "hia_local_describe", "hia_local_assemble", "hia_local_read"
+-IDENT = r"^[A-Za-z_][A-Za-z_0-9]{0,127}$"
+-HEX = r"^[0-9a-f]{64}$"
++EXAMPLE = "hia-asm.v2 hepta.hia.program.v8 clamp\nexports(flow_saturate)\nfn flow_saturate(a:u32,b:u32) -> (u32) effects() entry(begin)\nblock overflow()\n  largest:u32 = const 4294967295\n  ret(largest)\nblock begin(*)\n  sum:u32 = int.add.wrap(a,b)\n  carry:bool = compare.lt(sum,a)\n  branch carry overflow() done(sum)\nblock done(r:u32)\n  ret(r)\nend\n"
+@@ -65,41 +55,0 @@
+-TOOLS = [
+-    {"name":DESCRIBE, "description":"Read HIA mode, source, paging, lifetime and verification limits.",
+-     "inputSchema":schema({})},
+-    {"name":ASSEMBLE, "description":"Assemble exact HIA source in memory. Invalidates the previous result. "
+-         "No paths, command lines, implicit fallback or execution. Use hia_local_read for bytes.",
+-     "inputSchema":dict(schema({
+-         "mode":{"type":"string", "enum":list(MODES)},
+-         "source":{"type":"string", "minLength":1, "maxLength":MIB, "description":"Literal UTF-8 HIA source, not a path."},
+-         "exports":{"type":"array", "items":{"type":"string", "pattern":IDENT},
+-                    "minItems":1, "maxItems":256, "uniqueItems":True},
+-         "max_bytes_per_buffer":{"type":"integer", "minimum":1, "maximum":MIB}},
+-         ["mode","source"]), **{"if":{"properties":{"mode":{"enum":sorted(EXPLICIT)}}},
+-         "then":{"required":["exports","max_bytes_per_buffer"]},
+-         "else":{"not":{"anyOf":[{"required":["exports"]},{"required":["max_bytes_per_buffer"]}]}}})},
+-    {"name":READ, "description":"Read one exact 4096-byte page or its shorter tail. Start at byte offset zero. "
+-         "Bind generation and SHA-256 to the entire current artifact even when requesting text.",
+-     "inputSchema":schema({"generation":{"type":"integer","minimum":1},
+-                           "sha256":{"type":"string","pattern":HEX},
+-                           "area":{"type":"string","enum":["artifact","text"]},
+-                           "offset":{"type":"integer","minimum":0,"multipleOf":PAGE}})}
+-]
+-EXAMPLE = ("hia-asm.v1 hepta.hia.program.v8 example\nexports(work)\n"
+-           "fn work(x:u32) -> (u32) effects() entry(s)\nblock s(x:u32)\n  ret(x)\nend\n")
+-
+-
+-def describe():
+-    return dict(status="ok", assembler_sha256=IMAGE, platform="Linux x86-64", artifact_execution=False,
+-                modes={key:dict(format=fmt, explicit_exports=key in EXPLICIT,
+-                                input=("composite JSON" if head.startswith(b"HBC") else
+-                                       "basic Core JSON" if head == b"HBJ1" else
+-                                       "v6 HIA text" if head == b"HBV1" else "v1/v2 HIA text"))
+-                       for key,(head,fmt) in MODES.items()},
+-                example={"mode":"elf","source":EXAMPLE}, page_bytes=PAGE, wire_bytes=MIB,
+-                json_wire_bytes=MIB//4, result_bytes=MIB, line_bytes=LINE,
+-                wire_rule="UTF-8 bytes plus fixed native framing and explicit export metadata.",
+-                lifetime="One result per process. An assembly attempt drops the old result even on refusal.",
+-                read_rule="Pass generation and whole sha256, area artifact or text, offset 0 then next_offset. "
+-                          "Check page and area hashes. End when next_offset is null.",
+-                trust="Native assembly and structural checks only. No proof of source correctness or safe execution.")
+-
+-
+@@ -115,13 +65,66 @@
+-def wire(args):
+-    need(type(args) is dict, "arguments")
+-    mode = args.get("mode")
+-    need(type(mode) is str and mode in MODES, "mode")
+-    required = {"mode","source"} | ({"exports","max_bytes_per_buffer"} if mode in EXPLICIT else set())
+-    need(set(args) == required and type(args["source"]) is str and args["source"], "arguments")
+-    raw = args["source"].encode("utf-8")
+-    head, fmt = MODES[mode]
+-    is_json = head in (b"HBJ1", b"HBC0", b"HBC1")
+-    limit = MIB//4 if is_json else MIB
+-    need(len(raw) <= limit, "input_size")
+-    if is_json:
+-        need(raw.lstrip(b" \n\r\t").startswith(b"{"), "expected_json")
++# This portion of server.py runs inside the pinned Runtime stdio bridge.
++TARGETS = ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-linux-android",
++           "arm64-apple-macos13", "arm64-apple-ios16.0", "x86_64-pc-windows-msvc")
++REG_TARGETS = (TARGETS[0], TARGETS[1], TARGETS[5])
++MODES = ("flow", "buffer", "mutable", "rollback")
++BOOK = "625d218810ba852fd3f85c40a84252253ca7c5dbbe574333f1004452fe92eaf3"
++DESCRIBE = "hia_cross_describe"
++LOOKUP = "hia_cross_lookup"
++ASSEMBLE = "hia_cross_assemble"
++PLAN = "hia_cross_plan"
++READ = "hia_cross_read"
++source = {"type":"string","minLength":1,"maxLength":1048500,
++          "description":"Literal HIA v1/v2 text. Never a path or binary request."}
++TOOLS = [
++    {"name":DESCRIBE, "description":"Discover live HIA targets, input modes, limits and tool examples.",
++     "inputSchema":schema({})},
++    {"name":LOOKUP, "description":"Query the native HIA catalog. Use help or demo without a term. "
++     "Use find for prefixes, spec for exact contracts and near for spelling suggestions.",
++     "inputSchema":dict(schema({"query":{"type":"string","enum":["help","demo","find","near","spec"]},
++                                "term":{"type":"string","pattern":"^[a-z0-9._]{1,32}$"}}, ["query"]),
++                        **{"if":{"properties":{"query":{"enum":["help","demo"]}}},
++                           "then":{"not":{"required":["term"]}}, "else":{"required":["term"]}})},
++    {"name":ASSEMBLE, "description":"Emit a relocatable object. Choose target and mode explicitly. "
++     "rollback changes write visibility. Never executes output. Invalidates the prior ticket even on failure.",
++     "inputSchema":schema({"target":{"type":"string","enum":list(TARGETS)},
++                           "mode":{"type":"string","enum":list(MODES)}, "source":source})},
++    {"name":PLAN, "description":"Compare one flow source and optional HIAREG01 proposal with a fixed proof "
++     "ledger. Select only proven text-size reductions at the requested threshold. No speed prediction. "
++     "baseline, unknown source or unmatched plan keeps the valid flow object.",
++     "inputSchema":schema({"target":{"type":"string","enum":list(REG_TARGETS)}, "source":source,
++                           "objective":{"type":"string","enum":["text_bytes","baseline"]},
++                           "minimum_saving":{"type":"integer","minimum":1,"maximum":1048576},
++                           "proposal":{"type":"string","minLength":1,"maxLength":4096}},
++                          ["source","target","objective","minimum_saving"])},
++    {"name":READ, "description":"Read the current object or its text section in 4096-byte pages. "
++     "Start at offset zero and verify generation, object hash, area and page hashes.",
++     "inputSchema":schema({"generation":{"type":"integer","minimum":1},
++                           "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
++                           "area":{"type":"string","enum":["artifact","text"]},
++                           "offset":{"type":"integer","minimum":0,"multipleOf":PAGE}})}
++]
++
++
++def text_region(raw, target, mode):
++    # Read text boundaries from a locally generated, pinned backend result.
++    need(64 <= len(raw) <= MIB, "object_size")
++    i = TARGETS.index(target)
++    if i < 3:
++        need(raw[:7] == b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HH",raw,16) ==
++             (1, 62 if i == 0 else 183), "elf_target")
++        table, = struct.unpack_from("<Q", raw, 40)
++        width, count, names = struct.unpack_from("<HHH", raw, 58)
++        need(width == 64 and 0 < names < count <= 64 and table+count*width == len(raw), "elf_sections")
++        off, sz = struct.unpack_from("<QQ", raw, table+64*names+24)
++        need(off+sz <= table, "elf_names")
++        at, kind, flags, _, start, size = struct.unpack_from("<II4Q", raw, table+64)
++        need((kind,flags)==(1,6) and at+6<=sz and raw[off+at:off+at+6]==b".text\0", "elf_text")
++        floor, limit, fmt = 64, table, "elf64-rel"
++    elif i == 5:
++        machine, n, stamp, symbols, _, options = struct.unpack_from("<HHIIIH", raw)
++        need(machine == 0x8664 and not stamp and not options and n in (1,3), "coff_target")
++        need(n == 3 or mode == "reg", "coff_frame")
++        sections = [raw[20+k*40:28+k*40].rstrip(b"\0") for k in range(n)]
++        need(sections == [b".text", b".xdata", b".pdata"][:n], "coff_sections")
++        size, start = struct.unpack_from("<II", raw, 36)
++        floor, limit, fmt = 20+40*n, symbols, "coff-amd64"
+@@ -129,38 +132,17 @@
+-        # Never expose native binary protocols, especially the self-rebuild frame, through text.
+-        need(raw.lstrip(b" \n\r\t").startswith((b"hia-asm.v1", b"hia-asm.v2", b"#")), "expected_assembly")
+-    if mode in EXPLICIT:
+-        names, bound = args["exports"], args["max_bytes_per_buffer"]
+-        need(type(bound) is int and 1 <= bound <= MIB and type(names) is list and 1 <= len(names) <= 256
+-             and all(type(n) is str and re.fullmatch(IDENT,n) for n in names)
+-             and len(set(names)) == len(names), "exports")
+-        head += b"HBE1"+struct.pack("<I", bound)+b"exports("+",".join(names).encode("ascii")+b")\n"
+-    need(len(head)+len(raw) <= limit, "input_size")
+-    return raw, head+raw, fmt
+-
+-
+-def layout(data, fmt):
+-    """Read the emitted ELF section table. Return a span, never execute it."""
+-    need(0 < len(data) <= MIB, "output_size")
+-    if fmt == "core-json":
+-        obj = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_number)
+-        need(type(obj) is dict and str(obj.get("schema","")).startswith("hepta.hia.program."), "format")
+-        return None
+-    if fmt == "flat":
+-        need(not data.startswith(b"\x7fELF"), "format")
+-        return (0, len(data))
+-    need(len(data) >= 64, "format")
+-    hdr = struct.unpack_from("<16sHHIQQQIHHHHHH", data)
+-    need(hdr[0][:7] == b"\x7fELF\x02\x01\x01" and hdr[2:4] == (62,1) and hdr[8] == 64, "format")
+-    if fmt == "elf64-exec":
+-        need(hdr[1] == 2, "format")
+-        return None
+-    pos, step, count, names = hdr[6], hdr[11], hdr[12], hdr[13]
+-    need(hdr[1] == 1 and step == 64 and 0 < names < count <= 64 and 64 <= pos
+-         and pos+count*step == len(data), "format")
+-    rows = [struct.unpack_from("<IIQQQQIIQQ", data, pos+i*step) for i in range(count)]
+-    i, n = rows[names][4:6]
+-    need(rows[names][1] == 3 and 64 <= i < i+n <= pos, "format")
+-    table = data[i:i+n]
+-    spans = [(r[4],r[5]) for r in rows if table[r[0]:r[0]+6] == b".text\0" and r[1:3] == (1,6)]
+-    need(len(spans)==1 and 64 <= spans[0][0] < sum(spans[0]) <= pos, "format")
+-    return spans[0]
++        head = struct.unpack_from("<6I", raw)
++        need(head[:4] == (0xfeedfacf,0x100000c,0,1) and head[4] == 4, "macho_target")
++        floor, limit, fmt = 32+head[5], len(raw), "mach-o-arm64"
++        need(struct.unpack_from("<II",raw,32)==(25,152) and raw[104:120].rstrip(b"\0")==b"__text"
++             and raw[120:136].rstrip(b"\0")==b"__TEXT", "macho_text")
++        size, start = struct.unpack_from("<QI",raw,144)
++        need(struct.unpack_from("<4I",raw,184)==(50,24,1 if i==3 else 2,(13 if i==3 else 16)<<16),
++             "macho_build")
++    need(floor <= start < start+size <= limit <= len(raw), "text_bounds")
++    return fmt, start, size
++
++
++def package(raw, target, mode):
++    fmt, offset, n = text_region(raw,target,mode)
++    return dict(mode=mode, target=target, format=fmt, areas={
++        "artifact":{"offset":0,"bytes":len(raw),"sha256":digest(raw)},
++        "text":{"offset":offset,"bytes":n,"sha256":digest(raw[offset:offset+n])}})
+@@ -172,2 +154 @@
+-        self.state = 0
+-        self.generation = 0
++        self.state = self.generation = 0
+@@ -174,0 +156,8 @@
++        verify(ROOT/"book.json", BOOK)
++        book = json.loads((ROOT/"book.json").read_bytes())
++        need(book["assembler"] == IMAGE, "proof_image")
++        self.proofs = {row[key]:row for row in book["cases"] for key in ("v1","v2")}
++        need(len(self.proofs) == 66, "proof_index")
++        self.catalog = json.loads(self.invoke(b"targets"))
++        need(self.catalog["profiles"] == {**{key:list(TARGETS) for key in MODES},
++             "reg":list(REG_TARGETS),"check":list(TARGETS[:2])}, "profiles")
+@@ -176,4 +165 @@
+-    def assemble(self, args):
+-        self.current = None
+-        self.generation += 1
+-        raw, data, fmt = wire(args)
++    def invoke(self, data):
+@@ -183,11 +169,123 @@
+-        need(child.returncode == 0, {2:"native_rejected",3:"native_capacity"}.get(child.returncode,"native_failure"))
+-        out = child.stdout
+-        span = layout(out, fmt)
+-        summary = {"artifact":{"offset":0, "bytes":len(out), "sha256":digest(out)}}
+-        if span is not None:
+-            start,n = span
+-            summary["text"] = {"offset":start, "bytes":n, "sha256":digest(out[start:start+n])}
+-        self.current = (summary, out)
+-        return dict(status="ok", generation=self.generation, sha256=summary["artifact"]["sha256"],
+-                    mode=args["mode"], format=fmt, assembler_sha256=IMAGE, source_sha256=digest(raw),
+-                    wire_sha256=digest(data), wire_bytes=len(data), page_bytes=PAGE, areas=summary)
++        need(child.returncode == 0, {2:"native_rejected",3:"native_capacity"}.get(
++             child.returncode, "native_failure"))
++        need(0 < len(child.stdout) <= MIB, "native_size")
++        return child.stdout
++
++    def describe(self, args):
++        need(args == {}, "arguments")
++        return dict(status="ok", assembler_sha256=IMAGE, catalog=self.catalog, page_bytes=PAGE,
++                    max_source_bytes=1048500, artifact_execution=False, deployment=False,
++                    lifetime="One object per session. Any assemble or plan attempt invalidates it.",
++                    modes={"flow":"One exported u32 function. No effects. Up to six u32 parameters.",
++                           "buffer":"Read-only slice followed by at most four u32 parameters. No exports.",
++                           "mutable":"Read and separate write slices. Immediate writes. At most two u32.",
++                           "rollback":"Same ABI. Stage writes and commit on success. Not atomic."},
++                    restrictions="Select modes explicitly. No implicit ABI conversion or speed claims.",
++                    plan=dict(sha256=BOOK, targets=REG_TARGETS, cases=len(self.proofs)//2,
++                              scope="Exact program bindings. Offline u32 return equivalence only.",
++                              matching="Exact v1 or v2 bytes. No fuzzy matching or substitutions."),
++                    example={"target":TARGETS[0], "mode":"flow", "source":self.invoke(b"demo").decode()},
++                    plan_example={"target":TARGETS[0], "objective":"text_bytes","minimum_saving":1,
++                                  "source":EXAMPLE})
++
++    def lookup(self, args):
++        need(type(args) is dict and type(args.get("query")) is str, "arguments")
++        q = args["query"]
++        if q in ("help","demo"):
++            need(set(args) == {"query"}, "arguments")
++            payload = q.encode()
++        else:
++            need(q in ("find","spec","near") and set(args) == {"query","term"} and
++                 type(args["term"]) is str and re.fullmatch(r"[a-z0-9._]{1,32}",args["term"]), "arguments")
++            payload = (q+" "+args["term"]).encode()
++        raw = self.invoke(payload)
++        return dict(status="ok", result=raw.decode() if q=="demo" else json.loads(raw),
++                    request_sha256=digest(payload), response_sha256=digest(raw))
++
++    def emit(self, mode, target, raw):
++        req = (mode+" "+target+"\n").encode()+raw
++        out = self.invoke(req)
++        meta = package(out, target, mode)
++        meta.update(wire_bytes=len(req), wire_sha256=digest(req))
++        return out, meta
++
++    def choose(self, args, source_pin, original, base):
++        objective, threshold = args["objective"], args["minimum_saving"]
++        row = self.proofs.get(source_pin)
++        target = base["target"]
++        info = dict(action="KeepBaseline", objective=objective, minimum_saving=threshold,
++                    baseline_sha256=digest(original), baseline_text=base["areas"]["text"]["bytes"],
++                    ledger_sha256=BOOK, speed_measured=False, replaced_files=False)
++        if "proposal" in args:
++            info["proposal_sha256"] = digest(args["proposal"].encode())
++        if not row or ("proposal" in args and row["plan"] != args["proposal"]):
++            info["reason"] = "unlisted_source" if not row else "unlisted_proposal"
++            return original, base, info
++        item = row["targets"][target]
++        need(info["baseline_sha256"] == item["flow"] and info["baseline_text"] == item["flow_text"],
++             "baseline_binding")
++        plan = row["plan"].encode()
++        candidate, alt = self.emit("reg", target, plan)
++        need(digest(candidate) == item["reg"] and alt["areas"]["text"]["bytes"] == item["reg_text"],
++             "candidate_binding")
++        if target in TARGETS[:2]:
++            header = "HIAREG01 {} {}\n".format(row["arity"], row["name"]).encode()
++            receipt = self.invoke(("check "+target+"\n").encode()+header+candidate)
++            need(receipt[64:] == candidate and digest(receipt) == item["receipt"] and
++                 struct.unpack_from("<8s4Q",receipt) == (b"HIAOKR01", row["arity"], len(row["name"]),
++                                                         len(candidate), item["reg_text"]), "checker")
++            info["native_receipt_sha256"] = digest(receipt)
++        saving = info["baseline_text"] - item["reg_text"]
++        info.update(candidate_text=item["reg_text"], candidate_sha256=item["reg"],
++                    saving_bytes=saving, plan=row["plan"], core_sha256=row["core"],
++                    proof="offline_u32_return", origin=row["origin"])
++        if objective == "text_bytes" and saving >= threshold:
++            info.update(action="Replace", reason="verified_text_reduction")
++            return candidate, alt, info
++        info["reason"] = "explicit_baseline" if objective == "baseline" else "saving_below_threshold"
++        return original, base, info
++
++    def produce(self, name, args):
++        self.generation += 1
++        self.current = None
++        need(type(args) is dict and type(args.get("source")) is str and
++             args.get("target") in TARGETS, "arguments")
++        target = args["target"]
++        raw = args["source"].encode()
++        need(0 < len(raw) <= 1048500 and raw.lstrip().startswith(
++            (b"hia-asm.v1", b"hia-asm.v2", b"#")), "literal_source")
++        if name == ASSEMBLE:
++            need(set(args) == {"target","mode","source"} and args["mode"] in MODES, "mode")
++            selected, meta = self.emit(args["mode"], target, raw)
++            decision = {"action":"Assemble"}
++        else:
++            required = {"target","source","objective","minimum_saving"}
++            need(set(args) in (required, required | {"proposal"}) and target in REG_TARGETS
++                 and args["objective"] in ("text_bytes", "baseline")
++                 and type(args["minimum_saving"]) is int and 1 <= args["minimum_saving"] <= MIB, "arguments")
++            if "proposal" in args:
++                need(type(args["proposal"]) is str and 0 < len(args["proposal"].encode()) <= 4096
++                     and args["proposal"].startswith("HIAREG01 "), "proposal")
++            original, base = self.emit("flow", target, raw)
++            selected, meta, decision = self.choose(args, digest(raw), original, base)
++        self.current = (meta["areas"], selected)
++        return dict(status="ok", generation=self.generation, sha256=digest(selected),
++                    source_sha256=digest(raw), page_bytes=PAGE, assembler_sha256=IMAGE,
++                    artifact_execution=False, decision=decision, **meta)
++
++    def call(self, name, args):
++        try:
++            if name == DESCRIBE:
++                value = self.describe(args)
++            elif name == LOOKUP:
++                value = self.lookup(args)
++            elif name == READ:
++                value = self.read(args)
++            else:
++                value = self.produce(name,args)
++        except Refusal as ex:
++            value = dict(status="rejected", reason=str(ex))
++        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, struct.error):
++            value = dict(status="rejected", reason="invalid_or_unavailable")
++        return {"structuredContent":value, "content":[{"type":"text","text":dumps(value)}],
++                "isError":value["status"] != "ok"}
+@@ -212,16 +309,0 @@
+-    def call(self, name, args):
+-        try:
+-            if name == ASSEMBLE:
+-                value = self.assemble(args)
+-            elif name == READ:
+-                value = self.read(args)
+-            else:
+-                need(args == {}, "arguments")
+-                value = describe()
+-        except Refusal as ex:
+-            value = dict(status="rejected", reason=str(ex))
+-        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, struct.error):
+-            value = dict(status="rejected", reason="invalid_or_unavailable")
+-        return {"structuredContent":value, "content":[{"type":"text","text":dumps(value)}],
+-                "isError":value["status"] != "ok"}
+-
+@@ -247 +329 @@
+-                      "serverInfo":{"name":"hia-local-bridge","version":"1.0.0"},
++                      "serverInfo":{"name":"hia-cross-native","version":"1.0.0"},
+@@ -255 +337 @@
+-        elif method == "tools/call" and params.get("name") in (DESCRIBE, ASSEMBLE, READ) and not set(params)-{"name","arguments","_meta"}:
++        elif method == "tools/call" and params.get("name") in (DESCRIBE, LOOKUP, ASSEMBLE, PLAN, READ) and not set(params)-{"name","arguments","_meta"}:

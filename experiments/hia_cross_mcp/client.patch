@@ -1,0 +1,107 @@
+--- a/client.py
++++ b/client.py
+@@ -12,3 +12,4 @@
+-SERVER = "fb340b9740e70dd454f0431f7b3fc4ec64597104ec595f11719b5c33a24b5ac1"
+-IMAGE = "e4ff3f3972a052a4e970d83ae7d7e51a434264fa495b41531f80c828bcc5b1c9"
+-DESCRIBE, ASSEMBLE, READ = "hia_local_describe", "hia_local_assemble", "hia_local_read"
++SERVER = "b7f87c3535c4d8de54df57b8ce8b5a0e2abcb21c2182ee2d09859fe4b11a1672"
++IMAGE = "0509d9849004970579408c8db52c07ac2cabf01924055b1827ee94ee96213d60"
++DESCRIBE, ASSEMBLE, READ = "hia_cross_describe", "hia_cross_assemble", "hia_cross_read"
++LOOKUP, PLAN = "hia_cross_lookup", "hia_cross_plan"
+@@ -37 +38 @@
+-        pinned(home/"hia-self-whitespace", IMAGE)
++        pinned(home/"hia-cross", IMAGE)
+@@ -44 +45 @@
+-            check(set(self.catalog) == {DESCRIBE, ASSEMBLE, READ}, "tool set")
++            check(set(self.catalog) == {DESCRIBE, ASSEMBLE, READ, LOOKUP, PLAN}, "tool set")
+@@ -75,3 +76,3 @@
+-        check(args["mode"] in self.description["modes"], "unsupported mode")
+-        meta = self.call(ASSEMBLE, args)
+-        check(meta["assembler_sha256"] == IMAGE and meta["mode"] == args["mode"]
++        tool = PLAN if "objective" in args else ASSEMBLE
++        meta = self.call(tool, args)
++        check(meta["assembler_sha256"] == IMAGE and meta["target"] == args["target"]
+@@ -79 +79,0 @@
+-              and meta["format"] == self.description["modes"][args["mode"]]["format"]
+@@ -81,2 +81,23 @@
+-              and type(meta["generation"]) is int and meta["generation"] > 0 and meta["page_bytes"] == 4096,
+-              "unbound result")
++              and type(meta["generation"]) is int and meta["generation"] > 0
++              and meta["page_bytes"] == 4096 and meta["artifact_execution"] is False, "unbound result")
++        data = args["source"].encode()
++        if tool == ASSEMBLE:
++            check(meta["mode"] == args["mode"] and meta["decision"]["action"] == "Assemble", "mode")
++        else:
++            decision = meta["decision"]
++            check(decision["ledger_sha256"] == self.description["plan"]["sha256"] and
++                  decision["minimum_saving"] == args["minimum_saving"] and
++                  decision["objective"] == args["objective"], "objective")
++            if decision["action"] == "Replace":
++                check(meta["mode"] == "reg" and decision["proof"] == "offline_u32_return"
++                      and args["objective"] == "text_bytes"
++                      and decision["saving_bytes"] == decision["baseline_text"]-decision["candidate_text"]
++                      and decision["saving_bytes"] >= args["minimum_saving"]
++                      and decision["candidate_sha256"] == meta["sha256"]
++                      and ("proposal" not in args or args["proposal"] == decision["plan"]), "unapproved change")
++                data = decision["plan"].encode()
++            else:
++                check(meta["mode"] == "flow" and decision["action"] == "KeepBaseline" and
++                      meta["sha256"] == decision["baseline_sha256"], "baseline")
++        frame = (meta["mode"]+" "+meta["target"]+"\n").encode()+data
++        check(digest(frame) == meta["wire_sha256"] and len(frame) == meta["wire_bytes"], "wire")
+@@ -116,17 +137,26 @@
+-    parser = argparse.ArgumentParser(description=__doc__)
+-    for flag in ("root","home"):
+-        parser.add_argument("--"+flag, type=Path, required=True)
+-    parser.add_argument("--mode", required=True)
+-    parser.add_argument("--area", choices=("receipt","artifact","text"), default="receipt")
+-    parser.add_argument("--exports", nargs="+")
+-    parser.add_argument("--max-bytes-per-buffer", type=int)
+-    args = parser.parse_args()
+-    raw = sys.stdin.buffer.read(1048577)
+-    check(0 < len(raw) <= 1048576, "input size")
+-    params = dict(mode=args.mode, source=raw.decode("utf-8"))
+-    if args.exports is not None or args.max_bytes_per_buffer is not None:
+-        params.update(exports=args.exports,max_bytes_per_buffer=args.max_bytes_per_buffer)
+-    with Client(args.root,args.home) as client:
+-        receipt, obj, text = client.fetch(params)
+-        if args.area == "receipt":
+-            print(json.dumps(receipt, sort_keys=True, indent=2))
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("command", choices=("describe","help","demo","find","near","spec","assemble","plan"))
++    p.add_argument("--term")
++    p.add_argument("--target")
++    p.add_argument("--mode")
++    p.add_argument("--objective", choices=("baseline","text_bytes"), default="baseline")
++    p.add_argument("--minimum-saving", type=int, default=1)
++    p.add_argument("--area", choices=("receipt","artifact","text"), default="receipt")
++    a = p.parse_args()
++    root = Path(__file__).resolve().parent
++    with Client(root, root) as c:
++        if a.command == "describe":
++            reply = c.description
++        elif a.command in ("assemble","plan"):
++            raw = sys.stdin.buffer.read(1048501)
++            check(0 < len(raw) <= 1048500 and a.target, "supply target and stdin source")
++            kw = dict(source=raw.decode(), target=a.target)
++            if a.command == "plan":
++                check(a.mode is None, "plan requires a flow function")
++                kw.update(objective=a.objective, minimum_saving=a.minimum_saving)
++            else:
++                kw.update(mode=a.mode)
++            reply, obj, text = c.fetch(kw)
++            if a.area != "receipt":
++                sys.stdout.buffer.write(obj if a.area == "artifact" else text)
++                return
+@@ -134,3 +164,8 @@
+-            data = obj if args.area == "artifact" else text
+-            check(data is not None, "area unavailable")
+-            sys.stdout.buffer.write(data)
++            args = {"query":a.command}
++            if a.term is not None:
++                args["term"] = a.term
++            reply = c.call(LOOKUP, args)["result"]
++            if a.command == "demo":
++                sys.stdout.write(reply)
++                return
++        print(json.dumps(reply, indent=2, sort_keys=True))

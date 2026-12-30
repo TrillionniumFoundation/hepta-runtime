@@ -1,0 +1,1031 @@
+{
+  "assembler": "0509d9849004970579408c8db52c07ac2cabf01924055b1827ee94ee96213d60",
+  "cases": [
+    {
+      "arity": 2,
+      "core": "07e5c90b6e7576bca33ad9408ece55780156bd0101cfc11ae6ee492a01a86a33",
+      "name": "flow_mix",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_mix\nmov r0 r1\nmul r0 r2\nmov r3 r1\nxor r3 r2\ncmp r1 r2\ncge r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "a54a514bd5a9e56eb9528081ae2f6e4eaeaa101c93dfef7930a64bfe5c5b72dd",
+          "flow_text": 196,
+          "receipt": "99099a8ca04a817b2f9c7358838d452b0668be36b62c0ebe69b0bbd0e19f0807",
+          "reg": "4bea88ec407fe2dd545785d808c0a3dee893cf96e5848a5d21ecf1575b34a8bc",
+          "reg_text": 32
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "a367f109f1e9ac39fb8750e30f9ef6b379eb70ba3cb01a796ec4a8d98a454d39",
+          "flow_text": 315,
+          "reg": "87bb1485ce7c9ef0c0f051d8b8a6ee998c31e3c268e7997b5462a9dc0e3c7487",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "a5fe5b4c1cecba7a58b3fd2a34b9d90b79e70a47407dd2a10a0c2839b9c8bc51",
+          "flow_text": 315,
+          "receipt": "14ede4b6005ac2dcc490bcc0edd1d3b12eed1ba956585642d1af9dfe12a0e687",
+          "reg": "6c867cb9cec58774d50c3a30548b101257ac1abd9c0b6132d302718834bb409e",
+          "reg_text": 15
+        }
+      },
+      "v1": "1898cc670bbcd6a117961ffacffed601707352d16da7491847fc4ca5ce09d734",
+      "v2": "559acf4efb887fdbace8e25bad30f794755af3c7c6d91666e96403bf3c0b23ab"
+    },
+    {
+      "arity": 3,
+      "core": "89b1320fb845cfc11468dad4a653bb802c3611c3cddc4fdda4a18d555c8450e7",
+      "name": "flow_exchange",
+      "origin": "flow",
+      "plan": "HIAREG01 3 flow_exchange\nlit r0 00000001\nand r3 r0\nlit r0 00000000\ncmp r3 r0\nmov r0 r1\ncne r0 r2\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "e619d1561f7cd56dfc7644c1be380ec40ee7ca26fc34db6f0ac77f2d0c833a7e",
+          "flow_text": 248,
+          "receipt": "aba57b8fe1578de1d0954aba7e1988a2d421c0cca67a340aa3072c3a7abdfb3d",
+          "reg": "9c4e7dba333cc3aa02eb3bba17bad93dae6ab3f7e8da959d69d0ae1fb673f1aa",
+          "reg_text": 32
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "e8e6889074c085ca8b89203a9118c6c5ed405455796d84d9fe8cb8a0f335c0c6",
+          "flow_text": 381,
+          "reg": "498de0d3958b68c23b30354b4544ad15c20b33a8fad34de3daa5b2511f1c3d9f",
+          "reg_text": 22
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "822541164048cca35d170428c546cd4f00034121e4a05bea9f42dcb730460c3f",
+          "flow_text": 380,
+          "receipt": "295a853af45c15a416f990305a3b4d8980a547093c7e670e62a09ec2001d5e55",
+          "reg": "0230ff43cc4b6174360ebc88b27e85a64c5aecf8f99fb52a662295a840814684",
+          "reg_text": 20
+        }
+      },
+      "v1": "662f93e97f24a0e4e76725679c55ef81949c5bf997972d0770c47c7279499261",
+      "v2": "d0bb7398f79bbbb61d5d15b505089e4e2354ee93af1cefb3273f6f680b821927"
+    },
+    {
+      "arity": 6,
+      "core": "54888e11b86ab18d2b580863ee6721330c6267c66229fdb73b13403341517baf",
+      "name": "flow_logic",
+      "origin": "flow",
+      "plan": "HIAREG01 6 flow_logic\nmov r7 r3\ninv r7\nand r7 r4\nior r7 r5\nmov r8 r7\nxor r8 r6\nmov r0 r1\nadd r0 r2\nmul r0 r8\ncmp r2 r3\ncne r8 r0\nsub r0 r4\ncmp r1 r2\nceq r7 r0\nmov r0 r7\ncmp r3 r4\nclt r0 r8\nmov r8 r0\ncmp r5 r6\ncgt r8 r7\ncmp r6 r1\ncge r0 r8\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "c50a2f43ecb02fc4be793fa04b52aa84bf1901edcdc67609c391f8c58757d81e",
+          "flow_text": 512,
+          "receipt": "fa7588a3abedac89b0320e9bdcbe5c2f99f1f7ce06e309f447c21b81070a1997",
+          "reg": "bd13c00c9b4b54392e84c959a77a224083ff6e8328dfb783185740be58bd3ac2",
+          "reg_text": 96
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "d9e826517ca461551f569018fb601c2a48fc85892408c4e545d686dacdebe5cd",
+          "flow_text": 793,
+          "reg": "6312f0f86552f06d7af52ecddad68a1f202debb68f9388423c8255df156bb5f4",
+          "reg_text": 82
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "4083b55f5c8cbeea413164ef73396b909818cd8d34087eab27a6c3015b74352c",
+          "flow_text": 779,
+          "receipt": "0e60a49144706cfcf91a9197d17ca103a138d249e38643ea2ae13eeb5c3c5d02",
+          "reg": "9033f8eca1ba53c80da5ef370cc4b14e35d700f0ff63f27c751c560cb4efc649",
+          "reg_text": 67
+        }
+      },
+      "v1": "3d6d004262db60111038b33c7bdafb69526f5757fff9194f0d45e40a3172c893",
+      "v2": "b88b0f88202f9d6f75a5a476e98e50c5c2a63b5e62bc8430c8ab9ff71f747625"
+    },
+    {
+      "arity": 2,
+      "core": "d6bae60548e2cf44c94ab0d54b74ad4742d84875d8de83d5094564929d76c3e2",
+      "name": "flow_saturate",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_saturate\nlit r0 ffffffff\nadd r1 r2\ncge r0 r1\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "17178e11abbee4ce3be65cb45a42f37750c1c11dc26da25d51e051d5bfdfb2b8",
+          "flow_text": 120,
+          "receipt": "e94a3c22591220eddda8f934d32bfc4914ad2096e9277ed068096f35c4501a3a",
+          "reg": "b48d5376e1bafeffee22ccedd949329796385797e35bba7968272387ab567cbf",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "54c1193cf42585058aa3c6bc63163eba27c370e62f8088935ab5bee1c1f7794e",
+          "flow_text": 173,
+          "reg": "09629cebc91eab69eeb7ddabda8c9d9b63b82306d4580d4fa65d49c0e4eb123a",
+          "reg_text": 11
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "bbdc50c73102e4200ca6dd3fa0c6f0094a267ff8ebea59f6f775194eeb5da63a",
+          "flow_text": 173,
+          "receipt": "a471714725ae76f2eae396ed0f53b4066efb1df2ee08b23d175f71fc8b5d1644",
+          "reg": "9026ca9401e045c99ee3cf7766713af5aa41fd0e0f490840ebff1a93f27743dc",
+          "reg_text": 11
+        }
+      },
+      "v1": "16286f0013d22072232d228d679f47851251f9f0e18650d5db2f3a39fe679fe4",
+      "v2": "429988b23c0db9cda2a7f35d395a480c4cc1fcb315a0b975aa962a68eb66a80c"
+    },
+    {
+      "arity": 1,
+      "core": "4af2cbdcc33841b8b5ea349d0bc61dc79d3badf5d76c3d0df44f5870ac08f83b",
+      "name": "flow_chain",
+      "origin": "flow",
+      "plan": "HIAREG01 1 flow_chain\nmov r0 r1\nlit r2 9e3779b1\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nxor r0 r2\nsub r0 r2\nmul r0 r2\nadd r0 r2\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "11473dccfb82038c8ffb61e5ae5cbdd9aeb42b07832982dad08aa4eff98662ae",
+          "flow_text": 2048,
+          "receipt": "0b940fe4b40d60168a7701057f7f1c03670114e0c7a58fcaa8b64809d33c8536",
+          "reg": "3510399062bbceb66b746afae87f4febcfc81f358e13c038d6fa347f6556aeed",
+          "reg_text": 524
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "404b80a9742f5d39da27df2c885acbafbfc441e22a42bdf7d01336363b12de1c",
+          "flow_text": 2971,
+          "reg": "83fd5bd721352ce6123dfb93b169fead6e67859e41b5d09714e10da41face374",
+          "reg_text": 292
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "61eb3492c6cd1f16403c1f8cc1b07257faf8c63472948d88c9059f282c6f24b1",
+          "flow_text": 2971,
+          "receipt": "ea39fcdac7bda2734ffc83041d84ac388ffc857363f19650e60fea35c88f74b3",
+          "reg": "970eff48dcfefe19e1a0db2304bde0f3621c4df219ecb39c8082f5ba735e1175",
+          "reg_text": 292
+        }
+      },
+      "v1": "437ea0b2a0fbf58c0fb7ee124efbc156496f2e2c3c50eddb771fa25ac7202275",
+      "v2": "b296e2747695010b63087a49e928aeeb04d4d0f6563bc21cf0d36ceca3f0964e"
+    },
+    {
+      "arity": 6,
+      "core": "5f727e9bc221085b5d3bc1594752edf84465c5041bf329566b6d8079d89f77e2",
+      "name": "flow_edges",
+      "origin": "flow",
+      "plan": "HIAREG01 6 flow_edges\nmov r0 r1\nadd r0 r2\nmov r7 r0\nadd r0 r3\nadd r0 r4\nadd r0 r5\nadd r0 r6\nlit r8 00000006\nmul r0 r8\nadd r0 r7\nsub r0 r6\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "a5f58e364c2fb7b058c60da6e55f0f83464d9c893be01280027a0a6cf7c5bdb6",
+          "flow_text": 1140,
+          "receipt": "3d780b30b851b49c6e39d19c586bce03ab8144d9cfc5e65f552955321ff647c5",
+          "reg": "cc13e35210438000bfe8f654e0a6c3cb6ed4251265815d3a04fdc68a2dee8b5f",
+          "reg_text": 52
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "bebab3913b4dcf2b0be4730d8b7e36e0a0f65bd2325eb0b8b6e99baf8c2e7910",
+          "flow_text": 1850,
+          "reg": "18b4e1ad092a7422521087d9999c11009040fed1afe7863e2d12007b7f84058b",
+          "reg_text": 54
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "dee3f85c9664791af4a92b8c3bc8af4a148e1f77da1b4636a872ff5e1014ab0d",
+          "flow_text": 1836,
+          "receipt": "ea8114f35f55eea142d7278b8919526bbf9e310a4397e2c0402847de086edd1d",
+          "reg": "069263f10a142d614d51926ba03dae82d4e9386f9971ca8955f656bfddd006a4",
+          "reg_text": 34
+        }
+      },
+      "v1": "1cc7e6ae4c81bcccefd161bbcb914404fa7152b719c304d67e11054ccc6b60df",
+      "v2": "2fe72e50d7793838bfa44fc902c4d4e7ee38c885387f5da4be8124d529a78b16"
+    },
+    {
+      "arity": 4,
+      "core": "d9207676783f04eaf0b9063bd7789531c260f1ab05a768517523254b0a0fc604",
+      "name": "flow_difference",
+      "origin": "flow",
+      "plan": "HIAREG01 4 flow_difference\nmov r5 r1\nxor r5 r2\nmov r0 r3\nand r0 r4\nsub r1 r2\ncmp r5 r3\ncgt r0 r1\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "e2928c680781a43bdce2c1168734fc1775ad0d090c8e53e3c3429867f4513df0",
+          "flow_text": 192,
+          "receipt": "20f7f0a81012a4146ba0275949adcaf6ef1335adc745d727c7c6cd845322354b",
+          "reg": "8efb292fb2b2ce69e8e66815ba5c40974a2485ed749fa7c451dbabaaa5315fc9",
+          "reg_text": 36
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "3ebf594a6ed56559ae505e86a8dcb93bd76cf4a06f60843d4ed8cfd6ba8b2921",
+          "flow_text": 302,
+          "reg": "062ab2b75fcad675245c8d7df61f6b1898c2e1b93ef1cff8abe480e6800b8596",
+          "reg_text": 21
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "fbec48f8725142eee0d3e30e965a1300d8ce6671aa00e2236bf643cf1417251a",
+          "flow_text": 300,
+          "receipt": "8b123c9f2c2b4fc9fdc217e1e6f11c07a3f1bca4359f4068759a0a12c40e00e9",
+          "reg": "a8078ddccbf35700c6dd9bf3bb2f31ed1a8e0c6d800420ddf0515efe2d0a1d44",
+          "reg_text": 19
+        }
+      },
+      "v1": "8374ea2113a46671a0d01da7173760388dc95b9d6f0caea1c981d0f5cc890abe",
+      "v2": "d95445094262b38f4e2ab17aa70a99ecfb7211e6ba91038da68ac78edfa343a8"
+    },
+    {
+      "arity": 5,
+      "core": "fd98f7bf08cfe6064f5a78ee53efd8f56511ad2965e70eb0f2de75af5bc2b0fc",
+      "name": "flow_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "origin": "flow",
+      "plan": "HIAREG01 5 flow_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\nmov r0 r5\nadd r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "08ebfa930f229509b980f87d5e212495a4e25e23b2b08dd34deae42329e08447",
+          "flow_text": 52,
+          "receipt": "7aab091c2d0497cb6d4fe05acc47092ef3a086c799c4579412477c3b865adf54",
+          "reg": "1d9147eaaa8802fbdd468b5058f31d24a0c15ba42c7266a10dd0df26fb5a8b64",
+          "reg_text": 16
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "4da28cb43377a78460cf0b2940712cf3b06b913e8914fec4a52ee774e1a5e7dc",
+          "flow_text": 89,
+          "reg": "ae164f32f7e61510dd55a4efa76f881d1515036d4b3e1c1e2cf964cc210a6b22",
+          "reg_text": 12
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "9b0184f7f8af7b265226fc7c0c6b96d74148dc1d54eb65fa662ceda19bca2701",
+          "flow_text": 81,
+          "receipt": "c1d989f6abbf30f457248245f25b7f8b988d72a8936a35759527ec5359039843",
+          "reg": "9914e99cf772635fcfa00eb448cf99d805b2a4c8ea64e0fc19cd7d4d62bc39c6",
+          "reg_text": 6
+        }
+      },
+      "v1": "273e6c43904e832eaac5e33012682c861f2c2c648b4c5406540ca26c277bc0ac",
+      "v2": "9d112ba57f0200e2c53d3fb74d1912d163cc08628c324f3b8816e6130e7bcad4"
+    },
+    {
+      "arity": 2,
+      "core": "6e2977f60941d4529dc740304a84df7aa3da7ca59f5b83957b3c1f13a706e191",
+      "name": "flow_eq",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_eq\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\nceq r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "01539341e12b24a67431d302d48bb3006aa48fb7b994c77b405ad519ed074944",
+          "flow_text": 96,
+          "receipt": "96d9bf8736e6bdcf1c9a8ea255ba7c42e4829fc0fc2f53bf073628e39a89d0b2",
+          "reg": "1e248cbd040c242d2786d6fcf94af9e667710bb81179f973ea8a929502e67fdc",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "8342d9d4411a05bb5da4b338de246700e7c6fafa6439a5d0e37df2b267e66696",
+          "flow_text": 129,
+          "reg": "9d45ff17f73c394cd2b56fa175381adecf9a1edabdfc9e458cb6b4812dd5b2b6",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "3c5d2a1bcd670c795548eaf0f1388670dc8aaca6e45ceb914713306cee05ec11",
+          "flow_text": 129,
+          "receipt": "84dde682b560a3aad4abb7ef7d9b276990f162d0a5b903f7711f538770de0b44",
+          "reg": "98d5c88c8dfefd2a150b24c841edce738bd417b1bc66fbafc00a467169364a59",
+          "reg_text": 16
+        }
+      },
+      "v1": "be128eba04a83e633eb107aec6b388a99c0dcb00720cf7c8bc6727a4b6bbf644",
+      "v2": "1a8ad0e00a34e38149369dc0a7c6aefcd09e9b2c05de553faa372c3662737f96"
+    },
+    {
+      "arity": 2,
+      "core": "9b950baeb5ef47d064338b67474fd91af2a0960307efeb2f3254bb930bbba912",
+      "name": "flow_ne",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_ne\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\ncne r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "86c3230bc49c23ce4ed1b19e37735d4f07b51622786c1e89da8553d96faf7f35",
+          "flow_text": 96,
+          "receipt": "affda64814f2f1c6849597fc625b92d02ca382d0bae5bdb96020d3ea617e8300",
+          "reg": "0bbd533dd21dd0c521a62c2e1d6f1f4e928e3f70284b71050fd5d15c01adf0f9",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "b899f54fafad87c12e9bbb2e59444e52934645795caebf8be61a0ce9c5464c1d",
+          "flow_text": 129,
+          "reg": "00812e4c1764fec27108bdcc3dce31a46eec076fa26cefdfe64b43049a4b764c",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "852c81e69b65a16d33d8dcfdc1d602a6fac3e234de7d666b50c2198440379838",
+          "flow_text": 129,
+          "receipt": "38b6c683f1c9d7fda5f16ee9d6b0f7e8c369c4a055c26eb081931aa98bacf339",
+          "reg": "43302d16ee9fc9995f1ab459a59eebdf89954943b7aa0cf82bccdcea7c715a76",
+          "reg_text": 16
+        }
+      },
+      "v1": "90ca51015aca0810c6e10cf49ff2164583f49efaa9791bdbb1e89f8a797cf225",
+      "v2": "7c7a1d03892ce92a2cde4ff57c502c4af52d05646901a609f1aaec3ee62644d1"
+    },
+    {
+      "arity": 2,
+      "core": "2d67596501be69df0807af4d7767300394342ba3484600c0039131fc5feb091f",
+      "name": "flow_lt",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_lt\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\nclt r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "a607a5f7c5f627c8d207724b2b66011ceb8cbf773d2a62419f4ae46bf7bde121",
+          "flow_text": 96,
+          "receipt": "e685992c055964dd282e4ba8b7e9c4d06322f3f1952d128b5e070309246701f8",
+          "reg": "9e1bd55d4ee6f718555ec91149f59a6fd4738c127f41d6deead460c0b614b16f",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "d6a76caa7ac836cc2bd101a4d3e1ef514169f0974ebbaae4f632e5078c7f7b3c",
+          "flow_text": 129,
+          "reg": "25eabd04e9cb327e59afa50fd296c77d50d9ed509ce3caa39d3a793795a76c36",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "70303cdb70fbb23e99c38d55c2e68db5e160a954665be67b9ebf520fde2989fa",
+          "flow_text": 129,
+          "receipt": "cac0330d163bd4d607f9d24cf4f841c5cae3f1cfc608c8cb0f9bffa4d3e59395",
+          "reg": "6a99a4a99f45b2240e477423942789da7e71b0efb5d44f32d353053c57b0f83a",
+          "reg_text": 16
+        }
+      },
+      "v1": "51ffb573d3314658bd959a4d5d1bc80ea39f3f4581cbf3d9f65d0da93cb36d67",
+      "v2": "b7d0d78ed335a4335bf728d91b88939b79ecc5a7482a4cccaa51c703c965a9a1"
+    },
+    {
+      "arity": 2,
+      "core": "9638f31b0d64bf135d062cee0e3b93f84ffbe2d275f0a2d401d27b47eee74fad",
+      "name": "flow_le",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_le\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\ncle r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "da922214d779b0cdd884656c98025cb6b9bff732ee4344ae2e91aa9d1e336c92",
+          "flow_text": 96,
+          "receipt": "d45729215aea388ed04bcf3438ff917102485751a882e1a7d648fa5333e0b6f2",
+          "reg": "b69a415845bf3b60cb912cd8fc912c8aa2e72422e7af09fc885e3168c080546a",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "1b61344c7745af96095ada7ce71864a8f24799cf2619d19fb8db17e8bbf679f1",
+          "flow_text": 129,
+          "reg": "80b43c04e9447056c0821352132d8b540c3972cd96b2bcea24484258687cbe42",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "ab6fa6f2127f983f4e44cde118800f29d01851c2ce8666a3239659b8e62b7c16",
+          "flow_text": 129,
+          "receipt": "3a3a94d8d65507c268a5846117deb2b6dedbab1e76ad8ce2fb84820e3554454d",
+          "reg": "d4f8b859c3aec42cd1a943b8947e1f87678e6567dc54a35354dbb9475a75f9cf",
+          "reg_text": 16
+        }
+      },
+      "v1": "b1909b94687c60aac489409a3a6d3f890b37457400074f39e67cde8287085a5a",
+      "v2": "aadfea22e1a568b3ed9e5b350d02e79ca9a380a1cedf7376cac8e496af62e352"
+    },
+    {
+      "arity": 2,
+      "core": "e37958a572f1ddae17e778a6d9f24db8807483e62a1fc671fd07392ff72f80b5",
+      "name": "flow_gt",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_gt\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\ncgt r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "9e7c27b822897ac4f54fccfb1eb972963649c29e616c060648aa24c3ad11d498",
+          "flow_text": 96,
+          "receipt": "6a452ec91b8cee90cafb3c8fc0acb71875985f784ccdda8fcae647dd0823fceb",
+          "reg": "8f52b99ed6f1e2caa2b26adca4703dbf5c7b7948cb5234e292f9c8b7ccaf35ed",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "5c1a05c7b244f766605e4fcfaa5211bff3e0f8fb64e726e18d530c777b75812d",
+          "flow_text": 129,
+          "reg": "6f5b10ebea7101f320f0d500b12cba821ad99807ae3bd9bd8ea78ee446807d91",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "62b47a11e389aa6a786709899c12e2d0bab549d690c5353080c473af4e1a6bff",
+          "flow_text": 129,
+          "receipt": "e43d7263b64aba3107bd6573fa856347da7b626c43a3e06892badda4216f4dc4",
+          "reg": "6955e254104ba5d34c9260251986b9fee75b9a1c85bb6d9a131d417d414ef42a",
+          "reg_text": 16
+        }
+      },
+      "v1": "6ff69bbdf4e251ed82999d8aa7b38521d12e7f266f79b3be98dc0cb2156d4863",
+      "v2": "444eea813d1c5af63969ef26b6674181ac06f178ed9f67cdcd714993ec54a445"
+    },
+    {
+      "arity": 2,
+      "core": "8125847ba2f9e10a45cfeecfd67e175947f9a611e1c91f4a823645a233fc7a7e",
+      "name": "flow_ge",
+      "origin": "flow",
+      "plan": "HIAREG01 2 flow_ge\nlit r0 000003db\nlit r3 0000007b\ncmp r1 r2\ncge r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "543bca2040d00b14cce51989dfa42b137b0e5e41d7127b926f0c1b5df08752c5",
+          "flow_text": 96,
+          "receipt": "86c523f2dbfafb4653148d9f86012101a182ac57540e3493e55435cb3cca233a",
+          "reg": "ddc1a85b89cb367ea36c7a7b91519bab59f5fe6724aec2a2eb0807726ff2c8ba",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "b25199ce0a29c5d959c3e0f2ec1bd6ab48250efc8dcaf05c5b5372615f358461",
+          "flow_text": 129,
+          "reg": "6850a78c2e75dfc167290b2581d64623eaac26ce8b85ae9d7ec7298f36c11962",
+          "reg_text": 18
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "003f10bccc762e000d19adf5efa57edd5fc1e91c3a4321c854ab915fd56d8cc8",
+          "flow_text": 129,
+          "receipt": "38d713d45bed1fa6fedb2e7c0cc7562c96567692304c3491cc02197325976326",
+          "reg": "76197e273326940a2ccb6e4cf0ca3aea6984eb5dc3c4fbd91f427335309f4622",
+          "reg_text": 16
+        }
+      },
+      "v1": "1483b9a4315df5028657ee03cd92696eff7007a47a41cde1853cd95fd3fbc15d",
+      "v2": "624b9c82e53a3e9c9190ffee0c7cab31ef84b2c9d77536de653a31071af1cbc4"
+    },
+    {
+      "arity": 6,
+      "core": "70b16d14a4423831f2c954ec2f13427b1a8c7e04c2c963bd6c021050e0600fab",
+      "name": "weighted_fold",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 6 weighted_fold\nmov r7 r1\nmov r8 r2\nmul r7 r3\nxor r8 r4\nsub r7 r5\nadd r8 r6\nmov r0 r7\nadd r0 r8\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "09449471465cf5c15b62023fa521a32f6060b589fd725c947779300af3261619",
+          "flow_text": 120,
+          "receipt": "27966b8e41829159c7ad550d3f7f07ed971655e15d7e3673fa4f9265327d27f5",
+          "reg": "cc7a7de1a1f0d841c6cef4aec094061cc81cafeb9935d1a429b366c5b9fdb322",
+          "reg_text": 40
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "eacdd55b1128ef48bccbebf7a2a2de8c565fa0e6b3c08898bb9ede0a53a05725",
+          "flow_text": 196,
+          "reg": "ea4ce097bba2b586530967519e6734a7cb4ae90e493908bc649a431223ee98cb",
+          "reg_text": 44
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "693bb427f728516ff3a540dd25a239e3604349e09f07d9255d6e9eebbc2ed36a",
+          "flow_text": 182,
+          "receipt": "6452c67e93ef5bff872beb832938d3aa77f4ab45c8ff552eafd0ade963bf52f1",
+          "reg": "e1476fe4aa94c65efd1d1bd7aa9ff83ac637f08882bfc24a0905ddc923fa97c0",
+          "reg_text": 26
+        }
+      },
+      "v1": "47b849d4338c6ea95c49d7b60354b27328b793135ac3f9547b217acdbf1ba63b",
+      "v2": "c4fb8ca43aeee1fdcaa4c867cefdbf65d211c755667d4cb4ae6b5bfe70bfb365"
+    },
+    {
+      "arity": 1,
+      "core": "ef9b4e16072d217b34f84225857d99b050dc1633065e4ccd1d3a877d4439110a",
+      "name": "F",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 1 F\nmov r0 r1\ninv r0\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "c486d1885230c11b475bd7cfb5012d4d3cac734061a1a4c292bce4120af1bf36",
+          "flow_text": 32,
+          "receipt": "b56ec352724f5515be33d0a4ae3e46eeca94cc8080006ab627eb8a5afeba2544",
+          "reg": "20278e8eaef442f19a5e7368f5146dc058dfc5e860b54c97b8db4bb51e84ded5",
+          "reg_text": 16
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "bddb73ac96580629d04f67ff490540916b68e4902868488bc82239e29cf7e62b",
+          "flow_text": 45,
+          "reg": "54841560ba5df780b507a9ba7501af60c8db7cb1e78c93679a0b617f3e3bde04",
+          "reg_text": 5
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "e7fcb5a27ef4d3e71433b707bc3fbff09f539153771165c30792f0faecc5c806",
+          "flow_text": 45,
+          "receipt": "ff1de8445f7acf508dac9d1ccb8bc851b47e8243946c83540e84abc4904a3850",
+          "reg": "617556a6dfdc0bb4957c132ed5df25ae8641c3068dbef9819a9ba4ecd63a1e83",
+          "reg_text": 5
+        }
+      },
+      "v1": "0b17636b763f1637185b4ba17ab41a281a86e90d038058b3c4e46dcbea9dcf0e",
+      "v2": "0cff7ce1093221680d81cdbe2afaf1a07f3db7b2ebe431bb49ed6b22b304ac43"
+    },
+    {
+      "arity": 2,
+      "core": "ed7d1b957a7d184c2010448d70dea5484ce388040bf7743b4bf6c716d84d0a27",
+      "name": "eight888",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 2 eight888\nmov r0 r1\nadd r1 r2\nclt r0 r2\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "babbd9755e5bfd2f6cf7bb491296e3e5c1d9dec5b18233c6aa708cf6b1d0d785",
+          "flow_text": 84,
+          "receipt": "8f06e029f93ce3544b31916074ddc5bc1651b498f12426c74bde0e42bbf8eb0d",
+          "reg": "9cb96856a0692bdccb7d9dbf22d1815a98ecf6dafa471e7e2ff4bc64b5ee24d5",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "3c1d87945ee3a9fe739f9a43cee54660cf60049304569c6f55cace6db676de25",
+          "flow_text": 123,
+          "reg": "c8394d630645420aa0632643bfe806ae0d5dd1cfd1b2581042c19fae6b57712f",
+          "reg_text": 8
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "dd585d069e463e4eb0ab291faf3feff16c70065b2680d58e2d4a4f2d19328548",
+          "flow_text": 123,
+          "receipt": "8263787d0f489dc22ead96b55d38d4e00fcd2bdae2b0b92a88637d93dbfeac7c",
+          "reg": "51dd17f138c9ff2e6460b60490447d67806d437a369b6e65ebfa1d234567015c",
+          "reg_text": 8
+        }
+      },
+      "v1": "3e10cb10cf2b90cdfb525ed09160635aebac56dab30e4fa885cd424e67f9003b",
+      "v2": "53bba4dedcf022d8c29e8b89153cabdc7cba5f75d9cb7ce01fc312cbec1ddf46"
+    },
+    {
+      "arity": 3,
+      "core": "423602c1719a331ed71cc9c03b930d8f46c8bbe6e218cea2c38bc14adb58bfa2",
+      "name": "nine99999",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 3 nine99999\nmov r0 r1\nxor r0 r3\nand r0 r2\nior r0 r3\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "4dfe7a377737b133546c02a0960cab9460eebfaed8924fa6588afa7a768d2f68",
+          "flow_text": 76,
+          "receipt": "e0cfd1f2dafd6bf13875918df042a2474ad5865a4bcc9440dbfccc93f3598dee",
+          "reg": "85b60945054f1897f288bf28a01fee8e8b29a430a088fffa367aac36262155c1",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "3fe2ec73e16726b5d53573b95bd1cf101db360b39e6112c1e24d2b8ef0f4edc6",
+          "flow_text": 113,
+          "reg": "facb7ba7b6f5c4b17ade56ff29dfd42deaa96f746205c552ee1714cb271286ba",
+          "reg_text": 11
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "128e9d4b90d7181c4aacea0634ed4264759b4e6c89666bcb55e1dbcae106a687",
+          "flow_text": 112,
+          "receipt": "7f3b3d3c60f582e98dda65d70e8f531780039730d7f555513c61f053d4438515",
+          "reg": "a49c1597e4ce163117b67c7ce895ce26f09401cabbd121b72418a952748cab10",
+          "reg_text": 9
+        }
+      },
+      "v1": "2fdf9aa9809bae6e8bbe1773cb1c4166dce50bc5bec66e68ea8d8e864e5ce65e",
+      "v2": "9441580aab6e580b12f105c24539c59b2f245811d12d94908053211262ddd2cb"
+    },
+    {
+      "arity": 4,
+      "core": "9d55fb7b8d5bf4454662a35e3148d379a06a70b715edd34e7f07e7390e4eb011",
+      "name": "select",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 select\nmov r0 r3\nsub r1 r2\ncne r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "a1e64ec3eea06756dfafbdd3dc2ba524b4040824113a449d08b94c33da80b868",
+          "flow_text": 92,
+          "receipt": "fe17adac87d0c83ce717b2983d8b0c6f5bba7923dadd59b3316221958e0729cb",
+          "reg": "b1342178714fe2a466b63434c22d6730f8db3aafe4e8f66958ef69805988d277",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "36085040b52c461f2fc910ef001043f5e60079b4c747bb2f8f2cf099d44f36b6",
+          "flow_text": 139,
+          "reg": "6df35ff111a89903f675782096d137914bceb08fdac9353f45f9413bacc91278",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "5293223b7d9724937b69a754fc0aadc85fdcdc08f0a08d532231c8ef686e948b",
+          "flow_text": 137,
+          "receipt": "477015bfa5a1ed2275bf6c197e30b5e073e1141ec949ecf1bb1bc24050373d65",
+          "reg": "34babf54ec1b5c24a57ff146242c24a89140103235ac0214fd545a9793c14821",
+          "reg_text": 8
+        }
+      },
+      "v1": "6eefba99d01001136cb92e186b9801d81d7b9b293d291a094ab5312ad7fbef9f",
+      "v2": "4bcb0ac06f636847419beccf390397359cd36142f615b81b28312f5f18b3cfe8"
+    },
+    {
+      "arity": 5,
+      "core": "1e92e341e63d939d5e6b3a07be1932df3d123ffe238435ed1a1f4cca044f4957",
+      "name": "fifth",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 5 fifth\nmov r0 r5\nmul r0 r2\nadd r0 r1\nxor r0 r3\nsub r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "3c81aa4d6dd3388223933f835ca7c6dd12b6f2e3fe2cf721ec24c2a5160f6bbd",
+          "flow_text": 100,
+          "receipt": "1d95ea3553ef4874ef31c5961e3761ab45aa6b1f0fa81511de307a1e277c5ea1",
+          "reg": "e20695196c8eb2877187a4040ecafcc5b1e6e1d98e923388146a6b0889453200",
+          "reg_text": 28
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "32ba4014919bd4fbf80952b4c1ba2f22828d9d3aea4734e6b94d5f6cfa9382f2",
+          "flow_text": 159,
+          "reg": "d9418a950117816e3ea8212f4fd69b53f573c0123b6023a2e820ddf8e5534ade",
+          "reg_text": 20
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "31459fda14739d73141fe4ad358afc2d2803ced5c2dbbd830ddcc6eefbd42162",
+          "flow_text": 151,
+          "receipt": "387230a509aebdd7a3aed3a15a1633c3ee89aa20b07654d0c4076f28ea9bf2f1",
+          "reg": "3f2badaa2e532effcc2d16e93d105dee912addce775c57c49de42dda3c167e5e",
+          "reg_text": 13
+        }
+      },
+      "v1": "360e3e18fc08b123eee5ed408cc8b46c2c98aa50cd2d5c5c4d7ec48699c04ca7",
+      "v2": "0a7f3932f6240481a47703f4e181561aeca2a607d46c81e5506ad5011461855e"
+    },
+    {
+      "arity": 6,
+      "core": "0b1a3b1bbe7a370d39bb0db20192b74e9c6a2d23a427c396be00597b83f89261",
+      "name": "sixth",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 6 sixth\nmov r0 r6\nsub r0 r5\nadd r0 r4\nxor r0 r3\nmul r0 r2\nadd r0 r1\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "d8a75efe6f94b20b7ff47d13653bac019a0f554aa9dbd3beeaa054f9f140de1e",
+          "flow_text": 120,
+          "receipt": "9f08c3864044206ed98887e5a922553267946aee862acd1d7923bdf768ce535d",
+          "reg": "2fbf1ce5616101b846d37fb06d73e803d353b5c0d75d2bc61f4b3249c65457f8",
+          "reg_text": 32
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "b608894d48445b8a2f1e59e0091a5b54d6d52246216aa41104c49b3c1109051f",
+          "flow_text": 196,
+          "reg": "00cfa801b08aa9cf128eb478939c289e275552e095da5d748ee1bc09c47bdf2a",
+          "reg_text": 28
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "b14615c767ee3d95dadba8ba61af45bad270c4fbc55fff8412ba1b4db1c7b4e9",
+          "flow_text": 182,
+          "receipt": "0a615082af7fb675a9ffb51530fa3435198fb6635821f5ef5d5c95bbd198fa60",
+          "reg": "f94b1c85dfc1548f73d12070230db092d5a3a48667de36d8a0363f1aab6d9a5b",
+          "reg_text": 16
+        }
+      },
+      "v1": "54177417e3f28dd953f38c6a9e50b0ad2e779767035226b8cba82b1549f116c2",
+      "v2": "9bdf944ae4f1c25eb7fcdc871a77492d995edfa3eafcc3af5727c0f8704fe138"
+    },
+    {
+      "arity": 5,
+      "core": "a3925667ba4273e639cdf9bc890c6fe98d94e3d6316cfc00883f398f0495ef8b",
+      "name": "saved7",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 5 saved7\nmov r7 r5\nadd r7 r3\nmov r0 r7\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "3b1148daf8d539026ba9af1febe8c40cda00cda0ea6d77a48db83023d8aed152",
+          "flow_text": 52,
+          "receipt": "02d403021916efb38226ca6827f6a244a12e1a5d5be8064c652b3f5b1feea02a",
+          "reg": "807c0829af75763ef96e4093aa01f9bb6bc299dd6a13d3cb91d56b5703ae70ab",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "a45cfcfd0b78eb7303d88be571b9199599097639abf610ebf7a4ba98e0535aeb",
+          "flow_text": 89,
+          "reg": "20cb082de365baadf6bc09bab81f769bc797fec28d888abfd1834db05e323105",
+          "reg_text": 26
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "a78d89eab5621818d0d71a13c711ba00eca04abfb628e2cde063c1cedb4eea95",
+          "flow_text": 81,
+          "receipt": "ede7b06a5ecd808b8b87f5ea07f801d0f5b7e994f2ff3bb6345e5010f6078abe",
+          "reg": "f2a4e8c8ca10e32e830c3c6228c298f68bb9fa14a93c6eeb6ac22451da883324",
+          "reg_text": 10
+        }
+      },
+      "v1": "786a69ebdd06a4b08cf4a5d74e3bcd6b1a7a31c9b21c2b831e94503bb766c287",
+      "v2": "08b742ce24511308a1a00807827793507d9790fd00e7281044388afde280e625"
+    },
+    {
+      "arity": 6,
+      "core": "83713555f284f0cae0bba3b952ba82dac9370216b53b831036735f40d014f083",
+      "name": "saved8",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 6 saved8\nmov r8 r6\ninv r8\nxor r8 r5\nmov r0 r8\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "c893d7b55ef50e3da908442fedf9809fae4731017485ea1979e612a0b11cdc90",
+          "flow_text": 68,
+          "receipt": "9d7bd7e7e2a47a80d4418d2492d7e590de9e2abb0b6d6d0010efa2986183367c",
+          "reg": "a54e6f34a374c540326be2696c6f54dd81ca610336b3784f3e7741b1640be25f",
+          "reg_text": 24
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "c9ddacf718dd0d67f302a35bab5694b8a651751b01719ad2e9928580694d2894",
+          "flow_text": 119,
+          "reg": "47f52625d06f5f0e5d45b19f8ee38f0bda7252ba6c18c63e36ba25218df5cb5f",
+          "reg_text": 33
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "65c2ce46e565eefc80afd840d092ca7d18b8a996c5e92cabbaf11249858320a6",
+          "flow_text": 105,
+          "receipt": "d69e746e121166585db520ae2ca1240d56a0d4d5ef28ad07fc1cebefc658aa7d",
+          "reg": "62996b6a715c1530bc8bf6d5e38d9c74afe149a0793d2f8a2509ec0f9b559850",
+          "reg_text": 13
+        }
+      },
+      "v1": "1d3911be32bc66ac0b0fd01134759fe11ea58ec1059d826274589e6007469461",
+      "v2": "c1d52984e7a3e07cefb972b87c08f4009deec520c97ef296c5292f6c34c77a99"
+    },
+    {
+      "arity": 4,
+      "core": "bee0b607d552b029010e30f3cbc067d1d45aaafcffc6eea486f486c913155fba",
+      "name": "choice_clt",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_clt\ncmp r1 r2\nmov r0 r3\nclt r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "1606fd09bd6a6772739721768ad99a772225c572abebb25ea140d5ea469d61d8",
+          "flow_text": 76,
+          "receipt": "9c55a278947e361dcecd0eb9a974aea05dedcfdee1c90b1e083182c91aade70d",
+          "reg": "962d2f43107f79c22b612e4f74784465053ee82d4f2d5de13166accf55224dc1",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "a118d0708805a9726afb737a44ceb50175ad11bf3640f10aa9e285f004c9cfad",
+          "flow_text": 116,
+          "reg": "7afda41adaac472e5c88e58069b458fc21bf4d70b1433acf9eb17e6b776c8721",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "2493316fab9e8681eaeb3120ee10bb542a65d893d40d9cf55502dbf4f346cead",
+          "flow_text": 114,
+          "receipt": "d8f68e1889ba616e4ffbccb29fb851fcbce7670008eb5d45f556da9843aa117f",
+          "reg": "27b383c23db54ed35d39ff0e4d72cc1cf670c7ee6adc94af883586ec4f98ad69",
+          "reg_text": 8
+        }
+      },
+      "v1": "6730767e71975e58fb44e6de08c87991f3a59ee52d7ca86dfa9e782296f50328",
+      "v2": "7cfdf3adf147cb292de0b5aaae52db8642b75720866759181578499039f6fe33"
+    },
+    {
+      "arity": 4,
+      "core": "7b6436fa9ca238015fd93848b9b22ec072b2e92de01079d1fb047d4eb6df205c",
+      "name": "choice_cge",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_cge\ncmp r1 r2\nmov r0 r3\ncge r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "c41a002bc3807f3858fc01d354f89ab37ae968496618ed78731c3ef006b4681e",
+          "flow_text": 76,
+          "receipt": "a59063a147c35310204d96933337d4342e2b86b1a38c39e664af963807ef66ef",
+          "reg": "5dbf0b1f3f2e422510c27910c4ee0c5788859f0531af51d3d1d0bb2ad2af3973",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "a1446729bf18645392751d8d71f9f6774e05ea328ddf8b5f590496d4ae37131f",
+          "flow_text": 116,
+          "reg": "4f832b4fbefc2db63de725c559f723fd2490295ea2355511f9940368f4c40be3",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "78a09911e8a44a8ee556178367c4b44c47fde4c04a2d1f240708e2f3518c329d",
+          "flow_text": 114,
+          "receipt": "5cbf1e78d76c2cdda973b6397eaa51a7aaaa5518c71e5e4a55f5dffe8b177de7",
+          "reg": "c20a39000533cee977b288cf0bc5f396f3ccfdf0ec3e5a3fca6e98d82dd75bda",
+          "reg_text": 8
+        }
+      },
+      "v1": "6bcf18c175d7e31886d72f190b3d4ea70de54015aa967efc7a19e50690ca6de7",
+      "v2": "5b2de936037c4b4631e08ecc89643578afee8c4844e727165d59c3d3bb73b9ff"
+    },
+    {
+      "arity": 4,
+      "core": "6452946dbcd87ea2cc8c609060c7ec10bb52c67ce18cf8a3d02f34f408b956da",
+      "name": "choice_ceq",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_ceq\ncmp r1 r2\nmov r0 r3\nceq r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "ea2899ed04042f7a5caeb73e1c81279007fba5f080a15e970b631845caaab3d4",
+          "flow_text": 76,
+          "receipt": "e058648bcd6edd4272b550bc60447be497a062de1a5480aa31a523a7f71ee418",
+          "reg": "28de347e70372bd248eb5d0911d9e7c1681d4a6f8857411409306238dda12b6a",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "4a30ee2c015115fd12e6678371a9242113652c6fa091756a421cb2ae772b0a63",
+          "flow_text": 116,
+          "reg": "710ae861f3a8f66ee528ff1331b1b4b4dbf1d6d5117254a06d5c7c1e0501fee0",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "129411b902907431d353cc65199232b24668bf0dff2489342e9ca76094f3466e",
+          "flow_text": 114,
+          "receipt": "57ada370cde24bddcd6ab9b5744c2a2e66919e882a62d1330316de0d438506a6",
+          "reg": "02a9199b2326b2c02e1c019b03d76d3a6b283455e1f23b2d5758f3b995487f06",
+          "reg_text": 8
+        }
+      },
+      "v1": "29a62cf60cd3bf14937c050d5ba68959867629b2a05554765c4edcfda645cbeb",
+      "v2": "e45e0723b5fa635abd641b3e29006fc443fa981d98b1395d2d764674043024a3"
+    },
+    {
+      "arity": 4,
+      "core": "22f3e6aed1823a640c748c4759ca8ecf4bee20979e489a2013eab2e2c3e71b4e",
+      "name": "choice_cne",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_cne\ncmp r1 r2\nmov r0 r3\ncne r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "cc06287b3e55daf520e7a4ad49305b76a5d1c68bc958752d13ff7740a138efb3",
+          "flow_text": 76,
+          "receipt": "a4cdb0d9caa3125e124e3e6befd16ad1e74808a4514b56a5237ea1a8495f8e03",
+          "reg": "c2607e84eb392328c042d4136400496bbd564b90129f01d701267bbed59ac48e",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "89ffe24d5db7cc9192556cc14f22fa4b4b26b69b2c61f13d06f570f403f20805",
+          "flow_text": 116,
+          "reg": "3b366d231a69226d3f3e187b99c245c243fb448c2ba207b9c44c2158e6830807",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "9a245d4bb93fa07a58d435f98a93492c05360237f40c061c90c7b9b140ad0250",
+          "flow_text": 114,
+          "receipt": "24cb6ce852d87cf20ca17760aae163229980194dd5961c049c3b84babd0eb369",
+          "reg": "b59533bb1601574224d4ae1a3afcbde5c4259072786421fc5f818f46bf720ed3",
+          "reg_text": 8
+        }
+      },
+      "v1": "041a203db769ad968f7efee2eb8ea5a64bc0ab2db941f88a3702c91a3231b220",
+      "v2": "6ae95bb60dc9bb54ad8347f6e18280a034b82127680c145d0efbb6a7c60052b0"
+    },
+    {
+      "arity": 4,
+      "core": "91f3dae08e5328a3f4c76fb1161fb20ab99519f641e6bc8c39066a11e997967e",
+      "name": "choice_cle",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_cle\ncmp r1 r2\nmov r0 r3\ncle r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "b719e3bcec4ed71c7fab33588a451bee94f0b7ffc622a55d6ce2420819c1b5d9",
+          "flow_text": 76,
+          "receipt": "0d26baeb8d9c34cf29341b7bedff5cc9b78e3003a87a951c25bdc610af24aaf4",
+          "reg": "5f0dee1bda17db61a30ef7d6f59de821ef59452ef3a6cde59970fd0657a505df",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "01fe05d6c59ee847208a5bbbb6e093563844ab76bd47f2add17f714e3b2c2688",
+          "flow_text": 116,
+          "reg": "5afdff95a815136b1d7716ce8ded44b0fe53cd23e65915f966e00d0820ce8b1e",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "5d80ccd5184a0c7ce0f1726077d1d9cf0a5d0e5715bb61f4b0836c6bb4a11fbc",
+          "flow_text": 114,
+          "receipt": "d81cc82b7392742f3cfbb1c5dc8108cef68159c1c6cb34515f0769f0830b0618",
+          "reg": "e30a89e86be17aa803d2f56e2a5e88fdf0ae874ba66590295c8416612361c9e5",
+          "reg_text": 8
+        }
+      },
+      "v1": "052056bc9932a8caab22a7dd5237460cf9812be1630c9937be0a71b4818a97f8",
+      "v2": "9d7d3ba936cf385a028ec8210f18f0caec726878e90f7b7a20e088a7b7319a69"
+    },
+    {
+      "arity": 4,
+      "core": "aca596f173c25a000d5a21135c02326c1a2c6b181c3fa5fcfbbc07576ef35178",
+      "name": "choice_cgt",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 choice_cgt\ncmp r1 r2\nmov r0 r3\ncgt r0 r4\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "b2e64a19b180318f240bfdfb72e7aa11764b997795f9b291c42e1727334a86ca",
+          "flow_text": 76,
+          "receipt": "3ce63bacce88ab1a7279f75a79abd05303a15e61d7c1e5ec47b01680e709ff7a",
+          "reg": "07db548f33f8f1343c70b7250456a12794eb67ecbf778b3f255e74bb66431a6c",
+          "reg_text": 20
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "4d580cc702741a3240328f27f45a6947c9d0b0d541fea5467d464bb5917b65bc",
+          "flow_text": 116,
+          "reg": "a4048d9a82fece6bb56c313721f74e6d04762fcdebcffe9ee2643e2c36b41779",
+          "reg_text": 10
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "2645609bbfbefef7df0b78a7090a6dec7e80b98aa96df8d5b0529cad48af09b8",
+          "flow_text": 114,
+          "receipt": "6378200d16035abf2ca8874f4fea9471edab3f1c3b7491d761827784c0658ac8",
+          "reg": "8a659d86b9c77b9d6aad545cd2c1a912e5e5a0f2655e40bef57b6d1a51dd287c",
+          "reg_text": 8
+        }
+      },
+      "v1": "da5d60714b8e6c457ec57d28cc5966111e3efdeda09d579dc0537f9dcda180b5",
+      "v2": "857eaf29e1bd8b7dd4f9429034734cb64f5cf249f4d3b2d9a121f4f9e640a79e"
+    },
+    {
+      "arity": 6,
+      "core": "d80252bfc292a0c0819aad6e5e137205bb8a5c37dcf8b81f3a9616b40e2c61dd",
+      "name": "r8XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 6 r8XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\nlit r5 ffffffff\ninv r5\nmov r0 r5\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "8801ec1243fae86e5fe112dbfab20d6a977f02ab5179e6e41acf5c0f327d8f5f",
+          "flow_text": 64,
+          "receipt": "b851db453b9917bc5f4e2d62273d4b65d90ba2ba7c81afc68f5fd415fd08e7b1",
+          "reg": "86f2c96c5b23241266ad7c629ec38f3d80c71e0ca01d1ff2d67586685515641d",
+          "reg_text": 520
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "de6553a4d57e5eba93ce2d62d750d469520cdb17d3d5f97b3a4b9d498e914a19",
+          "flow_text": 108,
+          "reg": "798f3767656401e513060583d12cf360e037855459b7b37e3380e57c292a1187",
+          "reg_text": 773
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "53bd110dd7fdf85082c802a2281bd1804ee5921702814677faf759ce372c72c8",
+          "flow_text": 94,
+          "receipt": "d3c05851d358244bab6b280bafde1d1aa691eb2af954c59f3ee75f982e1c1b1c",
+          "reg": "e6ee1d5008049170fd1f477ed1dfa653f8ad95eb275de8175a3415580aae7791",
+          "reg_text": 763
+        }
+      },
+      "v1": "d6ce1468675f8b7c1ab06f4f103ab36135409323ae2f3a630dd92920e18f2e65",
+      "v2": "563ec9cb68a2f726497ec649aa9f6c8a05f0de30d924165a678907008bdd0637"
+    },
+    {
+      "arity": 6,
+      "core": "00f688a1f206cbcbf06b45ec37a0ef83821e524ac265e1acc5eb9167f3fdc2df",
+      "name": "large_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 6 large_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nmov r7 r6\nlit r5 a1234000\nlit r5 a1234001\nlit r5 a1234002\nlit r5 a1234003\nlit r5 a1234004\nlit r5 a1234005\nlit r5 a1234006\nlit r5 a1234007\nlit r5 a1234008\nlit r5 a1234009\nlit r5 a123400a\nlit r5 a123400b\nlit r5 a123400c\nlit r5 a123400d\nlit r5 a123400e\nlit r5 a123400f\nlit r5 a1234010\nlit r5 a1234011\nlit r5 a1234012\nlit r5 a1234013\nlit r5 a1234014\nlit r5 a1234015\nlit r5 a1234016\nlit r5 a1234017\nlit r5 a1234018\nlit r5 a1234019\nlit r5 a123401a\nlit r5 a123401b\nlit r5 a123401c\nlit r5 a123401d\nlit r5 a123401e\nlit r5 a123401f\nlit r5 a1234020\nlit r5 a1234021\nlit r5 a1234022\nlit r5 a1234023\nlit r5 a1234024\nlit r5 a1234025\nlit r5 a1234026\nlit r5 a1234027\nlit r5 a1234028\nlit r5 a1234029\nlit r5 a123402a\nlit r5 a123402b\nlit r5 a123402c\nlit r5 a123402d\nlit r5 a123402e\nlit r5 a123402f\nlit r5 a1234030\nlit r5 a1234031\nlit r5 a1234032\nlit r5 a1234033\nlit r5 a1234034\nlit r5 a1234035\nlit r5 a1234036\nlit r5 a1234037\nlit r5 a1234038\nlit r5 a1234039\nlit r5 a123403a\nlit r5 a123403b\nlit r5 a123403c\nlit r5 a123403d\nlit r5 a123403e\nlit r5 a123403f\nlit r5 a1234040\nlit r5 a1234041\nlit r5 a1234042\nlit r5 a1234043\nlit r5 a1234044\nlit r5 a1234045\nlit r5 a1234046\nlit r5 a1234047\nlit r5 a1234048\nlit r5 a1234049\nlit r5 a123404a\nlit r5 a123404b\nlit r5 a123404c\nlit r5 a123404d\nlit r5 a123404e\nlit r5 a123404f\nlit r5 a1234050\nlit r5 a1234051\nlit r5 a1234052\nlit r5 a1234053\nlit r5 a1234054\nlit r5 a1234055\nlit r5 a1234056\nlit r5 a1234057\nlit r5 a1234058\nlit r5 a1234059\nlit r5 a123405a\nlit r5 a123405b\nlit r5 a123405c\nlit r5 a123405d\nlit r5 a123405e\nlit r5 a123405f\nlit r5 a1234060\nlit r5 a1234061\nlit r5 a1234062\nlit r5 a1234063\nlit r5 a1234064\nlit r5 a1234065\nlit r5 a1234066\nlit r5 a1234067\nlit r5 a1234068\nlit r5 a1234069\nlit r5 a123406a\nlit r5 a123406b\nlit r5 a123406c\nlit r5 a123406d\nlit r5 a123406e\nlit r5 a123406f\nlit r5 a1234070\nlit r5 a1234071\nlit r5 a1234072\nlit r5 a1234073\nlit r5 a1234074\nlit r5 a1234075\nlit r5 a1234076\nlit r5 a1234077\nlit r5 a1234078\nlit r5 a1234079\nlit r5 a123407a\nlit r5 a123407b\nlit r5 a123407c\nxor r7 r5\nmov r0 r7\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "8aa48884cc4acc7489ce251dbb3494e081e32157c0fc16cc52618d7bba8dba08",
+          "flow_text": 68,
+          "receipt": "643cad12def27cdd5e58ca48a35371f7c9ae9668bed69adeb3c1d324f526f2ab",
+          "reg": "f8c77fc26441280702f8bc5fd7750301f721f35498b207df78b22d9a178f8bd4",
+          "reg_text": 1020
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "ed00f5d656d85f3de15a84f9b5872914995d16d49a8e2e665ffd933871cad36f",
+          "flow_text": 115,
+          "reg": "fe4be0bce86ed1a0de5003e65a4f2721490ec927195dd659ab64c785cdf02c8d",
+          "reg_text": 781
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "08c6f5af612b5732acabe6b3e17e6733b766ed71b439b496301ef7b642f98cb8",
+          "flow_text": 101,
+          "receipt": "dfa2d3717eec4d580f58f03a754cea9da5a01c19825816a7ca3ce7172e1128f6",
+          "reg": "c3203f8ec6323f6bcc83f43bff2dc996dc8877a5c6eb6ac6675bff50f9df0c0d",
+          "reg_text": 760
+        }
+      },
+      "v1": "31f067a3d45daa07e9fcb17cb021f9eab928865441234c33c339c30b1172090a",
+      "v2": "e365b29c61bbcc38433653ddbe6923e64c7253e9e5bdcd9ffd9b32b124c8fcba"
+    },
+    {
+      "arity": 4,
+      "core": "f5d4ef750aece075d06077c2e82bb2042c844feca20a7549f3d5251a8c5065be",
+      "name": "UWDATA",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 4 UWDATA\nmov r8 r4\ncmp r1 r2\ninv r8\nmov r0 r3\ncgt r0 r8\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "28e7834aa1a0fc09fd7e1b97bf06e936d01b492fa236836018b1d99f21bb1b0f",
+          "flow_text": 88,
+          "receipt": "851fc39edb125351fc3949333dc9a2715b76bf376b497dcaefcb73e13916e393",
+          "reg": "da38d924ca8fa96fa998d1c79f634169ceb6e8b7fd90a328241a141e902b880a",
+          "reg_text": 28
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "0d5043e0eacd342158b4f628dc7f631bed1bcba01694ac8b37256d74ab0e2ef6",
+          "flow_text": 132,
+          "reg": "1c11f9be596931c77ff9ec0a3b781e61e7ea1f55039f554425812f8dbfcef2bb",
+          "reg_text": 26
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "1a2568211f76e6a69ed7d730343b576918ff318178a2ccc8c2c2e0cb17f71387",
+          "flow_text": 130,
+          "receipt": "35220f53e7243cbe742fadaff71045278911f4ead23f2f65d8832d84988a1ff4",
+          "reg": "9d839eb39143fffbd0ad46cea23e6212f308a353643ac261994798b10784b205",
+          "reg_text": 15
+        }
+      },
+      "v1": "88eea2aa1da54ea23eb1a1f6782e82c1eae2ad33af34e8b931004a8a1162b101",
+      "v2": "16b79fd3ca5e3d3fb231c4c7e163baf978805564cc944eec8868f85b2bffcfa9"
+    },
+    {
+      "arity": 1,
+      "core": "e1cdac5a85e1e40342e23075e32db3a8e5cb7ed1112ed0f4b10dffbdda46f71a",
+      "name": "caller_saved",
+      "origin": "plan-derived",
+      "plan": "HIAREG01 1 caller_saved\nmov r5 r1\ninv r5\nmov r6 r5\nadd r6 r1\nmov r0 r6\nret\n",
+      "targets": {
+        "aarch64-unknown-linux-gnu": {
+          "flow": "4ef95a3d407c3bf00d44ae15069d739c41a5ec464adc2c6b93dfae1812c5933b",
+          "flow_text": 48,
+          "receipt": "119b7ac9f397a4be34b98c18e1eb2305be19c5ddceb7d81361d0f4c8b4c9b691",
+          "reg": "2bae2bccb4e471b4b7732e8a87ec71f7a31c5ffea3fa23ca45950cdd807c21cb",
+          "reg_text": 28
+        },
+        "x86_64-pc-windows-msvc": {
+          "flow": "22f9ffe0e092b982771340dc6b2d0b29525ae214daaad9184e02d353f2a444c4",
+          "flow_text": 68,
+          "reg": "9b07a2021a5e717ca883afadf0198c1d065ca6fe98f1bd680d90adb70b3465fd",
+          "reg_text": 16
+        },
+        "x86_64-unknown-linux-gnu": {
+          "flow": "4cf1a1d7271d2adf2d3decb1b9565e2d4a4e4e09b98a5b1cf74bf71cd466780d",
+          "flow_text": 68,
+          "receipt": "b6f74658388aca5a07b486896d9afc4ac24ae8cbae31097086bb62f8ba8364f2",
+          "reg": "55f64f208f742c1999e2792c20e8f4c99ff3e603d8e1ef636f36c665431522f8",
+          "reg_text": 16
+        }
+      },
+      "v1": "c18252cd570fe7911556171a47e9802a895e044fb8dd144bd476738748c409ee",
+      "v2": "bcad6ce75eb27684228cf3c98657f4f69d8df524884bb8fd8be6fb80296a3dae"
+    }
+  ],
+  "different_result_controls": 132,
+  "refused_first_proposal": "flow_difference",
+  "scope": "u32 return, fixed source and plan only"
+}
