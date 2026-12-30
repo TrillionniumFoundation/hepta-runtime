@@ -1,0 +1,26 @@
+--- plan.py
++++ plan.py
+@@ -14,0 +15,2 @@
++sys.path.insert(0,str(HERE))
++from native_gate import Gate, match
+@@ -109,0 +112 @@
++        receipt=env.gate.inspect(f.arity,f.symbol,artifact)
+@@ -110,0 +114,2 @@
++        match(receipt,stats)
++        row["native_check"]=receipt
+@@ -127,0 +133,6 @@
++    seal=None
++    if text:
++        again=env.gate.inspect(f.arity,f.symbol,confirmed)
++        picked,=[c for c in rows if c["name"]==selected and c["status"]=="eligible"]
++        require(picked["native_check"]==again,"different native confirmation")
++        seal=again["receipt_sha256"]
+@@ -132 +143,5 @@
+-    return dict(source_sha256=digest,core_sha256=f.verified.sha256,objective=obj,
++    validation=dict(checker_sha256=env.gate.identity(),
++                    checked_candidates=sum("native_check" in row for row in rows),
++                    confirmed_receipt_sha256=seal,active_receipt_sha256=None if rollback else seal)
++    return dict(native_validation=validation,
++                source_sha256=digest,core_sha256=f.verified.sha256,objective=obj,
+@@ -158,0 +174 @@
++    args.gate=Gate()

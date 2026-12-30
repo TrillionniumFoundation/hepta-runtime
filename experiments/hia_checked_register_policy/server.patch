@@ -1,0 +1,11 @@
+--- server.py
++++ server.py
+@@ -11,0 +12 @@
++from native_gate import NativeRefusal
+@@ -35,0 +37,3 @@
++                register_checker=env.gate.identity(),
++                register_gate="Every assembled plan and its selected rebuild must pass HIAOKR01. "
++                              "A baseline or rollback carries no active register receipt.",
+@@ -88,0 +93,2 @@
++        except NativeRefusal:
++            return tool(dict(status="rejected",reason="register_validation_failed",installed=False),True)
