@@ -1,0 +1,24 @@
+[package]
+name = "hia-inventory-stdio"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "server"
+path = "src/server.rs"
+
+[dependencies]
+anyhow = "=1.0.104"
+rmcp = { version = "=3.9.0", default-features = false, features = ["server", "transport-io"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "raw_value"] }
+sha2 = "=0.11.0"
+tokio = { version = "=1.53.3", features = ["rt", "macros", "process", "fs", "sync", "io-std", "io-util"] }
+
+[profile.release]
+opt-level = "z"
+strip = "symbols"
+lto = true
+codegen-units = 1
+panic = "abort"

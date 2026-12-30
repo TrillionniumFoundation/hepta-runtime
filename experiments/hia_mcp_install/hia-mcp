@@ -1,0 +1,13 @@
+#!/bin/bash -p
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Reserve this entire private session across exec. stdout belongs to MCP.
+set -euo pipefail
+umask 077
+export PATH=/usr/bin:/bin LC_ALL=C
+[[ $# == 0 ]] || exit 64
+cd -P -- "$(dirname -- "$(realpath -e -- "$0")")"
+exec 9<session
+flock -n 9 || { echo 'HIA MCP session already in use' >&2; exit 75; }
+sha256sum --quiet --strict --check SHA256SUMS >&2
+exec env -i PATH='' LC_ALL=C ./session/server
