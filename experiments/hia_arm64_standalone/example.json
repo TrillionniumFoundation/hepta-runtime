@@ -1,0 +1,7 @@
+{
+  "source": "hia-asm.v2 hepta.hia.program.v9 adjust_pair\nexports(pair)\nfn adjust(x:u32) -> (u32) effects() entry(start)\nblock start(*)\n  rate:u32 = const 3\n  bias:u32 = const 5\n  scaled:u32 = int.mul.wrap(x,rate)\n  total:u32 = int.add.wrap(scaled,bias)\n  ret(total)\nend\nfn pair(x:u32,y:u32) -> (u32) effects() entry(start)\nblock start(*)\n  a:u32 = call adjust(x)\n  b:u32 = call adjust(y)\n  z:u32 = int.add.wrap(a,b)\n  ret(z)\nend\n",
+  "candidate": "hia-asm.v2 hepta.hia.program.v9 combine_pair\nexports(pair)\nfn pair(x:u32,y:u32) -> (u32) effects() entry(start)\nblock start(*)\n  sum:u32 = int.add.wrap(x,y)\n  rate:u32 = const 3\n  scaled:u32 = int.mul.wrap(sum,rate)\n  bias:u32 = const 10\n  total:u32 = int.add.wrap(scaled,bias)\n  ret(total)\nend\n",
+  "target": "aarch64-unknown-linux-gnu",
+  "objective": "text_bytes",
+  "minimum_saving": 1
+}
