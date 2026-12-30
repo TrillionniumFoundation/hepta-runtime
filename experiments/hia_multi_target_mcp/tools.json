@@ -1,0 +1,125 @@
+[
+  {
+    "name": "hia_portable_describe",
+    "description": "Discover five explicit HIA scalar object targets, restrictions and a complete hia_portable_assemble example. Reads the local assembler only. Does not discover devices.",
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const": "ready"},
+        "cli": {"type": "object"},
+        "profiles": {
+          "type": "array", "minItems": 5, "maxItems": 5,
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {"type": "string"},
+              "architecture": {"enum": ["x86_64", "aarch64"]},
+              "platform": {"enum": ["linux-gnu", "android", "macos", "iphoneos"]},
+              "object_format": {"enum": ["ELF64", "Mach-O"]},
+              "minimum_os_major": {"enum": [null, 13, 16]}
+            },
+            "required": ["target", "architecture", "platform", "object_format", "minimum_os_major"],
+            "additionalProperties": false
+          }
+        },
+        "toolchain_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "max_source_bytes": {"const": 4096},
+        "max_object_bytes": {"const": 4096},
+        "max_operations": {"const": 64},
+        "subset": {"type": "string"},
+        "example": {"type": "object", "required": ["source", "targets"]},
+        "declaration_policy": {"type": "string"}
+      },
+      "required": ["status", "cli", "profiles", "toolchain_sha256", "max_source_bytes", "max_object_bytes", "max_operations", "subset", "example", "declaration_policy"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hia_portable_assemble",
+    "description": "Assemble one exact HIA scalar source for one to five distinct targets. Call hia_portable_describe first. Returns complete relocatable objects in request order or no objects on failure. Matching an optional declared device profile grants no deployment or execution permission.",
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "Canonical ASCII HIA v1/v2 text with final newline, at most 4096 bytes, no NUL."},
+        "targets": {
+          "type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {"enum": ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-linux-android", "arm64-apple-macos13", "arm64-apple-ios16.0"]},
+              "device": {
+                "type": "object",
+                "description": "Optional claim. Match the profile's architecture, platform and object_format. Include os_major only for Apple profiles.",
+                "properties": {
+                  "architecture": {"type": "string", "minLength": 1, "maxLength": 32},
+                  "platform": {"type": "string", "minLength": 1, "maxLength": 32},
+                  "object_format": {"type": "string", "minLength": 1, "maxLength": 32},
+                  "os_major": {"type": "integer", "minimum": 1, "maximum": 65535}
+                },
+                "required": ["architecture", "platform", "object_format"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["target"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["source", "targets"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "oneOf": [
+        {
+          "properties": {
+            "status": {"const": "assembled"},
+            "export": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"},
+            "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "toolchain_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "device_verified": {"const": false},
+            "deployability": {"const": "unknown"},
+            "execution_authorized": {"const": false},
+            "linked": {"const": false},
+            "executed": {"const": false},
+            "proof_included": {"const": false},
+            "objects": {
+              "type": "array", "minItems": 1, "maxItems": 5,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target": {"enum": ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-linux-android", "arm64-apple-macos13", "arm64-apple-ios16.0"]},
+                  "object_format": {"enum": ["ELF64", "Mach-O"]},
+                  "device": {"type": ["object", "null"]},
+                  "declaration": {"enum": ["unspecified", "matched_claim_only"]},
+                  "emitter_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                  "size": {"type": "integer", "minimum": 1, "maximum": 4096},
+                  "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                  "bytes_hex": {"type": "string", "pattern": "^[a-f0-9]+$", "maxLength": 8192},
+                  "text_bytes": {"type": "integer", "minimum": 1, "maximum": 4096},
+                  "text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+                },
+                "required": ["target", "object_format", "device", "declaration", "emitter_sha256", "size", "sha256", "bytes_hex", "text_bytes", "text_sha256"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["status", "export", "source_sha256", "toolchain_sha256", "objects", "device_verified", "deployability", "execution_authorized", "linked", "executed", "proof_included"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "status": {"const": "rejected"},
+            "reason": {"enum": ["outside_portable_subset", "declared_profile_mismatch", "assembler_refusal"]},
+            "target": {"type": ["string", "null"]}
+          },
+          "required": ["status", "reason", "target"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+]

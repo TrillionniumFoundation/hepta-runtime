@@ -1,0 +1,10 @@
+hia-asm.v2 hepta.hia.program.v8 portable_mix
+exports(mix_byte)
+fn mix_byte(x:u8) -> (u8) effects() entry(entry)
+block entry(*)
+  factor:u8 = const 3
+  offset:u8 = const 7
+  triple:u8 = int.mul.wrap(x,factor)
+  result:u8 = int.add.wrap(triple,offset)
+  ret(result)
+end
