@@ -1,0 +1,163 @@
+{
+  "cpu": {
+    "features": [
+      "avx",
+      "avx2",
+      "avx512_vbmi2",
+      "avx512bw",
+      "avx512cd",
+      "avx512dq",
+      "avx512f",
+      "avx512vl",
+      "bmi1",
+      "bmi2",
+      "popcnt",
+      "xsave"
+    ],
+    "model": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S"
+  },
+  "decisions": {
+    "dense/full": {
+      "costs_ns": {
+        "block": 982.9477408463879,
+        "existing": 4805.510370420373,
+        "groups": 990.0052307491748,
+        "ordinary": 396519.3263872451,
+        "split": 1620.6630367857301
+      },
+      "proposal": "block"
+    },
+    "dense/rotating": {
+      "costs_ns": {
+        "block": 526.2618477015592,
+        "existing": 4296.07814742461,
+        "groups": 538.5490050552391,
+        "ordinary": 395106.6326387497,
+        "split": 1181.7623793680675
+      },
+      "proposal": "block"
+    },
+    "grow/full": {
+      "costs_ns": {
+        "block": 453.7566078808111,
+        "existing": 453.93245841014095,
+        "groups": 448.90709285171494,
+        "ordinary": 450.5893410602632,
+        "split": 450.48932837256376
+      },
+      "proposal": "ordinary"
+    },
+    "grow/rotating": {
+      "costs_ns": {
+        "block": 403.47010067851426,
+        "existing": 407.4155988350394,
+        "groups": 400.93768487633065,
+        "ordinary": 400.8754514581192,
+        "split": 402.04763133685015
+      },
+      "proposal": "ordinary"
+    },
+    "mixed/full": {
+      "costs_ns": {
+        "block": 577.1033315455061,
+        "existing": 4762.571366313123,
+        "groups": 985.8508222464823,
+        "ordinary": 141675.62978876496,
+        "split": 569.3824669740509
+      },
+      "proposal": "split"
+    },
+    "mixed/rotating": {
+      "costs_ns": {
+        "block": 126.70333291808154,
+        "existing": 4282.037189804992,
+        "groups": 535.7371321366948,
+        "ordinary": 140897.09746114988,
+        "split": 122.13956001889126
+      },
+      "proposal": "split"
+    },
+    "native_ascii/full": {
+      "costs_ns": {
+        "block": 318.7875738636511,
+        "existing": 1409.514325129723,
+        "groups": 315.38195891336886,
+        "ordinary": 11798.858196539326,
+        "split": 340.07823360498736
+      },
+      "proposal": "groups"
+    },
+    "native_ascii/rotating": {
+      "costs_ns": {
+        "block": 17.703336118290476,
+        "existing": 1108.2874511583261,
+        "groups": 19.39465165251765,
+        "ordinary": 11425.266434573516,
+        "split": 38.74387636157263
+      },
+      "proposal": "block"
+    },
+    "native_utf8/full": {
+      "costs_ns": {
+        "block": 190523.23503913943,
+        "existing": 5133.130837317826,
+        "groups": 187185.569257495,
+        "ordinary": 188751.41575013153,
+        "split": 186780.57790965695
+      },
+      "proposal": "existing"
+    },
+    "native_utf8/rotating": {
+      "costs_ns": {
+        "block": 189282.6382498665,
+        "existing": 4731.275729731215,
+        "groups": 186256.42216427223,
+        "ordinary": 187848.4654221244,
+        "split": 185764.5951766536
+      },
+      "proposal": "existing"
+    },
+    "sparse/full": {
+      "costs_ns": {
+        "block": 556.2901761082585,
+        "existing": 4803.789340809195,
+        "groups": 985.1553283672706,
+        "ordinary": 58521.457340983085,
+        "split": 524.344894443925
+      },
+      "proposal": "split"
+    },
+    "sparse/rotating": {
+      "costs_ns": {
+        "block": 100.95419985651331,
+        "existing": 4314.028696203995,
+        "groups": 529.550767147154,
+        "ordinary": 58661.861687253695,
+        "split": 73.46512158533601
+      },
+      "proposal": "split"
+    },
+    "wire_budget/full": {
+      "costs_ns": {
+        "block": 17929.524565534357,
+        "existing": 260195.22329575755,
+        "groups": 55097.034374367184,
+        "ordinary": 2707402.628737551,
+        "split": 17823.404378302217
+      },
+      "proposal": "split"
+    },
+    "wire_budget/rotating": {
+      "costs_ns": {
+        "block": 2140.1717552288837,
+        "existing": 199376.41070122362,
+        "groups": 30671.74475597858,
+        "ordinary": 2638096.969359893,
+        "split": 2124.792946291445
+      },
+      "proposal": "split"
+    }
+  },
+  "inputs": "5d732047c75b76962c70833ab9df433304a787cebdc187435ec3a7b341f5f815",
+  "train": "36a08dca67e81e3a19368fb125887cc1a117119bf03f78bf428c98f9a85c4f0d"
+}
