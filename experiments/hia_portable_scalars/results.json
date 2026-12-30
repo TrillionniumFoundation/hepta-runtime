@@ -1,0 +1,240 @@
+{
+  "target": "aarch64-linux-android",
+  "stages": [
+    201,
+    198,
+    197,
+    196
+  ],
+  "generated_code_executed": false,
+  "accepted": 18,
+  "object_bytes": 15360,
+  "history": 3,
+  "examples": [
+    {
+      "name": "hia_portable_u8_add",
+      "width": 8,
+      "parameters": 1,
+      "operations": 2,
+      "core": 437,
+      "packet": 1488,
+      "code": 116,
+      "frame": 32,
+      "object": 816,
+      "v1_frontend": 39959,
+      "v2_steps": {
+        "packet": 431784,
+        "lower": 40510,
+        "write": 20356,
+        "frontend": 41498
+      }
+    },
+    {
+      "name": "hia_portable_u32_sub",
+      "width": 32,
+      "parameters": 1,
+      "operations": 2,
+      "core": 446,
+      "packet": 1488,
+      "code": 120,
+      "frame": 32,
+      "object": 816,
+      "v1_frontend": 41223,
+      "v2_steps": {
+        "packet": 436634,
+        "lower": 40836,
+        "write": 20465,
+        "frontend": 42885
+      }
+    },
+    {
+      "name": "hia_portable_u64_mul",
+      "width": 64,
+      "parameters": 1,
+      "operations": 2,
+      "core": 461,
+      "packet": 1488,
+      "code": 96,
+      "frame": 32,
+      "object": 792,
+      "v1_frontend": 43261,
+      "v2_steps": {
+        "packet": 441237,
+        "lower": 38605,
+        "write": 19841,
+        "frontend": 45116
+      }
+    },
+    {
+      "name": "just42",
+      "width": 64,
+      "parameters": 0,
+      "operations": 1,
+      "core": 303,
+      "packet": 624,
+      "code": 44,
+      "frame": 16,
+      "object": 728,
+      "v1_frontend": 29252,
+      "v2_steps": {
+        "packet": 295205,
+        "lower": 16585,
+        "write": 17797,
+        "frontend": 30395
+      }
+    },
+    {
+      "name": "combine",
+      "width": 32,
+      "parameters": 2,
+      "operations": 3,
+      "core": 628,
+      "packet": 2352,
+      "code": 176,
+      "frame": 48,
+      "object": 856,
+      "v1_frontend": 58705,
+      "v2_steps": {
+        "packet": 615327,
+        "lower": 66074,
+        "write": 21207,
+        "frontend": 60876
+      }
+    },
+    {
+      "name": "six",
+      "width": 32,
+      "parameters": 6,
+      "operations": 1,
+      "core": 606,
+      "packet": 3216,
+      "code": 196,
+      "frame": 64,
+      "object": 880,
+      "v1_frontend": 51424,
+      "v2_steps": {
+        "packet": 644539,
+        "lower": 80904,
+        "write": 21611,
+        "frontend": 52487
+      }
+    },
+    {
+      "name": "identity",
+      "width": 8,
+      "parameters": 1,
+      "operations": 0,
+      "core": 265,
+      "packet": 624,
+      "code": 60,
+      "frame": 16,
+      "object": 752,
+      "v1_frontend": 23547,
+      "v2_steps": {
+        "packet": 260905,
+        "lower": 17052,
+        "write": 18363,
+        "frontend": 25625
+      }
+    },
+    {
+      "name": "hi",
+      "width": 64,
+      "parameters": 0,
+      "operations": 1,
+      "core": 309,
+      "packet": 624,
+      "code": 56,
+      "frame": 16,
+      "object": 736,
+      "v1_frontend": 30108,
+      "v2_steps": {
+        "packet": 293535,
+        "lower": 17275,
+        "write": 17887,
+        "frontend": 31314
+      }
+    },
+    {
+      "name": "many",
+      "width": 32,
+      "parameters": 1,
+      "operations": 16,
+      "core": 1710,
+      "packet": 7536,
+      "code": 620,
+      "frame": 144,
+      "object": 1304,
+      "v1_frontend": 152950,
+      "v2_steps": {
+        "packet": 1703200,
+        "lower": 283236,
+        "write": 32675,
+        "frontend": 164738
+      }
+    }
+  ],
+  "refusals": {
+    "syntax": {
+      "stage": "frontend",
+      "code": 4294967295
+    },
+    "constant-u8": {
+      "stage": "packet",
+      "code": 4294967291
+    },
+    "constant-u64": {
+      "stage": "packet",
+      "code": 4294967291
+    },
+    "effects": {
+      "stage": "packet",
+      "code": 4294967291
+    },
+    "private": {
+      "stage": "packet",
+      "code": 4294967291
+    },
+    "unknown-value": {
+      "stage": "lower",
+      "code": 4294967293
+    },
+    "width": {
+      "stage": "lower",
+      "code": 4294967293
+    },
+    "duplicate": {
+      "stage": "lower",
+      "code": 4294967293
+    },
+    "return": {
+      "stage": "lower",
+      "code": 4294967293
+    },
+    "symbol": {
+      "stage": "symbol",
+      "code": null
+    },
+    "reserved": {
+      "stage": "profile",
+      "code": null
+    },
+    "too-long": {
+      "stage": "source-size",
+      "code": null
+    },
+    "core-json": {
+      "stage": "packet",
+      "code": 4294967295
+    }
+  },
+  "raw_controls": [
+    "short-packet",
+    "object-tag"
+  ],
+  "limit": {
+    "operations": 32,
+    "step_limit": 3000000,
+    "rejected": true
+  }
+}
