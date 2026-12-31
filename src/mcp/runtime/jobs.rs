@@ -4934,12 +4934,14 @@ where
 
 pub async fn status_job(params: ProcessRefParams) -> Result<String> {
 	let record = check_ref(&params)?;
-	let status = status_observation(&record, 0).await?;
+	let outcome = status_observation(&record, 0).await;
+	let observed = outcome.is_ok();
+	let status = retain_status_observation(&record, outcome);
 	let completion = observation_completion_audit(
 		"process_status",
 		&params.host,
 		&params.job_id,
-		&json!({"phase":"observation","ok":true}),
+		&json!({"phase":"observation","ok":observed}),
 	)
 	.await;
 	Ok(serde_json::to_string_pretty(
@@ -4954,17 +4956,37 @@ pub async fn wait_job(params: ProcessWaitParams) -> Result<String> {
 	};
 	let record = check_ref(&reference)?;
 	let wait = params.timeout_seconds.unwrap_or(10).min(30);
-	let status = status_observation(&record, wait).await?;
+	let outcome = status_observation(&record, wait).await;
+	let observed = outcome.is_ok();
+	let status = retain_status_observation(&record, outcome);
 	let completion = observation_completion_audit(
 		"process_wait",
 		&params.host,
 		&params.job_id,
-		&json!({"phase":"observation","ok":true}),
+		&json!({"phase":"observation","ok":observed}),
 	)
 	.await;
 	Ok(serde_json::to_string_pretty(
 		&retain_observation_after_audit(status, completion, &record.host, &record.id),
 	)?)
+}
+
+fn retain_status_observation(record: &JobRecord, outcome: Result<Value>) -> Value {
+	match outcome {
+		Ok(status) => status,
+		Err(_) => {
+			// Only already-admitted original identities reach this boundary. A
+			// failed observation cannot prove absence, completion or permission
+			// to start a replacement; upstream diagnostics may contain private paths.
+			let mut status = unavailable_status(&record.id);
+			status["host"] = json!(record.host);
+			status["reconcile_via"] = json!("process_status");
+			status["reconcile_warning"] = json!(
+				"Existing job status could not be observed. Keep this host and job_id; do not submit a replacement job."
+			);
+			status
+		}
+	}
 }
 
 pub async fn read_job(params: ProcessReadParams) -> Result<String> {
@@ -5678,6 +5700,10 @@ mod registry_prefill_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "jobs_observe_request_tests.rs"]
 mod observe_request_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "jobs_status_observation_tests.rs"]
+mod status_observation_tests;
 
 #[cfg(all(test, unix))]
 #[path = "jobs_registry_concurrency_bench.rs"]
