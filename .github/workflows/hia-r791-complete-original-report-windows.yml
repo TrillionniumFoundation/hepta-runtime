@@ -1,0 +1,63 @@
+name: Return fixed windows of complete original R791 reports
+
+on:
+  push:
+    branches: ['audit/hia-r791-complete-original-report-windows-a79e-r1']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-originals:
+    name: Read complete original ${{ matrix.key }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        key: [complete_mcp_0, complete_mcp_1, complete_object_0, complete_object_1]
+    steps:
+      - name: Read only the small external audit carrier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Parse complete frozen reader text and verify plan bytes
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast, hashlib, pathlib
+          root=pathlib.Path("audit/r791-original-readback")
+          required={
+            "READER.py":(17718,"bd04fc63319b8c98c90c8160b7db51358ee12eb08410582114c192e97def7564"),
+            "PLAN.json":(10699,"f7c9045dbdba058b95e034c0ba07efb2e1eeeefb3b57bc6b01312585120d4c59"),
+          }
+          for name,(size,digest) in required.items():
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              if name.endswith(".py"):
+                  ast.parse(raw,filename=str(root/name))
+          print("PASS_COMPLETE_FROZEN_READER_AST_AND_PLAN_BYTES; zero project execution")
+          PY
+      - name: Read exact original reports or ARM cancellation without executing products
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          READBACK_KEY: ${{ matrix.key }}
+        run: |
+          set -euo pipefail
+          python3 -I -B audit/r791-original-readback/READER.py \
+            --plan audit/r791-original-readback/PLAN.json \
+            --key "$READBACK_KEY" \
+            --output "$RUNNER_TEMP/r791-original-$READBACK_KEY"
+      - name: Preserve complete original ZIP, full manifest, original reports and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r791-pinned-reports-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r791-original-${{ matrix.key }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
