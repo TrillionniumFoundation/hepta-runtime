@@ -1,0 +1,225 @@
+{
+  "schema": "hepta.audit.runtime-main22e-merge-source.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source": {
+    "commit": "bf947814fe5fef2222f9e638e816916a0aec2113",
+    "tree": "674892ca50edcf6263c952d6306f6ca72c9781d3",
+    "ordered_parents": [
+      "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+      "22e35749ffb1a9b6aeb21297436c955c4b05958e"
+    ],
+    "files": 12217,
+    "bytes": 481195600,
+    "branch": "staging/hia-runtime-main-merge-source-a79e-r1"
+  },
+  "raw_commit": {
+    "sha": "75ac6356ccda894da5fe081fafd8ef938c0de47b",
+    "bytes": 990,
+    "sha256": "60b96291293bf87fe9a83ed89314085b418b2c31163120f8328977c2cfdf6414",
+    "source": "tree 674892ca50edcf6263c952d6306f6ca72c9781d3\nparent 85fe369f64e58ad43c609cccf44d20cb593e31c7\nparent 22e35749ffb1a9b6aeb21297436c955c4b05958e\nauthor Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798731844 -0500\ncommitter Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798731844 -0500\n\nMerge Runtime main scoped deployment and bind recovery to the transaction plan [skip ci]\n\nPreserve the five new Colab files from main 22e35749 and the complete 85fe369 source. Require the saved complete transaction-plan binding before verify or rollback acquires lifecycle locks. Retain the original 49 test bodies and historical result, add four missing/changed-plan controls, and distinguish current source pins from historical qualification.\n\nThis is a source-only integration snapshot. The final Core pin, generated Runtime bindings, original 144-test Colab discovery, Rust profiles, package checks, Worker and consumer qualifications remain to be executed on the final source pair."
+  },
+  "complete_added_rows": [
+    {
+      "path": "tools/cloud-compute/colab/SCOPED_DEPLOYMENT_TEST_RESULT.json",
+      "mode": "100644",
+      "git_blob": "697eeab7f2bf12fc41b931a7b341c85bc608eab2",
+      "bytes": 1203,
+      "sha256": "e787a78c952d6c153ca61f3750c2ef1e1c6ab3018b56877138372ac20a5f7d23"
+    },
+    {
+      "path": "tools/cloud-compute/colab/SCOPED_RELEASE_DEPLOYMENT.md",
+      "mode": "100644",
+      "git_blob": "caabccc7cca7c69dcb3c40f031c0c8f8e3bbea74",
+      "bytes": 10708,
+      "sha256": "51d55802f7f2b9213648c116e273fdd4c88cf1d78f770cbc2c8ff2c03a2a630b"
+    },
+    {
+      "path": "tools/cloud-compute/colab/scoped_deployment.py",
+      "mode": "100644",
+      "git_blob": "d5a0a71249b0b5b42bdd3b9f42764250d5113857",
+      "bytes": 36863,
+      "sha256": "a56163ab77cad6ff4f5929b9356644c68be56730f580ab7ac8b416ceb6559cbd"
+    },
+    {
+      "path": "tools/cloud-compute/colab/scoped_release_dispatcher.py",
+      "mode": "100644",
+      "git_blob": "2d6dff76298f8144f76119b706351a6a00d03cd9",
+      "bytes": 37996,
+      "sha256": "daaea271e589e639b8cd914773429e1733fac7aa3b5d243b93fab7ca21b7606e"
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_scoped_deployment.py",
+      "mode": "100644",
+      "git_blob": "43eff11f5af5c2d7e1dc70842e8230a06a4ad815",
+      "bytes": 21135,
+      "sha256": "35c6edd04105452aaa6a4b45908acf57429bfef6879c1abe21e4a7075fcd5c6c"
+    }
+  ],
+  "parent_tree_review": {
+    "levels": [
+      {
+        "prefix": "",
+        "only_changed_child": "tools",
+        "before": "7ebf87ec9bc66173a907f1a926f59bb9e9b2054f",
+        "after": "48bd8daddca5aaac7f0ec5a479a1509c67db2a3a"
+      },
+      {
+        "prefix": "tools",
+        "only_changed_child": "cloud-compute",
+        "before": "71ff2b3a0aed7c10733e6c3a6f1e4baaf59658cb",
+        "after": "41f02d4c3457f6b404ef6ca7c2a3a8eec0e3ef05"
+      },
+      {
+        "prefix": "tools/cloud-compute",
+        "only_changed_child": "colab",
+        "before": "35b97a31e642be97a45476a322b516e869d2aadc",
+        "after": "4654533791c4eb794acbf4e269dcea6aca91de71"
+      }
+    ],
+    "changed": [
+      {
+        "path": "tools/cloud-compute/colab/SCOPED_DEPLOYMENT_TEST_RESULT.json",
+        "before": null,
+        "after": {
+          "path": "SCOPED_DEPLOYMENT_TEST_RESULT.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "697eeab7f2bf12fc41b931a7b341c85bc608eab2",
+          "size": 1203,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/697eeab7f2bf12fc41b931a7b341c85bc608eab2"
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/SCOPED_RELEASE_DEPLOYMENT.md",
+        "before": null,
+        "after": {
+          "path": "SCOPED_RELEASE_DEPLOYMENT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "caabccc7cca7c69dcb3c40f031c0c8f8e3bbea74",
+          "size": 10708,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/caabccc7cca7c69dcb3c40f031c0c8f8e3bbea74"
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/scoped_deployment.py",
+        "before": null,
+        "after": {
+          "path": "scoped_deployment.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d5a0a71249b0b5b42bdd3b9f42764250d5113857",
+          "size": 36863,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/d5a0a71249b0b5b42bdd3b9f42764250d5113857"
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/scoped_release_dispatcher.py",
+        "before": null,
+        "after": {
+          "path": "scoped_release_dispatcher.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2d6dff76298f8144f76119b706351a6a00d03cd9",
+          "size": 37996,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/2d6dff76298f8144f76119b706351a6a00d03cd9"
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/test_scoped_deployment.py",
+        "before": null,
+        "after": {
+          "path": "test_scoped_deployment.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "43eff11f5af5c2d7e1dc70842e8230a06a4ad815",
+          "size": 21135,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/43eff11f5af5c2d7e1dc70842e8230a06a4ad815"
+        }
+      }
+    ],
+    "source_files": 12217,
+    "source_bytes": 481195600,
+    "base": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "tree": "674892ca50edcf6263c952d6306f6ca72c9781d3"
+  },
+  "complete_patch_review": [
+    {
+      "path": "tools/cloud-compute/colab/scoped_deployment.py",
+      "spans": [
+        {
+          "offset_utf8": 31509,
+          "unique": true
+        }
+      ],
+      "before": "014eea31b0a60f81cb766d6508be50428de4468e",
+      "after": "d5a0a71249b0b5b42bdd3b9f42764250d5113857",
+      "full_forward_inverse_equal": true,
+      "full_sha256_git_equal": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_scoped_deployment.py",
+      "spans": [
+        {
+          "offset_utf8": 15977,
+          "unique": true
+        },
+        {
+          "offset_utf8": 16965,
+          "unique": true
+        },
+        {
+          "offset_utf8": 19235,
+          "unique": true
+        }
+      ],
+      "before": "a400f307038733f0af8e87aa20d899a98116df3b",
+      "after": "43eff11f5af5c2d7e1dc70842e8230a06a4ad815",
+      "full_forward_inverse_equal": true,
+      "full_sha256_git_equal": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/SCOPED_RELEASE_DEPLOYMENT.md",
+      "spans": 1,
+      "full_forward_inverse_equal": true,
+      "full_sha256_git_equal": true
+    }
+  ],
+  "packets": {
+    "code_and_tests": "a20d74b72450efa707570a9b2bbb666197e980fd",
+    "current_vs_historical_documentation": "6ce1bbbc6dd7c5554f04ed68acc1e901f738c5ff",
+    "incoming_five_files": "df37c2ac0f470c6abcbeb6e09849e0db1eac9b29"
+  },
+  "admission": {
+    "current_scoped_methods": 53,
+    "original_scoped_methods": 49,
+    "new_missing_and_changed_plan_controls": 4,
+    "complete_colab_discovery": 144,
+    "executed_methods": 0,
+    "colab_activation": false,
+    "qualification": "Source-only, original historical result preserved, no qualification transferred"
+  },
+  "writer_bindings": {
+    "BASE": "bf947814fe5fef2222f9e638e816916a0aec2113",
+    "SEED_PARENT": "bf947814fe5fef2222f9e638e816916a0aec2113",
+    "S_parent": "bf947814fe5fef2222f9e638e816916a0aec2113",
+    "OLD_CORE": "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
+    "CORE": null,
+    "CORE_TREE": null,
+    "owners": 3,
+    "owner_seconds": 180,
+    "cleanup_seconds": 3,
+    "whole_seconds": 570,
+    "original_commands": 16,
+    "new_colab_leaves_in_generated_write_allowlist": false
+  },
+  "original_colab_gate": {
+    "run": 52986308985,
+    "job": 164057621976,
+    "source": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "methods": 91,
+    "sdk_methods": 12,
+    "observation": "Previously queued; inputs retained, no redispatch"
+  },
+  "final_product_qualified": false
+}
