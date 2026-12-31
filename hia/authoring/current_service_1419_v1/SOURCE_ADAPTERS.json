@@ -1,0 +1,147 @@
+{
+  "compiler_dispatch": {
+    "changes": [
+      [
+        "SELF = 'scripts/public_hia_service_compiler.py'\n",
+        "SELF = 'scripts/public_hia_service_compiler.py'\nCURRENT_1419_EXTERNAL = 'native/public_hia_service_current_1419_sources.json'\nCURRENT_1419_BUILDER = 'scripts/public_hia_service_external_1419.py'\nCURRENT_1419_SOURCE = {\n    'reviewed_source': '1419c7764ec2dbcb469ed55aa0055104289b3b2a',\n    'reviewed_source_tree': '85021805cc3e41da710240f8bab73e0318441852',\n    'retained_prefix': 'authoring/public_hia_service_current_1419',\n    'schema': 'hepta.runtime.public-hia-service-external-sources.v2',\n    'profile': 'current-core-twelve-tool-v1',\n}\n"
+      ],
+      [
+        "class CurrentServiceCompiler:\n",
+        "def selected_service_builder(runtime, external_sources):\n    \"\"\"Select the separately named 1419 domain before any native construction.\"\"\"\n    selected_profile_path(runtime, external_sources)\n    if external_sources != CURRENT_1419_EXTERNAL:\n        return BUILDER\n    path = selected_profile_path(runtime, external_sources)\n    raw = read_regular(path)\n    manifest = json.loads(raw, object_pairs_hook=unique)\n    require(type(manifest) is dict\n            and all(manifest.get(key) == value for key, value in CURRENT_1419_SOURCE.items()),\n            'explicit 1419 service source domain differs')\n    require(read_regular(path) == raw, 'selected service source changed during selection')\n    return CURRENT_1419_BUILDER\n\n\nclass CurrentServiceCompiler:\n"
+      ],
+      [
+        "    try:\n        selected = json.loads(read_regular(selected_profile_path(Path(runtime).absolute(), compiler_profile)),\n",
+        "    try:\n        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)\n        builder_path = Path(runtime).absolute() / builder_name\n        builder_raw = read_regular(builder_path)\n        selected = json.loads(read_regular(selected_profile_path(Path(runtime).absolute(), compiler_profile)),\n"
+      ],
+      [
+        "        builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)\n",
+        "        require(compiler.runtime / builder_name == builder_path, 'selected service builder root differs')\n        builder = load_module('hia_current_complete_service_builder', builder_path)\n        require(read_regular(builder_path) == builder_raw, 'selected service builder changed during loading')\n"
+      ],
+      [
+        "        target, report = builder.build_service(compiler.runtime, compiler, output,\n                                              external_sources=external_sources)\n        compiler._recheck()\n",
+        "        target, report = builder.build_service(compiler.runtime, compiler, output,\n                                              external_sources=external_sources)\n        require(read_regular(builder_path) == builder_raw, 'selected service builder changed during construction')\n        compiler._recheck()\n"
+      ],
+      [
+        "    names = (SELF, BUILDER, compiler_profile)\n",
+        "    names = (SELF, BUILDER, compiler_profile)\n    builder_name = selected_service_builder(root, external_sources)\n    if builder_name != BUILDER:\n        names += (builder_name,)\n"
+      ]
+    ],
+    "current": {
+      "bytes": 35879,
+      "git_blob": "03401780c4ef26703d35e522a37a170f279d7f8c",
+      "mode": 420,
+      "sha256": "202c407972aa9efbaa038c5f5ac4dbe35c4c7d7e59cb00d1030b55e269233fe5"
+    },
+    "current_path": "scripts/public_hia_service_compiler.py",
+    "native_failure_fallback_allowed": false,
+    "original": {
+      "bytes": 34004,
+      "git_blob": "8987dbb5b06be13712be6a3a625a3517b94977ca",
+      "mode": 420,
+      "sha256": "7e6ebfc4dec91dfadc4b012284330672588f295267ffe60946ab3b57908d6ce2"
+    },
+    "original_path": "authoring/current_service_1419_v1/retained/public_hia_service_compiler.py",
+    "whole_original_source_inverse_exact": true
+  },
+  "derived_sources": [
+    {
+      "changes": [
+        [
+          "CURRENT_STATE_AUTHOR = 'authoring/public_hia_worker_current/author_inherited_state.py'",
+          "CURRENT_STATE_AUTHOR = 'authoring/public_hia_worker_current_1419/author_inherited_state.py'"
+        ],
+        [
+          "CURRENT_STATE_NAME = 'mcp_service_inherited_controller_state_current_v1'",
+          "CURRENT_STATE_NAME = 'mcp_service_inherited_controller_state_current_1419_v1'"
+        ],
+        [
+          "CURRENT_UPSTREAM = 'authoring/public_hia_service_current'",
+          "CURRENT_UPSTREAM = 'authoring/public_hia_service_current_1419'"
+        ]
+      ],
+      "current": {
+        "bytes": 51020,
+        "git_blob": "b902103897f3a97a4d78780126a980fac335f4b6",
+        "mode": 420,
+        "sha256": "f28d4d48a2d85bb8f13d5b87fc429cb4c606b8913fc1a506360cd8e13282be5b"
+      },
+      "current_path": "scripts/public_hia_service_external_1419.py",
+      "original": {
+        "bytes": 51005,
+        "git_blob": "2c906d9e4cde861bd64e05690d3d4d44e1a5bbf5",
+        "mode": 420,
+        "sha256": "b0bc43d1f867d3ea58773f6350dd7352b5e39ac86651ca469344a45e7d20d190"
+      },
+      "original_path": "scripts/public_hia_service_external.py",
+      "undeclared_function_or_budget_changes": false,
+      "whole_original_source_inverse_exact": true
+    },
+    {
+      "changes": [
+        [
+          "MANIFEST = 'native/public_hia_service_current_sources.json'",
+          "MANIFEST = 'native/public_hia_service_current_1419_sources.json'"
+        ],
+        [
+          "PREFIX = 'authoring/public_hia_service_current'",
+          "PREFIX = 'authoring/public_hia_service_current_1419'"
+        ],
+        [
+          "STATE = 'authoring/public_hia_worker_current/author_inherited_state.py'",
+          "STATE = 'authoring/public_hia_worker_current_1419/author_inherited_state.py'"
+        ],
+        [
+          "STATE_NAME = 'mcp_service_inherited_controller_state_current_v1'",
+          "STATE_NAME = 'mcp_service_inherited_controller_state_current_1419_v1'"
+        ],
+        [
+          "runtime / 'scripts/public_hia_service_external.py'",
+          "runtime / 'scripts/public_hia_service_external_1419.py'"
+        ],
+        [
+          "output / 'CURRENT_ADAPTER_SOURCE_RELATION.json'",
+          "output / 'authoring/current_service_1419_v1/CURRENT_ADAPTER_SOURCE_RELATION.json'"
+        ],
+        [
+          "output / 'ADAPTERS.stdout'",
+          "output / 'authoring/current_service_1419_v1/ADAPTERS.stdout'"
+        ],
+        [
+          "output / 'ADAPTERS.stderr'",
+          "output / 'authoring/current_service_1419_v1/ADAPTERS.stderr'"
+        ]
+      ],
+      "current": {
+        "bytes": 17100,
+        "git_blob": "d722e0b429ff82fa0d282ce7d1553c19c8810b78",
+        "mode": 420,
+        "sha256": "aafa219507777d59a43d85226a486ed4f7eff83d6bcb3d85b63d1f9e81b0cfcc"
+      },
+      "current_path": "scripts/prepare_current_service_1419_sources.py",
+      "original": {
+        "bytes": 16973,
+        "git_blob": "15ac432502d62e86dfdbc6ea780410b5db10b8ea",
+        "mode": 420,
+        "sha256": "2ab732d235067ccc2c4d6a7fb83fe08ef4f673af22da374d4715d530e3d0f094"
+      },
+      "original_path": "scripts/prepare_current_service_sources.py",
+      "undeclared_function_or_budget_changes": false,
+      "whole_original_source_inverse_exact": true
+    }
+  ],
+  "frozen_03b2": {
+    "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+    "source_tree_rewritten": false,
+    "tree": "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+  },
+  "hepta_source": {
+    "commit": "1419c7764ec2dbcb469ed55aa0055104289b3b2a",
+    "tree": "85021805cc3e41da710240f8bab73e0318441852"
+  },
+  "native_execution_qualified": false,
+  "original_domains_and_native_budgets_unchanged": true,
+  "parent_commit": "a76a64883fcec6dc6a56a5081caaa4ac464647ba",
+  "production_activated": false,
+  "schema": "hepta.runtime.current-service-1419-source-adapters.v1",
+  "whole_runtime_replaced": false
+}
