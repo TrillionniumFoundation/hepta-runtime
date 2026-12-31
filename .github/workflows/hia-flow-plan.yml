@@ -15,6 +15,10 @@ on:
       - 'experiments/hia_simd_macos/**'
       - 'experiments/hia_simd_blocks/**'
       - 'experiments/hia_simd_forward/**'
+      - 'experiments/hia_simd_mla/**'
+      - 'experiments/hia_simd_pair/**'
+      - 'experiments/hia_simd_order/**'
+      - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_platform/**'
@@ -39,6 +43,10 @@ on:
       - 'experiments/hia_simd_macos/**'
       - 'experiments/hia_simd_blocks/**'
       - 'experiments/hia_simd_forward/**'
+      - 'experiments/hia_simd_mla/**'
+      - 'experiments/hia_simd_pair/**'
+      - 'experiments/hia_simd_order/**'
+      - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_platform/**'
@@ -77,6 +85,10 @@ jobs:
             /experiments/hia_simd_macos/
             /experiments/hia_simd_blocks/
             /experiments/hia_simd_forward/
+            /experiments/hia_simd_mla/
+            /experiments/hia_simd_pair/
+            /experiments/hia_simd_order/
+            /experiments/hia_lesson_proofs/
             /experiments/hia_x64_flags/
             /experiments/hia_call_targets/
             /experiments/hia_portable_platform/
@@ -91,11 +103,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          ref: b271d618d9af23d38eef3e37c2ad7e91a6f90739
           path: hepta-source
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /hepta/
+            /experiments/hia_v2_examples/
             /examples/hia_bootstrap/assembly_core_frontend.hepta
             /examples/hia_bootstrap/core_admission.hepta
             /experiments/hia_arm64_leaf_frame/Frame.lean
@@ -126,6 +140,13 @@ jobs:
           node experiments/hia_simd_blocks/review.mjs "$RUNNER_TEMP/blocks"
           D=experiments/hia_simd_forward
           python3 -ISB "$D/review.py" "$D" "$RUNNER_TEMP/forward" --numbers | cmp - "$D/results.json"
+          D=experiments/hia_simd_mla
+          python3 -ISB "$D/review.py" "$D" "$RUNNER_TEMP/mla" | cmp - "$D/results.json"
+          for part in pair order; do
+            D="experiments/hia_simd_$part"
+            python3 -ISB "$D/audit.py"
+            python3 -ISB "$D/trial.py" review "$D" "$RUNNER_TEMP/$part" | cmp - "$D/results.json"
+          done
           node experiments/hia_x64_flags/run.mjs hepta-source test | cmp - experiments/hia_x64_flags/results.json
           node experiments/hia_flow_plans/run.mjs hepta-source
           node experiments/hia_arm64_flags/run.mjs hepta-source
@@ -139,6 +160,8 @@ jobs:
           "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
           "$P" -IB experiments/hia_arm64_neon/prove.py
           "$P" -IB experiments/hia_x64_flags/check_returns.py
+          D=experiments/hia_lesson_proofs
+          "$P" -IB "$D/check.py" hepta-source | cmp - "$D/report.json"
           "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
           "$P" -IB experiments/hia_arm64_flags/check_flags.py experiments/hia_arm64_flags/Frame.lean "$RUNNER_TEMP/Flags.lean"
           "$P" -B experiments/hia_flow_plans/checker.py hepta-source "$RUNNER_TEMP/checker"

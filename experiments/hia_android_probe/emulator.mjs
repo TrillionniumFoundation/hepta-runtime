@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import {spawn,spawnSync} from "node:child_process"
 import {createHash,randomInt,randomUUID} from "node:crypto"
-import {closeSync,mkdirSync,openSync,readFileSync,readSync} from "node:fs"
+import {closeSync,mkdirSync,openSync,readFileSync,readSync,statfsSync} from "node:fs"
 import {join} from "node:path"
 import {createServer} from "node:net"
 import {setTimeout as sleep} from "node:timers/promises"
@@ -77,7 +77,9 @@ async function simulate(sdk,work,binary,expected,digest) {
   const serial="emulator-"+consolePort
   env.ANDROID_ADB_SERVER_PORT=String(serverPort)
   env.ANDROID_SERIAL=serial
-  console.error("HIA Android image",JSON.stringify({...packages,accel}))
+  const disk=statfsSync(work)
+  console.error("HIA Android image",JSON.stringify({...packages,accel,
+    availableMiB:Math.floor(disk.bavail*disk.bsize/1048576)}))
   const help=spawnSync(emulator,["-help-all"],{...options,encoding:"utf8",timeout:20000,maxBuffer:2**20})
   const metricOption=/\s-no-metrics\b/.test((help.stdout||"")+(help.stderr||""))?["-no-metrics"]:[]
   const owned=[]
@@ -85,8 +87,15 @@ async function simulate(sdk,work,binary,expected,digest) {
     const child=spawn(program,args,{...options,stdio:["ignore","pipe","pipe"]})
     child.label=program===adb?"adb":"emulator"
     child.diagnostics=new Set()
+    child.messages=[]
     const collect=chunk=>{
       const line=chunk.toString().toLowerCase()
+      if (child.label==="emulator") for (const row of line.split(/[\r\n]+/)) {
+        if (!/\b(error|fatal|panic|unsupported|not supported|no space|not enough|requires hardware)\b/.test(row)) continue
+        if (/token|password|key=|authorization|cookie/i.test(row)) continue
+        const message=row.replace(/[^ -~]/g,"").replace(/\/[^ ]+/g,"<path>").slice(0,200)
+        if (child.messages.length<8) child.messages.push(message)
+      }
       for (const key of ["unknown option","unknown avd","invalid option","unknown parameter",
         "invalid command","invalid port","cannot find","not found","no such file",
         "insufficient","disk space","not enough","insufficient disk","not enough space","unknown gpu","requires kvm","is not supported","invalid avd","no accelerator","not installed","failed to create","failed to start","is too small","missing kernel","cannot run","gpu mode","swiftshader",
@@ -106,7 +115,7 @@ async function simulate(sdk,work,binary,expected,digest) {
     for (const child of owned) {
       if (child.failure) throw child.failure
       assert.ok(child.pid && child.exitCode===null && child.signalCode===null,JSON.stringify({
-        process:child.label,exit:child.exitCode,signal:child.signalCode,diagnostics:[...child.diagnostics]}))
+        process:child.label,exit:child.exitCode,signal:child.signalCode,diagnostics:[...child.diagnostics],messages:child.messages}))
     }
   }
   const device=(args,timeout)=>{
@@ -119,7 +128,7 @@ async function simulate(sdk,work,binary,expected,digest) {
     await sleep(1500)
     checkChildren()
     start(emulator,["-avd",name,"-port",String(consolePort),"-no-window","-no-audio",
-      "-no-boot-anim","-no-snapshot",...metricOption,"-gpu","swiftshader",
+      "-no-boot-anim","-no-snapshot",...metricOption,"-gpu","software","-feature","-Vulkan",
       "-partition-size","2048","-camera-front","none","-camera-back","none","-memory","2048","-accel",accel])
     await sleep(4000)
     device(["wait-for-device"],360000)

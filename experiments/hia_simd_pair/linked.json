@@ -1,0 +1,187 @@
+{
+  "cpp": {
+    "block": [
+      "ldp q1, q2, [x9, #-0x20]",
+      "ldp q3, q4, [x9], #0x40",
+      "ldp q5, q6, [x10, #-0x20]",
+      "ldp q7, q16, [x10], #0x40",
+      "mla.4s v5, v1, v0",
+      "mla.4s v6, v2, v0",
+      "mla.4s v7, v3, v0",
+      "mla.4s v16, v4, v0",
+      "stp q5, q6, [x11, #-0x20]",
+      "stp q7, q16, [x11], #0x40",
+      "subs x12, x12, #0x10",
+      "b.ne 0x1000036c8"
+    ],
+    "instructions": 12,
+    "opcodes": {
+      "b.ne": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "subs": 1
+    },
+    "pointerWritebacks": 3,
+    "rows": 16
+  },
+  "hia": {
+    "block": [
+      "ldr q0, [x0], #0x10",
+      "ldr q1, [x1], #0x10",
+      "shl.4s v2, v0, #0x10",
+      "add.4s v0, v0, v1",
+      "add.4s v0, v0, v2",
+      "str q0, [x6], #0x10",
+      "sub x7, x7, #0x4",
+      "cmp x7, #0x4",
+      "b.hs 0x100002668"
+    ],
+    "instructions": 9,
+    "opcodes": {
+      "add.4s": 2,
+      "b.hs": 1,
+      "cmp": 1,
+      "ldr": 2,
+      "shl.4s": 1,
+      "str": 1,
+      "sub": 1
+    },
+    "pointerWritebacks": 3,
+    "rows": 4
+  },
+  "m4": {
+    "block": [
+      "ldp q0, q1, [x0], #0x20",
+      "ldp q2, q3, [x0], #0x20",
+      "ldp q4, q5, [x1], #0x20",
+      "ldp q6, q7, [x1], #0x20",
+      "mla.4s v4, v0, v16",
+      "mla.4s v5, v1, v16",
+      "mla.4s v6, v2, v16",
+      "mla.4s v7, v3, v16",
+      "stp q4, q5, [x6], #0x20",
+      "stp q6, q7, [x6], #0x20",
+      "sub x7, x7, #0x10",
+      "cmp x7, #0x10",
+      "b.hs 0x1000026cc"
+    ],
+    "instructions": 13,
+    "opcodes": {
+      "b.hs": 1,
+      "cmp": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "sub": 1
+    },
+    "pointerWritebacks": 6,
+    "rows": 16
+  },
+  "p4": {
+    "block": [
+      "ldp q0, q1, [x0, #0x20]",
+      "ldp q2, q3, [x0], #0x40",
+      "ldp q4, q5, [x1, #0x20]",
+      "ldp q6, q7, [x1], #0x40",
+      "mla.4s v4, v0, v16",
+      "mla.4s v5, v1, v16",
+      "mla.4s v6, v2, v16",
+      "mla.4s v7, v3, v16",
+      "stp q4, q5, [x6, #0x20]",
+      "stp q6, q7, [x6], #0x40",
+      "sub x7, x7, #0x10",
+      "cmp x7, #0x10",
+      "b.hs 0x10000275c"
+    ],
+    "instructions": 13,
+    "opcodes": {
+      "b.hs": 1,
+      "cmp": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "sub": 1
+    },
+    "pointerWritebacks": 3,
+    "rows": 16
+  },
+  "q4": {
+    "block": [
+      "ldp q0, q1, [x0], #0x20",
+      "ldp q2, q3, [x0], #0x20",
+      "ldp q4, q5, [x1], #0x20",
+      "ldp q6, q7, [x1], #0x20",
+      "mla.4s v4, v0, v16",
+      "mla.4s v5, v1, v16",
+      "mla.4s v6, v2, v16",
+      "mla.4s v7, v3, v16",
+      "stp q4, q5, [x6], #0x20",
+      "stp q6, q7, [x6], #0x20",
+      "subs x7, x7, #0x10",
+      "b.hs 0x1000027ec"
+    ],
+    "instructions": 12,
+    "opcodes": {
+      "b.hs": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "subs": 1
+    },
+    "pointerWritebacks": 6,
+    "rows": 16
+  },
+  "r4": {
+    "block": [
+      "ldp q0, q1, [x0, #0x20]",
+      "ldp q2, q3, [x0], #0x40",
+      "ldp q4, q5, [x1, #0x20]",
+      "ldp q6, q7, [x1], #0x40",
+      "mla.4s v4, v0, v16",
+      "mla.4s v5, v1, v16",
+      "mla.4s v6, v2, v16",
+      "mla.4s v7, v3, v16",
+      "stp q4, q5, [x6, #0x20]",
+      "stp q6, q7, [x6], #0x40",
+      "subs x7, x7, #0x10",
+      "b.hs 0x10000287c"
+    ],
+    "instructions": 12,
+    "opcodes": {
+      "b.hs": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "subs": 1
+    },
+    "pointerWritebacks": 3,
+    "rows": 16
+  },
+  "rust": {
+    "block": [
+      "ldp q1, q2, [x10, #-0x20]",
+      "ldp q3, q4, [x10], #0x40",
+      "ldp q5, q6, [x11, #-0x20]",
+      "ldp q7, q16, [x11], #0x40",
+      "mla.4s v5, v1, v0",
+      "mla.4s v6, v2, v0",
+      "mla.4s v7, v3, v0",
+      "mla.4s v16, v4, v0",
+      "stp q5, q6, [x12, #-0x20]",
+      "stp q7, q16, [x12], #0x40",
+      "subs x13, x13, #0x10",
+      "b.ne 0x100003d28"
+    ],
+    "instructions": 12,
+    "opcodes": {
+      "b.ne": 1,
+      "ldp": 4,
+      "mla.4s": 4,
+      "stp": 2,
+      "subs": 1
+    },
+    "pointerWritebacks": 3,
+    "rows": 16
+  }
+}

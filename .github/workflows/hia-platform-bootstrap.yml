@@ -9,6 +9,7 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_arm64_standalone/server.py'
       - 'experiments/hia_simd_context/**'
       - 'experiments/hia_simd_macos/**'
@@ -39,6 +40,7 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_arm64_standalone/server.py'
       - 'experiments/hia_simd_context/**'
       - 'experiments/hia_simd_macos/**'
@@ -392,6 +394,7 @@ jobs:
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_native/
             /experiments/hia_native_roundtrip/
+            /experiments/hia_lesson_proofs/
             /experiments/hia_arm64_standalone/server.py
             /experiments/hia_simd_context/
             /experiments/hia_simd_blocks/
@@ -412,7 +415,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          ref: b271d618d9af23d38eef3e37c2ad7e91a6f90739
           path: hepta-source
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -430,6 +433,7 @@ jobs:
             /examples/hia_safe_core/scalar_add.core.hepta
             /examples/hia_safe_core/source_calls_depth4_u32.core.hepta
             /examples/hia_safe_core/source_calls_depth4_u8.core.hepta
+            /experiments/hia_v2_examples/
             /experiments/hia_a64_cli/cli.hepta
             /experiments/hia_arm64_entry_binding/
             /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
@@ -477,9 +481,19 @@ jobs:
           TMPDIR="$W" node "$D/run.mjs" "$H" "$W/g0" --bootstrap
           node experiments/hia_call_bootstrap/run.mjs "$H" cold > "$W/builder"
           D=experiments/hia_native_roundtrip
-          TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate-linux" > "$W/core.json"
+          mkdir "$W/lessons"
+          TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate-linux" "$W/lessons" > "$W/core.json"
           cmp "$W/core.json" "$D/expected.json"
-          sha256sum "$W/core.json" "$W/gate-linux"
+          cmp "$W/lessons/v2.json" "$D/v2.json"
+          for key in inc dec_sat double_plus_one; do
+            cp "$W/lessons/$key.o" "$W/lessons/$key.exp.o"
+          done
+          L=experiments/hia_lesson_proofs
+          node "$L/capture.mjs" "$H" "$W/lessons" | cmp - "$L/observed.json"
+          sha256sum "$W/core.json" "$W/gate-linux" "$W/lessons/v2.json"
+          cc -O2 -ffreestanding -nostdlib -static -fno-stack-protector -Wl,--build-id=none -Wl,-z,noexecstack \
+            "$D/caller.c" "$W/lessons/inc.o" "$W/lessons/dec_sat.o" "$W/lessons/double_plus_one.o" -o "$W/lessons/checked"
+          prlimit --cpu=10 --core=0 --fsize=0 -- "$W/lessons/checked"
           D=experiments/hia_simd_context
           python3 -ISB "$D/install.py" "$W/gate-linux" "$W/kit"
           python3 -ISB "$D/replay.py" "$W/kit" | cmp - "$D/results.json"

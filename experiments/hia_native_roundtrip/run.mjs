@@ -5,11 +5,12 @@ import {tmpdir} from "node:os"
 import {join,resolve} from "node:path"
 import {spawnSync} from "node:child_process"
 import {need} from "../hia_portable_platform/elf.mjs"
+import {lessons} from "./lessons.mjs"
 import {digest,modules,names} from "./complete.mjs"
 
-const [root,mode,builder,output,...extra]=process.argv.slice(2)
+const [root,mode,builder,output,examples,...extra]=process.argv.slice(2)
 need(root && builder && !extra.length && ["native","qemu"].includes(mode),
-  "node run.mjs HEPTA_ROOT native|qemu BUILDER [NEW_GATE_FILE]")
+  "node run.mjs HEPTA_ROOT native|qemu BUILDER [NEW_GATE_FILE [EXAMPLE_OUTPUT_DIR]]")
 need(process.platform==="linux" && (mode==="qemu" || process.arch==="arm64"),"Linux ARM64 or qemu")
 const pins={
   builder:"54c6f1dc152e09303f7c5bd792201782e206e0d76acf10020d2979f4d542b47a",
@@ -30,8 +31,8 @@ const limits=["--cpu=45","--core=0","--stack=16777216",...(
   mode==="qemu" ? ["--fsize=268435456","--","/usr/bin/qemu-aarch64"] :
     ["--as=2147483648","--fsize=0","--"])]
 let calls=0
-function install(dir,name,bytes) {
-  need(digest(bytes)===pins[name],"tool identity "+name)
+function install(dir,name,bytes,expectedHash=pins[name]) {
+  need(digest(bytes)===expectedHash,"tool identity "+name)
   const file=join(dir,name)
   writeFileSync(file,bytes,{flag:"wx",mode:0o500})
   chmodSync(file,0o500)
@@ -55,7 +56,7 @@ function boot(dir,build,lib) {
   const capacity=build(lib.capacity)
   const check=install(dir,"capacity",capacity)(lib.check)
   const admit=install(dir,"check",check)
-  return {wide,h201,command,parse,render,check,admit,capacity}
+  return {wide,h201,command,parse,render,check,admit,capacity,assemble}
 }
 // The only input executable is the small single-module seed.
 // The other seven executables are materialized exclusively from stdout.
@@ -136,10 +137,19 @@ function replay(dir) {
     writeFileSync(output,lastPolicy,{flag:"wx",mode:0o400})
     need(readFileSync(output).equals(policy),"policy readback")
   }
-  return {format:"hia.native.roundtrip.v1",pins,records,checks,calls,refusals:5,
+  const summary={format:"hia.native.roundtrip.v1",pins,records,checks,calls,refusals:5,
     admitted:43,invalidStatus:Number(refusal),policyImages:3,
     sourceBytes:records.reduce((n,r)=>n+r.sourceBytes,0),
     linkPasses:3,intermediateImages:33,coreBytes:records.reduce((n,r)=>n+r.coreBytes,0)}
+  if (examples) {
+    const expand=install(dir,"expand",tools.assemble(input.v2),
+      "c5f75308b2779a71387e3069e304034b4582342a8d16e4ffe158779c97de1687")
+    const obs=lessons(root,examples,expand,tools,system)
+    obs.commands=calls-summary.calls
+    const file=join(examples,"v2.json")
+    writeFileSync(file,JSON.stringify(obs,null,2)+"\n",{flag:"wx",mode:0o400})
+  }
+  return summary
 }
 const work=mkdtempSync(join(resolve(tmpdir()),"hia-roundtrip-"))
 try {

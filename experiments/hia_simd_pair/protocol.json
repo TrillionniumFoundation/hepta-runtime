@@ -1,0 +1,36 @@
+{
+  "purpose": "Exploratory Z factorial, frozen before sampling. No automatic adoption, threshold or baseline adjustment.",
+  "platform": "Darwin 25.6.0 arm64\nApple M5\nApple clang version 21.0.0 (clang-2100.5.3.3)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\nrustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: aarch64-apple-darwin\nrelease: 1.95.0\nLLVM version: 22.1.2\nPython 3.9.6",
+  "effectiveBytesPerRow": 12,
+  "design": {
+    "m4": "original MLA",
+    "p4": "pair upper/lower",
+    "q4": "fold count",
+    "r4": "both"
+  },
+  "primary": [
+    "r4/m4",
+    "p4/m4",
+    "q4/m4",
+    "r4/p4",
+    "r4/q4"
+  ],
+  "secondary": [
+    "r4/rust",
+    "r4/cpp",
+    "r4/hia"
+  ],
+  "measure": "One run, 14 groups with new random seeds. Seven methods rotated through all seven positions. 64 calls per block. Median time over positions, paired ratios, median over eight contexts in each group, median of 14 groups. Report order statistics 3..12 and every cell. No discarded blocks.",
+  "stopping": "One trial with 28 new data seeds plus one order seed. Reuse none of the 29 starts from the preceding MLA trial. No outlier exclusions or holdout.",
+  "source": "7d189997b155350696efa3b09d7765265232f4aebc4e8f3ce974017120a5b8a1",
+  "objects": "94cb6043cebca52c4beb3057a33cf8428f0d7fd0920300d54948a52ea84593f8",
+  "invokeBlock": "d6b362795793769e283b43f2d8314299f331103175d421a091d702ec00a85cd6",
+  "linked": {
+    "bench.cpp": "695d9744a7dce8e37e4402320e6368609a755e0bb11ddb7348ed5afed805682e",
+    "variant-check.json": "d5ed0573b9d73cadf0f8c1c2e2107c59aea950131fae2f33a89f7518d21bb1d2",
+    "variant.asm": "0c057213e38089501421d57f1ec8072a8f624d41f8795e51db7ff8496c9763dc",
+    "variant": "29940f10b0c333f45f9009698abca3ef8fff1a692bb2d15cc92afd09758eca94",
+    "variant.nm": "af2093856140370a0de7811422c088d5a8ab83ad8d856d3ffa894a9d0f0ef13a",
+    "linked.json": "765cc6d81443604aaec0228b0f4fc2b81c003b1383c89879fbfafbe429cd2234"
+  }
+}

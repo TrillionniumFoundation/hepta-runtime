@@ -82,3 +82,44 @@ seed, a formal semantics of the full ISA, all operating system behavior
 and independent verification of the generated instructions are separate
 obligations. The Python MCP host, the JS controller and the one-time cold
 evaluator remain outside the self-compiled set.
+
+## Optional v2 execution check
+
+Use the same sources as above at [Hepta b271d61](https://github.com/TrillionniumFoundation/Hepta/tree/b271d618d9af23d38eef3e37c2ad7e91a6f90739)
+to include the six arithmetic examples. All earlier source pins still apply.
+Set H to that checkout, W to a private directory containing the trusted
+builder, and D to experiments/hia_native_roundtrip. Use fresh output names.
+
+```sh
+mkdir "$W/lessons"
+TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate2" "$W/lessons" > "$W/pass2.json"
+cmp "$W/pass2.json" "$D/expected.json"
+cmp "$W/lessons/v2.json" "$D/v2.json"
+cc -O2 -ffreestanding -nostdlib -static -fno-stack-protector -Wl,--build-id=none -Wl,-z,noexecstack \
+  "$D/caller.c" "$W/lessons/inc.o" "$W/lessons/dec_sat.o" "$W/lessons/double_plus_one.o" -o "$W/lessons/checked"
+prlimit --cpu=10 --core=0 --fsize=0 -- "$W/lessons/checked"
+```
+
+The final assembler builds an explicit v2 expansion command. Compare direct
+v1, direct v2, expanded v2 and a version with CRLF, a Chinese comment before
+the header and no last LF. The direct HIA parser accepts all four.
+Reordering JSON object keys for the independent Python reference gives
+the expected canonical digests for all three lessons. HIA-to-HIA checks
+compare the full original Core bytes. An out-of-range u8 literal parses
+but must fail Core admission.
+
+The platform router needs a leading language header. For the comment case
+we check direct refusal and call the HIA expander first. The expander
+removes comments and indentation. The renderer recovers the canonical v1
+form. Across five targets the four forms give 60 matching object emissions.
+Use separate v9 copies of the two v8 headers with explicit exports for named
+linkage. Verify six more Linux outputs, compare their complete bytes, link
+only the three pinned results, and check 768 calls against the C oracle.
+The C translation unit supplies only the entry and independent arithmetic
+comparison. The three functions are HIA machine code.
+
+For the x86-64 Linux replay use qemu mode, clang with
+`--target=aarch64-linux-gnu -fuse-ld=lld` instead of the host compiler,
+and run the resulting AArch64 program with `qemu-aarch64` under
+`prlimit --cpu=20 --core=0 --fsize=268435456`. Native and emulated
+replays compare the same objects and output records.

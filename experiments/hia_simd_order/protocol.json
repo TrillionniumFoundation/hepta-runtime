@@ -1,0 +1,37 @@
+{
+  "purpose": "Follow-up to the large 131072-row offset penalty. Test if individual load or store order matters with matched loop shape and pointer writebacks.",
+  "platform": "Darwin 25.6.0 arm64\nApple M5\nApple clang version 21.0.0 (clang-2100.5.3.3)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\nrustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: aarch64-apple-darwin\nrelease: 1.95.0\nLLVM version: 22.1.2\nPython 3.9.6",
+  "effectiveBytesPerRow": 12,
+  "design": {
+    "v4": "inputs high first, output high first",
+    "w4": "inputs low first, output high first",
+    "x4": "inputs high first, output low first",
+    "y4": "inputs low first, output low first"
+  },
+  "primary": [
+    "w4/v4",
+    "y4/x4",
+    "x4/v4",
+    "y4/w4",
+    "y4/v4"
+  ],
+  "secondary": [
+    "y4/rust",
+    "y4/cpp",
+    "y4/hia"
+  ],
+  "selection": "Primary layout offset, report per distribution and across distributions. Base is the alignment control. Report all 8 cells and macro medians. No adoption and no switching.",
+  "measure": "One run, 14 groups with new random seeds. Seven methods rotated through all seven positions. 64 calls per block. Median time over positions, paired ratios, median over eight contexts in each group, median of 14 groups. Report order statistics 3..12 and every cell. No discarded blocks.",
+  "stopping": "One run. Exclude the 29 starts in each previous trial and all historical timing starts. No extra sampling, outlier removal or holdout.",
+  "source": "3b1264037d0060624f524d382e62edce1cecb8547c1a435500a0689c03ef5d7d",
+  "objects": "a0047240bad522ecb7767323ec5d12c36dfe8ec6998a2ba877352d3a4857e9c8",
+  "invokeBlock": "d6b362795793769e283b43f2d8314299f331103175d421a091d702ec00a85cd6",
+  "linked": {
+    "bench.cpp": "5a855bea31d1852ce77dd89672a0be413845e235ed4775ef5984358fb144ff9d",
+    "variant-check.json": "e0b64de2b51248263ed1ebab97bf27244759c46eb37c2153169d3307e8785c2e",
+    "variant.asm": "51f2d83505e83f842f9e7826fbefe9f2af0356220d9f1f51037af08ad8c6afb5",
+    "variant": "a1f28174cc8a682ad8ade80a6769be9543d2e03ec16ed4c3bbb942c1f11e2f1d",
+    "variant.nm": "e43188f799fd00ca59c7341a464fe1e705d6e3c2c96aa8f5c65419e7fd3da505",
+    "linked.json": "7f49fa60107c6c6a831735e9f8e7bed65f1380c8f82fead1ee9347823be06ef3"
+  }
+}

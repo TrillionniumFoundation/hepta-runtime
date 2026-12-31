@@ -1,0 +1,350 @@
+{
+  "inc": {
+    "object_base64": "f0VMRgIBAQAAAAAAAAAAAAEAtwABAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAEAAAAAAAEAABQAEAP8HQNH+AwD5ABxA0+ADAvkgAIDSAACg8gAAwPIAAODy4AsC+eADQvnhC0L5AAABiwAcQNPgEwL54BNC+f4DQPn/B0CRwANf1gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAASAAEAAAAAAAAAAABIAAAAAAAAAABpbmMAAC50ZXh0AC5zeW10YWIALnN0cnRhYgAuc2hzdHJ0YWIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAGAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABIAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAcAAAACAAAAAAAAAAAAAAAAAAAAAAAAAIgAAAAAAAAAMAAAAAAAAAADAAAAAQAAAAgAAAAAAAAAGAAAAAAAAAAPAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAC4AAAAAAAAAAUAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAFwAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAvQAAAAAAAAAhAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+    "core": {
+      "schema": "hepta.hia.program.v9",
+      "module": "increment",
+      "exports": [
+        "inc"
+      ],
+      "functions": [
+        {
+          "name": "inc",
+          "params": [
+            {
+              "name": "x",
+              "type": "u8"
+            }
+          ],
+          "returns": [
+            "u8"
+          ],
+          "effects": [],
+          "entry": "start",
+          "blocks": [
+            {
+              "id": "start",
+              "params": [
+                {
+                  "name": "x",
+                  "type": "u8"
+                }
+              ],
+              "ops": [
+                {
+                  "out": [
+                    {
+                      "name": "one",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "const",
+                  "args": [],
+                  "attrs": {
+                    "value": 1
+                  }
+                },
+                {
+                  "out": [
+                    {
+                      "name": "result",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "int.add.wrap",
+                  "args": [
+                    "x",
+                    "one"
+                  ],
+                  "attrs": {}
+                }
+              ],
+              "term": {
+                "op": "ret",
+                "values": [
+                  "result"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dec_sat": {
+    "object_base64": "f0VMRgIBAQAAAAAAAAAAAAEAtwABAAAAAAAAAAAAAAAAAAAAAAAAAFgBAAAAAAAAAAAAAEAAAAAAAEAABQAEAP8HQNH+AwD5ABxA0+ADAvkAAIDSAACg8gAAwPIAAODy4AsC+eADQvnhC0L5HwAB6+AXn5oAAEDT4BMC+eATQvnAAAC04ANC+eALAPngC0D54BsC+QYAABTgA0L54AsA+eALQPngIwL5BQAAFOAbQvn+A0D5/wdAkcADX9YgAIDSAACg8gAAwPIAAODy4CsC+eAjQvnhK0L5AAABywAcQNPgMwL54DNC+f4DQPn/B0CRwANf1gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAEgABAAAAAAAAAAAAtAAAAAAAAAAAZGVjX3NhdAAALnRleHQALnN5bXRhYgAuc3RydGFiAC5zaHN0cnRhYgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAGAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAC0AAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAcAAAACAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAAAAAAAMAAAAAAAAAADAAAAAQAAAAgAAAAAAAAAGAAAAAAAAAAPAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAoAQAAAAAAAAkAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAFwAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMQEAAAAAAAAhAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+    "core": {
+      "schema": "hepta.hia.program.v9",
+      "module": "saturating_decrement",
+      "exports": [
+        "dec_sat"
+      ],
+      "functions": [
+        {
+          "name": "dec_sat",
+          "params": [
+            {
+              "name": "x",
+              "type": "u8"
+            }
+          ],
+          "returns": [
+            "u8"
+          ],
+          "effects": [],
+          "entry": "start",
+          "blocks": [
+            {
+              "id": "start",
+              "params": [
+                {
+                  "name": "x",
+                  "type": "u8"
+                }
+              ],
+              "ops": [
+                {
+                  "out": [
+                    {
+                      "name": "zero",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "const",
+                  "args": [],
+                  "attrs": {
+                    "value": 0
+                  }
+                },
+                {
+                  "out": [
+                    {
+                      "name": "empty",
+                      "type": "bool"
+                    }
+                  ],
+                  "op": "compare.eq",
+                  "args": [
+                    "x",
+                    "zero"
+                  ],
+                  "attrs": {}
+                }
+              ],
+              "term": {
+                "op": "branch",
+                "cond": "empty",
+                "then": {
+                  "target": "keep",
+                  "args": [
+                    "x"
+                  ]
+                },
+                "else": {
+                  "target": "lower",
+                  "args": [
+                    "x"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "keep",
+              "params": [
+                {
+                  "name": "unchanged",
+                  "type": "u8"
+                }
+              ],
+              "ops": [],
+              "term": {
+                "op": "ret",
+                "values": [
+                  "unchanged"
+                ]
+              }
+            },
+            {
+              "id": "lower",
+              "params": [
+                {
+                  "name": "positive",
+                  "type": "u8"
+                }
+              ],
+              "ops": [
+                {
+                  "out": [
+                    {
+                      "name": "one",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "const",
+                  "args": [],
+                  "attrs": {
+                    "value": 1
+                  }
+                },
+                {
+                  "out": [
+                    {
+                      "name": "result",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "int.sub.wrap",
+                  "args": [
+                    "positive",
+                    "one"
+                  ],
+                  "attrs": {}
+                }
+              ],
+              "term": {
+                "op": "ret",
+                "values": [
+                  "result"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "double_plus_one": {
+    "object_base64": "f0VMRgIBAQAAAAAAAAAAAAEAtwABAAAAAAAAAAAAAAAAAAAAAAAAAEgBAAAAAAAAAAAAAEAAAAAAAEAABQAEAP8HQNH+AwD5ABxA0+ADAvngA0L54QNC+QAAAYsAHEDT4AsC+eALQvn+A0D5/wdAkcADX9b/B0DR/gMA+QAcQNPgAwL54ANC+e7//5fgCwL5IACA0gAAoPIAAMDyAADg8uATAvngC0L54RNC+QAAAYsAHEDT4BsC+eAbQvn+A0D5/wdAkcADX9YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAgABAAAAAAAAAAAANAAAAAAAAAAHAAAAEgABADQAAAAAAAAAVAAAAAAAAAAAdHdpY2UAZG91YmxlX3BsdXNfb25lAAAudGV4dAAuc3ltdGFiAC5zdHJ0YWIALnNoc3RydGFiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAYAAAAAAAAAAAAAAAAAAABAAAAAAAAAAIgAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABwAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAyAAAAAAAAABIAAAAAAAAAAMAAAACAAAACAAAAAAAAAAYAAAAAAAAAA8AAAADAAAAAAAAAAAAAAAAAAAAAAAAABABAAAAAAAAFwAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAXAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAnAQAAAAAAACEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAA",
+    "core": {
+      "schema": "hepta.hia.program.v9",
+      "module": "affine",
+      "exports": [
+        "double_plus_one"
+      ],
+      "functions": [
+        {
+          "name": "twice",
+          "params": [
+            {
+              "name": "x",
+              "type": "u8"
+            }
+          ],
+          "returns": [
+            "u8"
+          ],
+          "effects": [],
+          "entry": "start",
+          "blocks": [
+            {
+              "id": "start",
+              "params": [
+                {
+                  "name": "x",
+                  "type": "u8"
+                }
+              ],
+              "ops": [
+                {
+                  "out": [
+                    {
+                      "name": "result",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "int.add.wrap",
+                  "args": [
+                    "x",
+                    "x"
+                  ],
+                  "attrs": {}
+                }
+              ],
+              "term": {
+                "op": "ret",
+                "values": [
+                  "result"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "double_plus_one",
+          "params": [
+            {
+              "name": "x",
+              "type": "u8"
+            }
+          ],
+          "returns": [
+            "u8"
+          ],
+          "effects": [],
+          "entry": "start",
+          "blocks": [
+            {
+              "id": "start",
+              "params": [
+                {
+                  "name": "x",
+                  "type": "u8"
+                }
+              ],
+              "ops": [
+                {
+                  "out": [
+                    {
+                      "name": "doubled",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "call",
+                  "args": [
+                    "x"
+                  ],
+                  "attrs": {
+                    "function": "twice"
+                  }
+                },
+                {
+                  "out": [
+                    {
+                      "name": "one",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "const",
+                  "args": [],
+                  "attrs": {
+                    "value": 1
+                  }
+                },
+                {
+                  "out": [
+                    {
+                      "name": "result",
+                      "type": "u8"
+                    }
+                  ],
+                  "op": "int.add.wrap",
+                  "args": [
+                    "doubled",
+                    "one"
+                  ],
+                  "attrs": {}
+                }
+              ],
+              "term": {
+                "op": "ret",
+                "values": [
+                  "result"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

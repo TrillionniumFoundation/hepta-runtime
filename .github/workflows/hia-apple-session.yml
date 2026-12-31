@@ -182,15 +182,4 @@ jobs:
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "emulator" "platform-tools" "system-images;android-35;default;x86_64" </dev/null
           probe=experiments/hia_android_probe/run.mjs
-          # Only select the existing device group for this unprivileged runner
-          # process. Do not edit the device, host groups or udev rules.
-          if [[ "$GITHUB_EVENT_NAME" == push && "$RUNNER_ENVIRONMENT" == github-hosted &&
-                "$(id -un)" == runner && -c /dev/kvm && ! -w /dev/kvm &&
-                "$(stat -c %G /dev/kvm)" == kvm ]]; then
-            sudo -n -u runner -g kvm -- /usr/bin/env -i \
-              HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" JAVA_HOME="$JAVA_HOME" \
-              PATH="$JAVA_HOME/bin:/usr/bin:/bin" LANG=C.UTF-8 \
-              "$(command -v node)" "$probe" hepta-source simulate
-          else
-            node "$probe" hepta-source simulate
-          fi
+          node "$probe" hepta-source simulate

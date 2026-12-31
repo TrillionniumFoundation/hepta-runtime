@@ -1,0 +1,57 @@
+fn f17(v0:readbuf,v1:mutbuf,v2:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:readbuf,v1:mutbuf,v2:u64)
+  v3:u64 = const() {"value":11}
+  v4:usize = int.cast(v3) {"mode":"wrap"}
+  v5:u8 = buffer.load(v0,v4)
+  v6:u64 = int.cast(v5) {"mode":"wrap"}
+  v7:u64 = const() {"value":112}
+  v8:bool = compare.eq(v6,v7)
+  v9:u64 = const() {"value":114}
+  v10:bool = compare.eq(v6,v9)
+  v11:bool = bool.or(v8,v10)
+  v12:u64 = const() {"value":113}
+  v13:bool = compare.ge(v6,v12)
+  v14:u64 = const() {"value":281474985099264}
+  v15:u64 = const() {"value":0}
+  v16:u64 = select(v11,v14,v15)
+  v17:u64 = const() {"value":76}
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u64 = buffer.load.u64.le(v1,v18)
+  v20:u64 = int.add.wrap(v19,v16)
+  _ = buffer.store.u64.le(v1,v18,v20)
+  v21:u64 = const() {"value":84}
+  v22:usize = int.cast(v21) {"mode":"wrap"}
+  v23:u64 = buffer.load.u64.le(v1,v22)
+  v24:u64 = int.add.wrap(v23,v16)
+  _ = buffer.store.u64.le(v1,v22,v24)
+  v25:u64 = const() {"value":108}
+  v26:usize = int.cast(v25) {"mode":"wrap"}
+  v27:u64 = buffer.load.u64.le(v1,v26)
+  v28:u64 = int.add.wrap(v27,v16)
+  _ = buffer.store.u64.le(v1,v26,v28)
+  v29:u64 = const() {"value":68}
+  v30:usize = int.cast(v29) {"mode":"wrap"}
+  v31:u64 = buffer.load.u64.le(v1,v30)
+  v32:u64 = const() {"value":137438953496}
+  v33:u64 = int.sub.wrap(v31,v32)
+  v34:u64 = select(v13,v33,v31)
+  _ = buffer.store.u64.le(v1,v30,v34)
+  v35:u64 = const() {"value":116}
+  v36:usize = int.cast(v35) {"mode":"wrap"}
+  v37:u64 = buffer.load.u64.le(v1,v36)
+  v38:u64 = const() {"value":536870912}
+  v39:u64 = int.add.wrap(v37,v38)
+  v40:u64 = select(v13,v39,v37)
+  _ = buffer.store.u64.le(v1,v36,v40)
+  v41:u64 = const() {"value":120}
+  v42:usize = int.cast(v41) {"mode":"wrap"}
+  v43:u64 = buffer.load.u64.le(v1,v42)
+  v44:u64 = const() {"value":32}
+  v45:u64 = int.shr.checked(v43,v44)
+  v46:u64 = int.add.wrap(v45,v44)
+  v47:u64 = const() {"value":10448422496381173760}
+  v48:u64 = bit.or(v46,v47)
+  v49:u64 = select(v13,v48,v43)
+  _ = buffer.store.u64.le(v1,v42,v49)
+  ret(v2)
+end
