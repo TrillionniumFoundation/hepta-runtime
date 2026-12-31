@@ -1,0 +1,234 @@
+{
+  "schema": "hepta.audit.current-core-runtime-frontier.v5",
+  "core": {
+    "commit": "a84635314c9b3514eb50dab9bb1456e569083fcc",
+    "tree": "6966c85223193fe017dced544cbe68b13328fbe4",
+    "parents": [
+      "2a07267eee058de97e480d9be6977db9c2c88b8e"
+    ],
+    "files": 7303,
+    "bytes": 296137097,
+    "ref": "codex/hia-p1-current-main-integration-a79e-r1",
+    "raw_commit": {
+      "bytes": 1165,
+      "sha256": "5a7b102d3a848fbf5185fafb2fc5812196c581bbc3bdcaa950870c62fd727478",
+      "timezone": "-0500"
+    }
+  },
+  "runtime": {
+    "M": {
+      "commit": "f34077674cf52cd22b14b7fd2aabbfab9e18d901",
+      "tree": "ad7c998714e5c954d4421994e72cc31d1a516e15",
+      "files": 12221,
+      "bytes": 481264037
+    },
+    "S": {
+      "commit": "6cb906c73399339a133c6806975b2a7e01712737",
+      "tree": "57c6578c23db83aba98b6fae7153d8ca5adc6f0f",
+      "parents": [
+        "f34077674cf52cd22b14b7fd2aabbfab9e18d901"
+      ],
+      "ref": "integration/hia-runtime-unified-core-source-pair-a79e-r1",
+      "raw_commit": {
+        "bytes": 1088,
+        "sha256": "89b5e763c9da81124f862d38afd553b5d8142588251bebfcc114016d68df0704",
+        "timezone": "-0500"
+      },
+      "changed_paths": [
+        {
+          "path": ".github/scripts/hia_cloud_source_pair.py",
+          "bytes": 37988,
+          "sha256": "1de4136e0388e503993dd2f9b5a7bb9ec6e2d7a139ce9b0d790b84ad3486ac8b",
+          "git_blob": "60b93de654e8b0b6dda5dae862a9d27e7be1e5c1",
+          "spans": [
+            {
+              "field": "BASE",
+              "before": "BASE = \"2164a11d72150f9b4a5cc29080afc49307cf226d\"\n",
+              "after": "BASE = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+            },
+            {
+              "field": "SEED_PARENT",
+              "before": "SEED_PARENT = \"2164a11d72150f9b4a5cc29080afc49307cf226d\"\n",
+              "after": "SEED_PARENT = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+            },
+            {
+              "field": "CORE",
+              "before": "CORE = \"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n",
+              "after": "CORE = \"a84635314c9b3514eb50dab9bb1456e569083fcc\"\n"
+            },
+            {
+              "field": "CORE_TREE",
+              "before": "CORE_TREE = \"97bf553b333c4fa4175acfc095266e59714ce2ae\"\n",
+              "after": "CORE_TREE = \"6966c85223193fe017dced544cbe68b13328fbe4\"\n"
+            },
+            {
+              "field": "OLD_CORE",
+              "before": "OLD_CORE = \"648fb23d1fb412ea5c520d1db1604c230961d09f\"\n",
+              "after": "OLD_CORE = \"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n"
+            },
+            {
+              "field": "ARM_EXPORTER_PIN",
+              "before": "ARM_EXPORTER_PIN = {\"bytes\": 106212, \"sha256\": \"e31bf12add7c50aae2e52e1a923d24b67416eb1a5a081a67eece8821eebde658\"}\n",
+              "after": "ARM_EXPORTER_PIN = {\"bytes\": 106260, \"sha256\": \"08e4359ad93d8db41de6741b279884a7da4fd121ee6fbb04f2e99f646c70e715\"}\n"
+            },
+            {
+              "field": "ARM_QUALIFICATION_PIN",
+              "before": "ARM_QUALIFICATION_PIN = {\"bytes\": 36414, \"sha256\": \"a46decd1d79bf3011d0539a38e655d6b82ef644527f54446f1fe676b8e461288\"}\n",
+              "after": "ARM_QUALIFICATION_PIN = {\"bytes\": 36414, \"sha256\": \"f2b7093204e55f889baf0b99b1548849d92210389e4acb3852b6d29bd5f72644\"}\n"
+            }
+          ]
+        },
+        {
+          "path": ".github/workflows/hia-cloud-source-pair.yml",
+          "bytes": 7208,
+          "sha256": "0ffdd2e7bc5592ef071adac283626f235934cfd8ed21fef11c32e9df97e5ac40",
+          "git_blob": "a995712272b3bb21a1de0ee65b05e29276c15316",
+          "spans": [
+            {
+              "field": "generate_core_checkout",
+              "before": "          ref: 05aea4bc5e81484af7bfc4d7fd2d063151e310ac\n",
+              "after": "          ref: a84635314c9b3514eb50dab9bb1456e569083fcc\n"
+            },
+            {
+              "field": "qualify_identity_core",
+              "before": "          expected=\"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n",
+              "after": "          expected=\"a84635314c9b3514eb50dab9bb1456e569083fcc\"\n"
+            },
+            {
+              "field": "qualify_identity_tree",
+              "before": "          assert release[\"core\"][\"tree\"]==\"97bf553b333c4fa4175acfc095266e59714ce2ae\"\n",
+              "after": "          assert release[\"core\"][\"tree\"]==\"6966c85223193fe017dced544cbe68b13328fbe4\"\n"
+            }
+          ]
+        }
+      ]
+    },
+    "R": null,
+    "final_tuple": null
+  },
+  "source_generation": {
+    "original_github": {
+      "run": 53018992389,
+      "job": 164167221372,
+      "status": "queued",
+      "three_owners_seconds": 180,
+      "cleanup_seconds": 3,
+      "whole_seconds": 570
+    },
+    "independent_host_profile": {
+      "schema": "hepta.audit.runtime-s6cb-root-host-profile-review.v1",
+      "base_driver_sha256": "1de4136e0388e503993dd2f9b5a7bb9ec6e2d7a139ce9b0d790b84ad3486ac8b",
+      "host_driver_sha256": "bb40e3177ad78b65eab446d49dc30a9f355813d1db14e7afc9bb4ab4aa715607",
+      "bytes": 38303,
+      "spans": 4,
+      "complete_forward_inverse": true,
+      "source_generation_function_unchanged": true,
+      "original_control_functions_unchanged": true,
+      "production_driver_changed": false,
+      "github_env_forbidden": true,
+      "scope": {
+        "source_generation_only": true,
+        "github_qualification": false,
+        "native_or_mcp_qualified": false,
+        "final_tuple": null
+      },
+      "budgets": {
+        "owners": 3,
+        "seconds_each": 180,
+        "cleanup_seconds_each": 3,
+        "whole_seconds": 570
+      }
+    },
+    "host_status": "ordinary source preparation in progress"
+  },
+  "current_component": {
+    "carrier": "33cafeb6a1f2c594a6ef917a75b5369d2a86ce87",
+    "run": 53015365297,
+    "job": 164155091929,
+    "python": "3.14.10",
+    "latest_known_status": "queued",
+    "original_tests": 167,
+    "real_sdk_tests": 17,
+    "metadata_only54": {
+      "status": "PASS",
+      "original_files": 12,
+      "original_bytes": 2008684,
+      "root_all_original_bytes_verified": true
+    },
+    "independent_python3144": {
+      "host": "pocket4",
+      "job": "1a2cd60ff51-13a23-54e3",
+      "status": "FAIL_SDK_DEPENDENCY_PREPARATION",
+      "dependency_command_seconds": 176.031,
+      "whole_seconds": 570,
+      "elapsed_seconds": 179.646,
+      "unit_tests_executed": 0,
+      "sdk_tests_executed": 0,
+      "closure": [],
+      "originals_blob": "df53669e5efda1f165abe28b7109aa2251279c47"
+    }
+  },
+  "connected_worker": {
+    "metadata22": "PASS finite original Linux metadata controls only",
+    "selected_caller_blob": "2e46f4a0a81464741f71f16c467a3d63d24058cf",
+    "selected_caller_sha256": "62f4ced653ef209da9d8be484800706e10428d1e5f1ddf1cd67b0190640acb37",
+    "new_outer_seconds": 10800,
+    "new_outer_cleanup_seconds": 3,
+    "new_whole_seconds": 11400,
+    "root_full_source_review": true,
+    "actual_final_pair_installed": false,
+    "actual_two_host_selected_consumer": false
+  },
+  "android": {
+    "original_ndk_preparation": {
+      "job": "1a2cd4a7e4c-13a23-5417",
+      "status": "FAIL_900_SECOND_DEADLINE",
+      "retained_partial_bytes": 33554432,
+      "ndk_28c_archive_qualified": false
+    },
+    "exact_range_probe": {
+      "job": "1a2cd6b53c3-13a23-5579",
+      "status": "PASS",
+      "ranges": 2,
+      "bytes_each": 65536,
+      "original_partial_unchanged": true
+    },
+    "parallel_dependency_preparation": {
+      "job": "1a2cd6d6600-13a23-5593",
+      "key": "hia-android-official-ndk28c-parallel32-a79e-r1",
+      "request_digest": "d09a7e2cff852af46886369b98e2bef3a7cd97a456420a8f0237d402282c7773",
+      "workers": 32,
+      "whole_seconds": 900,
+      "status": "launched",
+      "qualification_transferred": false
+    },
+    "adb_existing_inventory": {
+      "mac": "no devices",
+      "pocket4": "Droidloom only; not physical ARM phone qualification",
+      "rog": "original read connection failed; result unknown"
+    },
+    "actual_apk_builds": 0,
+    "actual_device_mutations": 0
+  },
+  "pending_work": {
+    "core_119_251": "independent actual current-C preparation",
+    "runtime_generated_R": "original sixteen commands and actual deltas pending",
+    "runtime_native_installs_and_cargo": "await final generated R",
+    "arm_machine_plan": "70 actual tests passed; central explicit profile route pending"
+  },
+  "known_limitations": {
+    "local_executor": "exec-server ENOENT after actual environment update; H operator tools remain usable",
+    "original_github_queue_is_not_success": true,
+    "unobserved_jobs_not_replayed": true
+  },
+  "durable_references": {
+    "helpers": "a06c1ec30afdae550498eb72a6d3f3cd5802bc1f",
+    "core_writer_originals": "364e67aeae4e2bd482bad15790e025b3b046c35a",
+    "core_after_rows": "c50e2ba4ea8da98834e4345f0e91a197d94b1e8d",
+    "runtime_writer_preparation_v4": "1d4dba273a6798f345e7ab3c366cc442f9a7ab64",
+    "runtime_S_host_preparation": "98342d28568e462946e75c6ea5a148b36672fbd4",
+    "metadata54": "6ba880689036a426254e541519c17efbffdb5ded",
+    "selected_handoff": "e2d2b465f4bc0ae223f609e1e85a97e177f3341a",
+    "android_private_restore": "da84542b1f1fbdb35d7899f70c0918d98b4d180b"
+  }
+}
