@@ -23,3 +23,20 @@ bodies and existing admission functions are identical. source_controls.py uses
 small physical fixtures for refusals, not native qualification. Original tests
 remain unchanged. The complete 166-member / 220-image / 388-instance build under
 the original 900-second deadline remains required for this source revision.
+
+Each new admitted session captures its own fresh immutable witnesses from the
+two complete original lineage evidence trees. An already retained context does
+not transfer a previous session's byte witnesses. Within each session, those
+trees may retain their admitted immutable bytes (at most 2 GiB in total).
+Retention first executes the original digest and physical checks. Every later
+boundary still inventories every original file, calls the same complete physical
+reader in the same sorted order, and compares the newly read bytes in full with
+that admitted value. It never returns cached bytes in place of a fresh read.
+Larger evidence domains keep the complete original digest reader; failed capture
+or native production is never retried through a different path. The selection,
+two original roots, metadata, immutable bytes and capture tuple are session bound.
+
+test_retained_evidence_bytes.py independently checks full reads beyond 1 MiB,
+the last byte, original refusal order, all original physical predicates, directory
+inventory, immutable capture binding, memory policy and unchanged native owners.
+These source fixtures do not transfer native qualification.

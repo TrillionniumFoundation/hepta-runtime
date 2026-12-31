@@ -287,6 +287,76 @@ def check_context(context):
     context.recheck()
 
 
+# Larger complete domains keep the original digest reader. No failed read or
+# native producer is retried with a different validation path.
+MAX_RETAINED_EVIDENCE_BYTES = 2 << 30
+
+
+class RetainedEvidenceBytes:
+    """Full rereads compared with bytes admitted during this construction."""
+
+    def __init__(self, original):
+        require(type(original) is EvidenceTree, "original complete evidence tree required")
+        original.recheck()
+        metadata = tuple(sorted(original.files.items()))
+        rows = []
+        for name, (identity, size, expected) in metadata:
+            item = original.selection.capture_file(original.root / name, size)
+            require(item.identity == identity and len(item.raw) == size and digest(item.raw) == expected,
+                    "original generation file bytes or custody changed: " + str(original.root / name))
+            require(type(item.identity) is tuple and len(item.identity) == 9
+                    and all(type(value) is int for value in item.identity),
+                    "immutable original physical identity required")
+            require(type(item.raw) is bytes, "immutable complete evidence bytes required")
+            rows.append((name, identity, size, expected, item.raw))
+        original.recheck()
+        self.original = original
+        self.source = (original.root, original.selection, metadata)
+        self.rows = tuple(rows)
+        self._bound = (self.original, self.source, self.rows)
+        self.recheck()
+
+    def recheck(self):
+        require(self.original is self._bound[0] and self.source is self._bound[1]
+                and self.rows is self._bound[2]
+                and all(type(row) is tuple and len(row) == 5 and type(row[4]) is bytes
+                        for row in self.rows),
+                "retained evidence byte binding changed")
+        original = self.original
+        require((original.root, original.selection, tuple(sorted(original.files.items()))) == self.source,
+                "retained original evidence tree binding changed")
+        paths = original._paths()
+        require({path.relative_to(original.root).as_posix() for path in paths} == set(original.files),
+                "admitted generation evidence file inventory changed")
+        retained = {name: (identity, size, expected, raw)
+                    for name, identity, size, expected, raw in self.rows}
+        # Preserve sorted failure order and the same complete capture_file read.
+        for path in paths:
+            identity, size, _expected, raw = retained[path.relative_to(original.root).as_posix()]
+            item = original.selection.capture_file(path, size)
+            require(item.identity == identity and len(item.raw) == size and item.raw == raw,
+                    "original generation file bytes or custody changed: " + str(path))
+
+
+def retain_context_evidence(context):
+    captures = tuple(context.captures)
+    evidence = [item for item in captures if type(item) in (EvidenceTree, RetainedEvidenceBytes)]
+    originals = [item.original if type(item) is RetainedEvidenceBytes else item for item in evidence]
+    require(len(evidence) == 2 and {item.root for item in originals}
+            == {context.baseline, context.generations},
+            "the complete baseline and generation evidence trees are required")
+    total = sum(size for item in originals for _identity, size, _expected in item.files.values())
+    if total > MAX_RETAINED_EVIDENCE_BYTES:
+        require(all(type(item) is EvidenceTree for item in evidence),
+                "retained evidence memory policy changed")
+        return captures, ("complete-original-digest", total)
+    replacement = tuple(
+        RetainedEvidenceBytes(item.original if type(item) is RetainedEvidenceBytes else item)
+        if type(item) in (EvidenceTree, RetainedEvidenceBytes) else item
+        for item in captures)
+    return replacement, ("complete-reread-exact-bytes", total)
+
+
 class CurrentG3Session:
     """One construction's admitted lineage; every request rereads its custody.
 
@@ -311,14 +381,25 @@ class CurrentG3Session:
         self.cold = context.selection.capture_file(context.baseline / "seed/cold-report.json", 8 << 20)
         self.cold_sources = json.dumps(document(self.cold.raw)["source_manifest"],
                                       sort_keys=True, separators=(",", ":")).encode()
+        self.captures = context.captures
+        self.evidence_policy = ("original-admission-pending-retention",)
         self._bound = (self.context, self.output_root, self.owner, self.inputs,
-                       self.modules, self.cold, self.cold_sources)
+                       self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
         self.closed, self.active, self.failed = False, False, False
+        # Execute every original session refusal before retaining any bytes.
+        self.recheck()
+        captures, policy = retain_context_evidence(context)
+        context.captures = captures
+        self.captures, self.evidence_policy = captures, policy
+        self._bound = (self.context, self.output_root, self.owner, self.inputs,
+                       self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
         self.recheck()
 
     def check_scope(self):
         require((self.context, self.output_root, self.owner, self.inputs,
-                 self.modules, self.cold, self.cold_sources) == self._bound,
+                 self.modules, self.cold, self.cold_sources) == self._bound[:7]
+                and self.captures is self._bound[7] and self.evidence_policy is self._bound[8]
+                and self.context.captures is self.captures,
                 "current G3 construction session binding changed")
         require(self.owner == (os.getpid(), threading.get_ident())
                 and not self.closed and not self.failed,
