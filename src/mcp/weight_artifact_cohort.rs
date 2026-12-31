@@ -211,7 +211,7 @@ fn validate(params: &mut PatchParams) -> Result<()> {
 		if member
 			.edits
 			.iter()
-			.any(|edit| edit.expected_hex.len() > 8 || edit.replacement_hex.len() > 8)
+			.any(|edit| edit.expected_hex.len() > 16 || edit.replacement_hex.len() > 16)
 		{
 			bail!("cohort element bytes exceed the native tensor bound");
 		}
@@ -223,18 +223,21 @@ fn validate(params: &mut PatchParams) -> Result<()> {
 	Ok(())
 }
 
-// All finite F16 and BF16 values have exact F32 representations.
-fn represented_value(dtype: &str, value: &str) -> Result<f32> {
+// All four admitted finite storage types have exact F64 representations.
+fn represented_value(dtype: &str, value: &str) -> Result<f64> {
 	let bytes = weight_tensor::unhex(value)?;
 	let result = match dtype {
-		"F32" => f32::from_le_bytes(bytes.try_into().map_err(|_| anyhow!("invalid F32 bytes"))?),
+		"F64" => f64::from_le_bytes(bytes.try_into().map_err(|_| anyhow!("invalid F64 bytes"))?),
+		"F32" => f64::from(f32::from_le_bytes(
+			bytes.try_into().map_err(|_| anyhow!("invalid F32 bytes"))?,
+		)),
 		"BF16" => {
 			let bits = u16::from_le_bytes(
 				bytes
 					.try_into()
 					.map_err(|_| anyhow!("invalid BF16 bytes"))?,
 			);
-			f32::from_bits(u32::from(bits) << 16)
+			f64::from(f32::from_bits(u32::from(bits) << 16))
 		}
 		"F16" => {
 			let bits =
@@ -243,7 +246,7 @@ fn represented_value(dtype: &str, value: &str) -> Result<f32> {
 			let exponent = u32::from((bits >> 10) & 31);
 			let mantissa = u32::from(bits & 1023);
 			if exponent == 0 {
-				let magnitude = (mantissa as f32) * 2_f32.powi(-24);
+				let magnitude = f64::from(mantissa) * 2_f64.powi(-24);
 				if sign == 0 {
 					magnitude
 				} else {
@@ -253,10 +256,12 @@ fn represented_value(dtype: &str, value: &str) -> Result<f32> {
 				if exponent == 31 {
 					bail!("nonfinite F16 value");
 				}
-				f32::from_bits(sign | ((exponent + 112) << 23) | (mantissa << 13))
+				f64::from(f32::from_bits(
+					sign | ((exponent + 112) << 23) | (mantissa << 13),
+				))
 			}
 		}
-		_ => bail!("cohort supports only native F32/F16/BF16 tensor bytes"),
+		_ => bail!("cohort supports only native F64/F32/F16/BF16 tensor bytes"),
 	};
 	if !result.is_finite() {
 		bail!("cohort budget rejects nonfinite values");
@@ -474,7 +479,7 @@ async fn apply_with_roots(
 				))
 			})
 			.collect::<Result<Vec<_>>>()?;
-		let budget = super::super::weight_norm::check_pairs(
+		let budget = super::super::weight_norm_f64::check_pairs(
 			local.iter().copied(),
 			member.maximum_update_l2_norm,
 		)?;
@@ -485,7 +490,7 @@ async fn apply_with_roots(
 		pairs.extend(local);
 		patches.push(patch);
 	}
-	let global = super::super::weight_norm::check_pairs(pairs, params.maximum_update_l2_norm)?;
+	let global = super::super::weight_norm_f64::check_pairs(pairs, params.maximum_update_l2_norm)?;
 	if !global.within_budget {
 		bail!("cohort exceeds its single exact global update budget");
 	}
@@ -526,6 +531,8 @@ async fn apply_with_roots(
 			include_bytes!("weight_artifact.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
+			include_bytes!("weight_norm_f64.rs").as_slice(),
+			include_bytes!("weight_norm_f64_arithmetic.rs").as_slice(),
 		]
 		.concat(),
 	);

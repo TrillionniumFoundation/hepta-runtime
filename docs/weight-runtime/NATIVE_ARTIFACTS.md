@@ -134,5 +134,7 @@ no-op, patch and restore. Test execution results must be recorded from the
 development host; adding these tests alone is not a passing qualification.
 
 The [F64 artifact contract](F64_ARTIFACT_PATCH.md) documents exact binary64
-storage, subnormal and signed-zero handling, and the separate F32-based cohort
-norm contract. F64 byte editing does not widen that arithmetic contract.
+storage, subnormal and signed-zero handling. The separate multi-tensor cohort
+now accounts for all four admitted dtypes with exact binary64 integer norms;
+its 1024-element global cap and immutable publication boundary remain unchanged.
+
