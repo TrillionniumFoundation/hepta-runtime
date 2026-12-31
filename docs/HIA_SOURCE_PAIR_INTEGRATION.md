@@ -2,9 +2,10 @@
 
 ## Current source selection
 
-[The source-pair manifest](../config/hia-source-pair.json) is the current
-selection record for the exact Core commit, default catalog, language registry,
-selfhost support and unextended Worker installation. The active common,
+[The source-pair manifest](../config/hia-source-pair.json), read from the selected
+Runtime commit, is the current selection record for the exact Core commit
+(`hepta_source_sha`), default catalog, language registry, selfhost support and
+unextended Worker installation. The active common,
 audited, explicit product and ARM workflows, their manual source-pair wrapper,
 and the scalar-call and ARM drivers must agree with that record. Runtime
 embeds the selected default catalog byte for byte. Historical commit IDs in

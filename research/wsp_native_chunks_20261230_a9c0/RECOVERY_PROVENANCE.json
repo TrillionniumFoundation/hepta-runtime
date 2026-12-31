@@ -1,0 +1,57 @@
+{
+  "historical_complete_v2_result_available": false,
+  "historical_observations_only": {
+    "first_v2_regression": {
+      "command_returncode": 0,
+      "command_wall_seconds": 0.397716016999766,
+      "model_calls": 0,
+      "native_calls": 12,
+      "protocol_sha256": "8cd9887c678de12ee63fbfbd3b4db8d7762cbd1d693263db0fc06f840cbbf95a",
+      "reported_status": "PASS",
+      "result_sha256": "435509c2d51034ba09a79816eb328c5c7d264e8517762c6d9dcabfda4bebf232",
+      "run_wall_seconds": 0.22443599000325776,
+      "stdout_sha256": "3065d580f40d7556c035155747968578cf3425165f42b8ecbcda3fe1c7e783af"
+    },
+    "independent_review": {
+      "audit_json_sha256": "d1fdc39eb75bc0ee34aeb677375d8ec4cafec5c9d9e758dde1cb8972c6308391",
+      "core_cases_per_format": 84,
+      "findings": [
+        "empty tensor bypassed context lifecycle and receipts",
+        "runner-only pin omitted three actual direct helper modules"
+      ],
+      "manifest_files_checked": 47,
+      "new_native_calls_in_read_only_review": 0,
+      "owners_checked_total": 672,
+      "report_sha256": "831aa44f98ee7a24d057c5a94612e315059f47247fe091c59652ab1fd7a835e6"
+    },
+    "v1_adapter": {
+      "f32_calls": 12,
+      "f64_calls": 13,
+      "reported_status": "PASS"
+    },
+    "v1_core_qualification": {
+      "f32_archive_sha256": "21b659af320eff66675b51ec74d5587fddeaa721cdc8f652ba3c5f9b23da1734",
+      "f64_archive_sha256": "d206f98defa854f916e5a0f465438aa98cfa7af3be39bcac1f42d52300d56c11",
+      "native_calls": 168
+    }
+  },
+  "historical_raw_owner_archives_available": false,
+  "new_execution_does_not_replace_missing_historical_raw_evidence": true,
+  "new_regression_run": "regression_recovery_v2_r1",
+  "original_raw_receipts_recreated": false,
+  "recovered_source_basis": "exact source text already present in original tool calls, checked against hashes observed before reconnect",
+  "recovery_reason": "execution environment reconnect; original /tmp and /dev/shm task files no longer present",
+  "restored_file_sha256": {
+    "RUNTIME_DEPENDENCIES.v2.json": "e036c6a863ba6a389b33412e18e8a9868619d7403686c34ec46091fbb7fc0586",
+    "build_f32_v2/wsp_f32_replace_chunk_v1.so": "dac003e48fabbb9baadf8b779c57036a0f430ba6870e5f8712c98867e016f435",
+    "build_v1/wsp_f64_replace_chunk_v1.so": "2b49a6eea2d61cd31bd182970d267af12bdc0979641b51ac34f2a4e7e99a641a",
+    "history_v1/native_chunks.py": "93465d6fbf7a26cf0190b9a45ca14b82f22838ad173e363370802e80a1cbbed4",
+    "history_v1/native_f32_chunks.py": "82b565d6d6a293368902c2a6684ebd431decec801262133d24dc988e50846acf",
+    "native_chunks.py": "a7014cc3576eb19865a8d779137a855da4ee7d0105df13e57dd254df7590c102",
+    "native_f32_chunks.py": "2592f6b7be87bc57ee28985d52c26d4cc44eb7a366300a5c19e6b3693efc4b61",
+    "runtime_identity.py": "5272138b666396a22d839532ab8ca8315b490cecbb6c59920e29efd6e9687285",
+    "wsp_f32_replace_chunk_v1.hepta": "9519550fd2a9b5a31f697a95c081a4a0fb5b9ac64c7f68dc890783db73231920",
+    "wsp_f64_replace_chunk_v1.hepta": "560f34f4e4d82612c13eaa1ce72b9bc2508456cb0ae56c539e735b81f985c3bc"
+  },
+  "schema": "hepta.wsp.native-v2.recovery-provenance.v1"
+}

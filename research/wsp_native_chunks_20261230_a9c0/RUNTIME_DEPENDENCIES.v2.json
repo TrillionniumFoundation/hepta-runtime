@@ -1,0 +1,32 @@
+{
+  "all_runtime_dependencies_closed": false,
+  "basis": "exact local source files observed for v2; v1 only pinned the runner entry",
+  "modules": [
+    {
+      "module": "hepta.hia_agent_runner",
+      "relative_path": "hepta/hia_agent_runner.py",
+      "role": "sealed native loader entry and ABI function binding",
+      "sha256": "1d2961b04d8d49d3bacd0cc568710bf9004a52fa8e934c8be6af1f6e95e174e1"
+    },
+    {
+      "module": "hepta.hia_program_selfhost",
+      "relative_path": "hepta/hia_program_selfhost.py",
+      "role": "sealed executable memfd creation and validation",
+      "sha256": "35969f13533711e821832cec40f0d4d41c3555b05e07b783cbd9956bd30a064d"
+    },
+    {
+      "module": "hepta.native_mapping_identity",
+      "relative_path": "hepta/native_mapping_identity.py",
+      "role": "actual resolved symbol to sealed executable mapping verification",
+      "sha256": "e85114ea20081dc97ccca299e80a954c3c2165de63d22b776948a1c4001ff010"
+    },
+    {
+      "module": "hepta.hia_agent_buffers",
+      "relative_path": "hepta/hia_agent_buffers.py",
+      "role": "borrowed buffer ABI profile and definitions",
+      "sha256": "e71239529e0900c2efed0cbeecfacb308690de2b46bdcef4f7b122d3bf5695b3"
+    }
+  ],
+  "schema": "hepta.wsp.native-runtime-dependencies.v2",
+  "scope": "runner entry plus three direct loader/ABI helpers; not a complete Python, libc, kernel, hardware or transitive import environment closure"
+}

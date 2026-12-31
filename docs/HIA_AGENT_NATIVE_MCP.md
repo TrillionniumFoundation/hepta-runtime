@@ -121,6 +121,8 @@ execution/terminal-consumer authority.
 
 The selected Core commit and the default catalog's complete size and digest
 are recorded in [the source-pair manifest](../config/hia-source-pair.json).
+Qualification workflows read its exact `hepta_source_sha` field from their
+selected Runtime commit.
 Runtime embeds that exact catalog. The manifest separately records the
 unextended Worker installation identities from the selected source. Actual
 native qualification and installed-service identity require their own

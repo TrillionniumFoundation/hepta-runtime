@@ -6502,6 +6502,93 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 }
 
 #[test]
+fn typed_declared_module_import_matches_the_public_catalog() {
+	let artifact = json!({"id":"module-workspace", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/module-workspace"});
+	let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"compile-only", "sha256":"d".repeat(64)},
+		"request_key":"typed-declared-module",
+		"change":{"kind":"import", "format":"module-workspace-json.v1", "source":artifact}});
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(hia_contract::validate_input("hia_candidate", &arguments).is_err());
+		assert!(prepare_request(
+			&typed_workspace_config(),
+			"hia_candidate",
+			arguments,
+			Path::new("/controller"),
+		)
+		.is_err());
+		return;
+	}
+	hia_contract::validate_input("hia_candidate", &arguments).unwrap();
+	let selected = prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(selected.worker.arguments, arguments);
+	let mut report = rejected_report(&selected);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"declared-module-candidate", "status":"completed",
+		"result":{"candidate":artifact, "base_program":null, "diagnostics":artifact,
+			"core_admitted":true, "behavior_equivalence_proved":false, "adopted":false}
+	});
+	hia_contract::validate_output("hia_candidate", &report["response"]).unwrap();
+	validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	// The explicit input format remains part of the original request identity.
+	let mut legacy = arguments;
+	legacy["change"]["format"] = json!("core-workspace-json.v1");
+	let original = prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		legacy,
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		original.params.idempotency_key,
+		selected.params.idempotency_key
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+}
+
+#[test]
+fn declared_module_success_cannot_escape_the_typed_profile() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		return;
+	}
+	let artifact = json!({"id":"module-workspace", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/module-workspace"});
+	let ordinary = prepare_request(
+		&config(),
+		"hia_candidate",
+		json!({
+			"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":{"id":"compile-only", "sha256":"d".repeat(64)},
+			"request_key":"unselected-declared-module",
+			"change":{"kind":"import", "format":"module-workspace-json.v1", "source":artifact}
+		}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&ordinary);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"unselected-module-candidate", "status":"completed",
+		"result":{"candidate":artifact, "base_program":null, "diagnostics":artifact,
+			"core_admitted":true, "behavior_equivalence_proved":false, "adopted":false}
+	});
+	hia_contract::validate_output("hia_candidate", &report["response"]).unwrap();
+	assert!(validate_report(&ordinary, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+}
+
+#[test]
 fn typed_workspace_selection_excludes_each_admitted_arm_owner_and_worker_release() {
 	for target in [
 		HostedScalarObjectProfile::MacosArm64ScalarV1,
