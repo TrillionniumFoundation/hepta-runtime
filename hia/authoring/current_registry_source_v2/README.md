@@ -364,3 +364,30 @@ binding the current complete entry source. Generated maps, bindings and source
 relations must be produced and checked by the original author. Its whole
 3321-source inverse and original physical-reader controls remain required.
 These declarations confer no native, installed, recovery or product qualification.
+
+
+## Fresh 1419 compiler input for the current public graph
+
+The new native/public_hia_service_compiler_1419_v1.json input was emitted
+by the unchanged scripts/public_hia_service_compiler.py --author-profile
+entry for Core 1419c7764ec2dbcb469ed55aa0055104289b3b2a, tree
+85021805cc3e41da710240f8bab73e0318441852. Its original physical backing
+is retained under the explicit paths in the profile.
+
+The fresh strict cold replay passed all eleven checks within the unchanged
+180-second owner and three-second cleanup. The original modular and
+recursive/bool chains completed 124 and 160 native calls. The profile author
+then admitted the complete current cold and G3 input relations. The profile
+retains the v2 schema, cold-b3-and-recursive-bool-g3.v1 mode and all three
+one MiB arenas. These are compiler-input observations only.
+
+Select this input through the existing --compiler-profile argument with its
+exact Core identity and its recorded cold, baseline and generations paths.
+The earlier 03b2 profiles, frozen source relation and every predecessor input
+remain unchanged. The reviewed inventory now has 235 inputs and 219 additions;
+the current binding retains all 3567 previous paths and adds this one input.
+
+This source addition does not execute the complete public Runtime build,
+service/helper or authority gates, installation, MCP/SSH lifecycle, device
+or recovery qualification. Existing qualification and old-stack-removal
+flags remain false.
