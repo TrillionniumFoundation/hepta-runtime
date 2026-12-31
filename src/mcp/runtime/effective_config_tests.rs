@@ -150,7 +150,13 @@ fn effective_config_module_profiles_are_distinct_without_worker_or_installation_
 		assert!(safe_effective_config_summary(&summary, &summary));
 		assert!(!safe_effective_config_summary(&summary, &ordinary));
 		assert!(!safe_effective_config_summary(&ordinary, &summary));
-		for forbidden in ["SECRET_", "sha256", "manifest", "lineage", "python_executable"] {
+		for forbidden in [
+			"SECRET_",
+			"sha256",
+			"manifest",
+			"lineage",
+			"python_executable",
+		] {
 			assert!(!encoded.contains(forbidden), "{forbidden}");
 		}
 	}
