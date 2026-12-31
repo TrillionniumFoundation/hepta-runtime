@@ -27,6 +27,26 @@ component presence and finite Typed/ARM/complete-source profile names. The origi
 permission fields remain the authority for configured execution and write flags.
 If HIA is absent, this field is omitted and the existing result shape is preserved.
 
+The nested `compiled_tool_contract` distinguishes revisions that share the same
+`registered_contract` name. It contains the SHA-256 of the public catalog bytes
+compiled into this Runtime, the exact build-selected HIA tool names and the
+`hia_candidate` import formats derived from that same input schema. Its scope is
+`compiled_catalog_only`, and `client_projection_verified` is always false.
+For the current default catalog, the tool set includes `hia_slot_status` and the
+import formats include `hia-asm.v2`, `core-workspace-json.v1` and
+`module-workspace-json.v1`. The retained C703 build reports its own eleven tools
+and its own four import formats. No separate copied format list controls this
+observation.
+
+An agent can compare this bounded summary with its callable tool projection
+before sending a candidate. A missing tool or format in the client still
+requires the normal reviewed server release and client projection refresh;
+this response cannot change either. The full `tools/list` schemas remain the
+argument contract, including all conditional constraints. The summary is not
+worker reachability, authorization for a format, a verified installed catalog,
+native execution qualification or a replacement for those schemas. Its digest
+never includes the loaded profile, private installation pins or hidden policy.
+
 An explicit v9 module selection also returns `selected_profiles.selfhost_module`
 with the exact configured M0, M0/native-Core, M3, M3/native-Core or
 M3/native-JSON/Core development profile name. This field is omitted without a
@@ -41,7 +61,7 @@ It reads no worker files and starts no worker process, so an unavailable HIA
 discovery request does not prevent this separate configuration observation.
 The scope is always `configured_profile_only`; `worker_probe_performed` and
 `installed_identity_verified` are always false. Private paths, interpreters,
-manifest pins, installation digests and raw policy are never returned. A selected
+private manifest pins, installation digests and raw policy are never returned. A selected
 native Worker remains observable when new execution or write permission has
 been withdrawn; this observation grants neither permission nor adoption authority.
 

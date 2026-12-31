@@ -373,6 +373,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"scope",
 			"host",
 			"registered_contract",
+			"compiled_tool_contract",
 			"worker_probe_performed",
 			"installed_identity_verified",
 			"selected_profiles",
@@ -380,10 +381,9 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 	) && hia["scope"] == "configured_profile_only"
 		&& hia["worker_probe_performed"] == false
 		&& hia["installed_identity_verified"] == false
-		&& matches!(
-			hia["registered_contract"].as_str(),
-			Some("default" | "c703-native-v1")
-		) && keys(profiles, &profile_keys)
+		&& super::effective_config::safe_compiled_hia_tool_contract(&hia["compiled_tool_contract"])
+		&& hia["registered_contract"] == super::effective_config::registered_hia_contract()
+		&& keys(profiles, &profile_keys)
 }
 
 // Retention compares the full result with the production projection before shape checks.

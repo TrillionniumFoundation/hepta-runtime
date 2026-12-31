@@ -99,6 +99,145 @@ fn module_hia_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 }
 
 #[test]
+fn effective_config_compiled_hia_catalog_matches_selected_bytes_and_registration() {
+	use crate::mcp::hia_contract;
+	use sha2::{Digest, Sha256};
+
+	let summary = result(&hia_config());
+	let hia = &summary["hia_worker"];
+	let compiled = &hia["compiled_tool_contract"];
+	let catalog: Value = serde_json::from_slice(hia_contract::CATALOG_BYTES).unwrap();
+	let mut names: Vec<&str> = catalog["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.map(|tool| tool["name"].as_str().unwrap())
+		.collect();
+	names.sort_unstable();
+	let mut registered = hia_contract::TOOLS.to_vec();
+	registered.sort_unstable();
+	assert_eq!(names, registered);
+	assert_eq!(compiled["tool_names"], json!(names));
+	let digest = format!("{:x}", Sha256::digest(hia_contract::CATALOG_BYTES));
+	assert_eq!(compiled["catalog_sha256"], digest);
+	assert_eq!(compiled["scope"], "compiled_catalog_only");
+	assert_eq!(compiled["client_projection_verified"], false);
+	assert_eq!(hia["worker_probe_performed"], false);
+	assert_eq!(hia["installed_identity_verified"], false);
+	let (selection, expected_count, expected_formats) = if hia_contract::C703_CONTRACT_SELECTED {
+		(
+			"c703-native-v1",
+			11,
+			json!([
+				"hia-asm.v1",
+				"core-json",
+				"typed-workspace-json.v3",
+				"typed-workspace-json.v6"
+			]),
+		)
+	} else {
+		(
+			"default",
+			12,
+			json!([
+				"hia-asm.v1",
+				"hia-asm.v2",
+				"core-json",
+				"core-workspace-json.v1",
+				"module-workspace-json.v1"
+			]),
+		)
+	};
+	assert_eq!(hia["registered_contract"], selection);
+	assert_eq!(compiled["tool_names"].as_array().unwrap().len(), expected_count);
+	assert_eq!(compiled["candidate_import_formats"], expected_formats);
+	assert_eq!(
+		compiled["tool_names"]
+			.as_array()
+			.unwrap()
+			.contains(&json!("hia_slot_status")),
+		!hia_contract::C703_CONTRACT_SELECTED
+	);
+	assert!(super::super::request_results::safe_effective_config_summary(
+		&summary, &summary
+	));
+	assert!(serde_json::to_vec(compiled).unwrap().len() < 2048);
+}
+
+#[test]
+fn effective_config_compiled_hia_catalog_retention_refuses_projection_drift() {
+	use super::super::request_results::safe_effective_config_summary;
+	let expected = result(&hia_config());
+	for (field, value) in [
+		("scope", json!("installed_catalog")),
+		("catalog_sha256", Value::Null),
+		("catalog_sha256", json!("0".repeat(64))),
+		("tool_names", json!(["hia_describe"])),
+		("tool_names", json!([7])),
+		("candidate_import_formats", json!(["hia-asm.v1"])),
+		("candidate_import_formats", json!([true])),
+		("candidate_import_formats", Value::Null),
+		("client_projection_verified", json!(true)),
+		("client_projection_verified", json!(0)),
+	] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["compiled_tool_contract"][field] = value;
+		assert!(!safe_effective_config_summary(&changed, &expected));
+		// The independent contract allowlist must also refuse a renderer that
+		// accidentally supplies the same malformed object as its expectation.
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	for replacement in [Value::Null, json!([]), json!("default")] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["compiled_tool_contract"] = replacement;
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	let mut extra = expected.clone();
+	extra["hia_worker"]["compiled_tool_contract"]["private_manifest"] =
+		json!("/SECRET_HIA_ROOT/manifest.json");
+	assert!(!safe_effective_config_summary(&extra, &extra));
+	let mut foreign = expected.clone();
+	let foreign_contract = if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		"default"
+	} else {
+		"c703-native-v1"
+	};
+	foreign["hia_worker"]["registered_contract"] = json!(foreign_contract);
+	assert!(!safe_effective_config_summary(&foreign, &foreign));
+	let mut missing = expected.clone();
+	missing["hia_worker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("compiled_tool_contract");
+	assert!(!safe_effective_config_summary(&missing, &expected));
+	assert!(!safe_effective_config_summary(&expected, &missing));
+	assert!(!safe_effective_config_summary(&missing, &missing));
+	// An unconfigured HIA profile retains its original, absent-field shape.
+	let unconfigured = result(&config());
+	assert!(unconfigured.get("hia_worker").is_none());
+	assert!(safe_effective_config_summary(&unconfigured, &unconfigured));
+}
+
+#[test]
+fn effective_config_compiled_hia_catalog_is_independent_of_private_pins() {
+	let original = hia_config();
+	let before = render_effective_config(Ok(&original)).unwrap();
+	let mut changed = original.clone();
+	let profile = changed.hia_worker.as_mut().unwrap();
+	profile.worker_sha256 = "c".repeat(64);
+	profile.backend_sha256 = "d".repeat(64);
+	profile.python_executable = "/SECRET_HIA_ROOT/DIFFERENT_PRIVATE_PYTHON".into();
+	profile.working_directory = "/SECRET_HIA_ROOT/DIFFERENT_PRIVATE_INSTALL".into();
+	profile.state_root = "/SECRET_HIA_ROOT/DIFFERENT_PRIVATE_STATE".into();
+	profile.artifact_roots = vec!["/SECRET_HIA_ROOT/DIFFERENT_PRIVATE_INPUT".into()];
+	changed.validate().unwrap();
+	assert_eq!(before, render_effective_config(Ok(&changed)).unwrap());
+	for hidden in ["SECRET_", &"c".repeat(64), &"d".repeat(64)] {
+		assert!(!before.contains(hidden));
+	}
+}
+
+#[test]
 fn effective_config_module_profiles_are_distinct_without_worker_or_installation_claims() {
 	use super::super::request_results::safe_effective_config_summary;
 	let ordinary = result(&hia_config());
