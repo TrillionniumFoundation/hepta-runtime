@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Bounded readback of original R791 archives and Mac cancellation records; no execution."""
+"""Read the two original Runtime899 Mac cancellation records; zero project execution."""
 from __future__ import annotations
 import argparse,base64,hashlib,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request,zipfile,zlib
 from pathlib import Path,PurePosixPath
-SCHEMA="hepta.audit.runtime-r791-complete-artifact-readback.v1"
+SCHEMA="hepta.audit.runtime899-original-mac-cancellation-readback.v1"
 REPO="TrillionniumFoundation/hepta-runtime"
-HEAD="79153092928a94ba2c57e35cb6dd0148644e6ded"
-RUN=52910849249
+HEAD="8997a4cc2aacc5ea2421451f2cd3e24abd2b5029"
+RUN=52968378607
 LIMITS={"whole_seconds":240,"download_seconds":120,"finalization_reserve_seconds":5,
  "archive_bytes":512<<20,"member_bytes":2<<30,"expanded_bytes":8<<30,"members":65536,
  "selected_file_bytes":8<<20,"selected_total_bytes":64<<20,"selected_files":2048,"console_raw_bytes":4<<20,"console_file_bytes":1<<20,"console_wire_bytes":8<<20,"console_records":256}
@@ -77,114 +77,10 @@ def emit(label,raw,metadata,console):
  console["bytes"]+=len(raw);console["records"]+=1;console["wire_bytes"]+=len(rendered.encode())
  need(console["wire_bytes"]<=LIMITS["console_wire_bytes"],"console wire byte bound exceeded")
  print(rendered,end="",flush=True)
-def download(source,token,deadline,target):
- started=time.monotonic();end=min(deadline,started+LIMITS["download_seconds"])
- response=request("https://api.github.com/repos/"+REPO+"/actions/artifacts/"+str(source["artifact"]["id"])+"/zip",
-  {"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
-   "X-GitHub-Api-Version":"2022-11-28","User-Agent":"hepta-readonly-original-evidence"},end)
- try:
-  need(response.status in (301,302,303,307,308),"artifact API did not return a redirect")
-  location=https(response.headers.get("Location",""))
- finally:response.close()
- response=None
- headers={"User-Agent":"hepta-readonly-original-evidence"}
- need(not any(k.lower()=="authorization" for k in headers),"redirect authorization refused")
- for _ in range(4):
-  response=request(location,headers,end)
-  if response.status in (301,302,303,307,308):
-   location=https(urllib.parse.urljoin(location,response.headers.get("Location","")))
-   response.close();response=None;continue
-  break
- need(response is not None and response.status==200,"artifact content did not return HTTP 200")
- size=0;digest=hashlib.sha256()
- fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
- try:
-  with os.fdopen(fd,"wb",closefd=False) as f:
-   while True:
-    left(end);part=response.read(1<<20)
-    if not part:break
-    size+=len(part);need(size<=source["artifact_bytes"]<=LIMITS["archive_bytes"],"artifact exceeds its exact API size")
-    digest.update(part);need(f.write(part)==len(part),"incomplete archive write")
-   f.flush();os.fsync(fd)
-  need(size==source["artifact_bytes"] and digest.hexdigest()==source["artifact_sha256"],"complete outer ZIP size/SHA differs")
-  need(os.fstat(fd).st_nlink==1 and os.fstat(fd).st_size==size,"retained outer ZIP physical identity differs")
- finally:os.close(fd);response.close()
- left(end)
- return {"path":str(target),"bytes":size,"sha256":digest.hexdigest(),
-         "elapsed_seconds":time.monotonic()-started,"redirect_authorization_sent":False}
-def selection(info):
- if info.is_dir():return None
- name=PurePosixPath(info.filename).name.lower()
- words=("report","summary","manifest","qualification","receipt","owner","result","inventory","readback","handoff","terminal","admission")
- if name.endswith(".json") and (any(x in name for x in words) or name in ("tests.json","exit.json","returned.json","input.json")):
-  return (0 if name in ("report.json","summary.json","manifest.json","returned.json") else 1,
-          len(PurePosixPath(info.filename).parts),info.filename)
- if name.endswith((".stderr",".stdout",".stderr.log",".stdout.log")) or name in ("stdout.bin","stderr.bin"):
-  return (2,len(PurePosixPath(info.filename).parts),info.filename)
- return None
-
-def read_archive(source,token,deadline,out,report,manifest,console):
- actual=api("/actions/artifacts/"+str(source["artifact"]["id"]),token,deadline,out/"ARTIFACT_API.json")
- need(actual==source["artifact"],"complete artifact API metadata changed from the frozen plan")
- run=api("/actions/runs/"+str(RUN),token,deadline,out/"SOURCE_RUN_API.json")
- need(run["id"]==RUN and run["head_sha"]==HEAD,"source run identity differs")
- job=api("/actions/jobs/"+str(source["source_job"]["id"]),token,deadline,out/"SOURCE_JOB_API.json")
- need(all(job.get(k)==v for k,v in source["source_job"].items()),"completed source job metadata differs")
- report["outer_archive"]=download(source,token,deadline,out/"ORIGINAL_ARTIFACT.zip")
- selected={}
- with zipfile.ZipFile(out/"ORIGINAL_ARTIFACT.zip","r") as archive:
-  infos=archive.infolist()
-  need(0<len(infos)<=LIMITS["members"] and len({x.filename for x in infos})==len(infos),"duplicate or unbounded ZIP membership")
-  need(sum(x.file_size for x in infos)<=LIMITS["expanded_bytes"],"expanded read-only observation bound exceeded")
-  candidates=sorted((selection(x),x) for x in infos if selection(x) is not None)
-  chosen=set();selected_bytes=0
-  for priority,info in candidates:
-   if len(chosen)<LIMITS["selected_files"] and info.file_size<=LIMITS["selected_file_bytes"] and selected_bytes+info.file_size<=LIMITS["selected_total_bytes"]:
-    chosen.add(info.filename);selected_bytes+=info.file_size
-   else:manifest["unselected"].append({"original_path":info.filename,"bytes":info.file_size,
-    "reason":"full-original selection bound; whole member still stream-verified"})
-  directory=out/"selected";directory.mkdir(mode=0o700)
-  for index,info in enumerate(infos):
-   left(deadline);name=info.filename
-   need(name==info.orig_filename and bool(name) and "\\" not in name and "\0" not in name
-        and not name.startswith("/") and all(p not in ("",".","..") for p in name.rstrip("/").split("/")),
-        "unsafe or ambiguous original ZIP member name")
-   need(not info.flag_bits&1 and 0<=info.file_size<=LIMITS["member_bytes"],"encrypted or oversized original ZIP member")
-   size=0;digest=hashlib.sha256();crc=0;parts=[] if name in chosen else None
-   with archive.open(info,"r") as stream:
-    while True:
-     left(deadline);block=stream.read(1<<20)
-     if not block:break
-     size+=len(block);need(size<=info.file_size,"ZIP member grew beyond declared size")
-     digest.update(block);crc=zlib.crc32(block,crc)
-     if parts is not None:parts.append(block)
-   need(size==info.file_size and (crc&0xffffffff)==info.CRC,"complete member size or CRC32 mismatch")
-   row={"original_path":name,"bytes":size,"sha256":digest.hexdigest(),"crc32":crc&0xffffffff,
-        "zip_crc32":info.CRC,"compressed_bytes":info.compress_size,"compression":info.compress_type,
-        "directory":info.is_dir(),"external_attr":info.external_attr,"create_system":info.create_system}
-   manifest["members"].append(row)
-   if parts is not None:
-    raw=b"".join(parts);need(pin(raw)=={"bytes":size,"sha256":digest.hexdigest()},"selected complete original differs")
-    path=directory/(str(index).zfill(6)+"-"+hashlib.sha256(name.encode()).hexdigest()+".bin")
-    ref=save(path,raw);record={"original_path":name,"retained":ref,"priority":selection(info)[0]}
-    manifest["selected"].append(record);selected[name]=(raw,record)
-  manifest["all_members_complete"]=True
- left(deadline)
- raw=wire(manifest);report["manifest"]=save(out/"MANIFEST.json",raw)
- need(len(raw)<=LIMITS["console_raw_bytes"]//2,"complete manifest exceeds the declared console budget")
- emit("MANIFEST.json",raw,{"artifact":source["artifact"]["id"]},console)
- for name,(raw,record) in sorted(selected.items(),key=lambda item:(item[1][1]["priority"],len(PurePosixPath(item[0]).parts),item[0])):
-  left(deadline)
-  if len(raw)<=LIMITS["console_file_bytes"] and console["bytes"]+len(raw)<=LIMITS["console_raw_bytes"]-(512<<10) and console["records"]<LIMITS["console_records"]-1 and console_fits("ORIGINAL",raw,{"artifact":source["artifact"]["id"],"original_path":name},console):
-   emit("ORIGINAL",raw,{"artifact":source["artifact"]["id"],"original_path":name},console)
-   report["console_originals"].append({"original_path":name,**pin(raw)})
-  else:report["omitted_console_originals"].append({"original_path":name,**pin(raw),
-   "reason":"complete original retained in selected/ and outer ZIP; exceeds console selection budget"})
- report["status"]="PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK"
 
 def read_cancellations(plan,token,deadline,out,report,console):
  report["cancellations"]=[]
- need([j["id"] for j in plan["cancellation_jobs"]]==[163812029969,163812030061],"exact two cancelled Mac jobs required")
+ need([j["id"] for j in plan["cancellation_jobs"]]==[163998549632,163998549496],"exact two cancelled Mac jobs required")
  for expected in plan["cancellation_jobs"]:
   directory=out/str(expected["id"]);directory.mkdir(mode=0o700)
   job=api("/actions/jobs/"+str(expected["id"]),token,deadline,directory/"JOB.json")
@@ -222,17 +118,17 @@ def read_cancellations(plan,token,deadline,out,report,console):
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument("--plan",type=Path,required=True)
- parser.add_argument("--key",choices=("common","complete","arm_subjects","arm_evidence","mac_cancellation"),required=True)
+ parser.add_argument("--key",choices=("mac_cancellation",),required=True)
  parser.add_argument("--output",type=Path,required=True)
  args=parser.parse_args()
  os.umask(0o077);started=time.monotonic();deadline=started+LIMITS["whole_seconds"]
  processing=deadline-LIMITS["finalization_reserve_seconds"]
  plan_raw=args.plan.read_bytes();source_raw=Path(__file__).read_bytes();plan=document(plan_raw)
  need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources","cancellation_jobs"}
-      and plan["schema"]=="hepta.audit.runtime-r791-complete-artifact-readback-input.v1"
+      and plan["schema"]=="hepta.audit.runtime899-original-mac-cancellation-readback-input.v1"
       and plan["ready"] is True and plan["repository"]==REPO and plan["run"]==RUN
       and plan["source_head"]==HEAD and plan["limits"]==LIMITS
-      and set(plan["sources"])=={"common","complete","arm_subjects","arm_evidence"},"complete fixed observation plan differs")
+      and plan["sources"]=={},"complete fixed observation plan differs")
  need(os.environ.get("GITHUB_REPOSITORY")==REPO,"same-repository read-only token authorization required")
  need(args.output.is_absolute() and args.output.parent.resolve(strict=True)==args.output.parent
       and not args.output.exists() and not args.output.is_symlink(),"new independent observation directory required")
@@ -248,8 +144,7 @@ def main():
  try:
   save(out/"PLAN.json",plan_raw);save(out/"READER.py",source_raw)
   need(type(token) is str and bool(token),"read-only Actions token missing")
-  if args.key=="mac_cancellation":read_cancellations(plan,token,processing,out,report,console)
-  else:read_archive(selected,token,processing,out,report,manifest,console)
+  read_cancellations(plan,token,processing,out,report,console)
  except BaseException as error:
   report["error"]={"type":type(error).__name__,"message":str(error)[:500]}
  finally:
@@ -268,6 +163,5 @@ def main():
   if terminal["elapsed_seconds"]>=LIMITS["whole_seconds"]:terminal["status"]="FAIL"
   save(out/"TERMINAL.json",wire(terminal))
   print("HIA_R791_READBACK_TERMINAL "+wire(terminal).decode(),end="",flush=True)
- return 0 if terminal["status"] in ("PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK",
-  "PASS_COMPLETE_MAC_CANCELLATION_READBACK") and time.monotonic()<deadline else 1
+ return 0 if terminal["status"]=="PASS_COMPLETE_MAC_CANCELLATION_READBACK" and time.monotonic()<deadline else 1
 if __name__=="__main__":raise SystemExit(main())

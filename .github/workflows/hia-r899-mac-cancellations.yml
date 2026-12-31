@@ -1,0 +1,60 @@
+name: Read original Runtime899 Mac cancellation annotations
+
+on:
+  push:
+    branches: ['audit/hia-r899-mac-cancellations-a79e-r1']
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: hia-r899-mac-cancellations-a79e-r1
+  cancel-in-progress: false
+
+jobs:
+  read-originals:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read only the external metadata carrier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Parse the complete frozen metadata reader
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast,hashlib,pathlib
+          root=pathlib.Path("audit/r899-mac-cancellations")
+          for name,size,sha in (
+            ("READER.py",10859,"8b407495622c6129f089abe6d0c7e6304094af28c36b2d400ef828e33f68819b"),
+            ("PLAN.json",1898,"fc578ae8e736cfcd0a53d7943b90a925107f6002f94228d99de365801b7bf15d"),
+          ):
+            raw=(root/name).read_bytes()
+            assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha
+            if name.endswith(".py"):ast.parse(raw,filename=str(root/name))
+          print("PASS_COMPLETE_FROZEN_READER_AST; zero project execution")
+          PY
+      - name: Read exact original jobs, checks and annotations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -I -B audit/r899-mac-cancellations/READER.py \
+            --plan audit/r899-mac-cancellations/PLAN.json \
+            --key mac_cancellation \
+            --output "$RUNNER_TEMP/r899-mac-original-cancellations"
+      - name: Preserve every original API response and failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r899-mac-original-cancellations-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r899-mac-original-cancellations
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
