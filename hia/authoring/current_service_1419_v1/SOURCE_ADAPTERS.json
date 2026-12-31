@@ -24,13 +24,21 @@
       [
         "    names = (SELF, BUILDER, compiler_profile)\n",
         "    names = (SELF, BUILDER, compiler_profile)\n    builder_name = selected_service_builder(root, external_sources)\n    if builder_name != BUILDER:\n        names += (builder_name,)\n"
+      ],
+      [
+        "    started = time.monotonic_ns()\n    outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',\n               'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}\n    try:\n        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)\n        builder_path = Path(runtime).absolute() / builder_name\n",
+        "    started = time.monotonic_ns()\n    outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',\n               'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}\n    compiler = None\n    try:\n        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)\n        builder_path = Path(runtime).absolute() / builder_name\n"
+      ],
+      [
+        "        outcome['error'] = traceback.format_exc()\n        raise\n    finally:\n        outcome['elapsed_ns'] = time.monotonic_ns() - started\n        write_json(output / 'RESULT.json', outcome)\n\n",
+        "        outcome['error'] = traceback.format_exc()\n        raise\n    finally:\n        if compiler is not None and selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':\n            compiler.close_session()\n        outcome['elapsed_ns'] = time.monotonic_ns() - started\n        write_json(output / 'RESULT.json', outcome)\n\n"
       ]
     ],
     "current": {
-      "bytes": 35879,
-      "git_blob": "03401780c4ef26703d35e522a37a170f279d7f8c",
+      "bytes": 36042,
+      "git_blob": "d52698afa2cfb14fc60dd135d7282203c608b64a",
       "mode": 420,
-      "sha256": "202c407972aa9efbaa038c5f5ac4dbe35c4c7d7e59cb00d1030b55e269233fe5"
+      "sha256": "da3e1a61138c9b97b1596662a5efaa584e0a8694d522454a51e3ccff7131be8f"
     },
     "current_path": "scripts/public_hia_service_compiler.py",
     "native_failure_fallback_allowed": false,

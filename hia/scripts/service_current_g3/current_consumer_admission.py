@@ -8,6 +8,7 @@ It is not a cold/default/whole-product qualification or a target execution.
 """
 from __future__ import annotations
 import base64
+from contextlib import contextmanager
 from hashlib import sha256
 import importlib
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import threading
 import zlib
 
 HERE = Path(__file__).resolve().parent
@@ -283,6 +285,97 @@ class CurrentG3:
 def check_context(context):
     require(type(context) is CurrentG3, "actual independently admitted current-G3 context required")
     context.recheck()
+
+
+class CurrentG3Session:
+    """One construction's admitted lineage; every request rereads its custody.
+
+    This object contains no compiled-member or PASS cache. Its process, thread,
+    output root and exact source tuple are bound once. Closing or failing a
+    request permanently revokes it; native owners remain separate processes.
+    """
+    def __init__(self, context, output_root):
+        check_context(context)
+        root = Path(output_root).resolve(strict=True)
+        require(root.is_dir() and not root.is_relative_to(context.root)
+                and not root.is_relative_to(HERE),
+                "private construction session root required")
+        self.context, self.output_root = context, root
+        self.owner = (os.getpid(), threading.get_ident())
+        self.inputs = (context.root, context.baseline, context.baseline_sha,
+                       context.generations, context.generations_sha)
+        self.modules = (context.observer, context.transport, context.selection,
+                        context.pipeline, context.chain, context.behavior)
+        # The original cold admission also validates this complete Core domain,
+        # which is larger than the explicit workspace/driver source snapshot.
+        self.cold = context.selection.capture_file(context.baseline / "seed/cold-report.json", 8 << 20)
+        self.cold_sources = json.dumps(document(self.cold.raw)["source_manifest"],
+                                      sort_keys=True, separators=(",", ":")).encode()
+        self._bound = (self.context, self.output_root, self.owner, self.inputs,
+                       self.modules, self.cold, self.cold_sources)
+        self.closed, self.active, self.failed = False, False, False
+        self.recheck()
+
+    def check_scope(self):
+        require((self.context, self.output_root, self.owner, self.inputs,
+                 self.modules, self.cold, self.cold_sources) == self._bound,
+                "current G3 construction session binding changed")
+        require(self.owner == (os.getpid(), threading.get_ident())
+                and not self.closed and not self.failed,
+                "current G3 construction session is not live in its original owner")
+
+    def recheck(self):
+        self.check_scope()
+        context = self.context
+        admitted = bootstrap(context.root, self.output_root)
+        require(admitted == (context.root, *self.modules),
+                "current G3 construction import or original budget selection changed")
+        check_context(context)
+        self.cold.recheck()
+        from tools.build_hia_json_preflight import current_sources
+        require(json.dumps(current_sources(), sort_keys=True, separators=(",", ":")).encode()
+                == self.cold_sources,
+                "cold qualification source identity does not match current source")
+
+    @contextmanager
+    def request(self):
+        self.check_scope()
+        require(not self.active, "current G3 construction request is already active")
+        self.active = True
+        try:
+            yield self
+            self.check_scope()
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def admit(self, compiler_root, baseline, baseline_sha, generations, generations_sha, output):
+        self.check_scope()
+        require(self.active, "current G3 construction request must own its session")
+        expected = (Path(compiler_root).resolve(strict=True),
+                    Path(baseline).resolve(strict=True), baseline_sha,
+                    Path(generations).resolve(strict=True), generations_sha)
+        require(expected == self.inputs, "current G3 construction request lineage differs")
+        output = Path(output).resolve(strict=True)
+        require(output != self.output_root and output.is_relative_to(self.output_root),
+                "current G3 construction request escaped its output root")
+        self.recheck()
+        return self.context
+
+    def close(self):
+        self.closed = True
+
+
+def current_context(compiler_root, baseline, baseline_sha, generations, generations_sha,
+                    output, session=None):
+    if session is None:
+        return CurrentG3(compiler_root, baseline, baseline_sha, generations, generations_sha, output)
+    require(type(session) is CurrentG3Session,
+            "actual current G3 construction session required")
+    return session.admit(compiler_root, baseline, baseline_sha, generations, generations_sha, output)
+
 
 def validate_child(observed, request, request_raw, observer):
     require(type(observed) is dict and observed["schema"] == CHILD_SCHEMA

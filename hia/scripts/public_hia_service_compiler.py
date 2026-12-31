@@ -479,6 +479,7 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
     started = time.monotonic_ns()
     outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',
                'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}
+    compiler = None
     try:
         builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)
         builder_path = Path(runtime).absolute() / builder_name
@@ -516,6 +517,8 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
         outcome['error'] = traceback.format_exc()
         raise
     finally:
+        if compiler is not None and selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':
+            compiler.close_session()
         outcome['elapsed_ns'] = time.monotonic_ns() - started
         write_json(output / 'RESULT.json', outcome)
 

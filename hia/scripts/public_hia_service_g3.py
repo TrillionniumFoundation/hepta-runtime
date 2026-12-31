@@ -6,6 +6,7 @@ cold admission, all 160 G3 calls, module limits and process budgets are retained
 Generated images do not qualify or activate the whole service.
 """
 from __future__ import annotations
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import json
 import os
@@ -28,9 +29,9 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
-    'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
-    'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',
+    'current_consumer_admission.py': '2005e8f7c1f03a5e1b2570b65b58397c99f09fdf1cb0392f30815898fb41cf28',
+    'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',
+    'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
 }
 LOWERING_PINS = {
@@ -395,7 +396,7 @@ def compiler_type(base):
                 self.adapters['service_bulk/' + name] = capture
             self.driver_root = scripts / 'service_current_g3'
             driver = self.driver_root / 'current_consumer_admission.py'
-            self.admission = execute_captured('_hia_service_current_g3_admission', driver,
+            self.admission = execute_captured('_hia_current_g3_consumer_admission', driver,
                 self.adapters['service_current_g3/current_consumer_admission.py'].raw)
             self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))
             for name, folder in (('baseline', self.baseline), ('generations', self.generations)):
@@ -443,6 +444,8 @@ def compiler_type(base):
             if _author_only:
                 self._check_inputs()
                 return
+            self.driver_session = self.admission.CurrentG3Session(self.context, self.area)
+            self.driver_modules = {}
             packer_source = self.hepta / 'experiments/hia_compiler_owners_modular/slot_bridge.hepta'
             self.packer = self.area / 'current-slot-packer'
             self.run_consumer(packer_source, 'service_packer', 2, self.packer)
@@ -551,14 +554,29 @@ def compiler_type(base):
                 *arguments, '--output', str(output)]
             command = self.admission.captured_driver_command(name, arguments,
                 {filename: self.adapters['service_current_g3/' + filename].raw for filename in DRIVER_PINS})
-            with (output.parent / (output.name + '.stdout')).open('xb') as stdout, \
-                    (output.parent / (output.name + '.stderr')).open('xb') as stderr:
-                outcome = subprocess.run(command, cwd=self.area, stdin=subprocess.DEVNULL,
-                    stdout=stdout, stderr=stderr, env={'PATH': os.defpath, 'PYTHONDONTWRITEBYTECODE': '1'}, check=False)
-            base.write_json(output.parent / (output.name + '.process.json'),
-                {'command': command, 'returncode': outcome.returncode, 'original_owner_budgets': self.admission.BUDGETS})
-            require(outcome.returncode == 0, 'selected current G3 producer failed; no fallback: ' + name)
+            observed = {'parent_execution': 'captured-driver-in-same-construction',
+                'equivalent_fresh_driver_command': command,
+                'original_owner_budgets': self.admission.BUDGETS, 'returned': False}
+            try:
+                if name not in self.driver_modules:
+                    self.driver_modules[name] = execute_captured(
+                        '_hia_service_session_' + name.removesuffix('.py'), executable,
+                        self.adapters['service_current_g3/' + name].raw)
+                driver = self.driver_modules[name]
+                with (output.parent / (output.name + '.stdout')).open('x', encoding='utf-8') as stdout, \
+                        (output.parent / (output.name + '.stderr')).open('x', encoding='utf-8') as stderr:
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        driver.run_in_session(self.driver_session, arguments)
+                observed['returned'] = True
+            except BaseException as error:
+                observed['error'] = {'type': type(error).__name__, 'message': str(error)}
+                raise ValueError('selected current G3 producer failed; no fallback: ' + name) from error
+            finally:
+                base.write_json(output.parent / (output.name + '.process.json'), observed)
             self._check_inputs()
+
+        def close_session(self):
+            self.driver_session.close()
 
         def run_consumer(self, source, namespace, parts, output):
             raw = base.read_regular(source)

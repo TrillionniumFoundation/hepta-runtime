@@ -38,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4755, 'sha256': 'edfcf63be9e347d54bd770a55b3f7c7a0e26887a232751c9cb6b2246ec3b460f'}
-INPUTS_PIN = {'bytes': 136145, 'sha256': '8f05c3fad442e843c90652b2217397f86a69c81c26bfb8075a7ceff1324945f5'}
+INPUTS_PIN = {'bytes': 138409, 'sha256': 'd31bbeee57a12a2ea11dadc8b52fa104208c642e8eec7778660a81883ad0974c'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -50,23 +50,7 @@ MIGRATION = "native/migration.json"
 BUILDER = "scripts/public_nine_build.py"
 ENTRY = "scripts/hia_native_runtime_mcp_build.py"
 REGISTRY = "scripts/hia_native_compact_dispatch_registry.py"
-CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json',
- 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py',
- 'authoring/current_service_helper_g3/run_source_controls.py',
- 'authoring/public_hia_slot_status_v1/current_protocol_executor.py',
- 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py',
- 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py',
- 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py',
- 'authoring/worker_terminal_failure_v1/HOSTED_CI.md',
- 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py',
- 'authoring/worker_terminal_failure_v1/qualify_ci.py',
- 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py',
- 'authoring/worker_terminal_failure_v1/qualify_worker.py',
- 'authoring/worker_terminal_failure_v1/support.py',
- 'scripts/public_current_service_helper_g3.py',
- 'scripts/public_hia_service_build.py',
- 'scripts/public_hia_service_compiler.py',
- 'tests/test_hia_current_service_helper_g3.py')
+CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_hia_service_g3.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py', 'tests/test_hia_current_service_helper_g3.py')
 PRIMARY_RETAINED = ('native/runtime_mcp_sources.json',
  '.github/scripts/hia_runtime_public_source_relation.json',
  'scripts/hia_native_public_source.py',
@@ -85,7 +69,7 @@ PRIMARY_RETAINED = ('native/runtime_mcp_sources.json',
  'scripts/public_hia_service_build.py',
  'tests/test_hia_current_service_helper_g3.py',
  'scripts/public_hia_service_compiler.py')
-EXTRA_RETAINED = ('authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py')
+EXTRA_RETAINED = ('authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'scripts/public_hia_service_g3.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py')
 RETAINED = PRIMARY_RETAINED + EXTRA_RETAINED
 FRAMEWORK = tuple(sorted((SELF, RELATION, INPUTS, BASELINE, HERE + "source_controls.py",
                          HERE + "README.md",

@@ -1,0 +1,173 @@
+{
+  "complete_default_graph_passed": false,
+  "files": [
+    {
+      "changes": [
+        [
+          "    started = time.monotonic_ns()\n    outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',\n               'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}\n    try:\n        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)\n        builder_path = Path(runtime).absolute() / builder_name\n",
+          "    started = time.monotonic_ns()\n    outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',\n               'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}\n    compiler = None\n    try:\n        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)\n        builder_path = Path(runtime).absolute() / builder_name\n"
+        ],
+        [
+          "        outcome['error'] = traceback.format_exc()\n        raise\n    finally:\n        outcome['elapsed_ns'] = time.monotonic_ns() - started\n        write_json(output / 'RESULT.json', outcome)\n\n",
+          "        outcome['error'] = traceback.format_exc()\n        raise\n    finally:\n        if compiler is not None and selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':\n            compiler.close_session()\n        outcome['elapsed_ns'] = time.monotonic_ns() - started\n        write_json(output / 'RESULT.json', outcome)\n\n"
+        ]
+      ],
+      "current": {
+        "bytes": 36042,
+        "sha256": "da3e1a61138c9b97b1596662a5efaa584e0a8694d522454a51e3ccff7131be8f"
+      },
+      "current_path": "scripts/public_hia_service_compiler.py",
+      "original": {
+        "bytes": 35879,
+        "sha256": "202c407972aa9efbaa038c5f5ac4dbe35c4c7d7e59cb00d1030b55e269233fe5"
+      },
+      "original_path": "authoring/current_g3_session_v1/retained/public_hia_service_compiler.py",
+      "whole_original_source_inverse_exact": true
+    },
+    {
+      "changes": [
+        [
+          "Generated images do not qualify or activate the whole service.\n\"\"\"\nfrom __future__ import annotations\nimport hashlib\nimport json\nimport os\n",
+          "Generated images do not qualify or activate the whole service.\n\"\"\"\nfrom __future__ import annotations\nfrom contextlib import redirect_stderr, redirect_stdout\nimport hashlib\nimport json\nimport os\n"
+        ],
+        [
+          "    'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',\n}\nDRIVER_PINS = {\n    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',\n    'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',\n    'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',\n    'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',\n}\nLOWERING_PINS = {\n",
+          "    'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',\n}\nDRIVER_PINS = {\n    'current_consumer_admission.py': '2005e8f7c1f03a5e1b2570b65b58397c99f09fdf1cb0392f30815898fb41cf28',\n    'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',\n    'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',\n    'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',\n}\nLOWERING_PINS = {\n"
+        ],
+        [
+          "                self.adapters['service_bulk/' + name] = capture\n            self.driver_root = scripts / 'service_current_g3'\n            driver = self.driver_root / 'current_consumer_admission.py'\n            self.admission = execute_captured('_hia_service_current_g3_admission', driver,\n                self.adapters['service_current_g3/current_consumer_admission.py'].raw)\n            self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))\n            for name, folder in (('baseline', self.baseline), ('generations', self.generations)):\n",
+          "                self.adapters['service_bulk/' + name] = capture\n            self.driver_root = scripts / 'service_current_g3'\n            driver = self.driver_root / 'current_consumer_admission.py'\n            self.admission = execute_captured('_hia_current_g3_consumer_admission', driver,\n                self.adapters['service_current_g3/current_consumer_admission.py'].raw)\n            self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))\n            for name, folder in (('baseline', self.baseline), ('generations', self.generations)):\n"
+        ],
+        [
+          "            if _author_only:\n                self._check_inputs()\n                return\n            packer_source = self.hepta / 'experiments/hia_compiler_owners_modular/slot_bridge.hepta'\n            self.packer = self.area / 'current-slot-packer'\n            self.run_consumer(packer_source, 'service_packer', 2, self.packer)\n",
+          "            if _author_only:\n                self._check_inputs()\n                return\n            self.driver_session = self.admission.CurrentG3Session(self.context, self.area)\n            self.driver_modules = {}\n            packer_source = self.hepta / 'experiments/hia_compiler_owners_modular/slot_bridge.hepta'\n            self.packer = self.area / 'current-slot-packer'\n            self.run_consumer(packer_source, 'service_packer', 2, self.packer)\n"
+        ],
+        [
+          "                *arguments, '--output', str(output)]\n            command = self.admission.captured_driver_command(name, arguments,\n                {filename: self.adapters['service_current_g3/' + filename].raw for filename in DRIVER_PINS})\n            with (output.parent / (output.name + '.stdout')).open('xb') as stdout, \\\n                    (output.parent / (output.name + '.stderr')).open('xb') as stderr:\n                outcome = subprocess.run(command, cwd=self.area, stdin=subprocess.DEVNULL,\n                    stdout=stdout, stderr=stderr, env={'PATH': os.defpath, 'PYTHONDONTWRITEBYTECODE': '1'}, check=False)\n            base.write_json(output.parent / (output.name + '.process.json'),\n                {'command': command, 'returncode': outcome.returncode, 'original_owner_budgets': self.admission.BUDGETS})\n            require(outcome.returncode == 0, 'selected current G3 producer failed; no fallback: ' + name)\n            self._check_inputs()\n\n        def run_consumer(self, source, namespace, parts, output):\n            raw = base.read_regular(source)\n",
+          "                *arguments, '--output', str(output)]\n            command = self.admission.captured_driver_command(name, arguments,\n                {filename: self.adapters['service_current_g3/' + filename].raw for filename in DRIVER_PINS})\n            observed = {'parent_execution': 'captured-driver-in-same-construction',\n                'equivalent_fresh_driver_command': command,\n                'original_owner_budgets': self.admission.BUDGETS, 'returned': False}\n            try:\n                if name not in self.driver_modules:\n                    self.driver_modules[name] = execute_captured(\n                        '_hia_service_session_' + name.removesuffix('.py'), executable,\n                        self.adapters['service_current_g3/' + name].raw)\n                driver = self.driver_modules[name]\n                with (output.parent / (output.name + '.stdout')).open('x', encoding='utf-8') as stdout, \\\n                        (output.parent / (output.name + '.stderr')).open('x', encoding='utf-8') as stderr:\n                    with redirect_stdout(stdout), redirect_stderr(stderr):\n                        driver.run_in_session(self.driver_session, arguments)\n                observed['returned'] = True\n            except BaseException as error:\n                observed['error'] = {'type': type(error).__name__, 'message': str(error)}\n                raise ValueError('selected current G3 producer failed; no fallback: ' + name) from error\n            finally:\n                base.write_json(output.parent / (output.name + '.process.json'), observed)\n            self._check_inputs()\n\n        def close_session(self):\n            self.driver_session.close()\n\n        def run_consumer(self, source, namespace, parts, output):\n            raw = base.read_regular(source)\n"
+        ]
+      ],
+      "current": {
+        "bytes": 45538,
+        "sha256": "5b65bccd0b8b23a6a28ae71fac8bce69a7be1ba0d61a3f9535ada15c7def50c9"
+      },
+      "current_path": "scripts/public_hia_service_g3.py",
+      "original": {
+        "bytes": 44631,
+        "sha256": "99977084b4683ce7faa30d5ac216cee0e3b6bfd638c7829263cd1644c0b98528"
+      },
+      "original_path": "authoring/current_registry_source_v2/retained/scripts/public_hia_service_g3.py",
+      "whole_original_source_inverse_exact": true
+    },
+    {
+      "changes": [
+        [
+          "\"\"\"\nfrom __future__ import annotations\nimport base64\nfrom hashlib import sha256\nimport importlib\nimport json\n",
+          "\"\"\"\nfrom __future__ import annotations\nimport base64\nfrom contextlib import contextmanager\nfrom hashlib import sha256\nimport importlib\nimport json\n"
+        ],
+        [
+          "import re\nimport struct\nimport sys\nimport zlib\n\nHERE = Path(__file__).resolve().parent\n",
+          "import re\nimport struct\nimport sys\nimport threading\nimport zlib\n\nHERE = Path(__file__).resolve().parent\n"
+        ],
+        [
+          "    require(type(context) is CurrentG3, \"actual independently admitted current-G3 context required\")\n    context.recheck()\n\ndef validate_child(observed, request, request_raw, observer):\n    require(type(observed) is dict and observed[\"schema\"] == CHILD_SCHEMA\n            and observed[\"status\"] == STATUS and observed[\"error\"] is None\n",
+          "    require(type(context) is CurrentG3, \"actual independently admitted current-G3 context required\")\n    context.recheck()\n\n\nclass CurrentG3Session:\n    \"\"\"One construction's admitted lineage; every request rereads its custody.\n\n    This object contains no compiled-member or PASS cache. Its process, thread,\n    output root and exact source tuple are bound once. Closing or failing a\n    request permanently revokes it; native owners remain separate processes.\n    \"\"\"\n    def __init__(self, context, output_root):\n        check_context(context)\n        root = Path(output_root).resolve(strict=True)\n        require(root.is_dir() and not root.is_relative_to(context.root)\n                and not root.is_relative_to(HERE),\n                \"private construction session root required\")\n        self.context, self.output_root = context, root\n        self.owner = (os.getpid(), threading.get_ident())\n        self.inputs = (context.root, context.baseline, context.baseline_sha,\n                       context.generations, context.generations_sha)\n        self.modules = (context.observer, context.transport, context.selection,\n                        context.pipeline, context.chain, context.behavior)\n        # The original cold admission also validates this complete Core domain,\n        # which is larger than the explicit workspace/driver source snapshot.\n        self.cold = context.selection.capture_file(context.baseline / \"seed/cold-report.json\", 8 << 20)\n        self.cold_sources = json.dumps(document(self.cold.raw)[\"source_manifest\"],\n                                      sort_keys=True, separators=(\",\", \":\")).encode()\n        self._bound = (self.context, self.output_root, self.owner, self.inputs,\n                       self.modules, self.cold, self.cold_sources)\n        self.closed, self.active, self.failed = False, False, False\n        self.recheck()\n\n    def check_scope(self):\n        require((self.context, self.output_root, self.owner, self.inputs,\n                 self.modules, self.cold, self.cold_sources) == self._bound,\n                \"current G3 construction session binding changed\")\n        require(self.owner == (os.getpid(), threading.get_ident())\n                and not self.closed and not self.failed,\n                \"current G3 construction session is not live in its original owner\")\n\n    def recheck(self):\n        self.check_scope()\n        context = self.context\n        admitted = bootstrap(context.root, self.output_root)\n        require(admitted == (context.root, *self.modules),\n                \"current G3 construction import or original budget selection changed\")\n        check_context(context)\n        self.cold.recheck()\n        from tools.build_hia_json_preflight import current_sources\n        require(json.dumps(current_sources(), sort_keys=True, separators=(\",\", \":\")).encode()\n                == self.cold_sources,\n                \"cold qualification source identity does not match current source\")\n\n    @contextmanager\n    def request(self):\n        self.check_scope()\n        require(not self.active, \"current G3 construction request is already active\")\n        self.active = True\n        try:\n            yield self\n            self.check_scope()\n        except BaseException:\n            self.failed = True\n            raise\n        finally:\n            self.active = False\n\n    def admit(self, compiler_root, baseline, baseline_sha, generations, generations_sha, output):\n        self.check_scope()\n        require(self.active, \"current G3 construction request must own its session\")\n        expected = (Path(compiler_root).resolve(strict=True),\n                    Path(baseline).resolve(strict=True), baseline_sha,\n                    Path(generations).resolve(strict=True), generations_sha)\n        require(expected == self.inputs, \"current G3 construction request lineage differs\")\n        output = Path(output).resolve(strict=True)\n        require(output != self.output_root and output.is_relative_to(self.output_root),\n                \"current G3 construction request escaped its output root\")\n        self.recheck()\n        return self.context\n\n    def close(self):\n        self.closed = True\n\n\ndef current_context(compiler_root, baseline, baseline_sha, generations, generations_sha,\n                    output, session=None):\n    if session is None:\n        return CurrentG3(compiler_root, baseline, baseline_sha, generations, generations_sha, output)\n    require(type(session) is CurrentG3Session,\n            \"actual current G3 construction session required\")\n    return session.admit(compiler_root, baseline, baseline_sha, generations, generations_sha, output)\n\n\ndef validate_child(observed, request, request_raw, observer):\n    require(type(observed) is dict and observed[\"schema\"] == CHILD_SCHEMA\n            and observed[\"status\"] == STATUS and observed[\"error\"] is None\n"
+        ]
+      ],
+      "current": {
+        "bytes": 38213,
+        "sha256": "2005e8f7c1f03a5e1b2570b65b58397c99f09fdf1cb0392f30815898fb41cf28"
+      },
+      "current_path": "scripts/service_current_g3/current_consumer_admission.py",
+      "original": {
+        "bytes": 33647,
+        "sha256": "a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c"
+      },
+      "original_path": "authoring/current_registry_source_v2/retained/scripts/service_current_g3/current_consumer_admission.py",
+      "whole_original_source_inverse_exact": true
+    },
+    {
+      "changes": [
+        [
+          "        print(json.dumps({\"status\": status, \"completed_native_calls\": len(observations)}), flush=True)\n\ndef run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        source_path, source_sha, namespace, parts, output):\n    started, parent_cpu = time.monotonic_ns(), time.process_time_ns()\n    children_start = resource.getrusage(resource.RUSAGE_CHILDREN)\n    a = admission_module()\n",
+          "        print(json.dumps({\"status\": status, \"completed_native_calls\": len(observations)}), flush=True)\n\ndef run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        source_path, source_sha, namespace, parts, output, *, session=None):\n    a = admission_module()\n    if session is None:\n        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, source_path, source_sha, namespace, parts, output)\n    a.require(type(session) is a.CurrentG3Session, \"actual current G3 construction session required\")\n    with session.request():\n        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, source_path, source_sha, namespace, parts, output, session=session)\n\ndef _run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        source_path, source_sha, namespace, parts, output, *, session=None):\n    started, parent_cpu = time.monotonic_ns(), time.process_time_ns()\n    children_start = resource.getrusage(resource.RUSAGE_CHILDREN)\n    a = admission_module()\n"
+        ],
+        [
+          "            and output != HERE and HERE not in output.parents,\n            \"fresh consumer evidence must be outside compiler and driver source directories\")\n    output.mkdir(parents=True, mode=0o700, exist_ok=False)\n    context = a.CurrentG3(root, baseline, baseline_sha, generations, generations_sha, output)\n    observer, selection = context.observer, context.selection\n    source = selection.capture_file(source_path.resolve(strict=True), a.LIMIT)\n    a.require(a.check_digest(source_sha) and a.digest(source.raw) == source_sha, \"complete source digest differs\")\n",
+          "            and output != HERE and HERE not in output.parents,\n            \"fresh consumer evidence must be outside compiler and driver source directories\")\n    output.mkdir(parents=True, mode=0o700, exist_ok=False)\n    context = a.current_context(root, baseline, baseline_sha, generations, generations_sha, output, session)\n    observer, selection = context.observer, context.selection\n    source = selection.capture_file(source_path.resolve(strict=True), a.LIMIT)\n    a.require(a.check_digest(source_sha) and a.digest(source.raw) == source_sha, \"complete source digest differs\")\n"
+        ],
+        [
+          "        child_user = child_end.ru_utime - children_start.ru_utime\n        child_system = child_end.ru_stime - children_start.ru_stime\n        report[\"complete_request_observation\"] = {\n            \"scope\": \"run entry through current lineage admission and final physical reconciliation; excludes CLI startup\",\n            \"wall_ns\": time.monotonic_ns() - started, \"parent_CPU_ns\": parent_elapsed_cpu,\n            \"waited_children_user_seconds\": child_user, \"waited_children_system_seconds\": child_system,\n",
+          "        child_user = child_end.ru_utime - children_start.ru_utime\n        child_system = child_end.ru_stime - children_start.ru_stime\n        report[\"complete_request_observation\"] = {\n            \"lineage_admission\": (\"fresh-complete\" if session is None else \"same-construction-full-recheck\"),\n            \"scope\": \"run entry through current lineage admission and final physical reconciliation; excludes CLI startup\",\n            \"wall_ns\": time.monotonic_ns() - started, \"parent_CPU_ns\": parent_elapsed_cpu,\n            \"waited_children_user_seconds\": child_user, \"waited_children_system_seconds\": child_system,\n"
+        ],
+        [
+          "        observer.save(output / \"report.json\", observer.canonical(report))\n    return report\n\ndef main():\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, \"isolated Python without bytecode writes required\")\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--compiler-root\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=Path)\n",
+          "        observer.save(output / \"report.json\", observer.canonical(report))\n    return report\n\ndef parse_arguments(arguments=None):\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--compiler-root\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=Path)\n"
+        ],
+        [
+          "    parser.add_argument(\"--output\", type=Path)\n    parser.add_argument(\"--child\", type=Path)\n    parser.add_argument(\"--request-sha256\")\n    args = parser.parse_args()\n    if args.child is not None:\n        child(args.compiler_root, args.child, args.request_sha256)\n    else:\n",
+          "    parser.add_argument(\"--output\", type=Path)\n    parser.add_argument(\"--child\", type=Path)\n    parser.add_argument(\"--request-sha256\")\n    return parser.parse_args(arguments)\n\ndef run_in_session(session, arguments):\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode,\n              \"isolated Python without bytecode writes required\")\n    args = parse_arguments(arguments)\n    a.require(args.child is None and args.request_sha256 is None,\n              \"construction session selects only the parent driver\")\n    a.require(all(value is not None for value in (args.baseline, args.baseline_report_sha256, args.generations, args.generations_report_sha256,\n            args.source, args.source_sha256, args.output)),\n              \"complete explicit construction request required\")\n    result = run(args.compiler_root, args.baseline, args.baseline_report_sha256,\n        args.generations, args.generations_report_sha256, args.source, args.source_sha256,\n        args.namespace, args.parts, args.output, session=session)\n    print(json.dumps({key: result[key] for key in (\"status\", \"source_sha256\", \"completed_native_calls\", \"entry\", \"linked_image_sha256\", \"linked_payload_sha256\")}, sort_keys=True), flush=True)\n    return result\n\ndef main():\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, \"isolated Python without bytecode writes required\")\n    args = parse_arguments()\n    if args.child is not None:\n        child(args.compiler_root, args.child, args.request_sha256)\n    else:\n"
+        ]
+      ],
+      "current": {
+        "bytes": 16034,
+        "sha256": "a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c"
+      },
+      "current_path": "scripts/service_current_g3/run_current_consumer.py",
+      "original": {
+        "bytes": 14091,
+        "sha256": "2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf"
+      },
+      "original_path": "authoring/current_registry_source_v2/retained/scripts/service_current_g3/run_current_consumer.py",
+      "whole_original_source_inverse_exact": true
+    },
+    {
+      "changes": [
+        [
+          "        print(json.dumps({\"status\": status, \"completed_native_calls\": len(observations)}), flush=True)\n\ndef run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        consumer_folder, consumer_sha, packer_folder, packer_sha, output):\n    started, parent_cpu = time.monotonic_ns(), time.process_time_ns()\n    children_start = resource.getrusage(resource.RUSAGE_CHILDREN)\n    a = admission_module()\n",
+          "        print(json.dumps({\"status\": status, \"completed_native_calls\": len(observations)}), flush=True)\n\ndef run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        consumer_folder, consumer_sha, packer_folder, packer_sha, output, *, session=None):\n    a = admission_module()\n    if session is None:\n        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, consumer_folder, consumer_sha, packer_folder, packer_sha, output)\n    a.require(type(session) is a.CurrentG3Session, \"actual current G3 construction session required\")\n    with session.request():\n        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, consumer_folder, consumer_sha, packer_folder, packer_sha, output, session=session)\n\ndef _run(compiler_root, baseline, baseline_sha, generations, generations_sha,\n        consumer_folder, consumer_sha, packer_folder, packer_sha, output, *, session=None):\n    started, parent_cpu = time.monotonic_ns(), time.process_time_ns()\n    children_start = resource.getrusage(resource.RUSAGE_CHILDREN)\n    a = admission_module()\n"
+        ],
+        [
+          "            and output != HERE and HERE not in output.parents,\n            \"fresh source bridge evidence must be outside compiler and driver source directories\")\n    output.mkdir(parents=True, mode=0o700, exist_ok=False)\n    context = a.CurrentG3(root, baseline, baseline_sha, generations, generations_sha, output)\n    observer, selection = context.observer, context.selection\n    consumer_folder, packer_folder = consumer_folder.resolve(strict=True), packer_folder.resolve(strict=True)\n    image, abi, consumer_captures = a.admit_consumer(context, consumer_folder, consumer_sha)\n",
+          "            and output != HERE and HERE not in output.parents,\n            \"fresh source bridge evidence must be outside compiler and driver source directories\")\n    output.mkdir(parents=True, mode=0o700, exist_ok=False)\n    context = a.current_context(root, baseline, baseline_sha, generations, generations_sha, output, session)\n    observer, selection = context.observer, context.selection\n    consumer_folder, packer_folder = consumer_folder.resolve(strict=True), packer_folder.resolve(strict=True)\n    image, abi, consumer_captures = a.admit_consumer(context, consumer_folder, consumer_sha)\n"
+        ],
+        [
+          "        child_user = child_end.ru_utime - children_start.ru_utime\n        child_system = child_end.ru_stime - children_start.ru_stime\n        report[\"complete_request_observation\"] = {\n            \"scope\": \"run entry through current lineage/product admission and final physical reconciliation; excludes CLI startup\",\n            \"wall_ns\": time.monotonic_ns() - started, \"parent_CPU_ns\": parent_elapsed_cpu,\n            \"waited_children_user_seconds\": child_user, \"waited_children_system_seconds\": child_system,\n",
+          "        child_user = child_end.ru_utime - children_start.ru_utime\n        child_system = child_end.ru_stime - children_start.ru_stime\n        report[\"complete_request_observation\"] = {\n            \"lineage_admission\": (\"fresh-complete\" if session is None else \"same-construction-full-recheck\"),\n            \"scope\": \"run entry through current lineage/product admission and final physical reconciliation; excludes CLI startup\",\n            \"wall_ns\": time.monotonic_ns() - started, \"parent_CPU_ns\": parent_elapsed_cpu,\n            \"waited_children_user_seconds\": child_user, \"waited_children_system_seconds\": child_system,\n"
+        ],
+        [
+          "        observer.save(output / \"bridge.json\", observer.canonical(report))\n    return report\n\ndef main():\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, \"isolated Python without bytecode writes required\")\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--compiler-root\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=Path)\n",
+          "        observer.save(output / \"bridge.json\", observer.canonical(report))\n    return report\n\ndef parse_arguments(arguments=None):\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--compiler-root\", type=Path, required=True)\n    parser.add_argument(\"--baseline\", type=Path)\n"
+        ],
+        [
+          "    parser.add_argument(\"--output\", type=Path)\n    parser.add_argument(\"--child\", type=Path)\n    parser.add_argument(\"--request-sha256\")\n    args = parser.parse_args()\n    if args.child is not None:\n        child(args.compiler_root, args.child, args.request_sha256)\n    else:\n",
+          "    parser.add_argument(\"--output\", type=Path)\n    parser.add_argument(\"--child\", type=Path)\n    parser.add_argument(\"--request-sha256\")\n    return parser.parse_args(arguments)\n\ndef run_in_session(session, arguments):\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode,\n              \"isolated Python without bytecode writes required\")\n    args = parse_arguments(arguments)\n    a.require(args.child is None and args.request_sha256 is None,\n              \"construction session selects only the parent driver\")\n    a.require(all(value is not None for value in (args.baseline, args.baseline_report_sha256, args.generations, args.generations_report_sha256,\n            args.consumer, args.consumer_report_sha256, args.packer, args.packer_report_sha256, args.output)),\n              \"complete explicit construction request required\")\n    result = run(args.compiler_root, args.baseline, args.baseline_report_sha256,\n        args.generations, args.generations_report_sha256, args.consumer, args.consumer_report_sha256,\n        args.packer, args.packer_report_sha256, args.output, session=session)\n    print(json.dumps({key: result[key] for key in (\"status\", \"image_sha256\", \"image_bytes\", \"completed_native_calls\", \"classic_entry_offset\")}, sort_keys=True), flush=True)\n    return result\n\ndef main():\n    a = admission_module()\n    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, \"isolated Python without bytecode writes required\")\n    args = parse_arguments()\n    if args.child is not None:\n        child(args.compiler_root, args.child, args.request_sha256)\n    else:\n"
+        ]
+      ],
+      "current": {
+        "bytes": 20276,
+        "sha256": "d6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f"
+      },
+      "current_path": "scripts/service_current_g3/run_current_source_slot_bridge.py",
+      "original": {
+        "bytes": 18233,
+        "sha256": "9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd"
+      },
+      "original_path": "authoring/current_registry_source_v2/retained/scripts/service_current_g3/run_current_source_slot_bridge.py",
+      "whole_original_source_inverse_exact": true
+    }
+  ],
+  "native_qualification_transferred": false,
+  "old_compiled_members_or_PASS_reused": false,
+  "original_owner_budgets": {
+    "CPU_seconds": 10,
+    "cleanup_seconds": 3,
+    "wall_seconds": 20
+  },
+  "owner_memory_bytes": 268435456,
+  "owner_stack_bytes": 8388608,
+  "parent_commit": "ac19b72927c8ef42543b01d0f761444bd3cb1d73",
+  "production_activated": false,
+  "schema": "hepta.runtime.current-G3-construction-session-source.v1",
+  "scope": "one construction process/thread/output root; full byte and physical recheck per request"
+}
