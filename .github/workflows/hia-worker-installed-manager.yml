@@ -2,7 +2,7 @@ name: HIA explicitly installed Worker manager
 
 on:
   push:
-    branches: ['experiment/hia-terminal-worker-custody-installed-*']
+    branches: ['experiment/hia-terminal-worker-custody-installed-*', 'integration/hia-runtime-unified-core-source-pair-a79e-r1']
   pull_request:
     branches: [main]
     paths:
@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   installed-gateway-original-worker:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Installed exact gateway and eight original sealed Worker cases
     runs-on: ubuntu-24.04
     timeout-minutes: 25
