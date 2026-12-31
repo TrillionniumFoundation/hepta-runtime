@@ -1,8 +1,8 @@
-name: Read original Runtime899 Mac cancellation annotations
+name: Read original Runtime899 ARM consumer cancellation annotations
 
 on:
   push:
-    branches: ['audit/hia-r899-mac-cancellations-a79e-r1']
+    branches: ['audit/hia-r899-arm-cancellations-a79e-r1']
 
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
   checks: read
 
 concurrency:
-  group: hia-r899-mac-cancellations-a79e-r1
+  group: hia-r899-arm-cancellations-a79e-r1
   cancel-in-progress: false
 
 jobs:
@@ -29,10 +29,10 @@ jobs:
           set -euo pipefail
           python3 -I -B - <<'PY'
           import ast,hashlib,pathlib
-          root=pathlib.Path("audit/r899-mac-cancellations")
+          root=pathlib.Path("audit/r899-arm-cancellations")
           for name,size,sha in (
-            ("READER.py",10859,"8b407495622c6129f089abe6d0c7e6304094af28c36b2d400ef828e33f68819b"),
-            ("PLAN.json",1898,"fc578ae8e736cfcd0a53d7943b90a925107f6002f94228d99de365801b7bf15d"),
+            ("READER.py",10959,"031410edf7fe1f7e6d105ae7b20d28fb90102f3d79dbcc19dd579136e0165482"),
+            ("PLAN.json",2022,"c41832263152309f42fb97ea74295c67e7d0b68944d7bf4b625b508b7f51487f"),
           ):
             raw=(root/name).read_bytes()
             assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha
@@ -44,16 +44,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          python3 -I -B audit/r899-mac-cancellations/READER.py \
-            --plan audit/r899-mac-cancellations/PLAN.json \
-            --key mac_cancellation \
-            --output "$RUNNER_TEMP/r899-mac-original-cancellations"
+          python3 -I -B audit/r899-arm-cancellations/READER.py \
+            --plan audit/r899-arm-cancellations/PLAN.json \
+            --key arm_cancellation \
+            --output "$RUNNER_TEMP/r899-arm-original-cancellations"
       - name: Preserve every original API response and failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r899-mac-original-cancellations-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/r899-mac-original-cancellations
+          name: r899-arm-original-cancellations-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r899-arm-original-cancellations
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0

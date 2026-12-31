@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Read the two original Runtime899 Mac cancellation records; zero project execution."""
+"""Read the two original Runtime899 ARM consumer cancellation records; zero project execution."""
 from __future__ import annotations
 import argparse,base64,hashlib,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request,zipfile,zlib
 from pathlib import Path,PurePosixPath
-SCHEMA="hepta.audit.runtime899-original-mac-cancellation-readback.v1"
+SCHEMA="hepta.audit.runtime899-original-arm-cancellation-readback.v1"
 REPO="TrillionniumFoundation/hepta-runtime"
 HEAD="8997a4cc2aacc5ea2421451f2cd3e24abd2b5029"
-RUN=52968378607
+RUNS={164009467331:52968378607,164005786444:52968378596}
 LIMITS={"whole_seconds":240,"download_seconds":120,"finalization_reserve_seconds":5,
  "archive_bytes":512<<20,"member_bytes":2<<30,"expanded_bytes":8<<30,"members":65536,
  "selected_file_bytes":8<<20,"selected_total_bytes":64<<20,"selected_files":2048,"console_raw_bytes":4<<20,"console_file_bytes":1<<20,"console_wire_bytes":8<<20,"console_records":256}
@@ -80,13 +80,13 @@ def emit(label,raw,metadata,console):
 
 def read_cancellations(plan,token,deadline,out,report,console):
  report["cancellations"]=[]
- need([j["id"] for j in plan["cancellation_jobs"]]==[163998549632,163998549496],"exact two cancelled Mac jobs required")
+ need([j["id"] for j in plan["cancellation_jobs"]]==[164009467331,164005786444],"exact two cancelled Mac jobs required")
  for expected in plan["cancellation_jobs"]:
   directory=out/str(expected["id"]);directory.mkdir(mode=0o700)
   job=api("/actions/jobs/"+str(expected["id"]),token,deadline,directory/"JOB.json")
-  need(all(job.get(k)==v for k,v in expected.items()) and job["run_id"]==RUN
+  need(all(job.get(k)==v for k,v in expected.items()) and job["run_id"]==RUNS[expected["id"]]
        and job["head_sha"]==HEAD and job["status"]=="completed" and job["conclusion"]=="cancelled"
-       and job["runner_id"]==0 and job["steps"]==[] and job["labels"]==["macos-26"],
+       and job["runner_id"]==0 and job["steps"]==[] and job["labels"]==["macos-15"],
        "actual original Mac cancellation identity differs")
   pattern=r"https://api\.github\.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/([1-9][0-9]*)"
   match=re.fullmatch(pattern,job["check_run_url"]);need(match is not None,"same-repository check-run URL required")
@@ -118,15 +118,15 @@ def read_cancellations(plan,token,deadline,out,report,console):
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument("--plan",type=Path,required=True)
- parser.add_argument("--key",choices=("mac_cancellation",),required=True)
+ parser.add_argument("--key",choices=("arm_cancellation",),required=True)
  parser.add_argument("--output",type=Path,required=True)
  args=parser.parse_args()
  os.umask(0o077);started=time.monotonic();deadline=started+LIMITS["whole_seconds"]
  processing=deadline-LIMITS["finalization_reserve_seconds"]
  plan_raw=args.plan.read_bytes();source_raw=Path(__file__).read_bytes();plan=document(plan_raw)
- need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources","cancellation_jobs"}
-      and plan["schema"]=="hepta.audit.runtime899-original-mac-cancellation-readback-input.v1"
-      and plan["ready"] is True and plan["repository"]==REPO and plan["run"]==RUN
+ need(set(plan)=={"schema","ready","repository","runs","source_head","limits","sources","cancellation_jobs"}
+      and plan["schema"]=="hepta.audit.runtime899-original-arm-cancellation-readback-input.v1"
+      and plan["ready"] is True and plan["repository"]==REPO and plan["runs"]=={str(k):v for k,v in RUNS.items()}
       and plan["source_head"]==HEAD and plan["limits"]==LIMITS
       and plan["sources"]=={},"complete fixed observation plan differs")
  need(os.environ.get("GITHUB_REPOSITORY")==REPO,"same-repository read-only token authorization required")
