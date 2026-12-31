@@ -270,6 +270,62 @@ class CurrentCaptureCustodyControls(unittest.TestCase):
             path.chmod(0o644)
 
 
+    def test_unchanged_original_python_remains_in_custody_after_owner(self):
+        selected = "scripts/author_constructor_fast.py"
+        self.assertIn(selected, self.original["sources"])
+        self.assertNotIn(selected, (*self.author.CHANGED, self.author.OWNER,
+                                    self.author.MAP, self.author.REGISTRY,
+                                    self.author.BASE_API, self.author.PREDECESSOR_AUTHOR))
+        self.assertFalse(selected.startswith("native/"))
+        path = self.source / selected
+        raw, original_mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+        self.assertEqual(self.author.pin(raw), self.original["sources"][selected])
+        for mutation in ("same_inode_bytes", "replacement_identical_bytes", "mode"):
+            with self.subTest(mutation=mutation):
+                api = self.author.api_at(self.source)
+                original_module = api.module
+                changed = []
+                replacement = self.base / ("unchanged-after-owner-" + mutation + ".py")
+
+                def loader(root, name, captured=None):
+                    value = original_module(root, name, captured)
+                    if name == self.author.OWNER:
+                        verify = value.verify_current
+
+                        def observe_then_replace(candidate):
+                            report = verify(candidate)
+                            before_inode = path.stat().st_ino
+                            if mutation == "same_inode_bytes":
+                                path.write_bytes(raw + b"changed after original owner admission\n")
+                                self.assertEqual(path.stat().st_ino, before_inode)
+                            elif mutation == "replacement_identical_bytes":
+                                replacement.write_bytes(raw)
+                                replacement.chmod(original_mode)
+                                self.assertNotEqual(replacement.stat().st_ino, before_inode)
+                                os.replace(replacement, path)
+                                self.assertEqual(path.read_bytes(), raw)
+                            else:
+                                path.chmod(0o755 if original_mode == 0o644 else 0o644)
+                                self.assertEqual(path.stat().st_ino, before_inode)
+                                self.assertEqual(path.read_bytes(), raw)
+                            changed.append(mutation)
+                            return report
+
+                        value.verify_current = observe_then_replace
+                    return value
+
+                try:
+                    with patch.object(self.author, "api_at", return_value=api), patch.object(
+                            api, "module", side_effect=loader):
+                        with self.assertRaisesRegex(ValueError, "captured source changed after admission"):
+                            self.author.generate(self.source)
+                    self.assertEqual(changed, [mutation])
+                finally:
+                    replacement.unlink(missing_ok=True)
+                    path.write_bytes(raw)
+                    path.chmod(original_mode)
+
+
     def test_complete_3345_source_predecessor_replays_unchanged_source_closure_author(self):
         previous = self.base / "complete-predecessor-3345"
         report = self.author.materialize_predecessor(self.source, previous)

@@ -350,6 +350,13 @@ def generate(root, write=False):
     capture = Capture(root, api)
     capture.take(BASE_API)
     old = retained(root, api, capture)
+    previous = api.decode(old[BINDING])
+    # Keep every unchanged original input under the same physical custody as
+    # the explicitly changed and native inputs before deriving new outputs.
+    for name, expected in previous["sources"].items():
+        if name not in (*CHANGED, OWNER, MAP):
+            require(pin(capture.take(name)) == expected,
+                    "complete unchanged predecessor source differs: " + name)
     reviewed = inputs(root, api, capture, old)
     native = predecessor_native(root, api, capture, old)
 
@@ -376,7 +383,7 @@ def generate(root, write=False):
     owner_module = api.module(root, OWNER, owner)
     binding_raw = owner_module.bind_sources(root)
     publish(BINDING, binding_raw)
-    current, previous = api.decode(binding_raw), api.decode(old[BINDING])
+    current = api.decode(binding_raw)
     require(len(current["sources"]) == CURRENT_COUNT, "current source count differs")
     for name in ("source_registration", "current_layout", "current_catalog_validator"):
         require(current[name] == previous[name], "retained registration or current layout changed")
@@ -391,6 +398,11 @@ def generate(root, write=False):
                                             CURRENT_COUNT)
     publish(README, (documentation[:start] + section + documentation[end:]).encode())
     publish(PREPARE, preparation(api, old, binding_raw, mapping_raw, owner))
+    # The complete successor domain includes newly published map/owner data.
+    # take() preserves earlier stamps and bytes for every reused original path.
+    for name, expected in current["sources"].items():
+        require(pin(capture.take(name)) == expected,
+                "complete current source differs before owner admission: " + name)
     require(owner_module.verify_current(root)["current_binding"] == pin(binding_raw),
             "actual original public source owner differs")
     require(registry.verify_registry_documents(root) == current["source_registration"],

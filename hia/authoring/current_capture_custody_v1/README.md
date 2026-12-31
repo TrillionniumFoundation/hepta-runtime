@@ -40,6 +40,14 @@ the source map and source binding have byte-exact inverses to the complete
 predecessor. The original source owner changes only its explicit map pin.
 The preparation reader changes only by adding the exact new binding/map/owner
 tuple; all previous profiles and function bodies remain unchanged.
+
+Before deriving outputs, the author captures every unchanged member of the
+original bound source domain and verifies its original byte pin. Before the
+original owner admission, it captures the complete current bound domain,
+including newly generated map and owner sources. Reusing a path preserves its
+first physical identity and exact bytes. The final full capture pass rejects
+content, inode or mode changes after the original owner check, including in
+unchanged non-native Python sources.
 `CURRENT_NATIVE_README.md` retains the later clarification that the 136-name
 declaration domain is a historical migration target. That clarification stays
 in the current generated README; the exact earlier README belongs only to the
@@ -66,9 +74,9 @@ The seven new lifecycle controls join the original 26 source controls. They
 cover repeated fresh reads, content drift on the same inode, identical bytes
 at a replacement inode, different ordinary paths, link aliases, changed read
 bytes despite a stable observed stamp, and failure before identity retention.
-The sixteen source-successor controls additionally check complete inverses,
-physical modes, metadata drift, namespace changes after admission and the
-original predecessor replay.
+The seventeen source-successor controls additionally check complete inverses,
+physical modes, metadata drift, namespace changes after admission, unchanged
+bound-source mutations after the owner check and the original predecessor replay.
 
 These are source and custody controls. They do not execute a native compiler,
 raise an original budget, select another execution mechanism, qualify a new
