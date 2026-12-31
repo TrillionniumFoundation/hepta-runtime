@@ -4,12 +4,13 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import json
 import multiprocessing
 from pathlib import Path
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
 from unittest.mock import patch
-from hepta_compute import Router, RouterError, digest, locked, safe_receipt
+from hepta_compute import Launcher, Router, RouterError, digest, locked, safe_receipt
 
 
 class FakeLauncher:
@@ -816,6 +817,77 @@ class RouterTests(unittest.TestCase):
         self.fake.call = original
         self.router.execute(record["request_id"])
         self.assertEqual(self.fake.effects["submit"], 1)
+
+
+class ProviderDiagnosticTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        config = self.root / ".config/hepta-kaggle"
+        config.mkdir(parents=True)
+        (config / "accounts.json").write_text(json.dumps({"accounts": {"account-a": {}}}))
+        self.router = Router(home=self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def response(self, details, code="HTTP_ERROR"):
+        data = {"ok": False, "error": {"code": code, "details": details}}
+        return subprocess.CompletedProcess([], 3, json.dumps(data).encode(), b"")
+
+    def test_evaluate_preserves_typed_refresh_failure_without_replay_or_secret_text(self):
+        safe = {"http_status": 401, "api_error_code": 401, "api_error_status": "UNAUTHENTICATED",
+                "rpc_action": "refresh", "remote_effect_unknown": True}
+        details = dict(safe, body="PRIVATE_BODY", url="https://unit.invalid/SECRET", token="SECRET")
+        with patch("hepta_compute.subprocess.run", return_value=self.response(details)) as run:
+            result = self.router.evaluate(provider="kaggle", account="account-a")
+        candidate = result["candidates"][0]
+        self.assertEqual(candidate["failure_diagnostic"], safe)
+        self.assertEqual(candidate["blockers"], ["HTTP_ERROR"])
+        self.assertFalse(candidate["ready"])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][-2:], ["batch", "quota"])
+        self.assertNotIn("PRIVATE_BODY", json.dumps(result))
+        self.assertNotIn("SECRET", json.dumps(result))
+
+    def test_unknown_shapes_and_non_typed_diagnostics_do_not_escape(self):
+        for details in (None, [], "SECRET", {"http_status": True, "api_error_code": 600,
+                "api_error_status": "SECRET", "rpc_action": "https://unit.invalid/SECRET",
+                "remote_effect_unknown": "true", "body": "SECRET"}):
+            with self.subTest(details=details):
+                with patch("hepta_compute.subprocess.run", return_value=self.response(details)) as run:
+                    result = self.router.evaluate(provider="kaggle", account="account-a")
+                self.assertNotIn("failure_diagnostic", result["candidates"][0])
+                self.assertEqual(result["candidates"][0]["blockers"], ["HTTP_ERROR"])
+                self.assertEqual(run.call_count, 1)
+                self.assertNotIn("SECRET", json.dumps(result))
+
+    def test_readiness_failure_keeps_observed_authentication_and_closed_scope(self):
+        launcher = FakeLauncher(self.root)
+        original = launcher.call
+        def call(provider, account, args, timeout=90):
+            if args[:2] == ["batch", "readiness"]:
+                return {"ready": False, "error": {"code": "HTTP_ERROR", "details": {
+                    "http_status": 403, "rpc_action": "list", "api_error_status": "PERMISSION_DENIED",
+                    "body": "SECRET"}}}
+            return original(provider, account, args, timeout)
+        launcher.call = call
+        result = Router(home=self.root, launcher=launcher).evaluate(provider="kaggle", account="account-a")
+        candidate = result["candidates"][0]
+        self.assertTrue(candidate["authenticated"])
+        self.assertFalse(candidate["ready"])
+        self.assertEqual(candidate["blockers"], ["HTTP_ERROR"])
+        self.assertEqual(candidate["failure_diagnostic"], {"http_status": 403, "rpc_action": "list",
+                                                         "api_error_status": "PERMISSION_DENIED"})
+        self.assertNotIn("SECRET", json.dumps(result))
+        self.assertEqual(launcher.effects, Counter())
+
+    def test_log_replacement_cursor_still_reaches_original_caller(self):
+        with patch("hepta_compute.subprocess.run", return_value=self.response({"next_cursor": "generation-2:17"}, "LOG_REPLACED")):
+            with self.assertRaises(RouterError) as error:
+                Launcher(self.root).call("kaggle", "account-a", ["batch", "logs"])
+        self.assertEqual(error.exception.code, "LOG_REPLACED")
+        self.assertEqual(error.exception.details, {"next_cursor": "generation-2:17"})
 
 
 if __name__ == "__main__":

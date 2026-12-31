@@ -34,6 +34,10 @@ COLAB_TERMINAL = {"succeeded", "failed", "cancelled", "timed_out"}
 COLAB_READY_PHASES = {"runtime_ready", "kernel_ready", "bound"}
 KAGGLE_TERMINAL = {"COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"}
 MAX_SOURCE = 2 * 1024 * 1024
+RPC_ACTIONS = frozenset({"quota", "list", "get", "submit", "status", "output", "files", "cancel", "introspect", "refresh"})
+RPC_STATUSES = frozenset({"OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND",
+    "ALREADY_EXISTS", "PERMISSION_DENIED", "UNAUTHENTICATED", "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION",
+    "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS"})
 
 
 class RouterError(Exception):
@@ -183,6 +187,24 @@ def task_owned_colab_allocation(record, receipt):
             and isinstance(receipt.get("endpoint"), str) and bool(receipt["endpoint"]))
 
 
+def safe_failure_diagnostic(details):
+    """Keep typed provider failure facts without forwarding response text or URLs."""
+    if not isinstance(details, dict):
+        return {}
+    result = {}
+    for field in ("http_status", "api_error_code"):
+        value = details.get(field)
+        if type(value) is int and 100 <= value <= 599:
+            result[field] = value
+    for field, values in (("rpc_action", RPC_ACTIONS), ("api_error_status", RPC_STATUSES)):
+        value = details.get(field)
+        if isinstance(value, str) and value in values:
+            result[field] = value
+    if type(details.get("remote_effect_unknown")) is bool:
+        result["remote_effect_unknown"] = details["remote_effect_unknown"]
+    return result
+
+
 class Launcher:
     def __init__(self, home):
         self.home = Path(home)
@@ -206,9 +228,12 @@ class Launcher:
             raise RouterError("PROVIDER_RESPONSE_INVALID")
         if provider == "kaggle":
             if data.get("ok") is not True:
-                error = data.get("error") or {}
-                details = {}
-                cursor = (error.get("details") or {}).get("next_cursor")
+                error = data.get("error")
+                if not isinstance(error, dict):
+                    raise RouterError("PROVIDER_RESPONSE_INVALID")
+                raw_details = error.get("details")
+                details = safe_failure_diagnostic(raw_details)
+                cursor = raw_details.get("next_cursor") if isinstance(raw_details, dict) else None
                 if error.get("code") == "LOG_REPLACED" and isinstance(cursor, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}:\d+", cursor):
                     details["next_cursor"] = cursor
                 raise RouterError(error.get("code", "PROVIDER_FAILED"), details)
@@ -402,12 +427,21 @@ class Router:
                     readiness = self.launcher.call(provider, account, ["batch", "readiness", "--request-id", request_id])
                     result["notebook_scope_ready"] = readiness.get("ready") is True
                     if not result["notebook_scope_ready"]:
-                        result["blockers"].append((readiness.get("error") or {}).get("code", "NOTEBOOK_PREFLIGHT_FAILED"))
+                        error = readiness.get("error") or {}
+                        if not isinstance(error, dict):
+                            raise RouterError("PROVIDER_RESPONSE_INVALID")
+                        result["blockers"].append(error.get("code", "NOTEBOOK_PREFLIGHT_FAILED"))
+                        diagnostic = safe_failure_diagnostic(error.get("details"))
+                        if diagnostic:
+                            result["failure_diagnostic"] = diagnostic
                 if not result["authenticated"]:
                     result["blockers"].append("AUTHORIZATION_UNVERIFIED")
                 result["ready"] = not result["blockers"]
         except RouterError as exc:
             result["blockers"].append(exc.code)
+            diagnostic = safe_failure_diagnostic(exc.details)
+            if diagnostic:
+                result["failure_diagnostic"] = diagnostic
         result["completed_at"] = now()
         return result
 
