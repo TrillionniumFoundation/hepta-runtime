@@ -143,6 +143,10 @@ mod record_schema {
 type RecordFields<S> = record_schema::Record<S>;
 type Record = record_schema::Record<String>;
 
+#[cfg(hia_audit_codec_native)]
+#[path = "request_audit_native_codec.rs"]
+mod record_native_codec;
+
 /// The private owner and state-directory handle are deliberately not printable.
 pub struct RequestTicket {
 	directory: File,
@@ -1019,7 +1023,10 @@ fn read_record(directory: &File, filename: &str) -> Result<Record> {
 	if bytes.len() > MAX_RECORD_BYTES {
 		bail!("request audit metadata size refused");
 	}
+	#[cfg(not(hia_audit_codec_native))]
 	let record: Record = serde_json::from_slice(&bytes)?;
+	#[cfg(hia_audit_codec_native)]
+	let record = record_native_codec::from_slice_owned(&bytes)?;
 	if !valid_id(&record.request_id)
 		|| !valid_id(&record.owner)
 		|| !valid_tool(&record.tool_name)
@@ -1373,7 +1380,10 @@ fn save_raw_with_sync(
 			bail!("request audit receipt binding changed");
 		}
 	}
+	#[cfg(not(hia_audit_codec_native))]
 	let bytes = serde_json::to_vec(record)?;
+	#[cfg(hia_audit_codec_native)]
+	let bytes = record_native_codec::to_vec(record)?;
 	if bytes.len() > MAX_RECORD_BYTES {
 		bail!("request audit record size refused");
 	}
