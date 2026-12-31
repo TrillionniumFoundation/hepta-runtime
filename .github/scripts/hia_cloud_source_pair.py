@@ -8,11 +8,11 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "f34077674cf52cd22b14b7fd2aabbfab9e18d901"
-SEED_PARENT = "6cb906c73399339a133c6806975b2a7e01712737"
-CORE = "a84635314c9b3514eb50dab9bb1456e569083fcc"
-CORE_TREE = "6966c85223193fe017dced544cbe68b13328fbe4"
-OLD_CORE = "05aea4bc5e81484af7bfc4d7fd2d063151e310ac"
+BASE = "0aaebb4b87cecaf46144410fe820bedca4f56867"
+SEED_PARENT = "0aaebb4b87cecaf46144410fe820bedca4f56867"
+CORE = "a323ea9b3d5ecbb4aa904b5a147e1d6c1f20b239"
+CORE_TREE = "c245ccb8249ba4fb4f6fc49593af4b07e55dac29"
+OLD_CORE = "a84635314c9b3514eb50dab9bb1456e569083fcc"
 BRANCH = "integration/hia-runtime-unified-core-source-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
@@ -112,8 +112,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "f2b7093204e55f889baf0b99b1548849d92210389e4acb3852b6d29bd5f72644"}
-ARM_EXPORTER_PIN = {"bytes": 106260, "sha256": "08e4359ad93d8db41de6741b279884a7da4fd121ee6fbb04f2e99f646c70e715"}
+ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "2eeb6ff556fa0808a36b8f8de9b578446f82df32e253d3d813b866f4e1da3ff5"}
+ARM_EXPORTER_PIN = {"bytes": 106308, "sha256": "4a698641827dd37b8b24fedae744a74f812791dceebca9fae0fa695b89ec6055"}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
