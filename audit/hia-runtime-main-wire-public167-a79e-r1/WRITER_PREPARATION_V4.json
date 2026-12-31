@@ -1,0 +1,525 @@
+{
+  "schema": "hepta.runtime-source-pair-current-main-writer-preparation.v4",
+  "ready": false,
+  "execution_count": 0,
+  "final_runtime_tuple": null,
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "runtime_base": {
+    "commit": "f34077674cf52cd22b14b7fd2aabbfab9e18d901",
+    "tree": "ad7c998714e5c954d4421994e72cc31d1a516e15",
+    "parents": [
+      "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+      "f9f67a16a6a49d3e7bca5c1069bb9254b2e5c896"
+    ],
+    "files": 12221,
+    "bytes": 481264037,
+    "ref": "refs/heads/staging/hia-runtime-main-merge-source-a79e-r1",
+    "status": "ACTUAL_PUBLISHED_SOURCE_ONLY",
+    "head": "f34077674cf52cd22b14b7fd2aabbfab9e18d901",
+    "source_handoff": {
+      "git_blob": "e118fee11821db3690318d401d28f1de3d9f7692",
+      "bytes": 40254,
+      "sha256": "8b5125fadcdc8cdc2f685524285424c04784bb6450580cdd023185740872460e"
+    }
+  },
+  "expected_final_core": {
+    "head": null,
+    "tree": null
+  },
+  "source_branch": "integration/hia-runtime-unified-core-source-pair-a79e-r1",
+  "original_driver": {
+    "path": ".github/scripts/hia_cloud_source_pair.py",
+    "source_commit": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "bytes": 37988,
+    "sha256": "33568637d7aaad977b29a04b06d969805c05e2c1c8a805647a48e3e641cebde1"
+  },
+  "original_workflow": {
+    "path": ".github/workflows/hia-cloud-source-pair.yml",
+    "source_commit": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "bytes": 7208,
+    "sha256": "a3b21b426ed8d18848252b372b95576d3b656f7e53c474e86c11519a9424677a"
+  },
+  "canonical_registry_author": {
+    "path": "hia/authoring/current_registry_source_v2/integrate_source.py",
+    "source_commit": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "bytes": 51191,
+    "sha256": "9229a35bbf8ada07c72b6fabede8e3542230beb981dec8c62fc784ed0cbb2ac7"
+  },
+  "canonical_ancestry_author": {
+    "path": "scripts/generate_hia_product_ancestry.py",
+    "source_commit": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "bytes": 11772,
+    "sha256": "61caecfe7a37ff9e328792dc6cd233a9db49d77bb7ccf4758660027c66810314"
+  },
+  "exact_unique_driver_slots": [
+    {
+      "field": "BASE",
+      "before": "BASE = \"2164a11d72150f9b4a5cc29080afc49307cf226d\"\n",
+      "binding_field": null,
+      "after": "BASE = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+    },
+    {
+      "field": "SEED_PARENT",
+      "before": "SEED_PARENT = \"2164a11d72150f9b4a5cc29080afc49307cf226d\"\n",
+      "binding_field": null,
+      "after": "SEED_PARENT = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+    },
+    {
+      "field": "CORE",
+      "before": "CORE = \"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n",
+      "binding_field": "pending_core_head",
+      "after": null
+    },
+    {
+      "field": "CORE_TREE",
+      "before": "CORE_TREE = \"97bf553b333c4fa4175acfc095266e59714ce2ae\"\n",
+      "binding_field": "pending_core_tree",
+      "after": null
+    },
+    {
+      "field": "OLD_CORE",
+      "before": "OLD_CORE = \"648fb23d1fb412ea5c520d1db1604c230961d09f\"\n",
+      "binding_field": null,
+      "after": "OLD_CORE = \"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n"
+    },
+    {
+      "field": "ARM_EXPORTER_PIN",
+      "before": "ARM_EXPORTER_PIN = {\"bytes\": 106212, \"sha256\": \"e31bf12add7c50aae2e52e1a923d24b67416eb1a5a081a67eece8821eebde658\"}\n",
+      "binding_field": null,
+      "after": "ARM_EXPORTER_PIN = {\"bytes\": 106260, \"sha256\": \"08e4359ad93d8db41de6741b279884a7da4fd121ee6fbb04f2e99f646c70e715\"}\n"
+    },
+    {
+      "field": "ARM_QUALIFICATION_PIN",
+      "before": "ARM_QUALIFICATION_PIN = {\"bytes\": 36414, \"sha256\": \"a46decd1d79bf3011d0539a38e655d6b82ef644527f54446f1fe676b8e461288\"}\n",
+      "binding_field": null,
+      "after": "ARM_QUALIFICATION_PIN = {\"bytes\": 36414, \"sha256\": \"f2b7093204e55f889baf0b99b1548849d92210389e4acb3852b6d29bd5f72644\"}\n"
+    }
+  ],
+  "exact_unique_workflow_slots": [
+    {
+      "field": "generate_core_checkout",
+      "before": "          ref: 05aea4bc5e81484af7bfc4d7fd2d063151e310ac\n",
+      "binding_field": "pending_core_head"
+    },
+    {
+      "field": "qualify_identity_core",
+      "before": "          expected=\"05aea4bc5e81484af7bfc4d7fd2d063151e310ac\"\n",
+      "binding_field": "pending_core_head"
+    },
+    {
+      "field": "qualify_identity_tree",
+      "before": "          assert release[\"core\"][\"tree\"]==\"97bf553b333c4fa4175acfc095266e59714ce2ae\"\n",
+      "binding_field": "pending_core_tree"
+    }
+  ],
+  "actual_slot_count_note": "Seven driver changes, not eight: existing branch constant already equals final unified branch. Three workflow identity projections. Core2+workflow3 replacements await actual finalCore identity.",
+  "unchanged_controls": {
+    "first_control_owner_counts": [
+      8,
+      29,
+      28,
+      53,
+      1
+    ],
+    "first_control_owner_total": 119,
+    "second_control_owner_counts": [
+      20,
+      18,
+      48,
+      109
+    ],
+    "historical_predecessor_methods": 16,
+    "preflight_ancestry_methods": 3,
+    "historical_head": "8dadd4d2a2beb46cbe730bfeca941320ffdcf712",
+    "historical_tree": "1f0a999685fd85e853d28cb5774e5f025bd49c38"
+  },
+  "unchanged_budgets": {
+    "owner_count": 3,
+    "each_seconds": 180,
+    "cleanup_seconds": 3,
+    "whole_seconds": 570,
+    "ci_minutes": 15,
+    "generation_checkout_fetch_depth": 0
+  },
+  "original_generation_order": [
+    {
+      "label": "default-worker-observation",
+      "argv": [
+        "python",
+        "-B",
+        "-E",
+        "-s",
+        "-m",
+        "hepta.hia_agent_worker",
+        "--installation-manifest"
+      ],
+      "cwd": "exact final Core",
+      "seconds": 45
+    },
+    {
+      "label": "registry-source-write/check",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "hia/authoring/current_registry_source_v2/integrate_source.py",
+        "--source",
+        "<runtime>/hia",
+        "--write|--check"
+      ],
+      "commands": 2,
+      "seconds_each": 45
+    },
+    {
+      "label": "catalog-default/macos/linux-owned-write/check",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "scripts/sync_hia_catalog.py",
+        "--write|--check",
+        "--hepta-root",
+        "<core>",
+        "--expected-hepta-sha",
+        "<final-core>",
+        "[original explicit execution-mode]"
+      ],
+      "commands": 6,
+      "seconds_each": 45
+    },
+    {
+      "label": "module-source-write/check",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "scripts/sync_hia_module_sources.py",
+        "--write|--check",
+        "--hepta-root",
+        "<core>",
+        "--expected-hepta-sha",
+        "<final-core>"
+      ],
+      "commands": 2,
+      "seconds_each": 45
+    },
+    {
+      "label": "complete-pair-observation",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "scripts/check_hia_source_pair.py",
+        "--hepta-root",
+        "<core>",
+        "--observe-default-worker"
+      ],
+      "seconds": 45
+    },
+    {
+      "label": "ancestry-write/check",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "scripts/generate_hia_product_ancestry.py",
+        "--runtime-source",
+        "<runtime>",
+        "--write|--check"
+      ],
+      "commands": 2,
+      "seconds_each": 20
+    },
+    {
+      "label": "core-language-registry/core-selfhost-support-check",
+      "argv": [
+        "python",
+        "-I",
+        "-B",
+        "tools/generate_hia_language_registry.py|tools/generate_hia_selfhost_contract.py",
+        "--check"
+      ],
+      "cwd": "exact final Core",
+      "commands": 2,
+      "seconds_each": 45
+    }
+  ],
+  "observed_source_dependencies": {
+    "old_core": "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
+    "six_literal_counts": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      1
+    ],
+    "three_pair_contracts_still_core05": true,
+    "registry_INPUTS_files": 234,
+    "registry_colab_members": 0,
+    "new_colab_files_in_generation_mutable_domain": false,
+    "new_colab_files_in_full_tracked_snapshot": true,
+    "new_colab_files_must_remain_full_bytes_unchanged": true,
+    "root_patch_packets": [
+      "a20d74b72450efa707570a9b2bbb666197e980fd",
+      "6ce1bbbc6dd7c5554f04ed68acc1e901f738c5ff",
+      "ed62f01cd36003b8370ed1505ce29ce796e11025"
+    ],
+    "sqlite_complete_colab_files": 27,
+    "sqlite_complete_colab_bytes": 385770,
+    "sqlite_changes_in_registry_INPUTS": 0,
+    "sqlite_source_files_in_generation_mutable_domain": false,
+    "sqlite_complete_source_tree": "22d18122d052f8a5c633bcbd516dcdcd6ec2d01a"
+  },
+  "publication": {
+    "seed": "S soleM. BASE==SEED_PARENT==actualM. message[hia-cloud-generate]; original real GitHub environment only.",
+    "generated_child": "Canonical ancestry author anchorsS; ordinaryR uses actual generated tree and soleparentS, message[hia-cloud-qualify]. Actual output count from PUBLICATION, never assumed20/35.",
+    "complete_history_checkout": 0,
+    "source_finally": "Complete Runtime/Core tracked rows, physical records, full bytes; source-only scope keeps tupleNULL."
+  },
+  "final_linux_discovery": {
+    "workflow": ".github/workflows/cloud-compute.yml",
+    "bytes": 1079,
+    "sha256": "3168e8d72318ee854ee22209f4a84ea15aa9061b309706f0b334e4120acd0d78",
+    "callee": "upstream-router",
+    "job_minutes": 5,
+    "command": "python3 -B -m unittest discover -s . -p 'test_*.py' -v",
+    "original_colab_methods": 91,
+    "scoped_original_methods": 49,
+    "scoped_new_methods": 4,
+    "total_methods": 167,
+    "temporary_gate_requested": false,
+    "original_router_kaggle_steps_unchanged": true,
+    "full_linux_gate_plan": {
+      "git_blob": "f5ebeec3e3565a40951dd8c09ea5f7d018bd2612",
+      "bytes": 6932,
+      "sha256": "1f3ddedba5af3339f7bed5df7262469a27a57e9ac4f10363c5c8a9b830a72989"
+    },
+    "ordinary_colab_methods": 94,
+    "new_sqlite_methods": 2,
+    "natural_test_ids": [
+      "test_bind_ledger.BindLedgerTests.test_bind_initializes_ledger_before_kernel_then_can_close_without_submit",
+      "test_bind_ledger.BindLedgerTests.test_ledger_initialization_failure_cannot_create_kernel_or_publish_profile",
+      "test_bind_ledger.BindLedgerTests.test_rebind_cannot_recreate_a_missing_ledger_after_kernel_attempt",
+      "test_cleanup_unstarted.CleanupTests.test_inspect_key_distinguishes_missing_ledger_and_missing_job",
+      "test_cleanup_unstarted.CleanupTests.test_inspect_key_returns_original_intent_without_mutating_job",
+      "test_cleanup_unstarted.CleanupTests.test_inspect_key_rejects_same_key_under_different_profile",
+      "test_cleanup_unstarted.CleanupTests.test_inspect_missing_schema_is_error_not_absence",
+      "test_cleanup_unstarted.CleanupTests.test_close_never_bound_owned_runtime_with_empty_kernel_inventory",
+      "test_cleanup_unstarted.CleanupTests.test_bound_runtime_requires_original_ledger",
+      "test_cleanup_unstarted.CleanupTests.test_bound_without_job_can_close_and_record_evidence",
+      "test_cleanup_unstarted.CleanupTests.test_queued_job_blocks_until_original_local_cancellation",
+      "test_cleanup_unstarted.CleanupTests.test_dispatched_terminal_job_is_not_unstarted",
+      "test_cleanup_unstarted.CleanupTests.test_foreign_busy_and_unknown_kernels_still_block",
+      "test_cleanup_unstarted.CleanupTests.test_foreign_runtime_or_wrong_jobs_scope_still_block",
+      "test_cleanup_unstarted.CleanupTests.test_uncertain_release_reconciles_without_resubmit_and_preserves_proof",
+      "test_cleanup_unstarted.CleanupTests.test_released_profile_blocks_new_submit_and_run_but_retains_reads",
+      "test_cleanup_unstarted.CleanupTests.test_normal_release_still_requires_original_bound_jobs_scope",
+      "test_cleanup_unstarted.CleanupTests.test_inspect_key_rejects_changed_runner",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_missing_model_never_auto_starts_or_connects",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_changed_model_never_connects",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_absent_binding_rejected_before_factory",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_runtime_id_mismatch_rejected_before_factory",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_session_mismatch_rejected_before_channel_start",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_existing_connection_only_starts_channels",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_cached_connection_does_not_start_again",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_channel_error_never_authorizes_retry",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_constructor_error_is_not_retried",
+      "test_fixed_kernel_connection.FixedKernelEffects.test_observation_failure_cannot_change_connection_outcome",
+      "test_ledger_connection.LedgerConnectionTests.test_initialization_failure_closes_connection_and_preserves_error",
+      "test_ledger_connection.LedgerConnectionTests.test_successful_and_exceptional_bodies_close_connection_once",
+      "test_observation_errors.ObservationErrorTests.test_dispatch_failure_survives_missing_status_and_later_provider_failure",
+      "test_observation_errors.ObservationErrorTests.test_verified_receipt_clears_first_error_before_a_new_observation_failure",
+      "test_observation_errors.ObservationErrorTests.test_invalid_terminal_receipt_cannot_clear_the_original_error",
+      "test_observation_errors.ObservationErrorTests.test_verified_terminal_result_is_retained_after_observation_failure",
+      "test_observation_errors.ObservationErrorTests.test_concurrent_errors_preserve_the_first_committed_problem",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_normal_entry_connects_fixed_channels_then_executes_once",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_fresh_wire_identity_is_bound_before_channel_start",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_fixed_model_missing_blocks_normal_science_entry",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_changed_model_blocks_normal_science_entry",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_changed_cached_session_blocks_normal_science_entry",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_http_error_retains_stage_and_status_without_secret_text",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_channel_error_does_not_call_normal_science",
+      "test_provider_fixed_connection.ProviderConnectionTests.test_science_error_is_preserved_without_second_dispatch",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_new_key_requires_existing_ledger_and_chooses_current_without_write",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_all_job_verbs_select_original_runner_and_preserve_argv",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_old_same_key_submit_runs_original_launcher_and_reuses_original_job",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_old_key_inspection_keeps_runner_guard_in_fresh_process",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unknown_ack_same_key_keeps_original_attempt_and_release",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_current_job_uses_current_release",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_new_submission_creates_one_local_current_job_only",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unknown_runner_never_falls_back_to_current",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_missing_ledger_or_directory_is_not_proof_of_absence",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_corrupt_ledger_is_refused_without_repair",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_missing_events_table_is_not_a_valid_empty_ledger",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_malformed_historical_key_cannot_be_mistaken_for_absence",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_ambiguous_ledger_identity_is_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unknown_job_id_refuses_but_verified_absent_key_can_be_inspected",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_original_launcher_still_rejects_different_profile_before_provider",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_fixed_account_state_and_profile_cannot_be_overridden",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_duplicate_or_mixed_cli_identities_are_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_duplicate_json_keys_are_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_two_aliases_cannot_share_a_jobs_root",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_selected_release_checks_every_required_module",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unselected_current_corruption_does_not_replace_a_known_old_runner",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unmanifested_source_or_sourceless_code_is_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_release_map_requires_complete_unambiguous_runner_mapping",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_unsafe_config_and_ledger_permissions_are_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_ledger_auxiliary_symlink_is_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_symlinked_release_or_module_is_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_interpreter_symlink_chain_keeps_venv_argv",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_interpreter_intermediate_untrusted_directory_is_refused",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_manage_authorize_and_help_use_current_without_a_ledger",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_global_help_needs_no_private_configuration",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_environment_cannot_redirect_home_or_python_imports",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_existing_bytecode_cannot_bypass_pinned_module_source",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_committed_wal_row_cannot_be_mistaken_for_an_absent_key",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_old_submission_arriving_after_absence_lookup_is_not_replayed",
+      "test_release_dispatcher.ReleaseDispatcherTests.test_scoped_provision_key_is_forwarded_unchanged",
+      "test_remote_runner.RemoteRunnerOutputTest.test_fast_stdout_over_limit_cannot_report_success",
+      "test_remote_runner.RemoteRunnerOutputTest.test_fast_stderr_over_limit_cannot_report_success",
+      "test_remote_runner.RemoteRunnerOutputTest.test_exact_output_limit_is_accepted",
+      "test_scoped_deployment.FileBoundaryTests.test_descriptor_read_records_actual_native_version",
+      "test_scoped_deployment.FileBoundaryTests.test_group_write_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_private_group_read_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_setuid_bit_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_hardlink_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_leaf_symlink_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_ancestor_symlink_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_world_writable_descendant_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_nonprivate_task_root_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_tmp_exception_cannot_escape_task",
+      "test_scoped_deployment.FileBoundaryTests.test_private_read_enforces_bound",
+      "test_scoped_deployment.FileBoundaryTests.test_xattr_values_are_fingerprinted",
+      "test_scoped_deployment.FileBoundaryTests.test_exclusive_create_never_overwrites",
+      "test_scoped_deployment.FileBoundaryTests.test_real_flock_blocks_independent_descriptor",
+      "test_scoped_deployment.FileBoundaryTests.test_lock_symlink_is_denied",
+      "test_scoped_deployment.FileBoundaryTests.test_unreviewed_source_never_imports",
+      "test_scoped_deployment.PlanBoundaryTests.test_plan_keeps_frozen_scope",
+      "test_scoped_deployment.PlanBoundaryTests.test_duplicate_json_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_nonfinite_json_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_extra_plan_authority_field_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_request_key_mismatch_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_host_mismatch_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_effective_home_mismatch_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_larger_resource_profile_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_source_outside_owned_task_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_missing_retained_guard_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_private_old_request_cannot_be_reused",
+      "test_scoped_deployment.PlanBoundaryTests.test_old_source_cannot_be_resubmitted_under_new_key",
+      "test_scoped_deployment.PlanBoundaryTests.test_old_route_protection_cannot_be_dropped",
+      "test_scoped_deployment.PlanBoundaryTests.test_pinned_dispatcher_cannot_be_changed",
+      "test_scoped_deployment.PlanBoundaryTests.test_input_path_traversal_denied",
+      "test_scoped_deployment.PlanBoundaryTests.test_duplicate_artifact_names_denied",
+      "test_scoped_deployment.StorageBoundaryTests.test_original_tmp_location_remains_bounded",
+      "test_scoped_deployment.StorageBoundaryTests.test_other_home_directory_is_not_a_storage_root",
+      "test_scoped_deployment.StorageBoundaryTests.test_nested_task_cannot_expand_namespace",
+      "test_scoped_deployment.StorageBoundaryTests.test_neighbor_namespace_is_denied",
+      "test_scoped_deployment.StorageBoundaryTests.test_profile_cannot_relabel_tmp_as_home",
+      "test_scoped_deployment.StorageBoundaryTests.test_profile_cannot_relabel_home_as_tmp",
+      "test_scoped_deployment.StorageBoundaryTests.test_home_task_must_match_request",
+      "test_scoped_deployment.StorageBoundaryTests.test_missing_storage_profile_is_denied",
+      "test_scoped_deployment.StorageBoundaryTests.test_unknown_storage_profile_is_denied",
+      "test_scoped_deployment.StorageBoundaryTests.test_implicit_v1_schema_is_not_silently_migrated",
+      "test_scoped_deployment.StorageBoundaryTests.test_plan_directly_in_namespace_is_denied",
+      "test_scoped_deployment.StorageBoundaryTests.test_plan_outside_exact_namespace_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_private_home_descriptor_path_passes",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_readable_namespace_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_writable_namespace_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_readonly_home_task_is_not_accepted_for_staging",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_intermediate_ancestor_write_permission_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_home_namespace_symlink_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_home_task_symlink_is_denied",
+      "test_scoped_deployment.HomeNamespaceFilesystemTests.test_home_file_hardlink_is_denied",
+      "test_scoped_deployment.StageBoundaryTests.test_stage_is_private_and_exact",
+      "test_scoped_deployment.StageBoundaryTests.test_incomplete_stage_is_not_repaired",
+      "test_scoped_deployment.StageBoundaryTests.test_existing_source_is_never_overwritten",
+      "test_scoped_deployment.StageBoundaryTests.test_extra_noncode_entry_is_denied",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_observed_postimage_requires_all_bookends",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_pointer_divergence_never_retries",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_same_content_new_version_is_divergence",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_timeout_does_not_prove_nonactivation",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_changed_mode_cannot_be_success",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_changed_xattr_cannot_be_success",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_failed_final_source_gate_cannot_be_success",
+      "test_scoped_deployment.NativeCommitFixtureTests.test_rollback_race_to_new_job_never_marks_success",
+      "test_scoped_deployment.LifecycleFixtureTests.test_any_new_job_prevents_rollback_before_native_request",
+      "test_scoped_deployment.LifecycleFixtureTests.test_zero_new_jobs_allows_only_reviewable_rollback_request",
+      "test_scoped_deployment.LifecycleFixtureTests.test_readonly_old_pointer_observation_has_no_historical_claim",
+      "test_scoped_deployment.LifecycleFixtureTests.test_unknown_pointer_cannot_trigger_rollback",
+      "test_scoped_deployment.LifecycleFixtureTests.test_prior_ready_receipt_requires_verify_not_reemit",
+      "test_scoped_deployment.LifecycleFixtureTests.test_verify_missing_transaction_plan_binding_refuses_before_locks",
+      "test_scoped_deployment.LifecycleFixtureTests.test_rollback_missing_transaction_plan_binding_refuses_before_locks",
+      "test_scoped_deployment.LifecycleFixtureTests.test_verify_changed_complete_plan_refuses_before_locks",
+      "test_scoped_deployment.LifecycleFixtureTests.test_rollback_changed_complete_plan_refuses_before_locks",
+      "test_scoped_profiles.ScopedProfileTests.test_profile_is_deterministic_private_and_account_scoped",
+      "test_scoped_profiles.ScopedProfileTests.test_all_execution_verbs_keep_bound_identity",
+      "test_scoped_profiles.ScopedProfileTests.test_released_runtime_keeps_original_profile_for_retained_artifacts",
+      "test_scoped_profiles.ScopedProfileTests.test_missing_mismatched_and_duplicate_key_rejected",
+      "test_scoped_profiles.ScopedProfileTests.test_cross_account_and_legacy_path_cannot_be_adopted",
+      "test_scoped_profiles.ScopedProfileTests.test_profile_content_change_and_unbound_execution_rejected",
+      "test_scoped_profiles.ScopedProfileTests.test_profile_directory_symlink_rejected",
+      "test_scoped_profiles.ScopedProfileTests.test_flag_does_not_adopt_session_or_authorize",
+      "test_scoped_profiles.ScopedProfileTests.test_legacy_calls_preserve_fixed_profile_and_scoped_calls_forward",
+      "test_scoped_profiles.ScopedProfileTests.test_identity_override_full_and_abbreviated_options_blocked",
+      "test_scoped_profiles.ScopedProfileTests.test_readiness_reports_unknown_without_rewriting_or_cloud_mutation",
+      "test_scoped_profiles.ScopedProfileTests.test_readiness_rejects_foreign_history",
+      "test_scoped_profiles.ScopedProfileTests.test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not"
+    ],
+    "current_source_gate_executions": 0,
+    "scoped_current_methods": 73
+  },
+  "prerequisite_final_core": {
+    "path": "examples/hia_bootstrap/selfhost.hepta",
+    "bytes": 468872,
+    "sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35",
+    "status": "The original driver guard is retained. Final merged Core source must be checked; no new source/image relation is inferred."
+  },
+  "no_new_source_or_workflow_commits": true,
+  "no_ref_updates": true,
+  "original_component_observation": {
+    "run": 52986308985,
+    "job": 164057621976,
+    "source": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "original91_and_sdk12_unchanged": true,
+    "no_rerun": true,
+    "component_terminal": "FAIL",
+    "original_unit_returncode": 0,
+    "original_unit_methods": 91,
+    "resource_warnings": 26,
+    "sdk_methods_executed": 0,
+    "observer_repair_packet": "559fcf79f326f904a71c5241cfe647b0cb889109",
+    "result_transferred": false
+  },
+  "prepared_current_component": {
+    "schema": "hepta.public-colab30-integration.v1",
+    "source": "f34077674cf52cd22b14b7fd2aabbfab9e18d901",
+    "files": 30,
+    "bytes": 449932,
+    "ordinary": 94,
+    "scoped": 73,
+    "natural_methods": 167,
+    "sdk_cases": 17,
+    "actual_full_component_result": null,
+    "source_handoff": "e118fee11821db3690318d401d28f1de3d9f7692",
+    "original_146_preparation_preserved": "20fc301ceb549a9ab6a322c3d8e5e888cd858d8f"
+  },
+  "parent_binding_update": {
+    "exact_spans": [
+      {
+        "before": "BASE = \"771a9dcb7f3567fc75a8dfc73eccacd78db73ddc\"\n",
+        "after": "BASE = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+      },
+      {
+        "before": "SEED_PARENT = \"771a9dcb7f3567fc75a8dfc73eccacd78db73ddc\"\n",
+        "after": "SEED_PARENT = \"f34077674cf52cd22b14b7fd2aabbfab9e18d901\"\n"
+      }
+    ],
+    "all_other_driver_bytes_equal": true,
+    "partial_driver_bytes": 37988,
+    "partial_driver_sha256": "e0d10709e1ffe84b525574e4b1a22a23e1b30724fd2a301aa1f454b0c7204799",
+    "core_commit": null,
+    "core_tree": null,
+    "ready": false
+  }
+}

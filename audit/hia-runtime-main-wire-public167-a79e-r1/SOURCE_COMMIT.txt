@@ -1,0 +1,13 @@
+tree ad7c998714e5c954d4421994e72cc31d1a516e15
+parent 771a9dcb7f3567fc75a8dfc73eccacd78db73ddc
+parent f9f67a16a6a49d3e7bca5c1069bb9254b2e5c896
+author Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798739227 -0500
+committer Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798739227 -0500
+
+Merge Colab wire-session and private-home fixes into release source [skip ci]
+
+Combine current main f9f67a16 with release source 771a9dcb. Preserve the SQLite connection-lifetime fix and complete transaction-plan checks for verify and rollback while admitting explicit private-home storage and fresh pinned SDK wire-session initialization.
+
+Add an explicit 30-file public-source SDK qualifier retaining all 17 actual manager/channel/session cases. Preserve the historical 12-case and private 34-file qualifiers and their original results. Natural discovery is now 167 methods: 94 ordinary and 73 scoped.
+
+Mac Python 3.14.3 parsed all 23 Python sources, verified the complete AST domain and preserved six earlier regression methods, then executed all 20 selected connection/provider/SQLite methods successfully with closed process ownership and unchanged source bookends. The full Linux 167-method and actual public SDK17 gates remain pending for the final Core/Runtime pair; this source merge does not activate Colab or replay any historical job.
