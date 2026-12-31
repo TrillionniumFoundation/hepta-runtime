@@ -8,10 +8,10 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "0aaebb4b87cecaf46144410fe820bedca4f56867"
-SEED_PARENT = "0aaebb4b87cecaf46144410fe820bedca4f56867"
-CORE = "a323ea9b3d5ecbb4aa904b5a147e1d6c1f20b239"
-CORE_TREE = "c245ccb8249ba4fb4f6fc49593af4b07e55dac29"
+BASE = "1597e4a81160422e8e616dd70d26d29d4685d7a4"
+SEED_PARENT = "1597e4a81160422e8e616dd70d26d29d4685d7a4"
+CORE = "d311f0179b122c96494b069c2f390804e805a217"
+CORE_TREE = "a78668e68c6d95d1cdaf6e5d2efb58040193a55d"
 OLD_CORE = "a84635314c9b3514eb50dab9bb1456e569083fcc"
 BRANCH = "integration/hia-runtime-unified-core-source-pair-a79e-r1"
 LITERALS = {
