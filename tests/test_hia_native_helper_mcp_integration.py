@@ -3664,6 +3664,127 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
 
 
+    def declared_capture_fixture(self):
+        """Synthetic retention data only; no valid program or native execution is claimed."""
+        build, receipt, inventory, files, keywords = self.capture_fixture()
+        target = "x86_64-unknown-linux-gnu"
+        modules = [{"core": {"module": name, "schema": "hepta.hia.program.v8"},
+            "interface": {"schema": "hepta.hia.module-interface.v1", "namespace": name,
+                "core_schema": "hepta.hia.program.v8", "targets": [target], "imports": [], "exports": []}}
+            for name in ("app", "lib")]
+        wrapper = {"schema": "hepta.hia.module-workspace.v1", "target": target,
+                   "entry": "app", "modules": modules}
+        projection = {"schema": "hepta.hia.core-workspace.v1", "entry": "app", "modules": [
+            {"core": module["core"], "imports": [], "exports": []} for module in modules]}
+        outer_bytes, projection_bytes = integration.encoded(wrapper), integration.encoded(projection)
+        outer = {**keywords["workspace"], "sha256": sha256(outer_bytes).hexdigest()}
+        native = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "workspace_sha256": sha256(projection_bytes).hexdigest(),
+            "linked_core_sha256": keywords["candidate"]["sha256"],
+            "native_image_sha256": keywords["binding"]["native_images"][0]["image_sha256"]}
+        interfaces = [module["interface"] for module in modules]
+        graph = {"schema": "hepta.hia.module-interface-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "target": target, "workspace_schema": wrapper["schema"],
+            "workspace_input_sha256": outer["sha256"],
+            "legacy_workspace_sha256": native["workspace_sha256"],
+            "linked_core_sha256": native["linked_core_sha256"], "interfaces": interfaces,
+            "interface_sha256": sha256(integration.encoded(interfaces)).hexdigest(), "graph": native,
+            "claims": {name: True for name in ("native_graph_resolution_used", "whole_core_admission_checked",
+                "declared_module_contracts_checked", "target_contracts_checked",
+                "returned_loan_parameter_positions_checked")}}
+        graph["claims"].update({name: False for name in ("old_workspace_wire_changed", "fallback_used",
+            "backend_refinement_proved", "execution_authority_granted", "MCP_available", "whole_language_self_hosted")})
+        interface_bytes = integration.encoded(graph)
+        actual = receipt["producer_receipt"]
+        actual.update(schema="hepta.hia.typed-scalar-module-installed-build.v2",
+            input_format=integration.TYPED_MODULE_IMPORT_FORMAT, module_workspace_sha256=outer["sha256"],
+            module_interface_receipt=graph, module_interface_receipt_sha256=sha256(interface_bytes).hexdigest(),
+            workspace_sha256=native["workspace_sha256"], native_graph_receipt=native)
+        files.update({"workspace.json": projection_bytes, "module-workspace.json": outer_bytes,
+                      "module-interface.json": interface_bytes, "build.json": integration.encoded(actual)})
+        inventory["files"] = {name: {"artifact": {"id": name, "sha256": sha256(raw).hexdigest(),
+                "uri": "hia://artifacts/" + name}, "sha256": sha256(raw).hexdigest(),
+                "byte_length": str(len(raw))} for name, raw in files.items()}
+        receipt.update(schema="hepta.hia.agent.build.typed-workspace-elf.v2", workspace=outer,
+            input_format=integration.TYPED_MODULE_IMPORT_FORMAT,
+            producer_receipt_artifact=inventory["files"]["build.json"]["artifact"])
+        keywords.update(workspace=outer, workspace_bytes=outer_bytes, projection_bytes=projection_bytes,
+                        input_format=integration.TYPED_MODULE_IMPORT_FORMAT, graph=graph)
+        return build, receipt, inventory, files, keywords
+
+    def test_declared_capture_binds_both_inputs_interfaces_and_the_original_graph_owner(self):
+        data = self.declared_capture_fixture()
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            integration.validate_typed_workspace_capture(*data[:4], **data[4])
+            for mutation in ("wrapper", "projection", "interface", "graph_owner", "proof", "format", "missing"):
+                with self.subTest(mutation=mutation):
+                    build, receipt, inventory, files, keywords = self.declared_capture_fixture()
+                    if mutation == "wrapper":
+                        keywords["workspace_bytes"] += b"\n"
+                    elif mutation == "projection":
+                        keywords["projection_bytes"] += b"\n"
+                    elif mutation == "interface":
+                        keywords["graph"]["interfaces"][0]["namespace"] = "other"
+                    elif mutation == "graph_owner":
+                        keywords["graph"]["graph"]["native_image_sha256"] = "9" * 64
+                    elif mutation == "proof":
+                        keywords["graph"]["claims"]["backend_refinement_proved"] = True
+                    elif mutation == "format":
+                        receipt["input_format"] = "core-workspace-json.v1"
+                    else:
+                        del files["module-interface.json"]
+                    with self.assertRaises(RuntimeError):
+                        integration.validate_typed_workspace_capture(build, receipt, inventory, files, **keywords)
+
+    def test_unknown_declared_format_is_refused_before_any_mcp_call(self):
+        with self.assertRaisesRegex(RuntimeError, "explicit supported workspace format"):
+            integration.typed_workspace_mcp_scene(None, selection=self.values, snapshots=self.snapshots,
+                pins=self.pins, compiler_sha256="b" * 64, directory=None, target_slot="unused",
+                input_format="module-workspace-json.v2")
+
+    def test_unselected_declared_scene_requires_the_exact_refusal_and_original_replay(self):
+        """Exercise refusal scheduling only; no successful Worker record is substituted."""
+        workspace = {"schema": "hepta.hia.module-workspace.v1", "synthetic_source_control": True}
+        raw = integration.encoded(workspace)
+        artifact = {"id": "input", "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/input"}
+        for mode in ("original", "other_error", "completed", "replay_changed", "typed_selected"):
+            calls = []
+            session = SimpleNamespace(manifest={"installation": self.pins,
+                "profile_manifests": {"backend": {"id": "ordinary"}}})
+            session.read_json = lambda ref: {"profile": integration.TYPED_WORKSPACE_PROFILE
+                if mode == "typed_selected" else "ordinary", "producer": {"profile": "ordinary"}}
+            session.freeze = lambda workload, **fields: {"context": {"id": "ordinary-context"}}
+            session.artifact = lambda text: artifact
+            session.arguments = lambda **fields: {"request_key": "original", **fields}
+            session.read = lambda ref: raw
+
+            def call(tool, arguments, *, expected_status):
+                self.assertEqual((tool, expected_status), ("hia_candidate", "rejected"))
+                self.assertEqual(arguments["change"], {"kind": "import",
+                    "format": integration.TYPED_MODULE_IMPORT_FORMAT, "source": artifact})
+                calls.append(copy.deepcopy(arguments))
+                response = {"status": "rejected", "error": {"code": "E_HIA_TYPED_WORKSPACE_PROFILE"}}
+                if mode == "other_error":
+                    response["error"]["code"] = "E_HIA_BUDGET"
+                elif mode == "completed":
+                    response = {"status": "completed", "result": {}}
+                elif mode == "replay_changed" and len(calls) == 2:
+                    response["request_id"] = "different"
+                return response
+
+            session.client = SimpleNamespace(call=call)
+            with self.subTest(mode=mode):
+                if mode == "original":
+                    result = integration.declared_module_unselected_mcp_scene(session, workspace,
+                        workload={"synthetic_workload": True}, expected_installation=self.pins)
+                    self.assertFalse(result["candidate_admitted"])
+                    self.assertEqual(calls, [calls[0], calls[0]])
+                else:
+                    with self.assertRaises(RuntimeError):
+                        integration.declared_module_unselected_mcp_scene(session, workspace,
+                            workload={"synthetic_workload": True}, expected_installation=self.pins)
+
+
 class NativeCoreARM64BudgetOrderControls(unittest.TestCase):
     """Execute the actual three-owner request statements with protocol doubles.
 

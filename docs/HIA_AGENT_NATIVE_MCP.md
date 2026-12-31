@@ -18,6 +18,35 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+## Typed workspace import formats
+
+The explicitly selected `hepta.hia.agent.typed-scalar-workspace-elf.v1` producer
+accepts both `core-workspace-json.v1` and `module-workspace-json.v1` imports.
+The latter retains declared module interfaces and their original wrapper;
+Hepta checks those interfaces through the same native graph and separately
+retains the deterministic Core workspace projection. Runtime applies the same
+closed format set at request admission and completed-report validation, so an
+advertised declared-module import reaches its selected Worker and cannot be
+accepted as ordinary scalar Core by another producer.
+
+The import format does not select a producer or grant execution. The existing
+seven-field administrator selection, exact catalog and installation pins, Core
+admission receipts, and compile-only executable emission remain required.
+Other import formats and patch requests remain outside this Typed route. The
+separate `c703-native-v1` catalog continues to reject both workspace formats.
+
+The existing native-helper integration driver retains its original Core
+workspace scene and adds a separate declared-module scene under the same three
+owners. It checks the original wrapper, deterministic projection, interface
+receipt, graph owner and complete ELF inventory, then requires the ordinary
+unselected producer to refuse the declared import. These checks still require
+the original exact-source, cold-build, MCP and SSH qualification prerequisites;
+their offline data controls do not qualify a native installation.
+
+The declared-module result records new-format compile-only delivery and
+original-byte binding. The retained-owner restart checks remain attached to
+the original Core workspace scene.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`

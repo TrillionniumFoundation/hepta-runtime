@@ -6095,6 +6095,16 @@ fn typed_declared_module_import_matches_the_public_catalog() {
 	)
 	.unwrap();
 	assert_eq!(selected.worker.arguments, arguments);
+	let mut unknown = arguments.clone();
+	unknown["change"]["format"] = json!("module-workspace-json.v2");
+	assert!(hia_contract::validate_input("hia_candidate", &unknown).is_err());
+	assert!(prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		unknown,
+		Path::new("/controller"),
+	)
+	.is_err());
 	let mut report = rejected_report(&selected);
 	report["response"] = json!({
 		"contract_version":hia_contract::CONTRACT_VERSION,
