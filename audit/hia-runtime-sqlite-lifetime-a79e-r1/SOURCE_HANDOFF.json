@@ -1,0 +1,200 @@
+{
+  "schema": "hia.runtime-sqlite-lifetime-source-integration.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source": {
+    "commit": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "tree": "c12b01dc95fdb44e12c2b31fbee0311bfe7e5b2a",
+    "ordered_parents": [
+      "bf947814fe5fef2222f9e638e816916a0aec2113"
+    ],
+    "files": 12218,
+    "bytes": 481199875,
+    "branch": "staging/hia-runtime-main-merge-source-a79e-r1"
+  },
+  "raw_commit": {
+    "git_blob": "7a4d698dfcdf3db0b1191db9304ba4388a71e484",
+    "bytes": 1091,
+    "sha256": "5a4ed44d425ba5766e65f75629a97c0e9652bc369bfbe221794ebbb4a1754604",
+    "source": "tree c12b01dc95fdb44e12c2b31fbee0311bfe7e5b2a\nparent bf947814fe5fef2222f9e638e816916a0aec2113\nauthor Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798734469 -0500\ncommitter Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798734469 -0500\n\nClose Colab SQLite connections on initialization failures [skip ci]\n\nMove row_factory and all three initialization PRAGMAs inside the existing finally-close region. Close three test connections explicitly while retaining their transaction contexts and all original assertions.\n\nAdd two natural regression methods using real in-memory SQLite connections. The unchanged tests reproduce four exact setup leaks against the parent production source and pass against this source; successful bodies and body exceptions close exactly once. The finite comparison ran on Mac Python 3.14.3 and does not substitute for the Python 3.14.10 product gate.\n\nThe complete Colab discovery is now 146 methods: 93 ordinary methods and 53 scoped deployment methods. Preserve historical results and require fresh qualification of the final Core/Runtime pair."
+  },
+  "changed_files": [
+    {
+      "path": "tools/cloud-compute/colab/hepta_colab.py",
+      "mode": "100644",
+      "before_git_blob": "7466de5111ecf9782cc4d1fbdc4475036820912d",
+      "after_git_blob": "c7213f71293bc82e1762f36d157277ab90f997d5",
+      "bytes": 49591,
+      "sha256": "8f60740e0b7333c316933fcee5f608856838efa9d4f4c0d16b32980acd47f8b1",
+      "exact_spans": 1,
+      "all_existing_assertions_retained": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_bind_ledger.py",
+      "mode": "100644",
+      "before_git_blob": "732f5bd22b80013ab7dff2c6abcb5fde75c0c536",
+      "after_git_blob": "bf39125c0f3a8a9afd4efd50f26faf1e4364ea18",
+      "bytes": 3617,
+      "sha256": "1fbb48749961bf79517329651e0e0dfbe54585da8a321771b0fd291b6a658fa7",
+      "exact_spans": 2,
+      "all_existing_assertions_retained": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_release_dispatcher.py",
+      "mode": "100644",
+      "before_git_blob": "4ba61687975286738ebc03fd152f4607a0920475",
+      "after_git_blob": "7de00572e6aef586e48f129b7d3558d405ad7685",
+      "bytes": 22906,
+      "sha256": "431933c7cc8ddaa5acdbc8bb74a0fd338e040d32536e806a626680d482a07a76",
+      "exact_spans": 3,
+      "all_existing_assertions_retained": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_ledger_connection.py",
+      "mode": "100644",
+      "before_git_blob": null,
+      "after_git_blob": "2e90ee35c61ddfb6dd837788f0243ce811a6f6d6",
+      "bytes": 4186,
+      "sha256": "45ceee654d4e60dc8d982500538b7538bd96bbdfa471c5d95207735f956984ff",
+      "exact_spans": 0,
+      "all_existing_assertions_retained": true
+    },
+    {
+      "path": "tools/cloud-compute/colab/SCOPED_RELEASE_DEPLOYMENT.md",
+      "mode": "100644",
+      "before_git_blob": "caabccc7cca7c69dcb3c40f031c0c8f8e3bbea74",
+      "after_git_blob": "dba6e86f047810fc7fc7af69498a975d0a5b7090",
+      "bytes": 10699,
+      "sha256": "8c0c48b9e04e195ebc135cc2047e0bc73bc46d65677548dd3823f2e510e2a130",
+      "exact_spans": 1,
+      "all_existing_assertions_retained": true
+    }
+  ],
+  "tree_relationship": {
+    "only_changed_root_child": "tools",
+    "only_changed_tools_child": "cloud-compute",
+    "only_changed_cloud_compute_child": "colab",
+    "full_leaf_domain": 5,
+    "all_other_parent_entries_equal": true,
+    "independently_recomputed_direct_tree_ids": [
+      {
+        "prefix": "tools/cloud-compute/colab",
+        "sha": "22d18122d052f8a5c633bcbd516dcdcd6ec2d01a"
+      },
+      {
+        "prefix": "tools/cloud-compute",
+        "sha": "569ad18aa5d082299518946b7b108c71bdfa0712"
+      },
+      {
+        "prefix": "tools",
+        "sha": "bcd96adc7635b917ad5385287cf9b64ccb8600f8"
+      },
+      {
+        "prefix": "",
+        "sha": "c12b01dc95fdb44e12c2b31fbee0311bfe7e5b2a"
+      }
+    ],
+    "all_blobs_full_readback_equal": true,
+    "created_trees_full_readback_equal": true
+  },
+  "packets": {
+    "prepared_source_and_driver": {
+      "git_blob": "ec19c05feab5132f6c68310abb07bc196f7cdbe1",
+      "bytes": 358601,
+      "sha256": "e84b82cd9d17b3f79b7464b4132a215f383bf650ae08196276ff589efc33b684"
+    },
+    "complete_patch_and_original_result": {
+      "git_blob": "ed62f01cd36003b8370ed1505ce29ce796e11025",
+      "bytes": 215387,
+      "sha256": "8e95e4e5ae19e7ae80ce2013a5df8c15af9f5a427acad38ce0aa16e544edca2e"
+    },
+    "original_finite_report": {
+      "git_blob": "47c9a3a0612aaf52a7e615c185bfdf15a52a52f5",
+      "bytes": 23200,
+      "sha256": "73299b9f6eeef2c2d3b581cc238bb578f6e655e79c3b59b3c9320cbf11a23647"
+    }
+  },
+  "finite_validation": {
+    "report_bytes": 23200,
+    "report_sha256": "73299b9f6eeef2c2d3b581cc238bb578f6e655e79c3b59b3c9320cbf11a23647",
+    "status": "PASS_FINITE_SQLITE_CONNECTION_LIFETIME",
+    "closure": [],
+    "python_version": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+    "sqlite_version": "3.53.4",
+    "elapsed_seconds": 1.6205815,
+    "source_snapshot_equal": true,
+    "tool_snapshot_equal": true,
+    "commands": [
+      {
+        "phase": "before",
+        "returncode": 1,
+        "seconds": 0.78941225,
+        "tests_run": 2,
+        "failures": 4,
+        "errors": 0,
+        "skipped": 0,
+        "group_absent": true,
+        "reaped": true,
+        "warning_count": 0
+      },
+      {
+        "phase": "after",
+        "returncode": 0,
+        "seconds": 0.785031791,
+        "tests_run": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "group_absent": true,
+        "reaped": true,
+        "warning_count": 0
+      }
+    ],
+    "host": "mac",
+    "original_job": "1a2cceb46c4-13a23-50b3",
+    "new_natural_methods": 2,
+    "project_test_invocations": 2,
+    "original_jobs_replayed": 0,
+    "old_test_source_negative_control_failures": 4,
+    "source_scope": "Complete before/after hepta_colab.py imported in separate interpreters with the same two real SQLite connection tests; three existing fixture connection edits parsed but await complete-suite execution."
+  },
+  "admission": {
+    "ordinary_colab_methods": 93,
+    "scoped_deployment_methods": 53,
+    "complete_colab_methods": 146,
+    "sdk_methods": 12,
+    "full_suite_executed_on_this_revision": false,
+    "final_runtime_tuple": null,
+    "colab_activated": false,
+    "final_product_qualified": false
+  },
+  "writer_bindings": {
+    "BASE": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "SEED_PARENT": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "S_parent": "771a9dcb7f3567fc75a8dfc73eccacd78db73ddc",
+    "CORE": null,
+    "CORE_TREE": null,
+    "owners": 3,
+    "owner_seconds": 180,
+    "cleanup_seconds": 3,
+    "whole_seconds": 570,
+    "original_commands": 16,
+    "original_writer_output_domain_unchanged": true
+  },
+  "original_component": {
+    "run": 52986308985,
+    "job": 164057621976,
+    "source": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+    "terminal": "FAIL",
+    "original_unit_results": {
+      "methods": 91,
+      "returncode": 0,
+      "footer": "OK",
+      "inline_terminal_count": 87,
+      "split_terminal_count": 4,
+      "resource_warnings": 26
+    },
+    "sdk_executed_methods": 0,
+    "observer_repair_packet": "559fcf79f326f904a71c5241cfe647b0cb889109",
+    "old_failure_status_preserved": true
+  }
+}

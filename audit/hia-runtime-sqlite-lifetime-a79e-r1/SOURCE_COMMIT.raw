@@ -1,0 +1,12 @@
+tree c12b01dc95fdb44e12c2b31fbee0311bfe7e5b2a
+parent bf947814fe5fef2222f9e638e816916a0aec2113
+author Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798734469 -0500
+committer Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798734469 -0500
+
+Close Colab SQLite connections on initialization failures [skip ci]
+
+Move row_factory and all three initialization PRAGMAs inside the existing finally-close region. Close three test connections explicitly while retaining their transaction contexts and all original assertions.
+
+Add two natural regression methods using real in-memory SQLite connections. The unchanged tests reproduce four exact setup leaks against the parent production source and pass against this source; successful bodies and body exceptions close exactly once. The finite comparison ran on Mac Python 3.14.3 and does not substitute for the Python 3.14.10 product gate.
+
+The complete Colab discovery is now 146 methods: 93 ordinary methods and 53 scoped deployment methods. Preserve historical results and require fresh qualification of the final Core/Runtime pair.
