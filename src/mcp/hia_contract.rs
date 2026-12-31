@@ -23,6 +23,7 @@ pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_c703_na
 pub(super) const C703_CONTRACT_SELECTED: bool = cfg!(hia_c703_native_contract);
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
+pub(super) const MODULE_SELFHOST_OBJECT_PROFILE: &str = "hepta.hia.agent.module-selfhost-object.v1";
 const LEGACY_TOOLS: &[&str] = &[
 	"hia_describe",
 	"hia_artifact",
@@ -161,6 +162,21 @@ fn parse_catalog_with_tools(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 		"incomplete embedded HIA catalog"
 	);
 	Catalog { tools, patterns }
+}
+
+fn catalog_declares_module_selfhost(catalog: &Catalog) -> bool {
+	["hia_verify", "hia_emit"].iter().all(|name| {
+		catalog.tools.get(*name).is_some_and(|tool| {
+			tool.output
+				.get("properties")
+				.and_then(|properties| properties.get("result"))
+				.and_then(|result| result.get("properties"))
+				.and_then(|properties| properties.get("module_selfhost_profile"))
+				.and_then(|profile| profile.get("const"))
+				.and_then(Value::as_str)
+				== Some(MODULE_SELFHOST_OBJECT_PROFILE)
+		})
+	})
 }
 
 fn catalog() -> &'static Catalog {
@@ -518,6 +534,14 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
+	}
+
+	/// This capability belongs only to the actual current official catalog.
+	/// An older retained owner cannot acquire it from a newer Runtime binary.
+	pub(crate) fn permits_module_selfhost_profiles(self) -> bool {
+		self.is_current()
+			&& !C703_CONTRACT_SELECTED
+			&& catalog_declares_module_selfhost(self.catalog())
 	}
 
 	pub(crate) fn sha256(self) -> String {

@@ -1093,3 +1093,89 @@ fn describe_observation_keys_preserve_current_retained_and_c703_bounds() {
 		}
 	}
 }
+
+#[test]
+fn module_selfhost_capability_comes_from_both_actual_current_schemas() {
+	let source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let declares = ["hia_verify", "hia_emit"].iter().all(|name| {
+		source["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.find(|tool| tool["name"] == *name)
+			.is_some_and(|tool| {
+				tool["outputSchema"]["properties"]["result"]["properties"]
+					["module_selfhost_profile"]["const"]
+					== MODULE_SELFHOST_OBJECT_PROFILE
+			})
+	});
+	assert_eq!(catalog_declares_module_selfhost(catalog()), declares);
+	assert_eq!(
+		ContractView::current().permits_module_selfhost_profiles(),
+		declares && !C703_CONTRACT_SELECTED
+	);
+	assert!(!ContractView::macos_scalar().permits_module_selfhost_profiles());
+	assert!(!ContractView::linux_owned().permits_module_selfhost_profiles());
+}
+
+#[test]
+fn module_selfhost_schema_detector_requires_two_exact_result_constants() {
+	// A schema-detector fixture is not a registered catalog or installation.
+	let mut source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	for tool in source["tools"].as_array_mut().unwrap() {
+		if matches!(tool["name"].as_str(), Some("hia_verify" | "hia_emit")) {
+			tool["outputSchema"]["properties"]["result"]["properties"]["module_selfhost_profile"] =
+				json!({"const":MODULE_SELFHOST_OBJECT_PROFILE});
+		}
+	}
+	let fixture = parse_catalog(&serde_json::to_vec(&source).unwrap());
+	assert!(catalog_declares_module_selfhost(&fixture));
+	for target in ["hia_verify", "hia_emit"] {
+		for invalid in [
+			json!({"const":"hepta.hia.agent.module-selfhost-object.v2"}),
+			json!({"enum":[MODULE_SELFHOST_OBJECT_PROFILE]}),
+			json!({"type":"string"}),
+		] {
+			let mut changed = source.clone();
+			let tool = changed["tools"]
+				.as_array_mut()
+				.unwrap()
+				.iter_mut()
+				.find(|tool| tool["name"] == target)
+				.unwrap();
+			tool["outputSchema"]["properties"]["result"]["properties"]["module_selfhost_profile"] =
+				invalid;
+			let parsed = parse_catalog(&serde_json::to_vec(&changed).unwrap());
+			assert!(!catalog_declares_module_selfhost(&parsed), "{target}");
+		}
+		let mut changed = source.clone();
+		let tool = changed["tools"]
+			.as_array_mut()
+			.unwrap()
+			.iter_mut()
+			.find(|tool| tool["name"] == target)
+			.unwrap();
+		tool["outputSchema"]["properties"]["result"]["properties"]
+			.as_object_mut()
+			.unwrap()
+			.remove("module_selfhost_profile");
+		tool["inputSchema"]["properties"]["module_selfhost_profile"] =
+			json!({"const":MODULE_SELFHOST_OBJECT_PROFILE});
+		let parsed = parse_catalog(&serde_json::to_vec(&changed).unwrap());
+		assert!(!catalog_declares_module_selfhost(&parsed), "{target}");
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn module_selfhost_new_code_cannot_grant_a_retained_catalog_capability() {
+	for digest in [RETAINED_E2F_SHA256, RETAINED_28673_SHA256] {
+		let retained = ContractView::for_retained_owner(digest).unwrap();
+		assert!(!retained.is_current());
+		assert!(!retained.permits_module_selfhost_profiles());
+	}
+	assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
+	let legacy = ContractView::for_legacy_observation(RETAINED_61325_SHA256).unwrap();
+	assert!(!legacy.is_current());
+	assert!(!legacy.permits_module_selfhost_profiles());
+}
