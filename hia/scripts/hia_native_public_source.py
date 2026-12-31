@@ -21,7 +21,7 @@ import tempfile
 SELF = "scripts/hia_native_public_source.py"
 MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 # Replaced only by the author after the complete HIA + service tuple is fixed.
-MAP_PIN = {'bytes': 1108270, 'sha256': 'c3765c057b904730e10451f088b9b19d6ebe7df949b6e781f0dec16e97fb8d36'}
+MAP_PIN = {'bytes': 1109309, 'sha256': 'adfbe4391da158ed733127169000728e5b93eec40d52be196a5d189e360e4e23'}
 BINDING = "native/runtime_mcp_sources.json"
 BUILDER = "scripts/public_nine_build.py"
 REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",

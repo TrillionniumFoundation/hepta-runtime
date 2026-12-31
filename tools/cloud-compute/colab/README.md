@@ -159,6 +159,48 @@ exec /absolute/trusted/sdk-venv/bin/python -I -B -X pycache_prefix=/dev/null \
 离线分发器测试使用未修改的账号 launcher、隔离 fixture 和禁网 SDK stub；
 真实路径、权限、解释器符号链接链和历史 runner 覆盖仍须独立验证。
 
+### 固定 kernel 连接修复与新版本身份
+
+`OfficialSDKProvider.execute` 通过 `fixed_kernel_connection.py` 连接已经
+绑定的 kernel。保留的官方 SDK 会把固定 kernel 的 GET 404 转成空模型，
+其通用 `KernelClient.start()` 随后可能 POST 创建替代 kernel；在
+`runtime.kernel_client.id` 返回后才检查身份，已经来不及阻止这个副作用。
+
+新连接器先核验固定 UUID、已返回的 kernel 模型和客户端 session，再只
+启动该对象的 channels；它不调用通用 `start()`，也没有创建、重启、删除、
+自动重试或科学执行入口。正常 provider 在连接成功后，仍通过原
+`ColabRuntime.execute_code` 执行原 wrapper，保留原超时和输出处理。
+连接错误只保留阶段、异常类型以及可用的 HTTP 状态，不记录 URL、令牌、
+响应正文或异常文本。错误日志不授予重放权限，也不证明旧任务从未执行。
+
+`test_fixed_kernel_connection.py` 覆盖连接本身的副作用边界；
+`test_provider_fixed_connection.py` 直接覆盖正常 provider 调用链。
+固定 kernel 缺失、身份变化、HTTP 错误或 channels 失败，都必须在科学
+入口前拒绝。测试使用隔离 fixture，不申请云资源。源码和 fixture 测试
+不等于真实 provider 验收；官方 SDK 与依赖仍须使用既有固定来源和版本。
+
+在已有受信任 SDK 环境中，可以用 `python -I -B qualify_fixed_kernel_sdk.py`
+做额外的禁网兼容检查。此脚本先核验三份已审阅 SDK 源码的完整摘要，再
+模拟 GET 404、HTTP 403、身份变化和正常连接；正常 provider 的
+`execute_code` 也被替身拦截。12 个案例包括原始错误的复现及正常入口的
+4 个回归案例。它不加载凭据、模型或真实云数据，也不执行科学 wrapper。
+SDK 摘要不匹配即拒绝，不能仅替换资格脚本中的 pins 以取得通过结果。
+
+这次修复必须发布为新保留版本。`remote_runner.py` 的版本身份说明有意
+改变新版本 runner 摘要，使严格的一摘要一版本分发规则可以同时保留旧版。
+runner 的执行协议和资源限制没有变化。不要覆盖旧版本文件、修改旧 job
+的 runner 摘要，或修改历史资格回执的源码 pins。
+
+发布前应完成正常 Colab 离线套件，把新 helper 纳入新版本的完整 `files`
+清单，并按上节核验每个历史 runner 的保留映射。当前部署可能包含本目录
+之外的私有 CPU600 协议扩展；需要基于其真实源码另建完整候选版本并验证
+扩展协议。不能用本目录替换已部署的扩展版本。只有新版本注册、原账号
+入口和 router 资格均核验通过后，才可让确证未提交的新请求使用它。
+
+处于 `unknown` 的旧任务仍由原版本处理。当前资源缺失不是历史零执行
+证据；旧任务的资源回收需要符合其原版本的正常资格门。无法匹配的回收
+情形应保留为恢复缺口，不能套用仅适用于科学执行前失败的退役证明。
+
 ## Profile 与准备条件
 
 Profile 不含密码、访问 token 或代理 token。示例中的身份值必须来自实际会话：

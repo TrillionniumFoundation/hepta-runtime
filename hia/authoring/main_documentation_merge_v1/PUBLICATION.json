@@ -1,0 +1,57 @@
+{
+  "base": {
+    "identity": {
+      "bytes": 19098,
+      "git_blob": "b25449d2ffe474c3e59b8df144dac9d8a77c30b9",
+      "sha256": "da6575f96516488c83847e5dcd01551fae351e61faa89416fba415ba082a939f"
+    },
+    "path": "authoring/main_documentation_merge_v1/base-native-README.md",
+    "source": {
+      "commit": "aa477e92f51562b90824619d19287f32532156f4",
+      "path": "hia/native/README.md"
+    }
+  },
+  "changes": [
+    [
+      "reproducible qualification inputs. The production target has **136 MCP\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\n`production_activated` and `old_stack_removal_qualified` remain **false**.\n",
+      "reproducible qualification inputs. The retained migration target has **136 MCP\nhandlers**; this is not today's production declaration count. No production\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\nand `old_stack_removal_qualified` remain **false**.\n"
+    ],
+    [
+      "| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |\n",
+      "| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |\n"
+    ],
+    [
+      "<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->",
+      "### Frozen registration and current production declarations\n\nThe generated block below describes the retained 136-name declaration input\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\nunregistered routes are snapshot counts, not today's production denominator.\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\nretained declaration input. These are source counts, not an installed tool\nlisting or a production replacement qualification.\n\nFor the current checkout, run from the repository root:\n\n```sh\npython3 -B scripts/check_hia_rewrite_coverage.py\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\n```\n\nThe second command returns 2 while current source registration is incomplete.\nThe compact registration gate below still checks its original frozen domain;\nits recorded declarations, qualification flags and evidence remain unchanged.\n\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"
+    ]
+  ],
+  "main": {
+    "identity": {
+      "bytes": 20336,
+      "git_blob": "bb9f5b8d3c9e3882ca4bc9dbda0c1bf0ca49344a",
+      "sha256": "b1682b5c40b88fb899a19c7ff36e743575572042d92efac202eeb5fa388d4286"
+    },
+    "path": "authoring/main_documentation_merge_v1/main-native-README.md",
+    "source": {
+      "commit": "ee6104c5008e589a57405c9857360b9ac10e8391",
+      "path": "hia/native/README.md"
+    }
+  },
+  "main_registration_block_unchanged": true,
+  "qualification_transferred": false,
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "retained": {
+    "identity": {
+      "bytes": 19098,
+      "git_blob": "3fc02cb5d8333708e3ca34a3e632ef50dfe977e5",
+      "sha256": "1becfca84923504d0e4c21a22bf30547a4383a4020a2628c6db116107c13610a"
+    },
+    "path": "authoring/current_registry_source_v2/retained/native/README.md",
+    "source": {
+      "commit": "2b2167769d4c39834a22f340f9a7f2b161b3f22f",
+      "path": "hia/authoring/current_registry_source_v2/retained/native/README.md"
+    }
+  },
+  "retained_registration_block_unchanged": true,
+  "schema": "hepta.runtime.main-documentation-publication.v1"
+}

@@ -38,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4755, 'sha256': 'edfcf63be9e347d54bd770a55b3f7c7a0e26887a232751c9cb6b2246ec3b460f'}
-INPUTS_PIN = {'bytes': 138675, 'sha256': 'ca09231a8d5118ceeb9895326eb46b1cf2e32b373a28912eb0be6ee41f6934ec'}
+INPUTS_PIN = {'bytes': 139714, 'sha256': '0b78b5e8ad3b2567425c7ff8d185e91f0ab6f75498bca48b18f5b5cd98e13001'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -754,6 +754,58 @@ def preparation(api, old, binding, mapping, owner):
     return replace(old[PREPARE], [[anchor, anchor + added]])[0]
 
 
+MAIN_DOCUMENTATION_PUBLICATION = ('authoring/main_documentation_merge_v1/PUBLICATION.json', {'bytes': 3619, 'sha256': '50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1'})
+
+
+def documentation_publication(api, capture, old_readme):
+    require(MAIN_DOCUMENTATION_PUBLICATION == ('authoring/main_documentation_merge_v1/PUBLICATION.json', {'bytes': 3619, 'sha256': '50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1'}),
+            "fixed main documentation declaration differs")
+    publication = capture.take(MAIN_DOCUMENTATION_PUBLICATION[0])
+    require(type(publication) is bytes
+            and pin(publication) == MAIN_DOCUMENTATION_PUBLICATION[1],
+            "complete main documentation publication differs")
+    document = api.decode(publication)
+    base = capture.take(document["base"]["path"])
+    current = capture.take(document["main"]["path"])
+
+    def identity(raw):
+        require(type(raw) is bytes, "immutable complete documentation bytes required")
+        return {**pin(raw), "git_blob": hashlib.sha1(
+            b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    require(identity(base) == document["base"]["identity"],
+            "complete base documentation differs")
+    require(identity(current) == document["main"]["identity"],
+            "complete main documentation differs")
+    require(identity(old_readme) == document["retained"]["identity"],
+            "complete retained documentation differs")
+    replayed, proof = replace(base, document["changes"])
+    require(replayed == current and proof["whole_original_source_inverse_exact"] is True,
+            "whole main documentation publication inverse differs")
+    result, proof = replace(old_readme, document["changes"])
+    require(proof["whole_original_source_inverse_exact"] is True,
+            "whole retained documentation publication inverse differs")
+
+    def parts(raw):
+        begin = b"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"
+        end = b"<!-- END CURRENT HIA SOURCE REGISTRATION -->"
+        require(raw.count(begin) == raw.count(end) == 1,
+                "unique documentation registration block required")
+        start, stop = raw.index(begin), raw.index(end) + len(end)
+        require(start < stop, "documentation registration block order differs")
+        return raw[:start], raw[start:stop], raw[stop:]
+
+    before, upstream, retained, published = map(parts, (base, current, old_readme, result))
+    require(before[1] == upstream[1],
+            "main documentation changed the retained registration block")
+    require((before[0], before[2]) == (retained[0], retained[2]),
+            "retained documentation context differs from the main base")
+    require(retained[1] == published[1]
+            and (published[0], published[2]) == (upstream[0], upstream[2]),
+            "main documentation publication changed an undeclared byte")
+    return result
+
+
 def generate(root, write=False):
     root = Path(root).resolve(strict=True)
     api = api_at(root)
@@ -792,7 +844,7 @@ def generate(root, write=False):
     inverse_binding(api, old, current, relation)
     require(api.read(root, MIGRATION) == old[MIGRATION], "source author changed migration qualification")
     registry = api.module(root, REGISTRY)
-    documentation = old[README].decode()
+    documentation = documentation_publication(api, capture, old[README]).decode()
     start, end = documentation.index(registry.BEGIN), documentation.index(registry.END) + len(registry.END)
     section = registry.readme_registration(current["source_registration"], current["current_layout"],
                                             reviewed["current_source_count"])
