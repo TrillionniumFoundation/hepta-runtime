@@ -1,0 +1,108 @@
+{
+  "declared_protocol": {
+    "claim_boundaries": {
+      "MCP_weight_patch_limit_changed": false,
+      "all_input_machine_proof": false,
+      "full_HIA_predictor": false,
+      "production_eligible": false
+    },
+    "expected_output_directory": "<private-expected_output_directory>",
+    "expected_task_directory": "<private-expected_task_directory>",
+    "failure_policy": "Fail closed, preserve partial log/output, report completed counts; no automatic scientific retry or threshold change",
+    "local_inputs": {
+      "BUILD_RECEIPT.json": {
+        "bytes": 5012,
+        "sha256": "88abf4b0ae481ad83e0f43766f4d65155397f18a03e1cebd9b45622b2d38ce84"
+      },
+      "QUALIFICATION_INDEPENDENT_REVIEW.json": {
+        "bytes": 2026,
+        "sha256": "8e2932e11383f0dbc8ea225c48214503aa87ec6e9764c5a7c0f8b261cacfb8f5"
+      },
+      "QUALIFICATION_RESULT.json": {
+        "bytes": 5968,
+        "sha256": "79ac15f3114db735b8f6de694c17adca1d14650a4dd1a051c9f700c4f4a50c15"
+      },
+      "STAGE_A_INPUTS.json": {
+        "bytes": 66380,
+        "sha256": "cc359f17811a38507982ac0855e28ac50414eae3479035c84e84ce5fc35d2d60"
+      },
+      "cases.py": {
+        "bytes": 2997,
+        "sha256": "6193622b7172c1b90543712c560c0b30a92b3f54644e0b80644aa54a5fc04584"
+      },
+      "native_bridge.py": {
+        "bytes": 24318,
+        "sha256": "34ba8715f5aed23be577f79c8e5f3395f297e112b1a9df8347dda0138b51aa3f"
+      },
+      "qualify.py": {
+        "bytes": 5689,
+        "sha256": "93637d134e1b62f6ed91738a2990bc787206c2bddc196f1f97e7286ec237f780"
+      },
+      "reference.py": {
+        "bytes": 1723,
+        "sha256": "7cc3a463f277222b721f389a802c65bfad591ffd5933318e5b5341f1ab2b4048"
+      },
+      "weight_f64_scale.hepta": {
+        "bytes": 7954,
+        "sha256": "82edaccd1905daa0d8c17b32405377af2b01a5315b327e5efae7730622a411e6"
+      },
+      "weight_f64_scale.so": {
+        "bytes": 18000,
+        "sha256": "8290f9c003941a1c11684c3de078f6ce43948bed8e9f902d6abed5ac49db8e8b"
+      }
+    },
+    "matrix": {
+      "arms": [
+        "original_mean",
+        "original_ndu",
+        "context_mean",
+        "context_ndu"
+      ],
+      "backward_calls": 0,
+      "block_event_count": 1560,
+      "block_word_count": 4096,
+      "candidate_files": 12,
+      "checkpoint_loads": 4,
+      "methods": [
+        "direct_B",
+        "projected_gradient_512",
+        "zero_endpoint"
+      ],
+      "native_admission_calls": 12,
+      "native_scale_calls": 3194880,
+      "predictor_calls": 0,
+      "private_output_bytes": 25559040,
+      "weight_words_per_candidate": 266240
+    },
+    "native_call_logging": "Two durable block events per 4096 words; dispatch/return totals and whole file identities, not per-call trace receipts",
+    "originals": "Only read four CURRENT files and twelve Stage C candidates; no checkpoint/broker/production mutations",
+    "resources": {
+      "cpu_affinity": [
+        0
+      ],
+      "cpu_quota_percent": 100,
+      "external_timeout_seconds": 210,
+      "internal_deadline_seconds": 180,
+      "memory_max_bytes": 2147483648,
+      "nice": 15,
+      "private_output_cap_bytes": 25559040,
+      "public_output_cap_bytes": 4194304
+    },
+    "schema": "hepta.speech-native-scale-bridge.protocol.v1",
+    "scope": "Offline HIA integer generation and exact file equality with completed Stage C; no new model quality evidence",
+    "stage_C_private_directory": "<private-stage_C_private_directory>",
+    "stage_C_protocol": {
+      "bytes": 4699,
+      "path": "<private-stage_C_protocol>",
+      "sha256": "14fc2d0369aa4f908f2a2e913b3d25c5cf801fdeb7f29834b31d44aee24c419e"
+    },
+    "stage_C_result": {
+      "bytes": 201173,
+      "path": "<private-stage_C_result>",
+      "sha256": "99228ee260d9053a4627190ff0458946155fe0b302feec7f9469aa8d5fd817bf"
+    }
+  },
+  "is_original_execution_bytes": false,
+  "original_protocol_sha256": "f60cf14145560fe9b5b127100c4e27baf5d3a9181f87ddae84681202dec5a330",
+  "schema": "hepta.native-bridge.protocol-public-projection.v1"
+}

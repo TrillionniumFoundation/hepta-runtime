@@ -1,0 +1,3825 @@
+{
+  "functions": [
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 9223372036854775807
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "am",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9223372036854775808
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "sm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9218868437227405312
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "em",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4607182418800017408
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "ob",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "z",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "w",
+                "am"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "wa",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "k",
+                "am"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "ka",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wa",
+                "em"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "we",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ka",
+                "em"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "ke",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "k",
+                "sm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "ks",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "we",
+                "em"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "wf",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ke",
+                "em"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "kf",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ks",
+                "z"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "kp",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ka",
+                "z"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "kz",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "kp",
+                "kz"
+              ],
+              "attrs": {},
+              "op": "bool.or",
+              "out": [
+                {
+                  "name": "nn",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ka",
+                "ob"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "bound",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wf",
+                "kf"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "finite",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "nn",
+                "bound"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "domain",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "finite",
+                "domain"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "valid",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "yes",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "no",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "valid",
+                "yes",
+                "no"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "status",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "w",
+              "type": "u64"
+            },
+            {
+              "name": "k",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "status"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "weight_f64_scale_admit",
+      "params": [
+        {
+          "name": "w",
+          "type": "u64"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        }
+      ],
+      "returns": [
+        "u64"
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 52
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "sh",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4503599627370495
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4503599627370496
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "ib",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "z",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a",
+                "sh"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "e",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a",
+                "fm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "f",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "e",
+                "z"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "normal",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "f",
+                "ib"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "with_bit",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "normal",
+                "with_bit",
+                "f"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "m",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "a",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "m",
+              "z"
+            ],
+            "op": "jump",
+            "target": "loop"
+          }
+        },
+        {
+          "id": "loop",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 4503599627370496
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "ib_loop",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "lm",
+                "ib_loop"
+              ],
+              "attrs": {},
+              "op": "compare.ge",
+              "out": [
+                {
+                  "name": "done",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "lm",
+              "type": "u64"
+            },
+            {
+              "name": "ln",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "done",
+            "else": {
+              "args": [
+                "lm",
+                "ln"
+              ],
+              "target": "step"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "lm",
+                "ln"
+              ],
+              "target": "finish"
+            }
+          }
+        },
+        {
+          "id": "step",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "one",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "sm",
+                "one"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "next_m",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "sn",
+                "one"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "next_n",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "sm",
+              "type": "u64"
+            },
+            {
+              "name": "sn",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "next_m",
+              "next_n"
+            ],
+            "op": "jump",
+            "target": "loop"
+          }
+        },
+        {
+          "id": "finish",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 6
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "six",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "em",
+                "six"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "shifted",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "shifted",
+                "en"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "packed",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "em",
+              "type": "u64"
+            },
+            {
+              "name": "en",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "packed"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "normalize_mantissa",
+      "params": [
+        {
+          "name": "a",
+          "type": "u64"
+        }
+      ],
+      "returns": [
+        "u64"
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 64
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "width",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "d",
+                "width"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "below",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "lo",
+              "type": "u64"
+            },
+            {
+              "name": "hi",
+              "type": "u64"
+            },
+            {
+              "name": "d",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "below",
+            "else": {
+              "args": [
+                "lo",
+                "hi",
+                "d"
+              ],
+              "target": "high_or_equal"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "lo",
+                "hi",
+                "d"
+              ],
+              "target": "low"
+            }
+          }
+        },
+        {
+          "id": "low",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 64
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "w",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "one",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "w",
+                "ld"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "up",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ll",
+                "ld"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "ql",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "lh",
+                "up"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "qh",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ql",
+                "qh"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "q",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "one",
+                "ld"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "boundary",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "boundary",
+                "one"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "mask",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ll",
+                "mask"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "rem",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ld",
+                "one"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "hs",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "one",
+                "hs"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "half",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rem",
+                "half"
+              ],
+              "attrs": {},
+              "op": "compare.gt",
+              "out": [
+                {
+                  "name": "greater",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rem",
+                "half"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "equal",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "ll",
+              "type": "u64"
+            },
+            {
+              "name": "lh",
+              "type": "u64"
+            },
+            {
+              "name": "ld",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "q",
+              "greater",
+              "equal"
+            ],
+            "op": "jump",
+            "target": "decide"
+          }
+        },
+        {
+          "id": "high_or_equal",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 64
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "wm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "hd",
+                "wm"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "exactly",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "hl",
+              "type": "u64"
+            },
+            {
+              "name": "hh",
+              "type": "u64"
+            },
+            {
+              "name": "hd",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "exactly",
+            "else": {
+              "args": [
+                "hl",
+                "hh",
+                "hd"
+              ],
+              "target": "high"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "hl",
+                "hh"
+              ],
+              "target": "middle"
+            }
+          }
+        },
+        {
+          "id": "middle",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 9223372036854775808
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "hm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ml",
+                "hm"
+              ],
+              "attrs": {},
+              "op": "compare.gt",
+              "out": [
+                {
+                  "name": "mg",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ml",
+                "hm"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "me",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "ml",
+              "type": "u64"
+            },
+            {
+              "name": "mh",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "mh",
+              "mg",
+              "me"
+            ],
+            "op": "jump",
+            "target": "decide"
+          }
+        },
+        {
+          "id": "high",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 64
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "wh",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "oh",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zh",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ud",
+                "wh"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "us",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "uh",
+                "us"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "uq",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "oh",
+                "us"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "ub",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ub",
+                "oh"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "um",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "uh",
+                "um"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "ur",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "us",
+                "oh"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "uhs",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "oh",
+                "uhs"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "uhalf",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ur",
+                "uhalf"
+              ],
+              "attrs": {},
+              "op": "compare.gt",
+              "out": [
+                {
+                  "name": "hg",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ur",
+                "uhalf"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "he",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ul",
+                "zh"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "ln",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ul",
+                "zh"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "lz",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "he",
+                "ln"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "sticky",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "hg",
+                "sticky"
+              ],
+              "attrs": {},
+              "op": "bool.or",
+              "out": [
+                {
+                  "name": "ug",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "he",
+                "lz"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "ue",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "ul",
+              "type": "u64"
+            },
+            {
+              "name": "uh",
+              "type": "u64"
+            },
+            {
+              "name": "ud",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "uq",
+              "ug",
+              "ue"
+            ],
+            "op": "jump",
+            "target": "decide"
+          }
+        },
+        {
+          "id": "decide",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "od",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zd",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "dq",
+                "od"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "parity",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "parity",
+                "od"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "odd",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "de",
+                "odd"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "tie_up",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "dg",
+                "tie_up"
+              ],
+              "attrs": {},
+              "op": "bool.or",
+              "out": [
+                {
+                  "name": "inc",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inc",
+                "od",
+                "zd"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "addend",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "dq",
+                "addend"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "rounded",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "dq",
+              "type": "u64"
+            },
+            {
+              "name": "dg",
+              "type": "bool"
+            },
+            {
+              "name": "de",
+              "type": "bool"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "rounded"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "round_two_words",
+      "params": [
+        {
+          "name": "lo",
+          "type": "u64"
+        },
+        {
+          "name": "hi",
+          "type": "u64"
+        },
+        {
+          "name": "d",
+          "type": "u64"
+        }
+      ],
+      "returns": [
+        "u64"
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [
+                "w",
+                "k"
+              ],
+              "attrs": {
+                "function": "weight_f64_scale_admit"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "status",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "one_entry",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "status",
+                "one_entry"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "valid",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "w",
+              "type": "u64"
+            },
+            {
+              "name": "k",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "valid",
+            "else": {
+              "args": [],
+              "target": "invalid"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "w",
+                "k"
+              ],
+              "target": "admitted"
+            }
+          }
+        },
+        {
+          "id": "invalid",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 9221120237041090560
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "qnan",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "qnan"
+            ]
+          }
+        },
+        {
+          "id": "admitted",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 9223372036854775807
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "am",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9223372036854775808
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "sm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "za",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "aw",
+                "am"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "wa",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ak",
+                "am"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "ka",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "aw",
+                "ak"
+              ],
+              "attrs": {},
+              "op": "bit.xor",
+              "out": [
+                {
+                  "name": "xs",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "xs",
+                "sm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "sign",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wa",
+                "za"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "wz",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ka",
+                "za"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "kz",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wz",
+                "kz"
+              ],
+              "attrs": {},
+              "op": "bool.or",
+              "out": [
+                {
+                  "name": "any_zero",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "aw",
+              "type": "u64"
+            },
+            {
+              "name": "ak",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "any_zero",
+            "else": {
+              "args": [
+                "wa",
+                "ka",
+                "sign"
+              ],
+              "target": "multiply"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "sign"
+              ],
+              "target": "signed_zero"
+            }
+          }
+        },
+        {
+          "id": "signed_zero",
+          "ops": [],
+          "params": [
+            {
+              "name": "zsign",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "zsign"
+            ]
+          }
+        },
+        {
+          "id": "multiply",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 6
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "six",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 52
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c52",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 64
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c64",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 32
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c32",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 41
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c41",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1152
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c1152",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 63
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "cm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4294967295
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "lm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "om",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "mw"
+              ],
+              "attrs": {
+                "function": "normalize_mantissa"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "wn",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "mk"
+              ],
+              "attrs": {
+                "function": "normalize_mantissa"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "kn",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wn",
+                "six"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "wm",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "kn",
+                "six"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "km",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wn",
+                "cm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "wc",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "kn",
+                "cm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "kc",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "mw",
+                "c52"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "we",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "mk",
+                "c52"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "ke",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "we",
+                "zm"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "wez",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ke",
+                "zm"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "kez",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wez",
+                "om",
+                "we"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "web",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "kez",
+                "om",
+                "ke"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "keb",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "web",
+                "c64"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "we64",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "keb",
+                "c64"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "ke64",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "we64",
+                "wc"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "wt",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ke64",
+                "kc"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "kt",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wt",
+                "kt"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "tags",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wm",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "a0",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "km",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "b0",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wm",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "a1",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "km",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "b1",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a0",
+                "b0"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "p00",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a0",
+                "b1"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "p01",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a1",
+                "b0"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "p10",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a1",
+                "b1"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "p11",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p00",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "p00h",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p01",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "p01l",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p10",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "p10l",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p00h",
+                "p01l"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "ca",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ca",
+                "p10l"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "carry",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "carry",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "cl",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "cl",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "cs",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p00",
+                "lm"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "p00l",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p00l",
+                "cs"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "lo",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p01",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "p01h",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p10",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "p10h",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "carry",
+                "c32"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "ch",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "p11",
+                "p01h"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "ha",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ha",
+                "p10h"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "hb",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "hb",
+                "ch"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "hi",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "hi",
+                "c41"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "top",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "tags",
+                "top"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "tt",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "tt",
+                "c1152"
+              ],
+              "attrs": {},
+              "op": "compare.ge",
+              "out": [
+                {
+                  "name": "normal",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "mw",
+              "type": "u64"
+            },
+            {
+              "name": "mk",
+              "type": "u64"
+            },
+            {
+              "name": "ms",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "normal",
+            "else": {
+              "args": [
+                "lo",
+                "hi",
+                "tags",
+                "ms"
+              ],
+              "target": "subnormal_result"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "lo",
+                "hi",
+                "tt",
+                "top",
+                "ms"
+              ],
+              "target": "normal_result"
+            }
+          }
+        },
+        {
+          "id": "normal_result",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1151
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c1151",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 52
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c52n",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9007199254740992
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "full",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "nt",
+                "c1151"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "exponent",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "c52n",
+                "topbit"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "distance",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "nl",
+                "nh",
+                "distance"
+              ],
+              "attrs": {
+                "function": "round_two_words"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "mantissa",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "mantissa",
+                "full"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "carry_out",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "nl",
+              "type": "u64"
+            },
+            {
+              "name": "nh",
+              "type": "u64"
+            },
+            {
+              "name": "nt",
+              "type": "u64"
+            },
+            {
+              "name": "topbit",
+              "type": "u64"
+            },
+            {
+              "name": "ns",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "carry_out",
+            "else": {
+              "args": [
+                "exponent",
+                "mantissa",
+                "ns"
+              ],
+              "target": "encode"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "exponent",
+                "mantissa",
+                "ns"
+              ],
+              "target": "renormalize"
+            }
+          }
+        },
+        {
+          "id": "renormalize",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "ore",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "re",
+                "ore"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "next_e",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rm",
+                "ore"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "next_m",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "re",
+              "type": "u64"
+            },
+            {
+              "name": "rm",
+              "type": "u64"
+            },
+            {
+              "name": "rs",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "args": [
+              "next_e",
+              "next_m",
+              "rs"
+            ],
+            "op": "jump",
+            "target": "encode"
+          }
+        },
+        {
+          "id": "encode",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 52
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c52e",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4503599627370496
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "ibe",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ee",
+                "c52e"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "eword",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "em",
+                "ibe"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "fraction",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eword",
+                "fraction"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "magnitude",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "magnitude",
+                "es"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "normal_word",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "ee",
+              "type": "u64"
+            },
+            {
+              "name": "em",
+              "type": "u64"
+            },
+            {
+              "name": "es",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "normal_word"
+            ]
+          }
+        },
+        {
+          "id": "subnormal_result",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1204
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c1204",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 107
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "c107",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "c1204",
+                "st"
+              ],
+              "attrs": {},
+              "op": "int.sub.checked",
+              "out": [
+                {
+                  "name": "sd",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "sd",
+                "c107"
+              ],
+              "attrs": {},
+              "op": "compare.ge",
+              "out": [
+                {
+                  "name": "tiny",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "sl",
+              "type": "u64"
+            },
+            {
+              "name": "sh",
+              "type": "u64"
+            },
+            {
+              "name": "st",
+              "type": "u64"
+            },
+            {
+              "name": "ss",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "tiny",
+            "else": {
+              "args": [
+                "sl",
+                "sh",
+                "sd",
+                "ss"
+              ],
+              "target": "subnormal_round"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "ss"
+              ],
+              "target": "signed_zero"
+            }
+          }
+        },
+        {
+          "id": "subnormal_round",
+          "ops": [
+            {
+              "args": [
+                "rl",
+                "rh",
+                "rd"
+              ],
+              "attrs": {
+                "function": "round_two_words"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "sub_mantissa",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "sub_mantissa",
+                "sg"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "sub_word",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "rl",
+              "type": "u64"
+            },
+            {
+              "name": "rh",
+              "type": "u64"
+            },
+            {
+              "name": "rd",
+              "type": "u64"
+            },
+            {
+              "name": "sg",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "sub_word"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "weight_f64_scale_rne",
+      "params": [
+        {
+          "name": "w",
+          "type": "u64"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        }
+      ],
+      "returns": [
+        "u64"
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [
+                "source"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "length",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "destination"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "destination_length",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 524288
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "maximum",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zero",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zero_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "one_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "destination_length"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "same",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "maximum"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "bounded",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "width"
+              ],
+              "attrs": {},
+              "op": "int.rem.checked",
+              "out": [
+                {
+                  "name": "remainder",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "remainder",
+                "zero"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "complete_words",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "zero_word",
+                "scale"
+              ],
+              "attrs": {
+                "function": "weight_f64_scale_admit"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "admissible_scale",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "admissible_scale",
+                "one_word"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "valid_scale",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "same",
+                "bounded"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "shape",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "complete_words",
+                "valid_scale"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "domain",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "shape",
+                "domain"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "valid",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "readbuf"
+            },
+            {
+              "name": "destination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "scale",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "valid",
+            "else": {
+              "args": [],
+              "target": "reject"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "source",
+                "destination",
+                "scale",
+                "length",
+                "zero"
+              ],
+              "target": "validate"
+            }
+          }
+        },
+        {
+          "id": "validate",
+          "ops": [
+            {
+              "args": [
+                "vindex",
+                "vlength"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "remaining",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "vsource",
+              "type": "readbuf"
+            },
+            {
+              "name": "vdestination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "vscale",
+              "type": "u64"
+            },
+            {
+              "name": "vlength",
+              "type": "usize"
+            },
+            {
+              "name": "vindex",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "remaining",
+            "else": {
+              "args": [
+                "vsource",
+                "vdestination",
+                "vscale",
+                "vlength"
+              ],
+              "target": "begin_write"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "vsource",
+                "vdestination",
+                "vscale",
+                "vlength",
+                "vindex"
+              ],
+              "target": "check_word"
+            }
+          }
+        },
+        {
+          "id": "check_word",
+          "ops": [
+            {
+              "args": [
+                "csource",
+                "cindex"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "word",
+                "cscale"
+              ],
+              "attrs": {
+                "function": "weight_f64_scale_admit"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "admission",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "accepted",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "admission",
+                "accepted"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "word_valid",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "increment",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "cindex",
+                "increment"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "following",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "csource",
+              "type": "readbuf"
+            },
+            {
+              "name": "cdestination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "cscale",
+              "type": "u64"
+            },
+            {
+              "name": "clength",
+              "type": "usize"
+            },
+            {
+              "name": "cindex",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "word_valid",
+            "else": {
+              "args": [],
+              "target": "reject"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "csource",
+                "cdestination",
+                "cscale",
+                "clength",
+                "following"
+              ],
+              "target": "validate"
+            }
+          }
+        },
+        {
+          "id": "begin_write",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "initial",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "bsource",
+              "type": "readbuf"
+            },
+            {
+              "name": "bdestination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "bscale",
+              "type": "u64"
+            },
+            {
+              "name": "blength",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "bsource",
+              "bdestination",
+              "bscale",
+              "blength",
+              "initial"
+            ],
+            "op": "jump",
+            "target": "write_check"
+          }
+        },
+        {
+          "id": "write_check",
+          "ops": [
+            {
+              "args": [
+                "windex",
+                "wlength"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "unfinished",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "wsource",
+              "type": "readbuf"
+            },
+            {
+              "name": "wdestination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "wscale",
+              "type": "u64"
+            },
+            {
+              "name": "wlength",
+              "type": "usize"
+            },
+            {
+              "name": "windex",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "unfinished",
+            "else": {
+              "args": [],
+              "target": "finish"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "wsource",
+                "wdestination",
+                "wscale",
+                "wlength",
+                "windex"
+              ],
+              "target": "write_word"
+            }
+          }
+        },
+        {
+          "id": "write_word",
+          "ops": [
+            {
+              "args": [
+                "psource",
+                "pindex"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "original",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "original",
+                "pscale"
+              ],
+              "attrs": {
+                "function": "weight_f64_scale_rne"
+              },
+              "op": "call",
+              "out": [
+                {
+                  "name": "product",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "pdestination",
+                "pindex",
+                "product"
+              ],
+              "attrs": {},
+              "op": "buffer.store.u64.le",
+              "out": []
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "stride",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "pindex",
+                "stride"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "successor",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "psource",
+              "type": "readbuf"
+            },
+            {
+              "name": "pdestination",
+              "type": "mutbuf"
+            },
+            {
+              "name": "pscale",
+              "type": "u64"
+            },
+            {
+              "name": "plength",
+              "type": "usize"
+            },
+            {
+              "name": "pindex",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "psource",
+              "pdestination",
+              "pscale",
+              "plength",
+              "successor"
+            ],
+            "op": "jump",
+            "target": "write_check"
+          }
+        },
+        {
+          "id": "reject",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "rejected",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "rejected"
+            ]
+          }
+        },
+        {
+          "id": "finish",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "completed",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "completed"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "weight_f64_scale_buffer",
+      "params": [
+        {
+          "name": "source",
+          "type": "readbuf"
+        },
+        {
+          "name": "destination",
+          "type": "mutbuf"
+        },
+        {
+          "name": "scale",
+          "type": "u64"
+        }
+      ],
+      "returns": [
+        "u32"
+      ]
+    }
+  ],
+  "module": "weight_f64_scale_bulk",
+  "schema": "hepta.hia.program.v9"
+}

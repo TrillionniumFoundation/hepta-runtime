@@ -2857,7 +2857,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Create one immutable safetensors candidate for 1..32 unique tensors and at most 1024 total exact element edits. Requires one complete checkpoint SHA, data/code/tensor-map/dependency/objective identities, exact per-member and global L2 budgets, and an explicit inference-only or fresh stateless optimizer contract. Reuses the existing private weight owner, shared storage quota and owner fence. Durable intent and outcome records reconcile interruption; candidate and all reverse edits publish together and receive full readback. Does not modify a production incumbent, run training, migrate optimizer state or establish behavioral quality."
+		description = "Create one immutable safetensors candidate for 1..32 unique F64/F32/F16/BF16 tensors and at most 1024 total exact element edits. Requires one complete checkpoint SHA, data/code/tensor-map/dependency/objective identities, exact per-member and global L2 budgets, and an explicit inference-only or fresh stateless optimizer contract. Mixed-precision budgets use exact represented binary64 differences and radius; no F32 cast or rounded norm is used. Reuses the existing private weight owner, shared storage quota and owner fence. Durable intent and outcome records reconcile interruption; candidate and all reverse edits publish together and receive full readback. Does not modify a production incumbent, run training, migrate optimizer state or establish behavioral quality."
 	)]
 	async fn weight_cohort_patch(
 		&self,

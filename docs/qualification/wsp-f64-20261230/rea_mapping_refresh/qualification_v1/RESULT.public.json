@@ -1,0 +1,151 @@
+{
+  "schema": "hepta-rea-mapping-refresh-qualification-v1",
+  "status": "PASSED",
+  "source_head": "32744fdc8ab280f2127d4f4f7c5314af3474adea",
+  "new_model_runs": 0,
+  "new_cloud_allocations": 0,
+  "executions": [
+    {
+      "label": "mapping_check",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping",
+        "--environment",
+        "docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json",
+        "--ledger",
+        "docs/qualification/rea-original-discovery-20261225/LEDGER.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.07047183002578095,
+      "stdout": {
+        "name": "mapping_check.stdout",
+        "bytes": 1329,
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      },
+      "stderr": {
+        "name": "mapping_check.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "ledger_tests",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "tests/rea_compatibility_ledger_tests.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.1536777729925234,
+      "stdout": {
+        "name": "ledger_tests.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "name": "ledger_tests.stderr",
+        "bytes": 4786,
+        "sha256": "c2f5db9a5a566d2efa0071a9030f33aa6246618a964a7e350f6a1f97759a63a9"
+      },
+      "tests_observed": 29,
+      "skips_observed": false
+    },
+    {
+      "label": "capture_tests",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "docs/qualification/rea-original-discovery-20261225/check_capture_tests.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.05226107899216004,
+      "stdout": {
+        "name": "capture_tests.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "name": "capture_tests.stderr",
+        "bytes": 107,
+        "sha256": "7c758af7411e05fc2e6c4fb89045f7a03d9a5957d5305092903a23a66373d034"
+      },
+      "tests_observed": 9,
+      "skips_observed": false
+    },
+    {
+      "label": "capture_check",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "docs/qualification/rea-original-discovery-20261225/check_capture.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.03145546300220303,
+      "stdout": {
+        "name": "capture_check.stdout",
+        "bytes": 353,
+        "sha256": "1432c167a922401e926006fb7970a6eb4e5de8a486ccfb0843d99b65f7f69f89"
+      },
+      "stderr": {
+        "name": "capture_check.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "label": "strict_parity_refusal",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping",
+        "--environment",
+        "docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json",
+        "--ledger",
+        "docs/qualification/rea-original-discovery-20261225/LEDGER.json",
+        "--require-parity"
+      ],
+      "exit_code": 3,
+      "expected_exit_code": 3,
+      "wall_seconds": 0.07361753200530075,
+      "stdout": {
+        "name": "strict_parity_refusal.stdout",
+        "bytes": 1329,
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      },
+      "stderr": {
+        "name": "strict_parity_refusal.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "old_ledger_sha256": "5b735a068f6a1ebd1d128838d53b211ebdb9cdf64bdbc7bf7d6685afc2df73c7",
+  "new_ledger_sha256": "1dd83616b43dfe72d10b7f12ca84a6ccfad2d8c0e87eb1036d11728d26cc0435",
+  "checker_sha256": "c69503f5c4356c8bc85a6020fb3b53549d215d9589e447742b50f0f81cc52f9f",
+  "changed_files": [
+    "docs/qualification/rea-original-discovery-20261225/LEDGER.json"
+  ],
+  "changed_json_scalar_fields": 5,
+  "historical_capture_files_preserved": 20,
+  "materialized_files_preserved": 375,
+  "immutable_snapshot_sha256": "1997c90ca7c68bbaa89803b2c9b57299df8418b3212a97da0a2c2058e99e2815",
+  "all_229_tools_and_qualification_fields_unchanged": true,
+  "ledger_tests_passed": 29,
+  "capture_tests_passed": 9,
+  "skips": 0,
+  "raw_reference_authenticity": "NOT_REVERIFIED",
+  "parity_gate": "OPEN",
+  "strict_parity_expected_refusal_exit_code": 3,
+  "python_version": "3.12.3",
+  "full_rust_ci_rerun": false,
+  "new_installed_service_qualification": false,
+  "wall_seconds": 0.4528000619902741
+}
