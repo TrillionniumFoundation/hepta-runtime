@@ -394,7 +394,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentCaptureCustodyControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 16 and result.testsRun == expected
+    complete = expected == 17 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)
