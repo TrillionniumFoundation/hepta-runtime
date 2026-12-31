@@ -15,6 +15,67 @@ use tokio::process::Command;
 
 use super::config::HostConfig;
 
+// Classify at the actual boundary. These codes say nothing about whether a
+// remote workload ran. In particular an SSH nonzero exit is not proof that the
+// remote Python helper was reached. Existing internal errors stay available to
+// their owners, while process outcome projections use only these fixed codes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum RemoteFailureKind {
+	Capture,
+	NonzeroExit,
+	InvalidJson,
+}
+
+impl RemoteFailureKind {
+	fn code(self) -> &'static str {
+		match self {
+			Self::Capture => "transport_capture_failed",
+			Self::NonzeroExit => "ssh_process_nonzero_exit",
+			Self::InvalidJson => "remote_response_invalid_json",
+		}
+	}
+}
+
+#[derive(Debug)]
+struct ClassifiedRemoteFailure {
+	kind: RemoteFailureKind,
+	source: anyhow::Error,
+}
+
+impl std::fmt::Display for ClassifiedRemoteFailure {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		std::fmt::Display::fmt(&self.source, formatter)
+	}
+}
+
+impl std::error::Error for ClassifiedRemoteFailure {
+	fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+		Some(self.source.as_ref())
+	}
+}
+
+pub(super) fn classify_remote_failure(
+	error: anyhow::Error,
+	kind: RemoteFailureKind,
+) -> anyhow::Error {
+	anyhow::Error::new(ClassifiedRemoteFailure {
+		kind,
+		source: error,
+	})
+}
+
+pub(super) fn remote_failure_code(error: &anyhow::Error) -> Option<&'static str> {
+	error
+		.downcast_ref::<ClassifiedRemoteFailure>()
+		.map(|failure| failure.kind.code())
+}
+
+// Only the physical spawn attempt or owned-child capture may add this tag.
+// Preparation, admission, identity and unproven queue/reply failures stay hard.
+fn capture_failure(error: anyhow::Error) -> anyhow::Error {
+	classify_remote_failure(error, RemoteFailureKind::Capture)
+}
+
 #[path = "ssh_private_config.rs"]
 mod private_config;
 pub use private_config::PrivateSshConfig;
@@ -355,25 +416,33 @@ pub(super) async fn run_job_observation(
 	let (command, bytes, duration, system) = prepare_observation(value)?;
 	let output = capture_observation(host_name, command, bytes, duration).await?;
 	if !output.status.success() {
-		if system {
-			bail!(
+		let error = if system {
+			anyhow!(
 				"job capability failed: {}",
 				String::from_utf8_lossy(&output.stderr)
-			);
-		}
-		bail!(
-			"remote helper on {} failed with {}\nstdout:\n{}\nstderr:\n{}",
-			host.ssh_target,
-			output.status.code().unwrap_or(-1),
-			String::from_utf8_lossy(&output.stdout).trim(),
-			String::from_utf8_lossy(&output.stderr).trim()
-		);
+			)
+		} else {
+			anyhow!(
+				"remote helper on {} failed with {}\nstdout:\n{}\nstderr:\n{}",
+				host.ssh_target,
+				output.status.code().unwrap_or(-1),
+				String::from_utf8_lossy(&output.stdout).trim(),
+				String::from_utf8_lossy(&output.stderr).trim()
+			)
+		};
+		return Err(classify_remote_failure(
+			error,
+			RemoteFailureKind::NonzeroExit,
+		));
 	}
 	serde_json::from_slice(&output.stdout).map_err(|error| {
-		anyhow!(
-			"remote helper on {} returned invalid JSON: {error}; output={}",
-			host.ssh_target,
-			String::from_utf8_lossy(&output.stdout)
+		classify_remote_failure(
+			anyhow!(
+				"remote helper on {} returned invalid JSON: {error}; output={}",
+				host.ssh_target,
+				String::from_utf8_lossy(&output.stdout)
+			),
+			RemoteFailureKind::InvalidJson,
 		)
 	})
 }
@@ -640,19 +709,25 @@ fn decode_python_json<O: DeserializeOwned>(
 	if !output.status.success() {
 		let stderr = String::from_utf8_lossy(&output.stderr);
 		let stdout = String::from_utf8_lossy(&output.stdout);
-		bail!(
-			"remote helper on {} failed with {}\nstdout:\n{}\nstderr:\n{}",
-			host.ssh_target,
-			output.status.code().unwrap_or(-1),
-			stdout.trim(),
-			stderr.trim()
-		);
+		return Err(classify_remote_failure(
+			anyhow!(
+				"remote helper on {} failed with {}\nstdout:\n{}\nstderr:\n{}",
+				host.ssh_target,
+				output.status.code().unwrap_or(-1),
+				stdout.trim(),
+				stderr.trim()
+			),
+			RemoteFailureKind::NonzeroExit,
+		));
 	}
 	serde_json::from_slice(&output.stdout).map_err(|error| {
-		anyhow!(
-			"remote helper on {} returned invalid JSON: {error}; output={}",
-			host.ssh_target,
-			String::from_utf8_lossy(&output.stdout)
+		classify_remote_failure(
+			anyhow!(
+				"remote helper on {} returned invalid JSON: {error}; output={}",
+				host.ssh_target,
+				String::from_utf8_lossy(&output.stdout)
+			),
+			RemoteFailureKind::InvalidJson,
 		)
 	})
 }
@@ -758,12 +833,16 @@ where
 
 fn decode_jobctl(output: std::process::Output) -> Result<serde_json::Value> {
 	if !output.status.success() {
-		bail!(
-			"job capability failed: {}",
-			String::from_utf8_lossy(&output.stderr)
-		);
+		return Err(classify_remote_failure(
+			anyhow!(
+				"job capability failed: {}",
+				String::from_utf8_lossy(&output.stderr)
+			),
+			RemoteFailureKind::NonzeroExit,
+		));
 	}
-	Ok(serde_json::from_slice(&output.stdout)?)
+	serde_json::from_slice(&output.stdout)
+		.map_err(|error| classify_remote_failure(error.into(), RemoteFailureKind::InvalidJson))
 }
 
 #[cfg(test)]
@@ -785,3 +864,11 @@ mod entry_tests;
 #[cfg(test)]
 #[path = "ssh_preparation_bench.rs"]
 mod preparation_bench;
+
+#[cfg(all(test, unix))]
+#[path = "ssh_diagnostics_tests.rs"]
+mod diagnostic_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "ssh_boundary_diagnostics_tests.rs"]
+mod boundary_diagnostic_tests;

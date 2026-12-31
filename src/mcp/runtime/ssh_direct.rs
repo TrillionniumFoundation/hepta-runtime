@@ -252,7 +252,8 @@ impl Core {
 		let child = request
 			.command
 			.spawn()
-			.with_context(|| format!("failed to start ssh for {}", request.target))?;
+			.with_context(|| format!("failed to start ssh for {}", request.target))
+			.map_err(super::capture_failure)?;
 		#[cfg(all(test, unix))]
 		{
 			self.hooks.spawned.fetch_add(1, Ordering::AcqRel);
@@ -356,7 +357,7 @@ impl Core {
 		self.release(&owned).await?;
 		drop(owned);
 		// Drop the last original child owner before the reply is published.
-		outcome
+		outcome.map_err(super::capture_failure)
 	}
 
 	async fn run(
@@ -698,3 +699,7 @@ where
 #[cfg(all(test, unix))]
 #[path = "ssh_direct_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "ssh_direct_boundary_diagnostics_tests.rs"]
+mod boundary_diagnostic_tests;

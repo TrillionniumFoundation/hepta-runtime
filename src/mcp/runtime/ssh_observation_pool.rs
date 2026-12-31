@@ -847,7 +847,8 @@ impl Core {
 		}
 		let child = command
 			.spawn()
-			.context("observation SSH spawn unavailable")?;
+			.context("observation SSH spawn unavailable")
+			.map_err(super::capture_failure)?;
 		let pid = child.id().unwrap_or(0);
 		let fd = if pid == 0 {
 			-1
@@ -987,7 +988,7 @@ impl Core {
 			self.stop_child(&owned, Duration::ZERO).await?;
 		}
 		self.release(&owned).await?;
-		outcome
+		outcome.map_err(super::capture_failure)
 	}
 	async fn effective(
 		&self,
