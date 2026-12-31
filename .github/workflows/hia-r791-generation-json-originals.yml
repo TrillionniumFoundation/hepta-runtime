@@ -1,12 +1,13 @@
-name: Read original R791 common and complete artifacts
+name: Read original R791 generation JSON cancellation
 
 on:
   push:
-    branches: ['audit/hia-r791-large-original-readback-a79e-r2']
+    branches: ['audit/hia-r791-generation-json-failure-readback-a79e-r1']
 
 permissions:
   contents: read
   actions: read
+  checks: read
 
 jobs:
   read-originals:
@@ -17,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        key: [common, complete]
+        key: [generation_core_json, cancellation]
     steps:
       - name: Read only the small external audit carrier
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -29,10 +30,10 @@ jobs:
           set -euo pipefail
           python3 -I -B - <<'PY'
           import ast, hashlib, pathlib
-          root=pathlib.Path("audit/r791-original-readback")
+          root=pathlib.Path("audit/r791-generation-json-readback")
           required={
-            "READER.py":(15456,"1d8d7c952ae683b1e9d6898371c1b76cb8c3ae2c3b9df827afc74218c1b55cd1"),
-            "PLAN.json":(3865,"4d97d42a5af2fe799d505c1b476d6e7e6beffe9bdcb049a5e1040ff77ef6a4ea"),
+            "READER.py":(18822,"942d3fd1386ebe600f6de9fa1cd6014b65e0704bdea5ca45ef88aa7b80723d38"),
+            "PLAN.json":(20852,"23316cd037b020308555bd641eb634c881bd23b2e0e5034d76adc25925980f0d"),
           }
           for name,(size,digest) in required.items():
               raw=(root/name).read_bytes()
@@ -41,22 +42,22 @@ jobs:
                   ast.parse(raw,filename=str(root/name))
           print("PASS_COMPLETE_FROZEN_READER_AST_AND_PLAN_BYTES; zero project execution")
           PY
-      - name: Read original common or complete archive without executing contents
+      - name: Read the fixed original archive or complete cancellation annotations
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           READBACK_KEY: ${{ matrix.key }}
         run: |
           set -euo pipefail
-          python3 -I -B audit/r791-original-readback/READER.py \
-            --plan audit/r791-original-readback/PLAN.json \
+          python3 -I -B audit/r791-generation-json-readback/READER.py \
+            --plan audit/r791-generation-json-readback/PLAN.json \
             --key "$READBACK_KEY" \
-            --output "$RUNNER_TEMP/r791-original-$READBACK_KEY"
+            --output "$RUNNER_TEMP/r791-generation-json-$READBACK_KEY"
       - name: Preserve complete original ZIP, full manifest, original reports and failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r791-original-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/r791-original-${{ matrix.key }}
+          name: r791-generation-json-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r791-generation-json-${{ matrix.key }}
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0

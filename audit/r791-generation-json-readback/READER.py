@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Read original common/complete evidence with an explicit 8 MiB console profile; no execution."""
+"""Read fixed R791 generation_core_json originals and cancellation annotations; no execution."""
 from __future__ import annotations
 import argparse,base64,hashlib,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request,zipfile,zlib
 from pathlib import Path,PurePosixPath
-SCHEMA="hepta.audit.runtime-r791-complete-artifact-readback.v2"
+SCHEMA="hepta.audit.runtime-r791-generation-core-json-readback.v1"
 REPO="TrillionniumFoundation/hepta-runtime"
 HEAD="79153092928a94ba2c57e35cb6dd0148644e6ded"
 RUN=52910849249
 LIMITS={"whole_seconds":240,"download_seconds":120,"finalization_reserve_seconds":5,
  "archive_bytes":512<<20,"member_bytes":2<<30,"expanded_bytes":8<<30,"members":65536,
- "selected_file_bytes":8<<20,"selected_total_bytes":64<<20,"selected_files":2048,"console_raw_bytes":8<<20,"console_file_bytes":1<<20,"console_wire_bytes":16<<20,"console_records":256}
+ "selected_file_bytes":8<<20,"selected_total_bytes":64<<20,"selected_files":2048,"console_raw_bytes":8<<20,"console_file_bytes":1<<20,"console_wire_bytes":16<<20,"console_records":256,"console_manifest_bytes":6<<20}
 SCOPE={"project_executions":0,"generator_executions":0,"native_executions":0,"artifacts_executed":False,
  "source_qualification_transferred":False,"macos_qualified":False,"installation_qualified":False,"final_runtime_tuple":None}
 def need(value,message):
@@ -115,6 +115,10 @@ def download(source,token,deadline,target):
 def selection(info):
  if info.is_dir():return None
  name=PurePosixPath(info.filename).name.lower()
+ if name in ("generation_core_json-stage-outcomes.json","generation_core_json-steps.json","generation_core_json-mcp.log"):
+  return (-2,len(PurePosixPath(info.filename).parts),info.filename)
+ if "generation_core_json-mcp" in PurePosixPath(info.filename).parts and (name.endswith((".json",".log",".stdout",".stderr")) or name in ("stdout","stderr","stdout.bin","stderr.bin")):
+  return (-1,len(PurePosixPath(info.filename).parts),info.filename)
  words=("report","summary","manifest","qualification","receipt","owner","result","inventory","readback","handoff","terminal","admission")
  if name.endswith(".json") and (any(x in name for x in words) or name in ("tests.json","exit.json","returned.json","input.json")):
   return (0 if name in ("report.json","summary.json","manifest.json","returned.json") else 1,
@@ -171,7 +175,7 @@ def read_archive(source,token,deadline,out,report,manifest,console):
   manifest["all_members_complete"]=True
  left(deadline)
  raw=wire(manifest);report["manifest"]=save(out/"MANIFEST.json",raw)
- need(len(raw)<=LIMITS["console_raw_bytes"]//2,"complete manifest exceeds the declared console budget")
+ need(len(raw)<=LIMITS["console_manifest_bytes"],"complete manifest exceeds the declared console budget")
  emit("MANIFEST.json",raw,{"artifact":source["artifact"]["id"]},console)
  for name,(raw,record) in sorted(selected.items(),key=lambda item:(item[1][1]["priority"],len(PurePosixPath(item[0]).parts),item[0])):
   left(deadline)
@@ -182,20 +186,58 @@ def read_archive(source,token,deadline,out,report,manifest,console):
    "reason":"complete original retained in selected/ and outer ZIP; exceeds console selection budget"})
  report["status"]="PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK"
 
+def read_cancellations(plan,token,deadline,out,report,console):
+ report["cancellations"]=[]
+ need([j["id"] for j in plan["cancellation_jobs"]]==[163812030047],"exact original generation_core_json job required")
+ for expected in plan["cancellation_jobs"]:
+  directory=out/str(expected["id"]);directory.mkdir(mode=0o700)
+  job=api("/actions/jobs/"+str(expected["id"]),token,deadline,directory/"JOB.json")
+  need(all(job.get(k)==v for k,v in expected.items()) and job["run_id"]==RUN
+       and job["head_sha"]==HEAD and job["status"]=="completed" and job["conclusion"]=="cancelled"
+       and job["runner_id"]==1000336218 and type(job["steps"]) is list and bool(job["steps"])
+       and job["labels"]==["ubuntu-24.04"],"actual original executed cancellation identity differs")
+  pattern=r"https://api\.github\.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/([1-9][0-9]*)"
+  match=re.fullmatch(pattern,job["check_run_url"]);need(match is not None,"same-repository check-run URL required")
+  endpoint="/check-runs/"+match.group(1)
+  check=api(endpoint,token,deadline,directory/"CHECK_RUN.json")
+  need(check["id"]==int(match.group(1)) and check["head_sha"]==HEAD and check["status"]=="completed",
+       "actual check run does not bind the selected original job")
+  count=check["output"]["annotations_count"]
+  need(type(count) is int and 0<=count<=2000,"bounded complete annotations count required")
+  annotations=[]
+  for page in range(1,22):
+   values=api(endpoint+"/annotations?per_page=100&page="+str(page),token,deadline,
+              directory/("ANNOTATIONS_PAGE_"+str(page)+".json"))
+   need(type(values) is list and len(values)<=100,"bounded original annotations page required")
+   annotations.extend(values);need(len(annotations)<=2000,"complete annotation bound exceeded")
+   if len(values)<100:break
+  else:raise RuntimeError("annotation pagination did not terminate")
+  need(len(annotations)==count,"complete actual check annotations count differs")
+  annotation_raw=wire(annotations);annotation_ref=save(directory/"ANNOTATIONS_COMPLETE.json",annotation_raw)
+  refs={}
+  for path in sorted(directory.iterdir()):
+   need(path.is_file() and not path.is_symlink(),"ordinary cancellation evidence required")
+   raw=path.read_bytes();refs[path.name]={"path":str(path),**pin(raw)}
+   emit("CANCELLATION_ORIGINAL",raw,{"job":expected["id"],"original_path":path.name},console)
+  report["cancellations"].append({"job":expected["id"],"check_run":check["id"],
+   "runner_id":job["runner_id"],"steps":len(job["steps"]),"check_conclusion":check["conclusion"],
+   "annotations":annotation_ref,"files":refs,"qualification_inherited":False})
+ report["status"]="PASS_COMPLETE_CANCELLATION_READBACK"
+
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument("--plan",type=Path,required=True)
- parser.add_argument("--key",choices=("common","complete"),required=True)
+ parser.add_argument("--key",choices=("generation_core_json","cancellation"),required=True)
  parser.add_argument("--output",type=Path,required=True)
  args=parser.parse_args()
  os.umask(0o077);started=time.monotonic();deadline=started+LIMITS["whole_seconds"]
  processing=deadline-LIMITS["finalization_reserve_seconds"]
  plan_raw=args.plan.read_bytes();source_raw=Path(__file__).read_bytes();plan=document(plan_raw)
- need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources"}
-      and plan["schema"]=="hepta.audit.runtime-r791-complete-artifact-readback-input.v2"
+ need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources","cancellation_jobs"}
+      and plan["schema"]=="hepta.audit.runtime-r791-generation-core-json-readback-input.v1"
       and plan["ready"] is True and plan["repository"]==REPO and plan["run"]==RUN
       and plan["source_head"]==HEAD and plan["limits"]==LIMITS
-      and set(plan["sources"])=={"common","complete"},"complete fixed observation plan differs")
+      and set(plan["sources"])=={"generation_core_json"},"complete fixed observation plan differs")
  need(os.environ.get("GITHUB_REPOSITORY")==REPO,"same-repository read-only token authorization required")
  need(args.output.is_absolute() and args.output.parent.resolve(strict=True)==args.output.parent
       and not args.output.exists() and not args.output.is_symlink(),"new independent observation directory required")
@@ -211,7 +253,8 @@ def main():
  try:
   save(out/"PLAN.json",plan_raw);save(out/"READER.py",source_raw)
   need(type(token) is str and bool(token),"read-only Actions token missing")
-  read_archive(selected,token,processing,out,report,manifest,console)
+  if args.key=="cancellation":read_cancellations(plan,token,processing,out,report,console)
+  else:read_archive(selected,token,processing,out,report,manifest,console)
  except BaseException as error:
   report["error"]={"type":type(error).__name__,"message":str(error)[:500]}
  finally:
@@ -230,5 +273,6 @@ def main():
   if terminal["elapsed_seconds"]>=LIMITS["whole_seconds"]:terminal["status"]="FAIL"
   save(out/"TERMINAL.json",wire(terminal))
   print("HIA_R791_READBACK_TERMINAL "+wire(terminal).decode(),end="",flush=True)
- return 0 if terminal["status"]=="PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK" and time.monotonic()<deadline else 1
+ return 0 if terminal["status"] in ("PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK",
+  "PASS_COMPLETE_CANCELLATION_READBACK") and time.monotonic()<deadline else 1
 if __name__=="__main__":raise SystemExit(main())
