@@ -6,6 +6,13 @@ on:
     paths:
       - '.github/workflows/hia-platform-bootstrap.yml'
       - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_flag_native/**'
+      - 'experiments/hia_platform_native_wide/**'
+      - 'experiments/hia_flow_plans/bindings.json'
+      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_device_recovery/**'
       - 'experiments/hia_device_restart/**'
       - 'experiments/hia_portable_projection/**'
@@ -14,6 +21,13 @@ on:
     paths:
       - '.github/workflows/hia-platform-bootstrap.yml'
       - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_flag_native/**'
+      - 'experiments/hia_platform_native_wide/**'
+      - 'experiments/hia_flow_plans/bindings.json'
+      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_portable_objects/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_device_recovery/**'
       - 'experiments/hia_device_restart/**'
       - 'experiments/hia_portable_projection/**'
@@ -158,3 +172,315 @@ jobs:
           node experiments/hia_portable_projection/check.mjs
           node experiments/hia_device_recovery/run.mjs hepta-source | cmp - experiments/hia_device_recovery/results.json
           TMPDIR="$W" bash experiments/hia_device_restart/check.sh hepta-source | tee "$W/restart.json"
+  full_frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_portable_platform/
+            /experiments/hia_portable_platform_frontend/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /benchmarks/hia_source_scan/scan.hepta
+            /benchmarks/hia_source_scan/scan_batch.hepta
+            /benchmarks/hia_source_scan/scan_word.hepta
+            /benchmarks/hia_source_scan_plan/scan128.hepta
+            /benchmarks/hia_upstream_factorial/c_stb_div_floor-before.hepta
+            /benchmarks/hia_upstream_factorial/c_stb_mod_eucl-after.hepta
+            /benchmarks/hia_upstream_factorial/c_stb_mod_eucl-before.hepta
+            /benchmarks/hia_upstream_factorial/floor_reference.hepta
+            /docs/evidence/hia-audit-20261206/mcp-cold-onboarding/baseline.hepta
+            /docs/evidence/hia-audit-20261206/mcp-cold-onboarding/candidate.hepta
+            /docs/evidence/hia-audit-20261206/mcp-cold-onboarding/negative.hepta
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/bytesum.hepta
+            /examples/hia_bootstrap/components.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /examples/hia_f32_patch/patch_f32.hepta
+            /examples/hia_maxmargin_q53/maxmargin_q53.hepta
+            /examples/hia_maxmargin_q53/reference/affine159.hepta
+            /examples/hia_ndu_root_coin/baseline_k0.core.hepta
+            /examples/hia_ndu_root_coin/constant_k32.core.hepta
+            /examples/hia_ndu_root_coin/root_coin.core.hepta
+            /examples/hia_ndu_root_coin/root_coin.hepta
+            /examples/hia_program/capability_borrow_access.hepta
+            /examples/hia_program/capability_lifecycle.hepta
+            /examples/hia_program/cooperative_task.hepta
+            /examples/hia_program/counter.hepta
+            /examples/hia_program/generic_owned_enum.hepta
+            /examples/hia_program/offset_copy_v5.hepta
+            /examples/hia_program/overlap_move_v3.hepta
+            /examples/hia_program/parameter_loan_return_v8.hepta
+            /examples/hia_program/partial_record.hepta
+            /examples/hia_program/returned_loans_cross_target_v8.hepta
+            /examples/hia_program/stored_loan_record.hepta
+            /examples/hia_read_bias_constructor/read_bias_q48.hepta
+            /examples/hia_recursive_chain/composite_v2.hepta
+            /examples/hia_recursive_chain/core_v7.hepta
+            /examples/hia_returned_loans/core_v8.hepta
+            /examples/hia_returned_loans/returned_nested_field.hepta
+            /examples/hia_safe_core/guarded_update.core.hepta
+            /examples/hia_safe_core/read_byte.core.hepta
+            /examples/hia_safe_core/scalar_add.core.hepta
+            /examples/hia_safe_core/scalar_calls_depth4.core.hepta
+            /examples/hia_safe_core/scalar_calls_repeated.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u32.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u8.core.hepta
+            /examples/hia_safe_core/source_calls_repeated_u32.core.hepta
+            /examples/hia_safe_core/source_calls_repeated_u8.core.hepta
+            /examples/hia_safe_core/source_static_calls_depth4_u8.core.hepta
+            /examples/hia_safe_core/source_static_calls_repeated_u8.core.hepta
+            /experiments/hia_a64_cli/cli.hepta
+            /experiments/hia_arm64_core_json/entry.patch
+            /experiments/hia_arm64_deferred/matrix.jsonl
+            /experiments/hia_arm64_expanded_host/cli.patch
+            /experiments/hia_arm64_fp_words/emit.patch
+            /experiments/hia_arm64_fp_words/route.patch
+            /experiments/hia_arm64_fp_words/writer.patch
+            /experiments/hia_arm64_platform_boot/Calls.lean
+            /experiments/hia_arm64_platform_boot/differential.json
+            /experiments/hia_arm64_platform_boot/route.patch
+            /experiments/hia_arm64_platform_boot/writer.patch
+            /experiments/hia_arm64_regions/extend.patch
+            /experiments/hia_arm64_runtime_objects/assembler.patch
+            /experiments/hia_arm64_runtime_objects/route.hepta.inc
+            /experiments/hia_arm64_runtime_objects/writer.hepta.inc
+            /experiments/hia_arm64_runtime_owned/emit.patch
+            /experiments/hia_arm64_runtime_owned/route.patch
+            /experiments/hia_arm64_runtime_owned/writer.patch
+            /experiments/hia_arm64_runtime_targets/driver.hepta.inc
+            /experiments/hia_arm64_runtime_targets/hepta.jsonl
+            /experiments/hia_arm64_runtime_targets/windows.hepta.inc
+            /experiments/hia_arm64_scalar_assembly/portable-v1.hepta
+            /experiments/hia_arm64_scalar_assembly/portable-v2.hepta
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_complete_nominal/lower.hepta
+            /experiments/hia_composite_five/report.json
+            /experiments/hia_enum_native/lower.hepta
+            /experiments/hia_line_endings/u32.hepta
+            /experiments/hia_line_endings/u8.hepta
+            /experiments/hia_mobile_app/mix.hepta
+            /experiments/hia_mobile_native/scan.hepta
+            /experiments/hia_mobile_paired/scan2.hepta
+            /experiments/hia_native_rewrite_proof/after.hepta
+            /experiments/hia_native_rewrite_proof/before.hepta
+            /experiments/hia_optimizer_eval/rebind/program.hepta
+            /experiments/hia_portable_assembly/example.hepta
+            /experiments/hia_portable_buffer/at.hepta
+            /experiments/hia_portable_buffer/checked.hepta
+            /experiments/hia_portable_buffer/reverse.hepta
+            /experiments/hia_portable_buffer/scan.hepta
+            /experiments/hia_portable_buffer/select.hepta
+            /experiments/hia_portable_buffer/sum.hepta
+            /experiments/hia_portable_buffer/swap.hepta
+            /experiments/hia_portable_buffer/wide.hepta
+            /experiments/hia_portable_buffer/word.hepta
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_mutable/clamp.hepta
+            /experiments/hia_portable_mutable/commit.hepta
+            /experiments/hia_portable_mutable/indirect.hepta
+            /experiments/hia_portable_mutable/mix.hepta
+            /experiments/hia_portable_mutable/paint.hepta
+            /experiments/hia_portable_mutable/pixel.hepta
+            /experiments/hia_portable_mutable/prefix.hepta
+            /experiments/hia_portable_mutable/reverse.hepta
+            /experiments/hia_portable_mutable/slice.hepta
+            /experiments/hia_portable_mutable/stamp.hepta
+            /experiments/hia_portable_mutable/word.hepta
+            /experiments/hia_portable_sdk_corpus/masked.hepta
+            /experiments/hia_state_workloads/tasks.hepta
+            /experiments/hia_v9_arm64/word.hepta
+            /experiments/hia_x64_additional/version.hepta
+            /experiments/hia_x64_allocator/size.hepta
+            /formal/borrow_trace_cases/nested_reborrow.hepta
+            /formal/borrow_trace_cases/parallel_roots.hepta
+            /formal/borrow_trace_cases/shared_siblings.hepta
+            /formal/call_borrow_trace_cases/aliased_shared_mixed.hepta
+            /formal/call_borrow_trace_cases/composed_shared.hepta
+            /formal/call_borrow_trace_cases/mutable_swapped.hepta
+            /formal/call_cfg_borrow_trace_cases/loop_mutable_returns.hepta
+            /formal/call_cfg_borrow_trace_cases/loop_shared_returns.hepta
+            /formal/cfg_borrow_trace_cases/diamond_shared.hepta
+            /formal/cfg_borrow_trace_cases/loop_reborrow.hepta
+            /formal/selected_sequential_u32.core.hepta
+            /formal/selected_u32_bias.core.hepta
+            /formal/selected_u32_dead_literal.core.hepta
+            /hepta/hia_binary64_gemm2x128_reference.hepta
+            /hepta/hia_binary64_r50_reference.hepta
+            /tests/fixtures/hia_artifact_session/byte_sum.core.hepta
+            /tests/fixtures/hia_artifact_session/packet_xor.core.hepta
+            /tests/fixtures/hia_call_cfg/branch_callee_mutable_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/branch_callee_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/branch_callee_shared_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/linear_callee_mutable_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/linear_callee_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/linear_callee_shared_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/nested_mutable_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/nested_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/nested_shared_returned_loans.hepta
+            /tests/fixtures/hia_call_cfg/scalar_return_complete.hepta
+            /tests/fixtures/hia_host_region/scalars.hepta
+            /tests/fixtures/hia_payload_bound/legacy_core.core.hepta
+      - name: Compare all 575 objects and verify the standard budget boundary
+        run: |
+          set -euo pipefail
+          D=experiments/hia_portable_platform_frontend
+          node --version
+          node "$D/run.mjs" hepta-source limit | cmp - "$D/limit.json"
+          node "$D/run.mjs" hepta-source test | cmp - "$D/results.json"
+          sha256sum "$D/results.json"
+  native_flags:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_portable_platform/
+            /experiments/hia_arm64_flags/
+            /experiments/hia_flag_native/
+            /experiments/hia_flow_plans/bindings.json
+            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_portable_objects/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/bytesum.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /examples/hia_program/cooperative_task.hepta
+            /examples/hia_program/generic_owned_enum.hepta
+            /examples/hia_program/overlap_move_v3.hepta
+            /examples/hia_program/partial_record.hepta
+            /examples/hia_recursive_chain/composite_v2.hepta
+            /examples/hia_safe_core/scalar_add.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u32.core.hepta
+            /examples/hia_safe_core/source_calls_depth4_u8.core.hepta
+            /experiments/hia_a64_cli/cli.hepta
+            /experiments/hia_arm64_entry_binding/
+            /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+            /experiments/hia_arm64_leaf_shift/shift.hepta.inc
+            /experiments/hia_arm64_trial_gate/gate.hepta.inc
+            /experiments/hia_arm64_core_json/entry.patch
+            /experiments/hia_arm64_expanded_host/cli.patch
+            /experiments/hia_arm64_fp_words/emit.patch
+            /experiments/hia_arm64_fp_words/route.patch
+            /experiments/hia_arm64_fp_words/writer.patch
+            /experiments/hia_arm64_platform_boot/Calls.lean
+            /experiments/hia_arm64_platform_boot/differential.json
+            /experiments/hia_arm64_platform_boot/route.patch
+            /experiments/hia_arm64_platform_boot/writer.patch
+            /experiments/hia_arm64_regions/extend.patch
+            /experiments/hia_arm64_runtime_objects/assembler.patch
+            /experiments/hia_arm64_runtime_objects/route.hepta.inc
+            /experiments/hia_arm64_runtime_objects/writer.hepta.inc
+            /experiments/hia_arm64_runtime_owned/emit.patch
+            /experiments/hia_arm64_runtime_owned/route.patch
+            /experiments/hia_arm64_runtime_owned/writer.patch
+            /experiments/hia_arm64_runtime_targets/driver.hepta.inc
+            /experiments/hia_arm64_runtime_targets/hepta.jsonl
+            /experiments/hia_arm64_runtime_targets/windows.hepta.inc
+            /experiments/hia_arm64_scalar_assembly/portable-v1.hepta
+            /experiments/hia_arm64_scalar_assembly/portable-v2.hepta
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_complete_nominal/lower.hepta
+            /experiments/hia_enum_native/lower.hepta
+            /experiments/hia_mobile_app/mix.hepta
+            /experiments/hia_portable_buffer/reverse.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_mutable/word.hepta
+            /experiments/hia_v9_arm64/word.hepta
+            /experiments/hia_x64_additional/version.hepta
+      - name: Compile the updated assembler and diagnostics with self-built HIA
+        run: |
+          set -euo pipefail
+          umask 077
+          H=hepta-source
+          W=$(mktemp -d)
+          node experiments/hia_portable_platform/run.mjs "$H" image > "$W/g0"
+          TMPDIR="$W" node experiments/hia_flag_native/run.mjs "$H" "$W/g0"
+  whole_tree:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_portable_platform/
+            /experiments/hia_portable_platform_frontend/
+            /experiments/hia_platform_native_wide/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /benchmarks/
+            /docs/
+            /examples/
+            /experiments/
+            /formal/
+            /hepta/
+            /tests/
+      - name: Check all Hepta inputs and self-compiled modules across five generations
+        run: |
+          set -euo pipefail
+          umask 077
+          D=experiments/hia_platform_native_wide
+          H=hepta-source
+          W="$RUNNER_TEMP/whole"
+          mkdir -m 700 "$W"
+          node "$D/run.mjs" "$H" --controls wide | cmp - "$D/controls.json"
+          node "$D/run.mjs" "$H" --plan wide | cmp - "$D/wide-expected.json"
+          node "$D/run.mjs" "$H" --plan all | cmp - "$D/all-expected.json"
+          node experiments/hia_portable_platform/run.mjs "$H" image >"$W/g0"
+          TMPDIR="$W" node "$D/run.mjs" "$H" "$W/g0" all "$W/all.jsonl" >"$W/actual.json"
+          cmp "$W/actual.json" "$D/all-expected.json"
+          node "$D/run.mjs" "$H" --verify all "$W/all.jsonl" | cmp - "$W/actual.json"
+          sha256sum "$W/all.jsonl" "$W/actual.json"
+          cat "$W/actual.json"
+      - name: Retain the per-invocation digest ledger and checked summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-compiler-generations
+          path: |
+            ${{ runner.temp }}/whole/actual.json
+            ${{ runner.temp }}/whole/all.jsonl
+          retention-days: 14
+          if-no-files-found: error

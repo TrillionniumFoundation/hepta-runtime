@@ -1,0 +1,21 @@
+--- a/flow.hepta
++++ b/flow.hepta
+@@ -47,1 +47,4 @@
+-  branch v55 b7(v34,v35,v36) b8(v34,v35,v36,v41)
++  v1247:u64 = const() {"value":734137549553756531}
++  v1248:bool = compare.ne(v41,v1247)
++  v1249:bool = bool.and(v55,v1248)
++  branch v1249 b7(v34,v35,v36) b8(v34,v35,v36,v41)
+@@ -402,1 +405,4 @@
+-  v1108:bool = bool.or(v1105,v1107)
++  v1250:u64 = const() {"value":734137549553756531}
++  v1251:bool = compare.eq(v1082,v1250)
++  v1252:bool = bool.or(v1105,v1107)
++  v1108:bool = bool.or(v1251,v1252)
+@@ -433,1 +439,5 @@
+-  v1235:u64 = select(v1232,v1233,v1234)
++  v1253:u64 = const() {"value":734137549553756531}
++  v1254:bool = compare.eq(v1191,v1253)
++  v1255:u64 = const() {"value":7}
++  v1256:u64 = select(v1254,v1255,v1234)
++  v1235:u64 = select(v1232,v1233,v1256)

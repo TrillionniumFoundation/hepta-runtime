@@ -1,0 +1,53 @@
+--- a/driver.hepta
++++ b/driver.hepta
+@@ -50,1 +50,4 @@
+-  v77:bool = bool.or(v74,v76)
++  v406:u64 = const() {"value":7}
++  v407:bool = compare.ne(v70,v406)
++  v408:bool = bool.or(v74,v76)
++  v77:bool = bool.and(v407,v408)
+@@ -211,3 +214,35 @@
+-  v3:u64 = const() {"value":8}
+-  v4:bool = compare.eq(v2,v3)
+-  branch v4 b1(v0,v1,v2) b2(v0,v1,v2,v4)
++  v315:u64 = const() {"value":30}
++  v316:bool = compare.gt(v2,v315)
++  branch v316 b45(v0,v1,v2) b47(v0,v1,v2)
++block b45(v317:readbuf,v318:mutbuf,v319:u64)
++  v320:u64 = const() {"value":0}
++  v321:usize = int.cast(v320) {"mode":"wrap"}
++  v322:u64 = buffer.load.u64.le(v317,v321)
++  v323:u64 = const() {"value":8097803307263554145}
++  v324:bool = compare.eq(v322,v323)
++  v325:u64 = const() {"value":8}
++  v326:usize = int.cast(v325) {"mode":"wrap"}
++  v327:u64 = buffer.load.u64.le(v317,v326)
++  v328:u64 = const() {"value":3563314227704065136}
++  v329:bool = compare.eq(v327,v328)
++  v330:u64 = const() {"value":16}
++  v331:usize = int.cast(v330) {"mode":"wrap"}
++  v332:u64 = buffer.load.u64.le(v317,v331)
++  v333:u64 = const() {"value":8461535218299317814}
++  v334:bool = compare.eq(v332,v333)
++  v335:u64 = const() {"value":22}
++  v336:usize = int.cast(v335) {"mode":"wrap"}
++  v337:u64 = buffer.load.u64.le(v317,v336)
++  v338:u64 = const() {"value":752786633365681517}
++  v339:bool = compare.eq(v337,v338)
++  v340:bool = bool.and(v324,v329)
++  v341:bool = bool.and(v334,v339)
++  v342:bool = bool.and(v340,v341)
++  branch v342 b46(v317,v318) b47(v317,v318,v319)
++block b46(v343:readbuf,v344:mutbuf)
++  v345:u64 = const() {"value":1822}
++  ret(v345)
++block b47(v346:readbuf,v347:mutbuf,v348:u64)
++  v3:u64 = const() {"value":8}
++  v4:bool = compare.eq(v348,v3)
++  branch v4 b1(v346,v347,v348) b2(v346,v347,v348,v4)
+@@ -1087,1 +1122,4 @@
+-  v572:u64 = bit.or(v570,v571)
++  v603:u64 = const() {"value":7}
++  v604:bool = compare.eq(v498,v603)
++  v605:u64 = select(v604,v603,v570)
++  v572:u64 = bit.or(v605,v571)

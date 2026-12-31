@@ -16,8 +16,8 @@ import {framer} from "./frames.mjs"
 const local=file=>readFileSync(new URL(file,import.meta.url),"utf8")
 const sha=x=>createHash("sha256").update(x).digest("hex")
 const [root,action="stdio",...rest]=process.argv.slice(2)
-if (!root || !["stdio","test"].includes(action) || rest.length)
-  throw new Error("usage: node server.mjs HEPTA [stdio|test]")
+if (!root || !["stdio","modules","test"].includes(action) || rest.length)
+  throw new Error("usage: node server.mjs HEPTA [stdio|modules|test]")
 
 function read(path,id,n,hash) {
   const data=readFileSync(path)
@@ -40,11 +40,16 @@ for (const [k,[path,...pin]] of Object.entries(inputs)) data[k]=read(resolve(roo
 const commands={frontend:threeBufferProgram(data.frontend),command:commandProgram(merge(data,sha))}
 const {diagnose}=portableTools(data.diagnose,data.trial)
 const build=objectAssembler(data.shift)
-const create=()=>endpoint(service({commands,diagnose,build},sha))
+let modules=null
+if (action==="modules") {
+  const {openModules}=await import("../hia_call_plans/agent.mjs")
+  modules=openModules(root,read,sha)
+}
+const create=()=>endpoint(service({commands,diagnose,build},sha),modules)
 const decoder=new TextDecoder("utf-8",{fatal:true})
 const decode=b=>decoder.decode(b)
 
-if (action==="stdio") {
+if (action==="stdio" || action==="modules") {
   const consume=framer(create(),decode)
   for await (const chunk of process.stdin) {
     for (const line of consume(chunk)) {

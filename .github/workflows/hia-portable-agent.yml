@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/hia-portable-agent.yml'
       - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
       - 'experiments/hia_empty_schema/**'
       - 'experiments/hia_portable_choice/**'
@@ -22,6 +24,8 @@ on:
     paths:
       - '.github/workflows/hia-portable-agent.yml'
       - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
       - 'experiments/hia_empty_schema/**'
       - 'experiments/hia_portable_choice/**'
@@ -71,6 +75,8 @@ jobs:
             /experiments/hia_portable_scalars/
             /experiments/hia_portable_wire/
             /experiments/hia_scalar_agent/
+            /experiments/hia_call_plans/
+            /experiments/hia_call_targets/
             /experiments/hia_portable_bootstrap/
             /experiments/hia_empty_schema/
             /hia/native/weight_profiles_params.hepta
@@ -146,6 +152,7 @@ jobs:
           H="$PWD/hepta-source"
           D=experiments/hia_scalar_agent
           node "$D/smoke.mjs" "$H"
+          node experiments/hia_call_plans/agent_test.mjs "$H"
           node "$D/server.mjs" "$H" test | cmp - "$D/results.json"
       - name: Rebuild objects and check the selected bytes
         shell: bash

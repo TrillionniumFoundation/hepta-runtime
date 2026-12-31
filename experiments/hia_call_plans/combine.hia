@@ -1,0 +1,25 @@
+hia-asm.v2 hepta.hia.program.v9 tensor
+exports(combine)
+fn gap(x:u32,y:u32) -> (u32) effects() entry(e)
+block e(*)
+  s:u32 = int.sub.wrap(x,y)
+  ret(s)
+end
+fn shiftmul(a:u32,b:u32,c:u32,d:u32) -> (u32) effects() entry(e)
+block e(*)
+  x:u32 = call(a,b) {"function":"gap"}
+  y:u32 = call(c,d) {"function":"gap"}
+  product:u32 = int.mul.wrap(x,y)
+  ret(product)
+end
+fn combine(a:u32,b:u32,c:u32,d:u32,e:u32,f:u32) -> (u32) effects() entry(start)
+block start(*)
+  p:u32 = call(a,b,c,d) {"function":"shiftmul"}
+  q:u32 = call(c,d,a,b) {"function":"shiftmul"}
+  r:u32 = call(e,f) {"function":"gap"}
+  s:u32 = int.add.wrap(p,q)
+  h:u32 = int.mul.wrap(s,r)
+  one:u32 = const 1
+  answer:u32 = int.add.wrap(h,one)
+  ret(answer)
+end

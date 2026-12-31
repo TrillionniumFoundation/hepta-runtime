@@ -1,0 +1,173 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+name: HIA Darwin session and mobile ABI
+on:
+  push:
+    paths:
+      - '.github/workflows/hia-apple-session.yml'
+      - 'experiments/hia_ios_simulator/**'
+      - 'experiments/hia_android_probe/**'
+      - 'experiments/hia_darwin_session_replay/**'
+      - 'experiments/hia_platform_probe/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-apple-session.yml'
+      - 'experiments/hia_ios_simulator/**'
+      - 'experiments/hia_android_probe/**'
+      - 'experiments/hia_darwin_session_replay/**'
+      - 'experiments/hia_platform_probe/**'
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_darwin_session_replay/
+            /experiments/hia_ios_simulator/
+            /experiments/hia_platform_probe/
+            /experiments/hia_portable_flow_targets/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+      - name: Check simulator and device identification in both HIA encoders
+        run: |
+          set -euo pipefail
+          D=experiments/hia_ios_simulator
+          node "$D/probe.mjs" hepta-source objects | cmp - "$D/objects.json"
+          python3 -m py_compile experiments/hia_darwin_session_replay/fixtures.py
+          bash -n experiments/hia_darwin_session_replay/run.sh
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_cross_mcp/book.json
+            /experiments/hia_darwin_session_replay/
+            /experiments/hia_ios_simulator/
+            /experiments/hia_platform_probe/
+            /experiments/hia_portable_flow_targets/
+            /experiments/hia_six_live/choices.json
+            /experiments/hia_six_live/choices_report.json
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/
+            /experiments/
+            /tools/hia_agent_native_transport.py
+      - name: Check macOS calls and link iOS Simulator objects
+        run: |
+          set -eu
+          uname -sm
+          node --version
+          node experiments/hia_platform_probe/probe.mjs hepta-source darwin-arm64
+          node experiments/hia_ios_simulator/probe.mjs hepta-source link
+      - name: Call fixed functions in a disposable simulator
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: node experiments/hia_ios_simulator/probe.mjs hepta-source simulate
+      - name: Build the Darwin image and replay the historical MCP session
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: bash experiments/hia_darwin_session_replay/run.sh hepta-source
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_android_probe/
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_platform_probe/
+            /experiments/hia_portable_flow_semantics/
+            /experiments/hia_portable_flow_targets/
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/core_admission.hepta
+            /experiments/hia_arm64_targets/cases.jsonl
+            /experiments/hia_arm64_targets/driver.hepta.inc
+            /experiments/hia_arm64_typed_text/emit.hepta.inc
+            /experiments/hia_flow_short_names/flow.patch
+            /experiments/hia_portable_flow/flow.hepta.inc
+            /experiments/hia_portable_flow/late.hepta
+            /experiments/hia_portable_flow/logic.hepta
+            /experiments/hia_portable_flow/loop.hepta
+            /experiments/hia_portable_flow/mix.hepta
+            /experiments/hia_portable_flow/offset.patch
+            /experiments/hia_win64_source/assemble.hepta
+            /experiments/hia_win64_source/results.json
+            /experiments/hia_windows_objects/windows.hepta.inc
+      - name: Read and verify Android ARM64 and compatible scalar x64 objects
+        run: |
+          set -euo pipefail
+          D=experiments/hia_android_probe
+          node "$D/run.mjs" hepta-source objects | cmp - "$D/objects.json"
+      - name: Use NDK r28c and check the three linked executables
+        run: |
+          set -euo pipefail
+          if [ ! -d "$ANDROID_HOME/ndk/28.2.13676358" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" </dev/null
+          fi
+          node experiments/hia_android_probe/run.mjs hepta-source link
+      - name: Run x64 calls on a private API 35 emulator
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "emulator" "platform-tools" "system-images;android-35;default;x86_64" </dev/null
+          node experiments/hia_android_probe/run.mjs hepta-source simulate

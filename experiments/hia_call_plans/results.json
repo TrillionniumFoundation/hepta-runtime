@@ -1,0 +1,688 @@
+{
+  "schema": "hia.interprocedural.u32.v1",
+  "rows": [
+    {
+      "symbol": "score",
+      "agent": {
+        "target": "aarch64-unknown-linux-gnu",
+        "symbol": "score",
+        "sourceSHA256": "75331397c1d1b3b1f5f9e8ce30829bf69ba7b6d70d6a12dd55cfeeb9ac29102e",
+        "coreSHA256": "23b2ba93b67971001e5c8c51c5dc5381ecb2082739ef1782daaac76b00d4efbc",
+        "original": {
+          "textBytes": 692,
+          "objectBytes": 1232,
+          "maxNestedFrameBytes": 12288,
+          "objectSHA256": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+          "functions": [
+            {
+              "name": "pair",
+              "arity": 2,
+              "blocks": 2,
+              "offset": 0,
+              "calls": [],
+              "frame": 4096,
+              "maxDepth": 1,
+              "size": 116
+            },
+            {
+              "name": "delta",
+              "arity": 3,
+              "blocks": 1,
+              "offset": 116,
+              "calls": [
+                {
+                  "from": 156,
+                  "to": 0,
+                  "name": "pair"
+                },
+                {
+                  "from": 172,
+                  "to": 0,
+                  "name": "pair"
+                }
+              ],
+              "frame": 4096,
+              "maxDepth": 2,
+              "size": 160
+            },
+            {
+              "name": "score",
+              "arity": 3,
+              "blocks": 4,
+              "offset": 276,
+              "calls": [
+                {
+                  "from": 320,
+                  "to": 116,
+                  "name": "delta"
+                },
+                {
+                  "from": 340,
+                  "to": 116,
+                  "name": "delta"
+                },
+                {
+                  "from": 508,
+                  "to": 0,
+                  "name": "pair"
+                },
+                {
+                  "from": 576,
+                  "to": 0,
+                  "name": "pair"
+                }
+              ],
+              "frame": 4096,
+              "maxDepth": 3,
+              "size": 416
+            }
+          ],
+          "guard": [
+            0,
+            1
+          ],
+          "steps": {
+            "front": 293566,
+            "admit": 5240462,
+            "typed": 2257128
+          }
+        },
+        "objective": "textBytes",
+        "minimumSaving": 1,
+        "inlineLimit": 4096,
+        "mode": "explicit",
+        "action": "SelectCandidate",
+        "artifactSHA256": "fac93140e3a7f9fe84eba4d3b75fa74af533d32e07b0ba5b6e246b116957a8fe",
+        "artifactExecution": false,
+        "speedMeasured": false,
+        "inlining": {
+          "work": 176,
+          "checks": [
+            {
+              "fn": "pair",
+              "side": null,
+              "terms": 3,
+              "expressions": 2,
+              "sharedExpressions": 0,
+              "sharedCalls": 0
+            },
+            {
+              "fn": "delta",
+              "side": null,
+              "terms": 5,
+              "expressions": 5,
+              "sharedExpressions": 3,
+              "sharedCalls": 0
+            },
+            {
+              "fn": "score",
+              "side": false,
+              "terms": 5,
+              "expressions": 7,
+              "sharedExpressions": 3,
+              "sharedCalls": 2
+            },
+            {
+              "fn": "score",
+              "side": true,
+              "terms": 5,
+              "expressions": 9,
+              "sharedExpressions": 3,
+              "sharedCalls": 1
+            }
+          ]
+        },
+        "planSHA256": "832b7cbe02dd5baa08ed1efad5d3675456d946699b37c5d72f8a952517dace34",
+        "candidate": {
+          "words": [
+            "0x0b010000",
+            "0x0b000801",
+            "0x0b020421",
+            "0x1b017c00",
+            "0xd65f03c0"
+          ],
+          "objectSHA256": "fac93140e3a7f9fe84eba4d3b75fa74af533d32e07b0ba5b6e246b116957a8fe",
+          "textBytes": 20,
+          "objectBytes": 632
+        },
+        "comparison": {
+          "equal": true,
+          "bases": [
+            "monomial",
+            "monomial"
+          ]
+        },
+        "saving": 672,
+        "reason": "equal_and_smaller"
+      },
+      "suggestion": "HIAREG02 3 score\nadd w0 w0 w1\nmul w1 w0 w0\nmul w0 w2 w0\nadd w2 w1 w1\nadd w0 w0 w2\nadd w0 w0 w0\nadd w0 w1 w0\nret\n",
+      "shared": {
+        "words": [
+          "0x0b010000",
+          "0x1b007c01",
+          "0x1b007c40",
+          "0x0b010022",
+          "0x0b020000",
+          "0x0b000000",
+          "0x0b000020",
+          "0xd65f03c0"
+        ],
+        "objectSHA256": "8e3147ebcb83a3ba6d70dc1bdabccb00a3eae05b5e854bf0357d41c9c5192099",
+        "textBytes": 32,
+        "objectBytes": 640
+      },
+      "numeric": {
+        "inputs": 2048,
+        "planComparisons": 4096,
+        "checksum": 3580057518
+      }
+    },
+    {
+      "symbol": "combine",
+      "agent": {
+        "target": "aarch64-unknown-linux-gnu",
+        "symbol": "combine",
+        "sourceSHA256": "9c5cbfc269b7d183eefcfa4a6fe775d6640a79d2843fef471fd9830fc53b30c3",
+        "coreSHA256": "19ecb66f035a9178c33a6388b8dd5e1c5c796c9c832b73d4b99fbef611327a26",
+        "original": {
+          "textBytes": 384,
+          "objectBytes": 920,
+          "maxNestedFrameBytes": 12288,
+          "objectSHA256": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+          "functions": [
+            {
+              "name": "gap",
+              "arity": 2,
+              "blocks": 1,
+              "offset": 0,
+              "calls": [],
+              "frame": 4096,
+              "maxDepth": 1,
+              "size": 60
+            },
+            {
+              "name": "shiftmul",
+              "arity": 4,
+              "blocks": 1,
+              "offset": 60,
+              "calls": [
+                {
+                  "from": 108,
+                  "to": 0,
+                  "name": "gap"
+                },
+                {
+                  "from": 124,
+                  "to": 0,
+                  "name": "gap"
+                }
+              ],
+              "frame": 4096,
+              "maxDepth": 2,
+              "size": 108
+            },
+            {
+              "name": "combine",
+              "arity": 6,
+              "blocks": 1,
+              "offset": 168,
+              "calls": [
+                {
+                  "from": 240,
+                  "to": 60,
+                  "name": "shiftmul"
+                },
+                {
+                  "from": 264,
+                  "to": 60,
+                  "name": "shiftmul"
+                },
+                {
+                  "from": 280,
+                  "to": 0,
+                  "name": "gap"
+                }
+              ],
+              "frame": 4096,
+              "maxDepth": 3,
+              "size": 216
+            }
+          ],
+          "guard": null,
+          "steps": {
+            "front": 211948,
+            "admit": 3705128,
+            "typed": 1545493
+          }
+        },
+        "objective": "objectBytes",
+        "minimumSaving": 1,
+        "inlineLimit": 4096,
+        "mode": "explicit",
+        "action": "SelectCandidate",
+        "artifactSHA256": "714d3257962bbaec120a8e4e537a5ab202a4b52713ac76247b6ae5294b5dce66",
+        "artifactExecution": false,
+        "speedMeasured": false,
+        "inlining": {
+          "work": 68,
+          "checks": [
+            {
+              "fn": "gap",
+              "side": null,
+              "terms": 2,
+              "expressions": 1,
+              "sharedExpressions": 0,
+              "sharedCalls": 0
+            },
+            {
+              "fn": "shiftmul",
+              "side": null,
+              "terms": 4,
+              "expressions": 3,
+              "sharedExpressions": 0,
+              "sharedCalls": 0
+            },
+            {
+              "fn": "combine",
+              "side": null,
+              "terms": 9,
+              "expressions": 8,
+              "sharedExpressions": 1,
+              "sharedCalls": 2
+            }
+          ]
+        },
+        "planSHA256": "5c6992c73ed069456c2afcfd8ffed37745a895c54104e885e228d36ea206b222",
+        "candidate": {
+          "words": [
+            "0x4b010000",
+            "0x4b030042",
+            "0x4b050084",
+            "0x1b027c00",
+            "0x1b047c00",
+            "0x0b000000",
+            "0x11000400",
+            "0xd65f03c0"
+          ],
+          "objectSHA256": "714d3257962bbaec120a8e4e537a5ab202a4b52713ac76247b6ae5294b5dce66",
+          "textBytes": 32,
+          "objectBytes": 640
+        },
+        "comparison": {
+          "equal": true,
+          "bases": [
+            "monomial"
+          ]
+        },
+        "saving": 280,
+        "reason": "equal_and_smaller"
+      },
+      "suggestion": "HIAREG02 6 combine\nsub w0 w0 w1\nsub w1 w2 w3\nmul w0 w0 w1\nsub w1 w4 w5\nadd w0 w0 w0\nmul w0 w1 w0\nlit w1 1\nadd w0 w0 w1\nret\n",
+      "shared": {
+        "words": [
+          "0x4b010000",
+          "0x4b030041",
+          "0x1b017c00",
+          "0x4b050081",
+          "0x0b000000",
+          "0x1b007c20",
+          "0x52800021",
+          "0x0b010000",
+          "0xd65f03c0"
+        ],
+        "objectSHA256": "331dde3f2508ceb3d480ee2adf6ef8847f8f98dd70d913c3f69a651be22bf12a",
+        "textBytes": 36,
+        "objectBytes": 648
+      },
+      "numeric": {
+        "inputs": 2048,
+        "planComparisons": 4096,
+        "checksum": 3430384
+      }
+    },
+    {
+      "symbol": "weight",
+      "agent": {
+        "target": "aarch64-unknown-linux-gnu",
+        "symbol": "weight",
+        "sourceSHA256": "57dc5c95026cbfbdec3706b688a9c44a5ec56db168256621d069f8cc4f5efdf9",
+        "coreSHA256": "d3a683b430666349553d7882a8761ff6fbdb02cffecb8f4fcd0584b50ebb07b3",
+        "original": {
+          "textBytes": 256,
+          "objectBytes": 768,
+          "maxNestedFrameBytes": 8192,
+          "objectSHA256": "6cd869556b653419db82b8f3fba6234ee07ef66f2d258c2439d7f0779d0c9aa3",
+          "functions": [
+            {
+              "name": "falling",
+              "arity": 1,
+              "blocks": 1,
+              "offset": 0,
+              "calls": [],
+              "frame": 4096,
+              "maxDepth": 1,
+              "size": 92
+            },
+            {
+              "name": "weight",
+              "arity": 2,
+              "blocks": 1,
+              "offset": 92,
+              "calls": [
+                {
+                  "from": 120,
+                  "to": 0,
+                  "name": "falling"
+                },
+                {
+                  "from": 132,
+                  "to": 0,
+                  "name": "falling"
+                }
+              ],
+              "frame": 4096,
+              "maxDepth": 2,
+              "size": 164
+            }
+          ],
+          "guard": null,
+          "steps": {
+            "front": 141874,
+            "admit": 2206728,
+            "typed": 937629
+          }
+        },
+        "objective": "textBytes",
+        "minimumSaving": 1,
+        "inlineLimit": 4096,
+        "mode": "explicit",
+        "action": "SelectCandidate",
+        "artifactSHA256": "5ef88aa8abbd8f4ce61366f63a6469445849f5972fb8615fb671d864cc7ffb33",
+        "artifactExecution": false,
+        "speedMeasured": false,
+        "inlining": {
+          "work": 40,
+          "checks": [
+            {
+              "fn": "falling",
+              "side": null,
+              "terms": 2,
+              "expressions": 3,
+              "sharedExpressions": 0,
+              "sharedCalls": 0
+            },
+            {
+              "fn": "weight",
+              "side": null,
+              "terms": 4,
+              "expressions": 10,
+              "sharedExpressions": 1,
+              "sharedCalls": 0
+            }
+          ]
+        },
+        "planSHA256": "4875238bfdecdf6d8539aabe26b79de90f8d4c72f35e675bf63d5972a65f064a",
+        "candidate": {
+          "words": [
+            "0x1b017c00",
+            "0xd65f03c0"
+          ],
+          "objectSHA256": "5ef88aa8abbd8f4ce61366f63a6469445849f5972fb8615fb671d864cc7ffb33",
+          "textBytes": 8,
+          "objectBytes": 616
+        },
+        "comparison": {
+          "equal": true,
+          "bases": [
+            "binomial"
+          ]
+        },
+        "saving": 248,
+        "reason": "equal_and_smaller"
+      },
+      "suggestion": "HIAREG02 2 weight\nlit w2 1\nsub w3 w0 w2\nmul w3 w0 w3\nsub w2 w1 w2\nmul w2 w1 w2\nmul w2 w3 w2\nlit w3 1073741824\nmul w2 w2 w3\nmul w0 w0 w1\nadd w0 w2 w0\nret\n",
+      "shared": {
+        "words": [
+          "0x52800022",
+          "0x4b020003",
+          "0x1b037c03",
+          "0x4b020022",
+          "0x1b027c22",
+          "0x1b027c62",
+          "0x52a80003",
+          "0x1b037c42",
+          "0x1b017c00",
+          "0x0b000040",
+          "0xd65f03c0"
+        ],
+        "objectSHA256": "d085b6921bb9251d050117940bd62216b7babf28f85b2fd6d8a6f7acbc722d97",
+        "textBytes": 44,
+        "objectBytes": 656
+      },
+      "numeric": {
+        "inputs": 2048,
+        "planComparisons": 4096,
+        "checksum": 2564932435
+      }
+    }
+  ],
+  "controls": [
+    {
+      "label": "score-budget",
+      "reason": "inline_limit",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "832b7cbe02dd5baa08ed1efad5d3675456d946699b37c5d72f8a952517dace34"
+    },
+    {
+      "label": "score-threshold",
+      "reason": "below_threshold",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "832b7cbe02dd5baa08ed1efad5d3675456d946699b37c5d72f8a952517dace34"
+    },
+    {
+      "label": "score-baseline",
+      "reason": "explicit_baseline",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "832b7cbe02dd5baa08ed1efad5d3675456d946699b37c5d72f8a952517dace34"
+    },
+    {
+      "label": "score-plus-one",
+      "reason": "counterexample",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "11d03b72b4d678d689db7edda3c5a3c9db9444eedae077a7d7fa22ff4889c16b",
+      "witness": {
+        "inputs": [
+          0,
+          1,
+          0
+        ],
+        "expected": 5,
+        "observed": 6
+      }
+    },
+    {
+      "label": "wrong-argument",
+      "reason": "counterexample",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "83c5038a1bff52ee67cd0a5fe70c59c4f474f6ddb1d44521de9427aa527fa02f",
+      "witness": {
+        "inputs": [
+          1,
+          0,
+          0
+        ],
+        "expected": 5,
+        "observed": 7
+      }
+    },
+    {
+      "label": "wrong-export",
+      "reason": "identity",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "fe98cd7362587964e06fc1a83403d8288bfb12d955186d1525d37ca3481d5918"
+    },
+    {
+      "label": "invalid-plan",
+      "reason": "invalid_plan",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "e7f4c8fad8a33089798f2ef4eea86cc8a6e4959d0b678a74a38c377cbb6cab0d"
+    },
+    {
+      "label": "degree",
+      "reason": "expression_limit",
+      "baseline": "fbc0e2b031c2f03e9d0455b309479726b491caf53f78b48703287f3e97834802",
+      "plan": "f126871a876388ffb6e03a614040ecf23a1fe4cf0f0fd66418ec37adeb2e6082"
+    },
+    {
+      "label": "only-equal-edge",
+      "reason": "counterexample",
+      "baseline": "1b01c8c6328d9b4d28644595588820526c3ad6014659e3003937704d7fd46a9c",
+      "plan": "832b7cbe02dd5baa08ed1efad5d3675456d946699b37c5d72f8a952517dace34",
+      "witness": {
+        "inputs": [
+          1,
+          1,
+          0
+        ],
+        "expected": 272,
+        "observed": 20
+      }
+    },
+    {
+      "label": "helper-instruction",
+      "issue": "baseline byte disagreement"
+    },
+    {
+      "label": "BL-target",
+      "issue": "baseline byte disagreement"
+    },
+    {
+      "label": "edge-transfer",
+      "issue": "baseline byte disagreement"
+    },
+    {
+      "label": "export-binding",
+      "issue": "baseline byte disagreement"
+    },
+    {
+      "label": "recursive",
+      "issue": "prior callee"
+    },
+    {
+      "label": "cycle",
+      "issue": "forward edge"
+    },
+    {
+      "label": "effect",
+      "issue": "pure signature"
+    },
+    {
+      "label": "nonparameter-guard",
+      "issue": "guard"
+    },
+    {
+      "label": "combine-budget",
+      "reason": "inline_limit",
+      "baseline": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+      "plan": "5c6992c73ed069456c2afcfd8ffed37745a895c54104e885e228d36ea206b222"
+    },
+    {
+      "label": "combine-threshold",
+      "reason": "below_threshold",
+      "baseline": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+      "plan": "5c6992c73ed069456c2afcfd8ffed37745a895c54104e885e228d36ea206b222"
+    },
+    {
+      "label": "combine-baseline",
+      "reason": "explicit_baseline",
+      "baseline": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+      "plan": "5c6992c73ed069456c2afcfd8ffed37745a895c54104e885e228d36ea206b222"
+    },
+    {
+      "label": "combine-plus-one",
+      "reason": "counterexample",
+      "baseline": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+      "plan": "e14567bcb65058e75e81b6f12d1fe4369f8066642226d19a0a4a53a6641c4408",
+      "witness": {
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expected": 1,
+        "observed": 2
+      }
+    },
+    {
+      "label": "reversed-parameters",
+      "reason": "counterexample",
+      "baseline": "cbe44a6d8532d066dd7710805d9b6f847bb53c94fdc4c67407228b6b059a258d",
+      "plan": "ee4930f1341c6e75a5b7b0e2c93a8f165af1b051ed3a4a9debe80c2d5c96a354",
+      "witness": {
+        "inputs": [
+          1,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "expected": 3,
+        "observed": 4294967295
+      }
+    },
+    {
+      "label": "weight-budget",
+      "reason": "inline_limit",
+      "baseline": "6cd869556b653419db82b8f3fba6234ee07ef66f2d258c2439d7f0779d0c9aa3",
+      "plan": "4875238bfdecdf6d8539aabe26b79de90f8d4c72f35e675bf63d5972a65f064a"
+    },
+    {
+      "label": "weight-threshold",
+      "reason": "below_threshold",
+      "baseline": "6cd869556b653419db82b8f3fba6234ee07ef66f2d258c2439d7f0779d0c9aa3",
+      "plan": "4875238bfdecdf6d8539aabe26b79de90f8d4c72f35e675bf63d5972a65f064a"
+    },
+    {
+      "label": "weight-baseline",
+      "reason": "explicit_baseline",
+      "baseline": "6cd869556b653419db82b8f3fba6234ee07ef66f2d258c2439d7f0779d0c9aa3",
+      "plan": "4875238bfdecdf6d8539aabe26b79de90f8d4c72f35e675bf63d5972a65f064a"
+    },
+    {
+      "label": "weight-plus-one",
+      "reason": "counterexample",
+      "baseline": "6cd869556b653419db82b8f3fba6234ee07ef66f2d258c2439d7f0779d0c9aa3",
+      "plan": "b322cf95bd75e04dac06b63a321316d66c74d8d0d63114de62b8f6db5d007561",
+      "witness": {
+        "inputs": [
+          0,
+          0
+        ],
+        "expected": 0,
+        "observed": 1
+      }
+    },
+    {
+      "label": "two-variable-residue",
+      "reason": "counterexample",
+      "baseline": "2c0978bf785ed83e5ce85cd7454e219f875fc3d1a4502a646948002eb31b2201",
+      "plan": "4875238bfdecdf6d8539aabe26b79de90f8d4c72f35e675bf63d5972a65f064a",
+      "witness": {
+        "inputs": [
+          2,
+          2
+        ],
+        "expected": 2147483652,
+        "observed": 4
+      }
+    }
+  ],
+  "functions": 8,
+  "numeric": 12288,
+  "nativeRuns": 0,
+  "timings": null
+}

@@ -1,0 +1,7 @@
+{
+  "mix": "HIAREG02 2 flow_mix\nmul w2 w0 w1\neor w3 w0 w1\ncmp w0 w1\nsel.lo w0 w2 w3\nret\n",
+  "loop": "HIAREG02 3 flow_exchange\ntst.1 w2\nsel.ne w0 w1 w0\nret\n",
+  "logic": "HIAREG02 6 flow_logic\nbic w6 w3 w2\norr w6 w6 w4\neor w7 w6 w5\nadd w8 w0 w1\nmul w8 w8 w7\nsub w9 w8 w3\ncmp w0 w1\nsel.eq w6 w9 w6\ncmp w1 w2\nsel.ne w7 w8 w7\ncmp w4 w5\nccmp.hi w5 w0 0\nccmp.lo w2 w3 2\nsel.lo w0 w7 w6\nret\n",
+  "late": "HIAREG02 2 flow_saturate\nadds w0 w0 w1\nsat.hs w0 w0\nret\n",
+  "edit": "HIAREG02 2 z\nadd.lsl w0 w0 w0 16\nadd w0 w0 w1\nret\n"
+}

@@ -34,3 +34,21 @@ tools/call 的第一个文本段是 JSON。无效原文返回 isError，调用�
 ## 复验范围
 
 [协议测试](test.mjs)在 V8 中完成 29 条带编号的请求，核对 10 组选择和 38 份对象，覆盖反例、参数错误、恢复和平台顺序。另有初始化通知及格式错误测试。[分帧测试](frame_test.mjs)对 131,613 字节的输入采用六种分段，九条回复完全一致，并保留末尾没有换行的半条消息。V8 复验使用等价的 UTF-8 解码适配器。旧版 Android 回归结果不变。见[冻结结果](results.json)。Node 进程管道由 smoke.mjs 单独验证，不能从内存回放推断该命令已通过。没有对这四套系统的实机速度、链接、安装或局域网分发作出结论。
+
+## 跨函数的可选 MCP 模式
+
+在相同 H 和 Node 环境下运行。先复验，再交给客户端作为 stdio 服务。
+
+```sh
+node experiments/hia_call_plans/agent_test.mjs "$H"
+node experiments/hia_scalar_agent/server.mjs "$H" modules
+```
+
+此模式保留四个标量工具，再增加五个模块工具。原 stdio 模式和现有生产目录均保持原样。每次只发送一个请求。使用 [完整交互例子](../hia_call_plans/agent_session.mjs) 可检查以下流程。
+
+1. 调用 `hia_module_guide` 取得语法、七个目标、完整 v2 原文和一份手写计划。以 example.arguments 中的 source、symbol 调用 `hia_module_assemble` 查看原始调用图、原始 Linux ARM64 对象和 context。
+2. 把 example.arguments 交给 `hia_module_suggest`。读取 receipt.suggestion 和 comparison。预算不足时仍保留基线。建议不会自行应用。
+3. 由 Agent 根据目标和上下文在参数中加入 context 和 plan，再调用 `hia_module_select`。可提交修改过的计划。对照不通过会返回基线和失败原因，有数值反例时同时给出输入、预期和实际值。
+4. 仅在 SelectCandidate 时再加 selectedSHA256 和 platforms 交给 `hia_module_emit`。前者为上一步的 receipt.artifactSHA256，后者为不重复的目标子集。服务重新比对原文、Core、目标、符号和基线，逐目标读取实际机器字并验证返回值等价。所有目标通过才返回对象。不支持的请求没有部分产物。
+
+context 用于识别源或基线已变化的旧提案，不承担身份认证或授权。只比较 Linux ARM64 上的原始和提案字节数。其他六个目标使用同一叶函数提案，没有跨设备速度或大小优势的保证。选择器对[支持的纯函数子集](../hia_call_plans/README.md)做全域比较。工具使用[七目标发码](../hia_call_targets/README.md)，只输出对象数据，不发起链接、加载或远端操作。

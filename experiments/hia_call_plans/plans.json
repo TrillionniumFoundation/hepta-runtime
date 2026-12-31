@@ -1,0 +1,23 @@
+[
+  {
+    "symbol": "score",
+    "plan": "HIAREG02 3 score\nadd w0 w0 w1\nadd.lsl w1 w0 w0 2\nadd.lsl w1 w1 w2 1\nmul w0 w0 w1\nret\n",
+    "objective": "textBytes",
+    "minimumSaving": 1,
+    "inlineLimit": 4096
+  },
+  {
+    "symbol": "combine",
+    "plan": "HIAREG02 6 combine\nsub w0 w0 w1\nsub w2 w2 w3\nsub w4 w4 w5\nmul w0 w0 w2\nmul w0 w0 w4\nadd w0 w0 w0\nadd.i w0 w0 1\nret\n",
+    "objective": "objectBytes",
+    "minimumSaving": 1,
+    "inlineLimit": 4096
+  },
+  {
+    "symbol": "weight",
+    "plan": "HIAREG02 2 weight\nmul w0 w0 w1\nret\n",
+    "objective": "textBytes",
+    "minimumSaving": 1,
+    "inlineLimit": 4096
+  }
+]

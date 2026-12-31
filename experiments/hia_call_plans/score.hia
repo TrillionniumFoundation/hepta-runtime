@@ -1,0 +1,37 @@
+hia-asm.v2 hepta.hia.program.v9 shared
+exports(score)
+fn pair(x:u32,y:u32) -> (u32) effects() entry(e)
+block e(*)
+  a:u32 = int.add.wrap(x,y)
+  jump finish(a,a)
+block finish(l:u32,r:u32)
+  b:u32 = int.mul.wrap(l,r)
+  ret(b)
+end
+fn delta(x:u32,y:u32,z:u32) -> (u32) effects() entry(e)
+block e(*)
+  a:u32 = call(x,y) {"function":"pair"}
+  b:u32 = call(y,x) {"function":"pair"}
+  c:u32 = int.add.wrap(x,y)
+  d:u32 = int.mul.wrap(c,z)
+  k:u32 = int.add.wrap(a,b)
+  p:u32 = int.add.wrap(k,d)
+  ret(p)
+end
+fn score(x:u32,y:u32,z:u32) -> (u32) effects() entry(e)
+block e(*)
+  a:u32 = call(x,y,z) {"function":"delta"}
+  b:u32 = call(x,y,z) {"function":"delta"}
+  test:bool = compare.eq(x,y)
+  branch test equal(x,a,b) other(x,y,a,b)
+block equal(k:u32,i:u32,j:u32)
+  m:u32 = call(k,k) {"function":"pair"}
+  jump sumDone(m,i,j)
+block other(l:u32,r:u32,q:u32,p:u32)
+  n:u32 = call(l,r) {"function":"pair"}
+  jump sumDone(n,q,p)
+block sumDone(u:u32,v:u32,w:u32)
+  d:u32 = int.add.wrap(v,w)
+  y0:u32 = int.add.wrap(d,u)
+  ret(y0)
+end

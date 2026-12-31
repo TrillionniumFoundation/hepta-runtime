@@ -5,6 +5,11 @@ on:
   push:
     paths:
       - '.github/workflows/hia-native-abi.yml'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
+      - 'experiments/hia_portable_objects/**'
       - 'experiments/hia_platform_probe/**'
       - 'experiments/hia_portable_flow_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
@@ -12,6 +17,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/hia-native-abi.yml'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
+      - 'experiments/hia_portable_objects/**'
       - 'experiments/hia_platform_probe/**'
       - 'experiments/hia_portable_flow_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
@@ -46,6 +56,11 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /experiments/hia_call_plans/
+            /experiments/hia_call_targets/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_choice/
+            /experiments/hia_portable_objects/
             /experiments/hia_platform_probe/
             /experiments/hia_portable_bootstrap/
             /experiments/hia_portable_flow_targets/
@@ -60,6 +75,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+            /experiments/hia_arm64_trial_gate/gate.hepta.inc
+            /experiments/hia_arm64_leaf_shift/shift.hepta.inc
             /examples/hia_bootstrap/assembly_renderer.hepta
             /examples/hia_bootstrap/core_admission.hepta
             /experiments/hia_a64_cli/cli.hepta
@@ -95,6 +113,7 @@ jobs:
           node --version
           uname -sm
           node experiments/hia_platform_probe/probe.mjs hepta-source "$TARGET_ABI"
+          node experiments/hia_call_targets/run.mjs hepta-source native "$TARGET_ABI"
       - name: Run Windows calls
         if: runner.os == 'Windows'
         shell: pwsh
@@ -109,3 +128,5 @@ jobs:
           node --version
           node experiments/hia_platform_probe/probe.mjs hepta-source $env:TARGET_ABI
           if ($LASTEXITCODE -ne 0) { throw "ABI fixture failed" }
+          node experiments/hia_call_targets/run.mjs hepta-source native $env:TARGET_ABI
+          if ($LASTEXITCODE -ne 0) { throw "Cross-module ABI failed" }

@@ -1,0 +1,20 @@
+hia-asm.v2 hepta.hia.program.v9 residue
+exports(weight)
+fn falling(x:u32) -> (u32) effects() entry(e)
+block e(*)
+  one:u32 = const 1
+  prior:u32 = int.sub.wrap(x,one)
+  p:u32 = int.mul.wrap(x,prior)
+  ret(p)
+end
+fn weight(x:u32,y:u32) -> (u32) effects() entry(e)
+block e(*)
+  a:u32 = call(x) {"function":"falling"}
+  b:u32 = call(y) {"function":"falling"}
+  prod:u32 = int.mul.wrap(a,b)
+  k:u32 = const 1073741824
+  bias:u32 = int.mul.wrap(prod,k)
+  both:u32 = int.mul.wrap(x,y)
+  value:u32 = int.add.wrap(bias,both)
+  ret(value)
+end

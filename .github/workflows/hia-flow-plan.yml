@@ -8,7 +8,11 @@ on:
       - 'experiments/hia_flow_plans/**'
       - 'experiments/hia_platform_probe/probe.cpp'
       - 'experiments/hia_platform_probe/z.hia'
-      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_flag_timing/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_arm64_portable/portable.mjs'
       - 'experiments/hia_portable_objects/**'
       - 'experiments/hia_portable_flow_targets/**'
@@ -18,7 +22,11 @@ on:
       - 'experiments/hia_flow_plans/**'
       - 'experiments/hia_platform_probe/probe.cpp'
       - 'experiments/hia_platform_probe/z.hia'
-      - 'experiments/hia_portable_choice/inputs.json'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_flag_timing/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_arm64_portable/portable.mjs'
       - 'experiments/hia_portable_objects/**'
       - 'experiments/hia_portable_flow_targets/**'
@@ -42,7 +50,11 @@ jobs:
             /experiments/hia_flow_plans/
             /experiments/hia_platform_probe/probe.cpp
             /experiments/hia_platform_probe/z.hia
-            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_arm64_flags/
+            /experiments/hia_flag_timing/
+            /experiments/hia_call_plans/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_choice/
             /experiments/hia_portable_flow_targets/
             /experiments/hia_portable_objects/
       - name: Read fixed Hepta inputs
@@ -77,7 +89,12 @@ jobs:
             /formal/toolchain-lock.json
             /tools/install_hia_proof_checker.py
       - name: Rebuild Core, candidate objects and instruction readbacks
-        run: node experiments/hia_flow_plans/run.mjs hepta-source
+        run: |
+          set -euo pipefail
+          node experiments/hia_flow_plans/run.mjs hepta-source
+          node experiments/hia_arm64_flags/run.mjs hepta-source
+          D=experiments/hia_call_plans
+          node "$D/run.mjs" hepta-source test | cmp - "$D/results.json"
       - name: Check all return values, termination and five frame instances
         run: |
           set -euo pipefail
@@ -85,12 +102,14 @@ jobs:
           P="$RUNNER_TEMP/env/bin/python"
           "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
           "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
+          "$P" -IB experiments/hia_arm64_flags/check_flags.py experiments/hia_arm64_flags/Frame.lean "$RUNNER_TEMP/Flags.lean"
           "$P" -B experiments/hia_flow_plans/checker.py hepta-source "$RUNNER_TEMP/checker"
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flow.lean"
+          "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flags.lean"
   compare:
     needs: proof
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - name: Read runtime implementation at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -103,7 +122,11 @@ jobs:
             /experiments/hia_flow_plans/
             /experiments/hia_platform_probe/probe.cpp
             /experiments/hia_platform_probe/z.hia
-            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_arm64_flags/
+            /experiments/hia_flag_timing/
+            /experiments/hia_call_plans/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_choice/
             /experiments/hia_portable_flow_targets/
             /experiments/hia_portable_objects/
       - name: Read fixed Hepta inputs
@@ -135,3 +158,30 @@ jobs:
             /experiments/hia_windows_objects/windows.hepta.inc
       - name: Link exactly the reviewed fixtures and compare paired calls
         run: bash experiments/hia_flow_plans/bench.sh hepta-source
+      - name: Replay whole-module calls and shared expressions
+        run: node experiments/hia_call_plans/run.mjs hepta-source native
+      - name: Measure flag plans on ABI calls, dependent chains and batches
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/objects"
+          D=experiments/hia_arm64_flags
+          mkdir "$O"
+          node "$D/run.mjs" hepta-source "$O"
+          g++ -std=c++17 -O3 -Wl,-z,noexecstack experiments/hia_platform_probe/probe.cpp "$O/"*.o -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" | grep -Fx 'cases=65536 calls=327680 checksum=c6a18805'
+          bash experiments/hia_flag_timing/bench.sh "$O" "$D/bindings.json" "$RUNNER_TEMP/timing"
+          cd "$RUNNER_TEMP/timing"
+          sha256sum -c measurements.sha256
+          cat raw.csv
+      - name: Retain timings and word checks without binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-flag-observations
+          path: |
+            ${{ runner.temp }}/timing/raw.csv
+            ${{ runner.temp }}/timing/summary.json
+            ${{ runner.temp }}/timing/measurements.sha256
+            ${{ runner.temp }}/timing/checked.json
+            ${{ runner.temp }}/timing/verified.json
+          retention-days: 14
+          if-no-files-found: error

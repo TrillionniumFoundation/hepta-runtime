@@ -1,0 +1,100 @@
+--- a/experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
++++ b/experiments/hia_arm64_reg_diagnostics/diagnose.hepta.inc
+@@ -315,1 +315,17 @@
+-  branch v315 b23(v255,v256,v261,v262,v263,v264,v265) b24(v255,v256,v257,v259,v260,v261,v262,v263,v264,v311,v313)
++  v2500:u64 = const() {"value":4294967295}
++  v2501:u64 = bit.and(v311,v2500)
++  v2502:u64 = const() {"value":1520381952}
++  v2503:bool = compare.eq(v2501,v2502)
++  v2504:u64 = const() {"value":4294901760}
++  v2505:u64 = bit.and(v2501,v2504)
++  v2506:u64 = const() {"value":2051014656}
++  v2507:bool = compare.eq(v2505,v2506)
++  v2508:bool = bool.or(v2503,v2507)
++  v2509:u64 = const() {"value":2}
++  v2510:bool = compare.ne(v262,v2509)
++  v2511:bool = bool.and(v2508,v2510)
++  v2493:bool = bool.or(v315,v2511)
++  v2532:u64 = const() {"value":20}
++  v2533:u64 = const() {"value":9}
++  v2534:u64 = select(v2511,v2532,v2533)
++  branch v2493 b23(v255,v256,v261,v262,v263,v264,v265,v2534) b24(v255,v256,v257,v259,v260,v261,v262,v263,v264,v311,v313)
+@@ -329,2 +345,1 @@
+-block b23(v316:readbuf,v317:mutbuf,v322:u64,v323:u64,v324:u64,v325:u64,v326:u64)
+-  v342:u64 = const() {"value":9}
++block b23(v316:readbuf,v317:mutbuf,v322:u64,v323:u64,v324:u64,v325:u64,v326:u64,v342:u64)
+@@ -403,1 +418,6 @@
+-  branch v834 b47(v496,v497,v498,v500,v501,v502,v503,v504,v505,v508,v509,v814,v817,v820,v822,v823) b66(v496,v497,v498,v500,v501,v502,v503,v504,v505,v508,v509,v814,v817,v820,v822,v823,v823)
++  v2512:u64 = const() {"value":4294901760}
++  v2513:u64 = bit.and(v509,v2512)
++  v2514:u64 = const() {"value":2051014656}
++  v2515:bool = compare.eq(v2513,v2514)
++  v2494:bool = bool.or(v834,v2515)
++  branch v2494 b47(v496,v497,v498,v500,v501,v502,v503,v504,v505,v508,v509,v814,v817,v820,v822,v823) b66(v496,v497,v498,v500,v501,v502,v503,v504,v505,v508,v509,v814,v817,v820,v822,v823,v823)
+@@ -539,1 +559,5 @@
+-  v1294:u64 = const() {"value":4294967295}
++  v2516:u64 = const() {"value":8}
++  v2517:bool = compare.eq(v1102,v2516)
++  v2518:u64 = const() {"value":15}
++  v2519:u64 = const() {"value":4294967295}
++  v1294:u64 = select(v2517,v2518,v2519)
+@@ -623,1 +647,5 @@
+-  v1583:u64 = const() {"value":16}
++  v2520:u64 = const() {"value":1520381952}
++  v2521:bool = compare.eq(v1547,v2520)
++  v2522:u64 = const() {"value":5}
++  v2523:u64 = const() {"value":16}
++  v1583:u64 = select(v2521,v2522,v2523)
+@@ -687,2 +715,2 @@
+-  branch v1908 b87(v1879,v1880,v1881,v1883,v1884,v1885,v1887,v1891,v1892,v1896,v1897) b88(v1879,v1880,v1881,v1883,v1884,v1885,v1886,v1887,v1888,v1891,v1892,v1896,v1900,v1901,v1902)
+-block b87(v1909:readbuf,v1910:mutbuf,v1911:u64,v1913:u64,v1914:u64,v1915:u64,v1917:u64,v1921:u64,v1922:u64,v1926:u64,v1927:u64)
++  branch v1908 b87(v1879,v1880,v1881,v1883,v1884,v1885,v1887,v1891,v1892,v1896,v1897,v1900) b88(v1879,v1880,v1881,v1883,v1884,v1885,v1886,v1887,v1888,v1891,v1892,v1896,v1900,v1901,v1902)
++block b87(v1909:readbuf,v1910:mutbuf,v1911:u64,v1913:u64,v1914:u64,v1915:u64,v1917:u64,v1921:u64,v1922:u64,v1926:u64,v1927:u64,v2524:u64)
+@@ -694,1 +722,2 @@
+-  v1962:u64 = bit.or(v1959,v1961)
++  v2525:u64 = bit.or(v1959,v1961)
++  v1962:u64 = bit.or(v2525,v2524)
+@@ -755,1 +784,7 @@
+-  jump b105(v2363,v2364,v2365,v2389,v2368,v2369,v2370,v2371,v2375,v2380)
++  v2526:u64 = const() {"value":4292934656}
++  v2527:u64 = bit.and(v2386,v2526)
++  v2528:u64 = const() {"value":721420288}
++  v2529:bool = compare.eq(v2527,v2528)
++  v2530:u64 = const() {"value":2}
++  v2531:u64 = select(v2529,v2530,v2370)
++  jump b105(v2363,v2364,v2365,v2389,v2368,v2369,v2531,v2371,v2375,v2380)
+@@ -986,1 +1021,33 @@
+-  ret(v155)
++  v156:u64 = const() {"value":1633969267}
++  v157:u64 = const() {"value":13606322176}
++  v158:bool = compare.eq(v149,v156)
++  v159:u64 = select(v158,v157,v155)
++  v160:u64 = const() {"value":126862398220403}
++  v161:u64 = const() {"value":10110316544}
++  v162:bool = compare.eq(v149,v160)
++  v163:u64 = select(v162,v161,v159)
++  v164:u64 = const() {"value":27975344379028849}
++  v165:u64 = const() {"value":36410753024}
++  v166:bool = compare.eq(v149,v164)
++  v167:u64 = select(v166,v165,v163)
++  v168:u64 = const() {"value":27975344379031141}
++  v169:u64 = const() {"value":36410757120}
++  v170:bool = compare.eq(v149,v168)
++  v171:u64 = select(v170,v169,v167)
++  v172:u64 = const() {"value":27975344379029619}
++  v173:u64 = const() {"value":36410761216}
++  v174:bool = compare.eq(v149,v172)
++  v175:u64 = select(v174,v173,v171)
++  v176:u64 = const() {"value":27975344379030639}
++  v177:u64 = const() {"value":36410765312}
++  v178:bool = compare.eq(v149,v176)
++  v179:u64 = select(v178,v177,v175)
++  v180:u64 = const() {"value":27975344379029609}
++  v181:u64 = const() {"value":36410785792}
++  v182:bool = compare.eq(v149,v180)
++  v183:u64 = select(v182,v181,v179)
++  v184:u64 = const() {"value":27975344379030643}
++  v185:u64 = const() {"value":36410789888}
++  v186:bool = compare.eq(v149,v184)
++  v187:u64 = select(v186,v185,v183)
++  ret(v187)

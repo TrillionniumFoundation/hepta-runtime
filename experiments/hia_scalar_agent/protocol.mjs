@@ -46,10 +46,16 @@ function guide() {
     timing:"Only byte counts. Measure individual devices separately."}
 }
 
-function endpoint({select,diagnose}) {
+function endpoint({select,diagnose},modules=null) {
+  const active=modules ? catalog.concat(modules.catalog) : catalog
+  const identity=modules ? "hia-scalar-modules" : "hia-scalar"
+  const instructions=modules
+    ? "Call hia_scalar_guide for leaf functions or hia_module_guide for HIA call graphs. No object will be executed."
+    : "Call hia_scalar_guide for syntax and complete arguments. No object will be executed."
   let phase="new"
   const supported=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"]
   function invoke(name,args) {
+    if (modules && name.startsWith("hia_module_")) return modules.invoke(name,args)
     if (name==="hia_scalar_guide") return guide()
     if (name==="hia_scalar_diagnose") return diagnose(args.plan)
     const q=name==="hia_scalar_assemble" ? {...args,plan:"",objective:"baseline",minimumSaving:0} : args
@@ -83,13 +89,13 @@ function endpoint({select,diagnose}) {
           typeof p.clientInfo.version!=="string") return error(-32602,"Invalid client")
       phase="waiting"
       return reply({protocolVersion:supported.includes(p.protocolVersion)?p.protocolVersion:supported[0],
-        capabilities:{tools:{listChanged:false}},serverInfo:{name:"hia-scalar",version:"1.0.0"},
-        instructions:"Call hia_scalar_guide for syntax and complete arguments. No object will be executed."})
+        capabilities:{tools:{listChanged:false}},serverInfo:{name:identity,version:"1.0.0"},
+        instructions})
     }
     if (phase!=="ready") return error(-32002,"Not initialized")
-    if (r.method==="tools/list") return reply({tools:catalog})
+    if (r.method==="tools/list") return reply({tools:active})
     if (r.method!=="tools/call") return error(-32601,"Method not found")
-    const descriptor=catalog.find(x=>x.name===r.params?.name)
+    const descriptor=active.find(x=>x.name===r.params?.name)
     if (!descriptor) return error(-32602,"Unknown tool")
     const args=has(r.params,"arguments")?r.params.arguments:{}
     const schema=descriptor.inputSchema
