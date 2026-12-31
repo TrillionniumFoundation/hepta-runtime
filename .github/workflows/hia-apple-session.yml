@@ -8,6 +8,8 @@ on:
       - 'experiments/hia_ios_simulator/**'
       - 'experiments/hia_apple_linkage/**'
       - 'experiments/hia_android_probe/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_portable/**'
       - 'experiments/hia_darwin_session_replay/**'
       - 'experiments/hia_platform_probe/**'
   pull_request:
@@ -16,6 +18,8 @@ on:
       - 'experiments/hia_ios_simulator/**'
       - 'experiments/hia_apple_linkage/**'
       - 'experiments/hia_android_probe/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_portable/**'
       - 'experiments/hia_darwin_session_replay/**'
       - 'experiments/hia_platform_probe/**'
 
@@ -137,6 +141,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /experiments/hia_android_probe/
+            /experiments/hia_u8_machine/
+            /experiments/hia_u8_portable/
             /experiments/hia_arm64_portable/portable.mjs
             /experiments/hia_platform_probe/
             /experiments/hia_portable_flow_semantics/
@@ -177,6 +183,7 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" </dev/null
           fi
           node experiments/hia_android_probe/run.mjs hepta-source link
+          python3 -ISB experiments/hia_u8_portable/calls.py aarch64-linux-android
       - name: Run x64 calls on a private API 35 emulator
         run: |
           set -euo pipefail

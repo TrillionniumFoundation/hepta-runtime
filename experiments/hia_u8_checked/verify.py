@@ -1,0 +1,157 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Independent stdio client for the portable proof kit."""
+import base64
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+
+def verify(root, lean, unavailable=False):
+    replies = []
+    child = subprocess.Popen([sys.executable, "-ISB", str(root/"server.py"), str(lean)], cwd=root,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+    def check(ok, msg):
+        if not ok:
+            raise ValueError(msg)
+
+    def request(method, params, notify=False):
+        msg = dict(jsonrpc="2.0", method=method, params=params)
+        if not notify:
+            msg["id"] = len(replies) + 1
+        child.stdin.write(json.dumps(msg, ensure_ascii=False).encode()+b"\n")
+        child.stdin.flush()
+        if not notify:
+            raw = child.stdout.readline(65537)
+            check(raw.endswith(b"\n") and len(raw) <= 65536, "stdio framing")
+            row = json.loads(raw)
+            check(row["id"] == msg["id"] and row["jsonrpc"] == "2.0", "correlation")
+            replies.append(row)
+            return row["result"]
+
+    rejected = []
+    def tool(op, fields, reason=None):
+        out = request("tools/call", dict(name="hia_u8_"+op, arguments=fields))
+        result = out["structuredContent"]
+        check(json.loads(out["content"][0]["text"]) == result, "protocol representations")
+        if reason:
+            check(out["isError"] and result == dict(status="rejected", reason=reason), (reason, result))
+            rejected.append(reason)
+        else:
+            check(not out["isError"] and result["status"] == "ok", (op, result))
+        return result
+
+    def get(selection, area="object", rejection=None):
+        fields = {k: selection[k] for k in ("generation", "sha256")}
+        out = tool("read", dict(**fields, area=area, offset=0), rejection)
+        if rejection:
+            return
+        data = base64.b64decode(out["data"], validate=True)
+        expected = selection["areas"][area]
+        check(out["next_offset"] is None and len(data) == expected["bytes"] and
+              sha256(data).hexdigest() == expected["sha256"] == out["page_sha256"], area)
+        return data
+
+    def evaluate(args, candidate, reason, expected, counter=None):
+        before = tool("assemble", args)
+        raw = get(before)
+        check(before["selected"]["values"] == sha256(expected).hexdigest(), "source")
+        proposal = dict(args, context=before["context"], **candidate)
+        preview = tool("compare", proposal)
+        check(preview["verification"] is None and preview["action"] == "KeepBaseline", "preview")
+        check(preview["counterexample"] == counter and preview["reason"] == reason, "comparison")
+        check(get(preview) == raw, "premature change")
+        approval = dict(proposal, decision=preview["decision"])
+        if unavailable:
+            tool("select", approval, "certificate_unavailable")
+            get(preview, rejection="generation")
+            return
+        record = tool("select", approval)
+        selected, verified = record["selected"], record["verification"]
+        proof = verified["proof"]
+        check(proof["kernelChecked"] is True and proof["lean"] == "4.19.0", "Lean check")
+        check(record["decision"] == verified["decision"] == preview["decision"], "decision")
+        check(verified["target"] == args["target"] == selected["target"], "target")
+        check(verified["objects"][-1] == record["sha256"] == selected["sha256"], "object")
+        accepted = reason == "eligible"
+        check(record["action"] == ("SelectCandidate" if accepted else "KeepBaseline"), "policy")
+        check(("candidate" in proof) == accepted and record["executed"] is False, "proof scope")
+        obj, text = get(record), get(record, "text")
+        offset = selected["textOffset"]
+        check(text == obj[offset:offset+len(text)], "code")
+        check(proof["candidate" if accepted else "baseline"]["text"] == sha256(text).hexdigest(), "body")
+        check(selected["values"] == before["selected"]["values"], "return")
+        check((raw != obj) == accepted, "replacement")
+        summaries.append(dict(target=record["target"], objective=proposal["objective"],
+                              before=before["selected"]["textBytes"], after=len(text),
+                              sha256=selected["sha256"], certificate=verified["certificate"],
+                              checkedWords=len(text)//4, decision=record["action"], reason=reason,
+                              proof=proof["proofSha256"], model=proof["target"],
+                              timing=record["timing"].get("name"), counterexample=counter))
+        return record, approval
+
+    summaries = []
+    try:
+        initial = request("initialize", dict(protocolVersion="2025-11-25", capabilities={},
+                          clientInfo=dict(name="hia-checked-replay", version="1")))
+        check(initial["serverInfo"]["name"] == "hia-u8-checked", "server")
+        request("notifications/initialized", {}, True)
+        listing = request("tools/list", {})
+        guide = tool("guide", {})
+        targets = guide["targets"]
+        check(len(targets) == 5 and
+              listing["tools"][1]["inputSchema"]["properties"]["target"]["enum"] == targets,
+              "catalog")
+        args, proposal = guide["example"], guide["proposal"]
+        triple = bytes(3*x % 256 for x in range(256))
+        if unavailable:
+            evaluate(args, proposal, "eligible", triple)
+        else:
+            for target in targets:
+                req = dict(args, target=target)
+                choice = dict(proposal, objective="textBytesWithM5" if target == targets[3] else "textBytes")
+                record, approval = evaluate(req, choice, "eligible", triple)
+                other = targets[0] if target != targets[0] else targets[1]
+                tool("select", dict(approval, target=other), "stale_context")
+                get(record, rejection="generation")
+            tool("select", dict(approval, minimumSaving=25), "stale_decision")
+            mac = dict(args, target=targets[3])
+            header = args["source"].split("block start(*)")[0]+"block start(*)\n"
+            def program(*lines):
+                return header+"".join("  "+line+"\n" for line in lines)+"end\n"
+            goal = dict(objective="textBytesWithM5", minimumSaving=1)
+            square = program("s:u8 = int.mul.wrap(x,x)", "n:u8 = const 255", "j:u8 = int.add.wrap(s,n)",
+                             "one:u8 = const 1", "r:u8 = int.add.wrap(j,one)", "ret(r)")
+            evaluate(dict(mac, source=square), dict(goal, candidate=program("v:u8 = int.mul.wrap(x,x)", "ret(v)")),
+                     "eligible", bytes(x*x % 256 for x in range(256)))
+            sub = program("a:u8 = int.sub.wrap(x,x)", "b:u8 = int.add.wrap(x,a)", "ret(b)")
+            evaluate(dict(mac, source=("# 例子\n"+sub).replace("\n", "\r\n")),
+                     dict(goal, candidate=program("ret(x)")), "timing_threshold", bytes(range(256)))
+            evaluate(dict(mac, source="# fresh\n"+args["source"]), dict(proposal, **goal),
+                     "no_matching_measurement", triple)
+            evaluate(args, dict(proposal, candidate=proposal["candidate"].replace("const 3", "const 4")),
+                     "different_outputs", triple, dict(x=1, expected=3, observed=4))
+            evaluate(args, dict(proposal, minimumSaving=21), "size_threshold", triple)
+        child.stdin.close()
+        check(child.wait(timeout=10) == 0 and child.stdout.read() == b"", "stdio exit")
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    return dict(profile=guide["profile"], replies=len(replies), rejected=rejected, selections=summaries,
+                executedObjects=0, transcript=sha256(json.dumps(replies, sort_keys=True).encode()).hexdigest())
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("verify.py KIT LEAN")
+    kit = Path(sys.argv[1]).resolve(strict=True)
+    missing = kit/"no-lean-here"
+    if missing.exists():
+        raise ValueError("negative control")
+    test = verify(kit, missing, True)
+    checked = verify(kit, Path(sys.argv[2]).resolve(strict=True))
+    print(json.dumps(dict(noLean=test, checked=checked), sort_keys=True, indent=2))

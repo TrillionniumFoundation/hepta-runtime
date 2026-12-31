@@ -22,6 +22,14 @@ on:
       - 'experiments/hia_simd_context/**'
       - 'experiments/hia_u8_machine/**'
       - 'experiments/hia_u8_proofs/**'
+      - 'experiments/hia_u8_agent/**'
+      - 'experiments/hia_u8_portable/**'
+      - 'experiments/hia_u8_apple/**'
+      - 'experiments/hia_u8_certify/**'
+      - 'experiments/hia_u8_apple_proofs/**'
+      - 'experiments/hia_u8_windows_proofs/**'
+      - 'experiments/hia_u8_timing/**'
+      - 'experiments/hia_u8_checked/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -54,6 +62,14 @@ on:
       - 'experiments/hia_simd_context/**'
       - 'experiments/hia_u8_machine/**'
       - 'experiments/hia_u8_proofs/**'
+      - 'experiments/hia_u8_agent/**'
+      - 'experiments/hia_u8_portable/**'
+      - 'experiments/hia_u8_apple/**'
+      - 'experiments/hia_u8_certify/**'
+      - 'experiments/hia_u8_apple_proofs/**'
+      - 'experiments/hia_u8_windows_proofs/**'
+      - 'experiments/hia_u8_timing/**'
+      - 'experiments/hia_u8_checked/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -73,7 +89,7 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Read runtime implementation at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -100,6 +116,14 @@ jobs:
             /experiments/hia_simd_context/
             /experiments/hia_u8_machine/
             /experiments/hia_u8_proofs/
+            /experiments/hia_u8_agent/
+            /experiments/hia_u8_portable/
+            /experiments/hia_u8_apple/
+            /experiments/hia_u8_certify/
+            /experiments/hia_u8_apple_proofs/
+            /experiments/hia_u8_windows_proofs/
+            /experiments/hia_u8_timing/
+            /experiments/hia_u8_checked/
             /experiments/hia_lesson_proofs/
             /experiments/hia_x64_flags/
             /experiments/hia_call_targets/
@@ -190,6 +214,20 @@ jobs:
           python3 -IB "$D/bridge.py" > "$RUNNER_TEMP/ByteExamples.lean"
           echo "996b8bec4afb38db5aab8afbaea9957c6683b70e4dc87f4d76d657e745d7bd86  $RUNNER_TEMP/ByteExamples.lean" | sha256sum -c -
           "$L" -j1 "$RUNNER_TEMP/ByteExamples.lean"
+          for profile in portable apple; do
+            D="experiments/hia_u8_$profile"
+            python3 -ISB "$D/test.py" | cmp - "$D/report.json"
+          done
+          D=experiments/hia_u8_certify
+          python3 -ISB "$D/replay.py" --lean "$L" | cmp - "$D/report.json"
+          for profile in apple windows; do
+            D="experiments/hia_u8_${profile}_proofs"
+            python3 -ISB "$D/replay.py" "$L" | cmp - "$D/report.json"
+          done
+          D=experiments/hia_u8_portable
+          python3 -ISB "$D/witness.py" | cmp - "$D/witness.json"
+          D=experiments/hia_u8_checked
+          python3 -ISB "$D/history.py" | cmp - "$D/timing.json"
   compare:
     needs: proof
     runs-on: ubuntu-24.04-arm

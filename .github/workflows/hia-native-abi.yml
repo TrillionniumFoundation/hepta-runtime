@@ -8,6 +8,8 @@ on:
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_portable/**'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_portable_platform/**'
       - 'experiments/hia_portable_platform_frontend/**'
@@ -24,6 +26,8 @@ on:
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_portable/**'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_portable_platform/**'
       - 'experiments/hia_portable_platform_frontend/**'
@@ -67,6 +71,8 @@ jobs:
             /experiments/hia_call_plans/
             /experiments/hia_call_targets/
             /experiments/hia_x64_flags/
+            /experiments/hia_u8_machine/
+            /experiments/hia_u8_portable/
             /experiments/hia_arm64_flags/
             /experiments/hia_flow_plans/bindings.json
             /experiments/hia_portable_platform/
@@ -127,6 +133,9 @@ jobs:
           uname -sm
           node experiments/hia_platform_probe/probe.mjs hepta-source "$TARGET_ABI"
           node experiments/hia_call_targets/run.mjs hepta-source native "$TARGET_ABI"
+          if [ "$TARGET_ABI" = linux-arm64 ]; then
+            python3 -ISB experiments/hia_u8_portable/calls.py aarch64-unknown-linux-gnu
+          fi
           if [ "$TARGET_ABI" = linux-x64 ]; then
             D=experiments/hia_x64_flags
             node "$D/run.mjs" hepta-source test | cmp - "$D/results.json"
@@ -149,6 +158,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ABI fixture failed" }
           node experiments/hia_call_targets/run.mjs hepta-source native $env:TARGET_ABI
           if ($LASTEXITCODE -ne 0) { throw "Cross-module ABI failed" }
+          if ($env:TARGET_ABI -eq "win32-arm64") {
+            python -ISB experiments/hia_u8_portable/calls.py aarch64-pc-windows-msvc
+            if ($LASTEXITCODE -ne 0) { throw "ARM64 byte arithmetic failed" }
+          }
           if ($env:TARGET_ABI -eq "win32-x64") {
             node experiments/hia_x64_flags/run.mjs hepta-source win32-x64
             if ($LASTEXITCODE -ne 0) { throw "Condition flag ABI failed" }
