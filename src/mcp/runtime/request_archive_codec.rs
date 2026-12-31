@@ -4,6 +4,10 @@
 //! Compact, versioned derived rows; authoritative receipt JSON never changes.
 use super::*;
 
+#[cfg(hia_archive_codec_native)]
+#[path = "request_archive_native_codec.rs"]
+mod native;
+
 const MAGIC: &[u8; 4] = b"HAR1";
 const FORMAT: &str = "binary-v1";
 const FORMAT_KEY: &str = "row_codec";
@@ -18,6 +22,11 @@ pub(super) struct View<'a> {
 	pub(super) stamp: FileStamp,
 	pub(super) tool: &'a str,
 }
+#[cfg(hia_archive_codec_native)]
+pub(super) fn encode(entry: &Entry) -> Result<Vec<u8>> {
+	native::encode(entry)
+}
+#[cfg(not(hia_archive_codec_native))]
 pub(super) fn encode(entry: &Entry) -> Result<Vec<u8>> {
 	if !valid_tool(&entry.record.tool_name) {
 		bail!("invalid archive index tool");
@@ -41,6 +50,11 @@ pub(super) fn encode(entry: &Entry) -> Result<Vec<u8>> {
 	raw[FIXED..].copy_from_slice(entry.record.tool_name.as_bytes());
 	Ok(raw)
 }
+#[cfg(hia_archive_codec_native)]
+pub(super) fn view(raw: &[u8]) -> Result<View<'_>> {
+	native::view(raw)
+}
+#[cfg(not(hia_archive_codec_native))]
 pub(super) fn view(raw: &[u8]) -> Result<View<'_>> {
 	if raw.len() < FIXED
 		|| &raw[..4] != MAGIC
@@ -85,6 +99,7 @@ pub(super) fn view_if_compact(raw: &[u8]) -> Result<Option<View<'_>>> {
 		Ok(None)
 	}
 }
+#[cfg(not(hia_archive_codec_native))]
 fn hex(value: &Id) -> String {
 	const DIGITS: &[u8; 16] = b"0123456789abcdef";
 	let mut result = String::with_capacity(64);
@@ -98,18 +113,25 @@ pub(super) fn decode(raw: &[u8]) -> Result<Entry> {
 	if !raw.starts_with(MAGIC) {
 		return Ok(serde_json::from_slice(raw)?);
 	}
-	let value = view(raw)?;
-	Ok(Entry {
-		record: Record {
-			request_id: hex(&value.identity),
-			owner: hex(&value.owner),
-			tool_name: value.tool.into(),
-			state: value.state,
-			accepted_unix_ms: value.accepted,
-			elapsed_ms: value.elapsed,
-		},
-		stamp: value.stamp,
-	})
+	#[cfg(hia_archive_codec_native)]
+	{
+		native::decode(raw)
+	}
+	#[cfg(not(hia_archive_codec_native))]
+	{
+		let value = view(raw)?;
+		Ok(Entry {
+			record: Record {
+				request_id: hex(&value.identity),
+				owner: hex(&value.owner),
+				tool_name: value.tool.into(),
+				state: value.state,
+				accepted_unix_ms: value.accepted,
+				elapsed_ms: value.elapsed,
+			},
+			stamp: value.stamp,
+		})
+	}
 }
 pub(super) fn mark_new(meta: &mut redb::Table<&str, &[u8]>) -> Result<()> {
 	meta.insert(FORMAT_KEY, FORMAT.as_bytes())?;

@@ -83,6 +83,23 @@ def read_regular(path):
         os.close(descriptor)
 
 
+def read_source_member(root, row, kind_reason, source_reason):
+    metadata, raw_name = row.split(b'\t', 1)
+    mode, kind, blob = metadata.split()
+    require(kind == b'blob' and mode in (b'100644', b'100755'), kind_reason)
+    name = raw_name.decode('utf-8')
+    raw = read_regular(root / name)
+    require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
+            and bool((root / name).stat().st_mode & 0o111) == (mode == b'100755'),
+            source_reason + name)
+    return name, {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+
+
+def source_reader_binding():
+    return tuple((name, globals()[name], globals()[name].__code__)
+                 for name in ('read_source_member', 'read_regular', 'require', 'identity'))
+
+
 def write_json(path, value):
     with path.open('x') as stream:
         json.dump(value, stream, sort_keys=True, indent=2, allow_nan=False)
@@ -281,22 +298,21 @@ class CurrentServiceCompiler:
                         contract_path, 'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json',
                         *(':(literal)' + name for name in closure))
         result = {}
-        for row in tree.split(b'\0'):
-            if not row:
-                continue
-            metadata, raw_name = row.split(b'\t', 1)
-            mode, kind, blob = metadata.split()
-            require(kind == b'blob' and mode in (b'100644', b'100755'), 'compiler source tree kind differs')
-            name = raw_name.decode('utf-8')
-            raw = read_regular(self.hepta / name)
-            require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
-                    and bool((self.hepta / name).stat().st_mode & 0o111) == (mode == b'100755'),
-                    'compiler physical source or mode differs from Git: ' + name)
-            result[name] = {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+        for name, member in self.read_source_rows(tree, 'compiler source tree kind differs',
+                'compiler physical source or mode differs from Git: '):
+            result[name] = member
         require(result and all(result.get(name, {}).get('sha256') == expected
                                for name, expected in closure.items()),
                 'complete current compiler contract source closure differs')
         return result
+
+    def read_source_rows(self, tree, kind_reason, source_reason):
+        rows = tuple(row for row in tree.split(b'\0') if row)
+        if hasattr(self, '_source_read_pool'):
+            require(self._source_read_pool is self._source_read_pool_bound,
+                    'compiler source read owner changed')
+            return self._source_read_pool.read_sources(self.hepta, rows, kind_reason, source_reason)
+        return tuple(read_source_member(self.hepta, row, kind_reason, source_reason) for row in rows)
 
     def loaded_sources(self):
         result = {}
@@ -373,7 +389,8 @@ def current_g3_module(runtime):
 def compiler_api():
     return types.SimpleNamespace(CurrentServiceCompiler=CurrentServiceCompiler,
         SourceBoundCompilerModules=SourceBoundCompilerModules, PROFILE=PROFILE,
-        selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json)
+        selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json,
+        read_source_member=read_source_member, source_reader_binding=source_reader_binding)
 
 
 def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree,

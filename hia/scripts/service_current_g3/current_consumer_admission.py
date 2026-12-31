@@ -314,6 +314,7 @@ class RetainedEvidenceBytes:
         self.source = (original.root, original.selection, metadata)
         self.rows = tuple(rows)
         self._bound = (self.original, self.source, self.rows)
+        self.parallel = self._parallel_bound = None
         self.recheck()
 
     def recheck(self):
@@ -328,6 +329,13 @@ class RetainedEvidenceBytes:
         paths = original._paths()
         require({path.relative_to(original.root).as_posix() for path in paths} == set(original.files),
                 "admitted generation evidence file inventory changed")
+        require(self.parallel is self._parallel_bound,
+                "retained evidence read owner changed")
+        if self.parallel is not None:
+            require(type(self.parallel) is CompleteEvidenceReadPool,
+                    "actual complete evidence read owner required")
+            self.parallel.recheck(self, paths)
+            return
         retained = {name: (identity, size, expected, raw)
                     for name, identity, size, expected, raw in self.rows}
         # Preserve sorted failure order and the same complete capture_file read.
@@ -336,6 +344,204 @@ class RetainedEvidenceBytes:
             item = original.selection.capture_file(path, size)
             require(item.identity == identity and len(item.raw) == size and item.raw == raw,
                     "original generation file bytes or custody changed: " + str(path))
+
+
+_READ_WORKER_INPUTS = None
+_READ_SOURCE_INPUTS = None
+
+
+def _initialize_complete_reads(inputs, source_inputs, parent):
+    global _READ_WORKER_INPUTS, _READ_SOURCE_INPUTS
+    require(os.getppid() == parent, "evidence reader has a different process owner")
+    _READ_WORKER_INPUTS = inputs
+    _READ_SOURCE_INPUTS = source_inputs
+
+
+def _read_complete_slice(index, indices):
+    root, selection, rows = _READ_WORKER_INPUTS[index]
+    count, size = 0, 0
+    for position in indices:
+        name, identity, expected_size, _expected_digest, raw = rows[position]
+        path = root / name
+        item = selection.capture_file(path, expected_size)
+        require(item.identity == identity and len(item.raw) == expected_size and item.raw == raw,
+                "original generation file bytes or custody changed: " + str(path))
+        count += 1
+        size += len(item.raw)
+    return index, indices, count, size
+
+
+def _read_complete_sources(rows, kind_reason, source_reason):
+    root, reader, _bindings = _READ_SOURCE_INPUTS
+    return tuple(reader(root, row, kind_reason, source_reason) for row in rows)
+
+
+class CompleteEvidenceReadPool:
+    """Process-owned fresh reads of immutable witnesses, with ordered failures.
+
+    Workers inherit only this construction's admitted immutable witnesses.
+    Every boundary still runs the original inventory and complete capture_file
+    reader. No context, compiler, native owner, receipt or compiled member is
+    admitted in a worker; only these independent read-only file checks run there.
+    """
+    def __init__(self, trees, workers, *, source_inputs=None):
+        from concurrent.futures import ProcessPoolExecutor
+        import multiprocessing
+        require(type(workers) is int and 2 <= workers <= 4
+                and sys.platform == "linux" and threading.active_count() == 1,
+                "bounded single-owner Linux evidence readers required")
+        require(type(trees) is tuple and len(trees) == 2
+                and all(type(tree) is RetainedEvidenceBytes for tree in trees),
+                "two complete retained evidence domains required")
+        for tree in trees:
+            require(tree.parallel is None, "evidence tree already has a read owner")
+            tree.recheck()
+        self.owner = os.getpid(), threading.get_ident()
+        self.trees, self.workers = trees, workers
+        self.inputs = tuple((tree.original.root, tree.original.selection, tree.rows) for tree in trees)
+        self.readers = tuple((selection.capture_file, selection.capture_file.__code__)
+                             for _root, selection, _rows in self.inputs)
+        if source_inputs is not None:
+            require(type(source_inputs) is tuple and len(source_inputs) == 3
+                    and isinstance(source_inputs[0], Path) and source_inputs[0].is_absolute()
+                    and type(source_inputs[1]) is type(_read_complete_sources)
+                    and type(source_inputs[2]) is tuple
+                    and all(type(row) is tuple and len(row) == 3
+                            and type(row[1]) is type(_read_complete_sources)
+                            and row[1].__code__ is row[2] for row in source_inputs[2])
+                    and tuple(row[0] for row in source_inputs[2])
+                        == ('read_source_member', 'read_regular', 'require', 'identity'),
+                    "explicit complete compiler source reader binding required")
+        self.source_inputs = source_inputs
+        self._bound = self.owner, self.trees, self.workers, self.inputs, self.readers, self.source_inputs
+        self.closed, self.active, self.failed, self.started = False, False, False, False
+        self.executor = ProcessPoolExecutor(max_workers=workers,
+            mp_context=multiprocessing.get_context("fork"),
+            initializer=_initialize_complete_reads, initargs=(self.inputs, self.source_inputs, os.getpid()))
+        self._executor = self.executor
+        for tree in trees:
+            tree.parallel = tree._parallel_bound = self
+
+    def check_scope(self):
+        require(self.owner == self._bound[0] == (os.getpid(), threading.get_ident())
+                and self.trees is self._bound[1] and self.workers == self._bound[2]
+                and self.inputs is self._bound[3] and self.readers is self._bound[4]
+                and self.source_inputs is self._bound[5]
+                and self.executor is self._executor and not self.closed and not self.failed,
+                "complete evidence read pool is not live in its original owner")
+
+    def recheck(self, tree, paths):
+        self.check_scope()
+        require(not self.active, "complete evidence reads are already active")
+        indices = [index for index, item in enumerate(self.trees) if item is tree]
+        require(len(indices) == 1, "foreign complete evidence tree")
+        index = indices[0]
+        root, selection, rows = self.inputs[index]
+        reader, code = self.readers[index]
+        require(tree.original.root == root and tree.original.selection is selection
+                and tree.rows is rows and selection.capture_file is reader
+                and reader.__code__ is code and tree.parallel is self,
+                "complete evidence worker input binding changed")
+        positions = {row[0]: position for position, row in enumerate(rows)}
+        indices = tuple(positions[path.relative_to(root).as_posix()] for path in paths)
+        require(len(indices) == len(rows) and len(set(indices)) == len(rows),
+                "complete evidence reader inventory differs")
+        # Contiguous groups preserve the original first failing path, even when
+        # later readers finish first. Every submitted reader is collected.
+        count = len(rows)
+        groups = tuple((part * count // self.workers, (part + 1) * count // self.workers)
+                       for part in range(self.workers))
+        futures, first_error, submission_error = [], None, None
+        self.active = True
+        try:
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for start, stop in groups:
+                try:
+                    selected = indices[start:stop]
+                    futures.append((selected, self.executor.submit(_read_complete_slice, index, selected)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            for selected, future in futures:
+                try:
+                    result = future.result()
+                    require(result == (index, selected, len(selected),
+                            sum(rows[position][2] for position in selected)),
+                            "complete evidence worker did not read its exact domain")
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = submission_error
+            if first_error is not None:
+                raise first_error
+            self.check_scope()
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def read_sources(self, root, rows, kind_reason, source_reason):
+        self.check_scope()
+        require(not self.active and self.source_inputs is not None,
+                "complete compiler source reads require an idle bound owner")
+        source_root, reader, bindings = self.source_inputs
+        require(root == source_root and type(rows) is tuple
+                and all(type(row) is bytes for row in rows)
+                and type(kind_reason) is str and type(source_reason) is str,
+                "complete compiler source read domain changed")
+        for name, function, code in bindings:
+            require(reader.__globals__.get(name) is function and function.__code__ is code,
+                    "complete compiler source reader execution changed")
+        require(reader is bindings[0][1], "complete compiler source reader changed")
+        groups = tuple(rows[part * len(rows) // self.workers:(part + 1) * len(rows) // self.workers]
+                       for part in range(self.workers))
+        futures, results, first_error, submission_error = [], [], None, None
+        self.active = True
+        try:
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for group in groups:
+                try:
+                    futures.append((len(group), self.executor.submit(
+                        _read_complete_sources, group, kind_reason, source_reason)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            for count, future in futures:
+                try:
+                    result = future.result()
+                    require(type(result) is tuple and len(result) == count,
+                            "complete compiler source worker omitted a member")
+                    results.extend(result)
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = submission_error
+            if first_error is not None:
+                raise first_error
+            self.check_scope()
+            return tuple(results)
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def close(self):
+        require(self.owner == (os.getpid(), threading.get_ident()),
+                "only the original owner may close evidence readers")
+        if self.closed:
+            return
+        self.closed = True
+        self.executor.shutdown(wait=True, cancel_futures=False)
 
 
 def retain_context_evidence(context):
@@ -386,6 +592,7 @@ class CurrentG3Session:
         self._bound = (self.context, self.output_root, self.owner, self.inputs,
                        self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
         self.closed, self.active, self.failed = False, False, False
+        self.read_pool = self._read_pool_bound = None
         # Execute every original session refusal before retaining any bytes.
         self.recheck()
         captures, policy = retain_context_evidence(context)
@@ -399,11 +606,27 @@ class CurrentG3Session:
         require((self.context, self.output_root, self.owner, self.inputs,
                  self.modules, self.cold, self.cold_sources) == self._bound[:7]
                 and self.captures is self._bound[7] and self.evidence_policy is self._bound[8]
-                and self.context.captures is self.captures,
+                and self.context.captures is self.captures
+                and self.read_pool is self._read_pool_bound,
                 "current G3 construction session binding changed")
         require(self.owner == (os.getpid(), threading.get_ident())
                 and not self.closed and not self.failed,
                 "current G3 construction session is not live in its original owner")
+
+    def enable_parallel_reads(self, workers, *, source_inputs=None):
+        self.check_scope()
+        require(type(workers) is int and 2 <= workers <= 4
+                and not self.active and self.read_pool is None,
+                "read workers require a fresh idle construction session")
+        trees = tuple(item for item in self.captures if type(item) is RetainedEvidenceBytes)
+        # The original size policy is selected before any read failure. Domains
+        # above the retention bound continue using their original digest reader.
+        if not trees:
+            require(self.evidence_policy[0] == "complete-original-digest",
+                    "complete original evidence policy required")
+            return
+        pool = CompleteEvidenceReadPool(trees, workers, source_inputs=source_inputs)
+        self.read_pool = self._read_pool_bound = pool
 
     def recheck(self):
         self.check_scope()
@@ -447,6 +670,14 @@ class CurrentG3Session:
 
     def close(self):
         self.closed = True
+        if self.read_pool is not None:
+            pending = sys.exc_info()[1]
+            try:
+                self.read_pool.close()
+            except BaseException as error:
+                if pending is None:
+                    raise
+                pending.add_note("evidence reader shutdown also failed: " + repr(error))
 
 
 def current_context(compiler_root, baseline, baseline_sha, generations, generations_sha,

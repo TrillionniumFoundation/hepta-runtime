@@ -29,7 +29,7 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': '516b2899fb43def222801587963e1b6f3d4d725a4f75b389ddbc0101160cc9b7',
+    'current_consumer_admission.py': '0bd6f7e878c97f112fdf4e76adb9848924c387aa0dbd991b688d71f9882e470e',
     'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',
     'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
@@ -467,6 +467,12 @@ def compiler_type(base):
             self.identity.update(admission=dict(self.custody.pin),
                 compiler_custody_sha256=self.custody.pin['sha256'], mode=MODE)
             self._recheck()
+            # Only complete read-only evidence checks are distributed. The one
+            # compiler authority, session and each native owner stay unchanged.
+            self.driver_session.enable_parallel_reads(4,
+                source_inputs=(self.hepta, base.read_source_member, base.source_reader_binding()))
+            if self.driver_session.read_pool is not None:
+                self._source_read_pool = self._source_read_pool_bound = self.driver_session.read_pool
 
         def capture(self, path):
             value = PhysicalFile(path, base.read_regular)
@@ -479,18 +485,9 @@ def compiler_type(base):
         def read_source_tree(self):
             result = super().read_source_tree()
             tree = self.git('ls-tree', '-rz', 'HEAD', '--', 'experiments')
-            for row in tree.split(b'\0'):
-                if not row:
-                    continue
-                metadata, raw_name = row.split(b'\t', 1)
-                mode, kind, blob = metadata.split()
-                require(kind == b'blob' and mode in (b'100644', b'100755'), 'nonordinary compiler source member')
-                name = raw_name.decode()
-                raw = base.read_regular(self.hepta / name)
-                require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
-                        and bool((self.hepta / name).stat().st_mode & 0o111) == (mode == b'100755'),
-                        'compiler source or executable mode differs: ' + name)
-                result[name] = {**pin(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+            for name, member in self.read_source_rows(tree, 'nonordinary compiler source member',
+                    'compiler source or executable mode differs: '):
+                result[name] = member
             return result
 
         def loaded_sources(self):
