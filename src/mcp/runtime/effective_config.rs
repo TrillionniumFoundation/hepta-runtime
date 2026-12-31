@@ -44,9 +44,70 @@ struct HiaWorkerSummary<'a> {
 	scope: &'static str,
 	host: &'a str,
 	registered_contract: &'static str,
+	compiled_tool_contract: &'static HiaToolContractSummary,
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
+}
+
+#[derive(Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HiaToolContractSummary {
+	scope: String,
+	catalog_sha256: String,
+	tool_names: Vec<String>,
+	candidate_import_formats: Vec<String>,
+	client_projection_verified: bool,
+}
+
+pub(super) fn registered_hia_contract() -> &'static str {
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		"c703-native-v1"
+	} else {
+		"default"
+	}
+}
+
+fn compiled_hia_tool_contract() -> &'static HiaToolContractSummary {
+	static SUMMARY: OnceLock<HiaToolContractSummary> = OnceLock::new();
+	SUMMARY.get_or_init(|| {
+		use crate::mcp::hia_contract;
+		let candidate = hia_contract::input_schema("hia_candidate");
+		let mut imports = candidate["properties"]["change"]["oneOf"]
+			.as_array()
+			.expect("embedded HIA candidate change alternatives")
+			.iter()
+			.filter(|change| change["properties"]["kind"]["const"] == "import");
+		let import = imports.next().expect("embedded HIA candidate import");
+		assert!(imports.next().is_none(), "ambiguous HIA candidate import");
+		let candidate_import_formats = import["properties"]["format"]["enum"]
+			.as_array()
+			.expect("embedded HIA candidate import formats")
+			.iter()
+			.map(|format| {
+				format
+					.as_str()
+					.expect("embedded HIA candidate import format")
+					.to_owned()
+			})
+			.collect();
+		HiaToolContractSummary {
+			scope: "compiled_catalog_only".into(),
+			// This digest is solely of public include_bytes! catalog data. It
+			// never hashes the loaded profile, a hidden pin or a worker file.
+			catalog_sha256: hia_contract::catalog_sha256(),
+			tool_names: hia_contract::catalog_tool_names(),
+			candidate_import_formats,
+			client_projection_verified: false,
+		}
+	})
+}
+
+pub(super) fn safe_compiled_hia_tool_contract(value: &serde_json::Value) -> bool {
+	// Independently enforce the finite DTO and this binary's exact public
+	// contract, even if a future renderer passes its own changed projection.
+	serde_json::from_value::<HiaToolContractSummary>(value.clone())
+		.is_ok_and(|summary| summary == *compiled_hia_tool_contract())
 }
 
 #[derive(Serialize)]
@@ -147,11 +208,8 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 	let hia_worker = config.hia_worker.as_ref().map(|profile| HiaWorkerSummary {
 		scope: "configured_profile_only",
 		host: &profile.host,
-		registered_contract: if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
-			"c703-native-v1"
-		} else {
-			"default"
-		},
+		registered_contract: registered_hia_contract(),
+		compiled_tool_contract: compiled_hia_tool_contract(),
 		worker_probe_performed: false,
 		installed_identity_verified: false,
 		selected_profiles: HiaProfileSummary {
@@ -170,8 +228,9 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		},
 	});
 	// This DTO is an allowlist. Serializing RuntimeConfig and removing selected
-	// keys would expose new configuration fields by default. No digest is offered:
-	// even a hash of hidden policy can become an oracle for low-entropy secrets.
+	// keys would expose new configuration fields by default. No private policy
+	// digest is offered: hashing hidden values can expose low-entropy secrets.
+	// The compiled public catalog digest above is independent of that policy.
 	let summary = EffectiveConfigSummary {
 		schema: "hepta-effective-config-v1",
 		scope: "loaded_runtime_policy_capabilities",

@@ -483,6 +483,11 @@ pub(super) fn catalog_sha256() -> String {
 	sha256(CATALOG_BYTES)
 }
 
+/// Names parsed from this build's catalog, after exact registration validation.
+pub(super) fn catalog_tool_names() -> Vec<String> {
+	catalog().tools.keys().cloned().collect()
+}
+
 /// The real router uses the same build-selected contract as its schema validators.
 pub(super) fn description(name: &str) -> String {
 	catalog()
