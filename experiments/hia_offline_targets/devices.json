@@ -1,0 +1,98 @@
+{
+  "symbol": "flow_saturate",
+  "spelling": "v2",
+  "policy": "eligible-only",
+  "devices": [
+    {
+      "id": "edge",
+      "target": "aarch64-unknown-linux-gnu",
+      "os": "linux",
+      "arch": "arm64",
+      "abi": "aapcs64-gnu",
+      "format": "ELF",
+      "environment": "native",
+      "pipeline": "gnu-link",
+      "release": null,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "phoneA",
+      "target": "aarch64-linux-android",
+      "os": "android",
+      "arch": "arm64",
+      "abi": "arm64-v8a",
+      "format": "ELF",
+      "environment": "device",
+      "pipeline": "ndk-api35-link",
+      "release": 35,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "studio",
+      "target": "arm64-apple-macos13",
+      "os": "macos",
+      "arch": "arm64",
+      "abi": "darwin-arm64",
+      "format": "Mach-O",
+      "environment": "native",
+      "pipeline": "macos-sdk-link",
+      "release": 13,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "phoneB",
+      "target": "arm64-apple-ios16.0",
+      "os": "ios",
+      "arch": "arm64",
+      "abi": "darwin-arm64",
+      "format": "Mach-O",
+      "environment": "device",
+      "pipeline": "iphoneos-sdk-link",
+      "release": 16,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "woa",
+      "target": "aarch64-pc-windows-msvc",
+      "os": "windows",
+      "arch": "arm64",
+      "abi": "msvc-arm64",
+      "format": "COFF",
+      "environment": "native",
+      "pipeline": "msvc-link",
+      "release": null,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "desk",
+      "target": "x86_64-unknown-linux-gnu",
+      "os": "linux",
+      "arch": "x86_64",
+      "abi": "sysv-gnu",
+      "format": "ELF",
+      "environment": "native",
+      "pipeline": "gnu-link",
+      "release": null,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    },
+    {
+      "id": "work",
+      "target": "x86_64-pc-windows-msvc",
+      "os": "windows",
+      "arch": "x86_64",
+      "abi": "msvc-x64",
+      "format": "COFF",
+      "environment": "native",
+      "pipeline": "msvc-link",
+      "release": null,
+      "intent": "relocatable-object",
+      "maxObjectBytes": 2048
+    }
+  ]
+}

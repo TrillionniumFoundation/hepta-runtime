@@ -11,6 +11,14 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_timing/**'
       - 'experiments/hia_simd_timing/**'
+      - 'experiments/hia_simd_unroll/**'
+      - 'experiments/hia_simd_macos/**'
+      - 'experiments/hia_simd_blocks/**'
+      - 'experiments/hia_simd_forward/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_arm64_neon/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_portable_scalars/**'
@@ -27,6 +35,14 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_timing/**'
       - 'experiments/hia_simd_timing/**'
+      - 'experiments/hia_simd_unroll/**'
+      - 'experiments/hia_simd_macos/**'
+      - 'experiments/hia_simd_blocks/**'
+      - 'experiments/hia_simd_forward/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_arm64_neon/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_portable_scalars/**'
@@ -57,6 +73,14 @@ jobs:
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_timing/
             /experiments/hia_simd_timing/
+            /experiments/hia_simd_unroll/
+            /experiments/hia_simd_macos/
+            /experiments/hia_simd_blocks/
+            /experiments/hia_simd_forward/
+            /experiments/hia_x64_flags/
+            /experiments/hia_call_targets/
+            /experiments/hia_portable_platform/
+            /experiments/hia_portable_platform_frontend/
             /experiments/hia_arm64_neon/
             /experiments/hia_call_plans/
             /experiments/hia_portable_scalars/
@@ -98,6 +122,11 @@ jobs:
         run: |
           set -euo pipefail
           node experiments/hia_arm64_neon/run.mjs
+          node experiments/hia_simd_macos/audit.mjs history "$RUNNER_TEMP/m5"
+          node experiments/hia_simd_blocks/review.mjs "$RUNNER_TEMP/blocks"
+          D=experiments/hia_simd_forward
+          python3 -ISB "$D/review.py" "$D" "$RUNNER_TEMP/forward" --numbers | cmp - "$D/results.json"
+          node experiments/hia_x64_flags/run.mjs hepta-source test | cmp - experiments/hia_x64_flags/results.json
           node experiments/hia_flow_plans/run.mjs hepta-source
           node experiments/hia_arm64_flags/run.mjs hepta-source
           D=experiments/hia_call_plans
@@ -109,15 +138,18 @@ jobs:
           P="$RUNNER_TEMP/env/bin/python"
           "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
           "$P" -IB experiments/hia_arm64_neon/prove.py
+          "$P" -IB experiments/hia_x64_flags/check_returns.py
           "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
           "$P" -IB experiments/hia_arm64_flags/check_flags.py experiments/hia_arm64_flags/Frame.lean "$RUNNER_TEMP/Flags.lean"
           "$P" -B experiments/hia_flow_plans/checker.py hepta-source "$RUNNER_TEMP/checker"
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flow.lean"
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flags.lean"
+          python3 -IB experiments/hia_arm64_flags/check_returns.py "$RUNNER_TEMP/Observed.lean"
+          "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Observed.lean"
   compare:
     needs: proof
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 18
+    timeout-minutes: 29
     steps:
       - name: Read runtime implementation at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -133,6 +165,7 @@ jobs:
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_timing/
             /experiments/hia_simd_timing/
+            /experiments/hia_simd_unroll/
             /experiments/hia_arm64_neon/
             /experiments/hia_call_plans/
             /experiments/hia_portable_scalars/
@@ -190,9 +223,23 @@ jobs:
           O="$RUNNER_TEMP/vector"
           mkdir -m 700 "$O"
           node "$D/run.mjs" "$O"
-          bash experiments/hia_simd_timing/bench.sh "$O" "$D/bindings.json" "$RUNNER_TEMP/simd"
+          umask 077
+          mkdir "$RUNNER_TEMP/simd"
+          R="$PWD/experiments/hia_simd_timing"
+          B="$PWD/$D/bindings.json"
+          (cd "$RUNNER_TEMP/simd" && node "$R/strong.mjs" "$O" "$B")
           cd "$RUNNER_TEMP/simd"
           sha256sum -c measurements.sha256
+          cat raw.csv
+      - name: Check paired loads, two and four group candidates and held-out costs
+        run: |
+          set -euo pipefail
+          D=experiments/hia_simd_unroll
+          node "$D/build.mjs" test | cmp - "$D/receipts.json"
+          bash "$D/bench.sh" "$RUNNER_TEMP/vector" experiments/hia_arm64_neon/bindings.json "$RUNNER_TEMP/held"
+          cd "$RUNNER_TEMP/held"
+          sha256sum -c measurements.sha256
+          cat decision.json
           cat raw.csv
       - name: Retain timings and word checks without binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -210,5 +257,12 @@ jobs:
             ${{ runner.temp }}/simd/checked.json
             ${{ runner.temp }}/simd/verified.json
             ${{ runner.temp }}/simd/environment.txt
+            ${{ runner.temp }}/held/raw.csv
+            ${{ runner.temp }}/held/summary.json
+            ${{ runner.temp }}/held/measurements.sha256
+            ${{ runner.temp }}/held/checked.json
+            ${{ runner.temp }}/held/suite.json
+            ${{ runner.temp }}/held/environment.txt
+            ${{ runner.temp }}/held/decision.json
           retention-days: 14
           if-no-files-found: error

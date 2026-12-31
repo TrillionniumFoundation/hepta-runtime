@@ -1,0 +1,54 @@
+{
+  "schema": "hia.simd.m5.forward.v1",
+  "platform": "Apple M5, Darwin 25.6.0, arm64-apple-macos13",
+  "prior": "hia",
+  "alternatives": [
+    "u2",
+    "u4"
+  ],
+  "primary": "rust",
+  "secondary": "cpp",
+  "controls": "Rust 1.95.0 vector.rs opt-level=3 target-cpu=native and Apple clang 21.0.0 loops.cpp -O3 -mcpu=native, fno-lto, matching vectorized entry checks",
+  "functions": [
+    "mix",
+    "exchange",
+    "logic",
+    "saturate",
+    "z"
+  ],
+  "distributions": [
+    "batch",
+    "batch_close"
+  ],
+  "layouts": [
+    "base",
+    "offset",
+    "small",
+    "tail15"
+  ],
+  "calls": 64,
+  "phases": [
+    "train0",
+    "train1",
+    "hold0",
+    "hold1"
+  ],
+  "groupsPerPhase": 7,
+  "positionsPerMethod": 5,
+  "seeds": "Each phase draws a fresh schedule and 70 input seeds from os.urandom. Reject zero, history and prior phase seeds. Share prefixes only across layouts. Seal both training captures and the width choices before drawing holdout seeds.",
+  "selectorSHA256": "755dbcf7e5ce1310dc3c07cc8d42333a0f56b4c60bd9d8441a6b9621efa2397a",
+  "selectorMacSHA256": "428755e0e063a278ee40717ae28e1f10e53e83fced526782ef96f48768f20389",
+  "previousContext": "block/both default, KeepPrior for every included workload",
+  "rule": "Freeze the cheaper total training time between u2 and u4 for each cell. Use u2 on ties. No holdout switching. Return original unless all 28 group medians pass the fixed gate. No automatic adoption.",
+  "budget": {
+    "extraTextBytes": 512,
+    "chargeNsPerBlock": 0,
+    "marginBps": 200,
+    "resolutionFloorNs": 4200,
+    "clockAllowanceNs": 84
+  },
+  "criterion": "Candidate, hia, rust and cpp must each reach the resolution floor. (candidate + charge + clockAllowance) * 10000 <= min(hia,rust,cpp) * (10000 - marginBps).",
+  "endpoints": "Holdout hia / rust primary and hia / cpp secondary. Also u2, u4, frozen and returned plans versus these and hia. Per group take median over five positions. Equal-weight macro median across 40 cells at each group, then median and order ranks 3,12 across 14 groups. Also show per-cell failures, round medians and layout breakdown. No trimming.",
+  "uncertainty": "Ranks 3..12 of 14 cover a continuous population median at nominal 98.706% under independent identical draws. Descriptive only here. No independence or multiplicity guarantee.",
+  "stopping": "Exactly two training and two holdout sessions. Do not select additional trials from results. Preserve slow blocks and failures. Abort if any correctness, identity, seed, timing or invocation-count check fails."
+}

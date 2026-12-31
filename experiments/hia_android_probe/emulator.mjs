@@ -36,7 +36,7 @@ function reserve(port) {
   })
 }
 async function ports() {
-  const consolePort=5554+2*randomInt(64)
+  const consolePort=5554+2*randomInt(16)
   const owned=[]
   try {
     for (const p of [consolePort,consolePort+1,0]) owned.push(await reserve(p))
@@ -47,6 +47,7 @@ async function ports() {
 }
 
 async function simulate(sdk,work,binary,expected,digest) {
+  assert.notEqual(process.getuid(),0,"unprivileged runner required")
   const home=join(work,"home"), avds=join(home,".android/avd")
   mkdirSync(avds,{recursive:true,mode:0o700})
   const adb=join(sdk,"platform-tools/adb")
@@ -88,7 +89,7 @@ async function simulate(sdk,work,binary,expected,digest) {
       const line=chunk.toString().toLowerCase()
       for (const key of ["unknown option","unknown avd","invalid option","unknown parameter",
         "invalid command","invalid port","cannot find","not found","no such file",
-        "insufficient","disk space","not enough","cannot run","gpu mode","swiftshader",
+        "insufficient","disk space","not enough","insufficient disk","not enough space","unknown gpu","requires kvm","is not supported","invalid avd","no accelerator","not installed","failed to create","failed to start","is too small","missing kernel","cannot run","gpu mode","swiftshader",
         "vulkan","kvm","requires hardware","acceleration","unsupported","not supported",
         "failed to initialize","already running","permission denied","could not launch",
         "cannot open","could not open","exceeds","too long","failed to bind",
@@ -120,7 +121,7 @@ async function simulate(sdk,work,binary,expected,digest) {
     start(emulator,["-avd",name,"-port",String(consolePort),"-no-window","-no-audio",
       "-no-boot-anim","-no-snapshot",...metricOption,"-gpu","swiftshader",
       "-partition-size","2048","-camera-front","none","-camera-back","none","-memory","2048","-accel",accel])
-    await sleep(1500)
+    await sleep(4000)
     device(["wait-for-device"],360000)
     assert.equal(device(["emu","avd","name"]).split(/\r?\n/)[0],name,"new AVD only")
     const deadline=Date.now()+600000

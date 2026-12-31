@@ -6,6 +6,15 @@ on:
     paths:
       - '.github/workflows/hia-portable-agent.yml'
       - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_flag_agent/**'
+      - 'experiments/hia_flag_package/**'
+      - 'experiments/hia_offline_targets/**'
+      - 'experiments/hia_offline_apple/**'
+      - 'LICENSE'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_flow_plans/**'
+      - 'experiments/hia_platform_probe/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
@@ -24,6 +33,15 @@ on:
     paths:
       - '.github/workflows/hia-portable-agent.yml'
       - 'experiments/hia_scalar_agent/**'
+      - 'experiments/hia_flag_agent/**'
+      - 'experiments/hia_flag_package/**'
+      - 'experiments/hia_offline_targets/**'
+      - 'experiments/hia_offline_apple/**'
+      - 'LICENSE'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_flow_plans/**'
+      - 'experiments/hia_platform_probe/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_portable_bootstrap/**'
@@ -49,7 +67,7 @@ concurrency:
 jobs:
   replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 36
     steps:
       - name: Read runtime inputs at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -75,6 +93,15 @@ jobs:
             /experiments/hia_portable_scalars/
             /experiments/hia_portable_wire/
             /experiments/hia_scalar_agent/
+            /LICENSE
+            /experiments/hia_offline_apple/
+            /experiments/hia_offline_targets/
+            /experiments/hia_flag_package/
+            /experiments/hia_flag_agent/
+            /experiments/hia_arm64_flags/
+            /experiments/hia_x64_flags/
+            /experiments/hia_flow_plans/
+            /experiments/hia_platform_probe/
             /experiments/hia_call_plans/
             /experiments/hia_call_targets/
             /experiments/hia_portable_bootstrap/
@@ -154,6 +181,20 @@ jobs:
           node "$D/smoke.mjs" "$H"
           node experiments/hia_call_plans/agent_test.mjs "$H"
           node "$D/server.mjs" "$H" test | cmp - "$D/results.json"
+          D=experiments/hia_flag_agent
+          node "$D/server.mjs" "$H" test | cmp - "$D/results.json"
+          node "$D/replay.mjs" "$H"
+          D=experiments/hia_flag_package
+          W=$(mktemp -d)
+          node "$D/build.mjs" "$H" "$W/HIA agent" | cmp - "$D/receipt.json"
+          node "$D/accept.mjs" "$W/HIA agent" | cmp - "$D/accepted.json"
+          D=experiments/hia_offline_targets
+          node "$D/run.mjs" "$W/HIA agent" test | cmp - "$D/results.json"
+          node "$D/run.mjs" "$W/HIA agent" prepare < "$D/devices.json" > "$W/batch.json"
+          node "$D/run.mjs" "$W/HIA agent" verify "$D/devices.json" < "$W/batch.json" | cmp - "$D/verified.json"
+          node "$D/run.mjs" "$W/HIA agent" pick "$D/devices.json" phoneB < "$W/batch.json" > "$W/phone.json"
+          D=experiments/hia_offline_apple
+          node "$D/run.mjs" "$W/HIA agent" objects | cmp - "$D/objects.json"
       - name: Rebuild objects and check the selected bytes
         shell: bash
         run: |

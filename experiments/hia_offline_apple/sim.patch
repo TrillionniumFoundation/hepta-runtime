@@ -1,0 +1,47 @@
+--- a/flags.hepta.inc
++++ b/flags.hepta.inc
+@@ -195,1 +195,4 @@
+-  v393:bool = bool.or(v390,v392)
++  v521:u64 = const() {"value":5}
++  v522:bool = compare.eq(v379,v521)
++  v523:bool = bool.or(v390,v392)
++  v393:bool = bool.or(v523,v522)
+@@ -220,1 +223,10 @@
+-  branch v461 b38(v444,v445,v446,v449,v453,v456) b39(v444,v445,v446,v449,v450,v453,v456)
++  v524:u64 = const() {"value":5}
++  v525:bool = compare.eq(v450,v524)
++  branch v525 b42(v444,v445,v446,v449,v453,v456) b43(v444,v445,v446,v449,v450,v453,v456,v461)
++block b42(v526:readbuf,v527:mutbuf,v528:mutbuf,v529:u64,v530:u64,v531:u64)
++  v532:u64 = const() {"value":7}
++  v533:u64 = const() {"value":16}
++  v534:u32 = call(v527,v526,v529,v530,v531,v532,v533) {"function":"f6"}
++  ret(v534)
++block b43(v535:readbuf,v536:mutbuf,v537:mutbuf,v538:u64,v539:u64,v540:u64,v541:u64,v542:bool)
++  branch v542 b38(v535,v536,v537,v538,v540,v541) b39(v535,v536,v537,v538,v539,v540,v541)
+@@ -1395,1 +1407,25 @@
+-  v263:u64 = select(v255,v261,v262)
++  v264:usize = int.cast(v262) {"mode":"wrap"}
++  v265:u64 = buffer.load.u64.le(v254,v264)
++  v266:u64 = const() {"value":8097803307263554145}
++  v267:bool = compare.eq(v265,v266)
++  v268:u64 = const() {"value":8}
++  v269:usize = int.cast(v268) {"mode":"wrap"}
++  v270:u64 = buffer.load.u64.le(v254,v269)
++  v271:u64 = const() {"value":3563314227704065136}
++  v272:bool = compare.eq(v270,v271)
++  v273:bool = bool.and(v267,v272)
++  v274:u64 = const() {"value":16}
++  v275:usize = int.cast(v274) {"mode":"wrap"}
++  v276:u64 = buffer.load.u64.le(v254,v275)
++  v277:u64 = const() {"value":8461535218299317814}
++  v278:bool = compare.eq(v276,v277)
++  v279:bool = bool.and(v273,v278)
++  v280:u64 = const() {"value":22}
++  v281:usize = int.cast(v280) {"mode":"wrap"}
++  v282:u64 = buffer.load.u64.le(v254,v281)
++  v283:u64 = const() {"value":752786633365681517}
++  v284:bool = compare.eq(v282,v283)
++  v285:bool = bool.and(v279,v284)
++  v286:u64 = const() {"value":1310}
++  v287:u64 = select(v285,v286,v262)
++  v263:u64 = select(v255,v261,v287)

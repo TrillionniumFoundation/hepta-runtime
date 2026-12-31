@@ -7,6 +7,10 @@ on:
       - '.github/workflows/hia-native-abi.yml'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_portable_scalars/**'
       - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_portable_objects/**'
@@ -19,6 +23,10 @@ on:
       - '.github/workflows/hia-native-abi.yml'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_x64_flags/**'
+      - 'experiments/hia_arm64_flags/**'
+      - 'experiments/hia_portable_platform/**'
+      - 'experiments/hia_portable_platform_frontend/**'
       - 'experiments/hia_portable_scalars/**'
       - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_portable_objects/**'
@@ -58,6 +66,11 @@ jobs:
           sparse-checkout: |
             /experiments/hia_call_plans/
             /experiments/hia_call_targets/
+            /experiments/hia_x64_flags/
+            /experiments/hia_arm64_flags/
+            /experiments/hia_flow_plans/bindings.json
+            /experiments/hia_portable_platform/
+            /experiments/hia_portable_platform_frontend/
             /experiments/hia_portable_scalars/
             /experiments/hia_portable_choice/
             /experiments/hia_portable_objects/
@@ -114,6 +127,12 @@ jobs:
           uname -sm
           node experiments/hia_platform_probe/probe.mjs hepta-source "$TARGET_ABI"
           node experiments/hia_call_targets/run.mjs hepta-source native "$TARGET_ABI"
+          if [ "$TARGET_ABI" = linux-x64 ]; then
+            D=experiments/hia_x64_flags
+            node "$D/run.mjs" hepta-source test | cmp - "$D/results.json"
+            node "$D/run.mjs" hepta-source numeric
+            node "$D/run.mjs" hepta-source linux-x64
+          fi
       - name: Run Windows calls
         if: runner.os == 'Windows'
         shell: pwsh
@@ -130,3 +149,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ABI fixture failed" }
           node experiments/hia_call_targets/run.mjs hepta-source native $env:TARGET_ABI
           if ($LASTEXITCODE -ne 0) { throw "Cross-module ABI failed" }
+          if ($env:TARGET_ABI -eq "win32-x64") {
+            node experiments/hia_x64_flags/run.mjs hepta-source win32-x64
+            if ($LASTEXITCODE -ne 0) { throw "Condition flag ABI failed" }
+          }

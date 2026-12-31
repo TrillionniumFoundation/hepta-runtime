@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/hia-apple-session.yml'
       - 'experiments/hia_ios_simulator/**'
+      - 'experiments/hia_apple_linkage/**'
       - 'experiments/hia_android_probe/**'
       - 'experiments/hia_darwin_session_replay/**'
       - 'experiments/hia_platform_probe/**'
@@ -13,6 +14,7 @@ on:
     paths:
       - '.github/workflows/hia-apple-session.yml'
       - 'experiments/hia_ios_simulator/**'
+      - 'experiments/hia_apple_linkage/**'
       - 'experiments/hia_android_probe/**'
       - 'experiments/hia_darwin_session_replay/**'
       - 'experiments/hia_platform_probe/**'
@@ -35,6 +37,12 @@ jobs:
             /experiments/hia_arm64_portable/portable.mjs
             /experiments/hia_darwin_session_replay/
             /experiments/hia_ios_simulator/
+            /experiments/hia_apple_linkage/
+            /experiments/hia_call_targets/
+            /experiments/hia_call_plans/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_choice/
+            /experiments/hia_portable_objects/
             /experiments/hia_platform_probe/
             /experiments/hia_portable_flow_targets/
       - name: Read fixed Hepta inputs
@@ -106,6 +114,9 @@ jobs:
           node --version
           node experiments/hia_platform_probe/probe.mjs hepta-source darwin-arm64
           node experiments/hia_ios_simulator/probe.mjs hepta-source link
+          D=experiments/hia_apple_linkage
+          node "$D/inputs.mjs" hepta-source > "$RUNNER_TEMP/linkage"
+          python3 -IB "$D/check.py" < "$RUNNER_TEMP/linkage"
       - name: Call fixed functions in a disposable simulator
         if: ${{ !cancelled() }}
         timeout-minutes: 12
@@ -170,4 +181,16 @@ jobs:
         run: |
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "emulator" "platform-tools" "system-images;android-35;default;x86_64" </dev/null
-          node experiments/hia_android_probe/run.mjs hepta-source simulate
+          probe=experiments/hia_android_probe/run.mjs
+          # Only select the existing device group for this unprivileged runner
+          # process. Do not edit the device, host groups or udev rules.
+          if [[ "$GITHUB_EVENT_NAME" == push && "$RUNNER_ENVIRONMENT" == github-hosted &&
+                "$(id -un)" == runner && -c /dev/kvm && ! -w /dev/kvm &&
+                "$(stat -c %G /dev/kvm)" == kvm ]]; then
+            sudo -n -u runner -g kvm -- /usr/bin/env -i \
+              HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" JAVA_HOME="$JAVA_HOME" \
+              PATH="$JAVA_HOME/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+              "$(command -v node)" "$probe" hepta-source simulate
+          else
+            node "$probe" hepta-source simulate
+          fi

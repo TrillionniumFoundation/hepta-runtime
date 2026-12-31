@@ -1,0 +1,750 @@
+{
+  "platform": "Apple M5 darwin25.6.0 arm64",
+  "clang": "Apple clang 21.0.0 (clang-2100.5.3.3)",
+  "rust": "1.95.0 (59807616e 2026-04-14) LLVM 22.1.2",
+  "python": "3.9.6",
+  "executable": "db60d5b3f9b67493b142302d8acfc9517a654983d9e42a06114e8aebffb108f4",
+  "files": {
+    "all.inc": [
+      2886,
+      "c2fff2fbff395b37159f0730410e2dcdcf1075208930c0c56ffe51501a31af33"
+    ],
+    "bench.cpp": [
+      6338,
+      "1a64123afcd0e1e5b69d6885f440a710e785b1af641b673baf57d7e721dd71e3"
+    ],
+    "first.csv": [
+      2105103,
+      "c364c90ce325d04f5d307a3f940361e7eba4c1eeb1e84d1fd0a7ce661ece80bd"
+    ],
+    "first.log": [
+      101,
+      "d48c5abcd987a7e1f3e2cd4b13a83c09dfb135f9a274e6d68d97c49df94ffd0d"
+    ],
+    "first.times": [
+      126000,
+      "2d7023fa4ad8acda0dd7f2312aded5d2ada1b044071480a8949160edb471cab5"
+    ],
+    "loops.cpp": [
+      2266,
+      "d512aa2db03d45d51fb022fe24dfa31bd18f4a1cc4bdad917cb38e30ef971757"
+    ],
+    "loops.rs": [
+      3178,
+      "11439a9d64ab8b70db89b99efc84aff2a9b94c41016b9bc63cca5de04867970c"
+    ],
+    "second.csv": [
+      2105066,
+      "27a57c6c0c1dde544c6257063279e14e2eef9cdd9a96f21f9a23917078a404f6"
+    ],
+    "second.log": [
+      101,
+      "d48c5abcd987a7e1f3e2cd4b13a83c09dfb135f9a274e6d68d97c49df94ffd0d"
+    ],
+    "second.times": [
+      126000,
+      "6b87b77bb9f3798f8c7d90c4b09d11a670eacf3c38ebf584eb8d0a975404927d"
+    ],
+    "suite.json": [
+      16351,
+      "7466619385e422cf66a04006f336ba0465e04e1fdcd6b2c731c17ebd2edf954e"
+    ],
+    "third.csv": [
+      2105169,
+      "f2df0f41b776356257eab05aa1945d278203d172c81ade9e5d62ee2e06bf9dd8"
+    ],
+    "third.log": [
+      101,
+      "d48c5abcd987a7e1f3e2cd4b13a83c09dfb135f9a274e6d68d97c49df94ffd0d"
+    ],
+    "third.times": [
+      126000,
+      "6e71ccc499856e86cc10afa0e1b97ed45e6d59f4e5ca19338899d79152d02ec8"
+    ],
+    "variant-check.json": [
+      562,
+      "fee2fa237f46490d67bb839692e419f9f519251c048f85180178c81e53b52ac4"
+    ],
+    "variant.asm": [
+      119920,
+      "bc77ba8940c7d62e97ef7a61aadae94f701351d20a50d0f33faf69063999a221"
+    ],
+    "vector.cpp.log": [
+      1025,
+      "14b4bab63d784ced0092e84044ba04bfca8d8f6aab70fd110e47a5f9bd500f10"
+    ],
+    "vector.rs": [
+      3201,
+      "9759b20016643b800c4ef71f0a6c476a5e8d9705d3ebebce6ccfe6230472da9d"
+    ]
+  },
+  "vector_instructions": {
+    "cpp_batch_exchange": 17,
+    "cpp_batch_logic": 16,
+    "cpp_batch_mix": 20,
+    "cpp_batch_saturate": 5,
+    "cpp_batch_z": 7,
+    "hia_batch_exchange": 6,
+    "hia_batch_logic": 32,
+    "hia_batch_mix": 8,
+    "hia_batch_saturate": 6,
+    "hia_batch_z": 6,
+    "rust_batch_exchange": 15,
+    "rust_batch_logic": 16,
+    "rust_batch_mix": 20,
+    "rust_batch_saturate": 5,
+    "rust_batch_z": 7,
+    "u2_batch_exchange": 12,
+    "u2_batch_logic": 64,
+    "u2_batch_mix": 16,
+    "u2_batch_saturate": 12,
+    "u2_batch_z": 12,
+    "u4_batch_exchange": 18,
+    "u4_batch_logic": 96,
+    "u4_batch_mix": 24,
+    "u4_batch_saturate": 18,
+    "u4_batch_z": 18
+  },
+  "clock": "CLOCK_MONOTONIC_RAW",
+  "resolution_ns": 42,
+  "median_clock_pair_ns": 0,
+  "ordered_candidates": [
+    "hia",
+    "u2",
+    "u4"
+  ],
+  "boundary_calls_per_run": 35100,
+  "timed_calls_per_run": 31500,
+  "results": {
+    "first": {
+      "name": "first",
+      "count": 31500,
+      "bytes": 2105103,
+      "csv": "c364c90ce325d04f5d307a3f940361e7eba4c1eeb1e84d1fd0a7ce661ece80bd",
+      "times": "2d7023fa4ad8acda0dd7f2312aded5d2ada1b044071480a8949160edb471cab5",
+      "stats": [
+        {
+          "name": "mix",
+          "choice": "hia",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.7855,
+            2.5493,
+            2.538
+          ],
+          "stable": false
+        },
+        {
+          "name": "exchange",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.8381,
+            2.7629,
+            2.3224
+          ],
+          "stable": false
+        },
+        {
+          "name": "logic",
+          "choice": "hia",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            1.7762,
+            1.8688,
+            1.5914
+          ],
+          "stable": false
+        },
+        {
+          "name": "saturate",
+          "choice": "u4",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.5388,
+            2.7537,
+            2.2538
+          ],
+          "stable": false
+        },
+        {
+          "name": "z",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.4081,
+            2.3778,
+            2.7595
+          ],
+          "stable": false
+        }
+      ],
+      "base": [
+        [
+          "mix",
+          "batch",
+          1.0795,
+          2.5493,
+          2.0871
+        ],
+        [
+          "mix",
+          "batch_close",
+          1.0978,
+          1.4049,
+          0.9777
+        ],
+        [
+          "exchange",
+          "batch",
+          0.9611,
+          1.0412,
+          1.12
+        ],
+        [
+          "exchange",
+          "batch_close",
+          1.2085,
+          1.0323,
+          2.1904
+        ],
+        [
+          "logic",
+          "batch",
+          1.7762,
+          1.7336,
+          1.4484
+        ],
+        [
+          "logic",
+          "batch_close",
+          1.1545,
+          0.993,
+          1.2888
+        ],
+        [
+          "saturate",
+          "batch",
+          1.0955,
+          1.1282,
+          1.0892
+        ],
+        [
+          "saturate",
+          "batch_close",
+          0.9861,
+          1.2921,
+          1.3819
+        ],
+        [
+          "z",
+          "batch",
+          1.6521,
+          2.3778,
+          2.0852
+        ],
+        [
+          "z",
+          "batch_close",
+          0.9003,
+          1.0174,
+          0.959
+        ]
+      ]
+    },
+    "second": {
+      "name": "second",
+      "count": 31500,
+      "bytes": 2105066,
+      "csv": "27a57c6c0c1dde544c6257063279e14e2eef9cdd9a96f21f9a23917078a404f6",
+      "times": "6b87b77bb9f3798f8c7d90c4b09d11a670eacf3c38ebf584eb8d0a975404927d",
+      "stats": [
+        {
+          "name": "mix",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.3027,
+            3.0243,
+            2.4474
+          ],
+          "stable": false
+        },
+        {
+          "name": "exchange",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.1573,
+            2.1333,
+            2.2961
+          ],
+          "stable": false
+        },
+        {
+          "name": "logic",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.1872,
+            1.6998,
+            2.4864
+          ],
+          "stable": false
+        },
+        {
+          "name": "saturate",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            1.5688,
+            2.4915,
+            2.3513
+          ],
+          "stable": false
+        },
+        {
+          "name": "z",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.5126,
+            1.6953,
+            2.6485
+          ],
+          "stable": false
+        }
+      ],
+      "base": [
+        [
+          "mix",
+          "batch",
+          1.1019,
+          1.1084,
+          2.4474
+        ],
+        [
+          "mix",
+          "batch_close",
+          0.9632,
+          1.7827,
+          1.0736
+        ],
+        [
+          "exchange",
+          "batch",
+          1.0586,
+          1.0506,
+          1.0951
+        ],
+        [
+          "exchange",
+          "batch_close",
+          1.0894,
+          1.0875,
+          1.396
+        ],
+        [
+          "logic",
+          "batch",
+          1.3196,
+          1.5067,
+          1.3142
+        ],
+        [
+          "logic",
+          "batch_close",
+          1.2559,
+          1.0895,
+          0.9845
+        ],
+        [
+          "saturate",
+          "batch",
+          1.0675,
+          1.027,
+          1.0066
+        ],
+        [
+          "saturate",
+          "batch_close",
+          1.0714,
+          1.8924,
+          2.3513
+        ],
+        [
+          "z",
+          "batch",
+          2.267,
+          0.9762,
+          1.9463
+        ],
+        [
+          "z",
+          "batch_close",
+          1.0068,
+          1.5772,
+          1.0134
+        ]
+      ]
+    },
+    "third": {
+      "name": "third",
+      "count": 31500,
+      "bytes": 2105169,
+      "csv": "f2df0f41b776356257eab05aa1945d278203d172c81ade9e5d62ee2e06bf9dd8",
+      "times": "6e71ccc499856e86cc10afa0e1b97ed45e6d59f4e5ca19338899d79152d02ec8",
+      "stats": [
+        {
+          "name": "mix",
+          "choice": "hia",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.5132,
+            2.603,
+            2.3407
+          ],
+          "stable": false
+        },
+        {
+          "name": "exchange",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.5524,
+            2.7437,
+            1.9579
+          ],
+          "stable": false
+        },
+        {
+          "name": "logic",
+          "choice": "u2",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.9128,
+            1.7773,
+            2.0563
+          ],
+          "stable": false
+        },
+        {
+          "name": "saturate",
+          "choice": "hia",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            1.8164,
+            1.5176,
+            2.6571
+          ],
+          "stable": false
+        },
+        {
+          "name": "z",
+          "choice": "hia",
+          "clear": [
+            0,
+            0,
+            0
+          ],
+          "worst": [
+            2.4167,
+            2.4345,
+            2.4758
+          ],
+          "stable": false
+        }
+      ],
+      "base": [
+        [
+          "mix",
+          "batch",
+          0.9688,
+          1.0799,
+          1.75
+        ],
+        [
+          "mix",
+          "batch_close",
+          1.0147,
+          1.0403,
+          1.0835
+        ],
+        [
+          "exchange",
+          "batch",
+          1.3194,
+          0.9269,
+          1.1982
+        ],
+        [
+          "exchange",
+          "batch_close",
+          1.1452,
+          1.0957,
+          0.9923
+        ],
+        [
+          "logic",
+          "batch",
+          1.5709,
+          1.1515,
+          1.0413
+        ],
+        [
+          "logic",
+          "batch_close",
+          1.1722,
+          0.8926,
+          1.0049
+        ],
+        [
+          "saturate",
+          "batch",
+          1.4756,
+          1.3072,
+          1.7612
+        ],
+        [
+          "saturate",
+          "batch_close",
+          1.0474,
+          1.3204,
+          1.162
+        ],
+        [
+          "z",
+          "batch",
+          1.15,
+          1.0522,
+          2.4758
+        ],
+        [
+          "z",
+          "batch_close",
+          0.9438,
+          0.9964,
+          1.0726
+        ]
+      ]
+    }
+  },
+  "summary": {
+    "mix": [
+      {
+        "under": 9,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0799,
+        "min": 0.923,
+        "max": 2.7855
+      },
+      {
+        "under": 8,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0931,
+        "min": 0.9324,
+        "max": 3.0243
+      },
+      {
+        "under": 6,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0658,
+        "min": 0.7009,
+        "max": 2.538
+      }
+    ],
+    "exchange": [
+      {
+        "under": 7,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0827,
+        "min": 0.8578,
+        "max": 2.8381
+      },
+      {
+        "under": 7,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0944,
+        "min": 0.9238,
+        "max": 2.7629
+      },
+      {
+        "under": 3,
+        "clear": 0,
+        "n": 54,
+        "median": 1.1475,
+        "min": 0.5342,
+        "max": 2.3224
+      }
+    ],
+    "logic": [
+      {
+        "under": 7,
+        "clear": 0,
+        "n": 54,
+        "median": 1.1633,
+        "min": 0.7553,
+        "max": 2.9128
+      },
+      {
+        "under": 11,
+        "clear": 0,
+        "n": 54,
+        "median": 1.1645,
+        "min": 0.6792,
+        "max": 1.8688
+      },
+      {
+        "under": 8,
+        "clear": 0,
+        "n": 54,
+        "median": 1.2154,
+        "min": 0.8486,
+        "max": 2.4864
+      }
+    ],
+    "saturate": [
+      {
+        "under": 10,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0561,
+        "min": 0.913,
+        "max": 2.5388
+      },
+      {
+        "under": 6,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0746,
+        "min": 0.7622,
+        "max": 2.7537
+      },
+      {
+        "under": 3,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0594,
+        "min": 0.8494,
+        "max": 2.6571
+      }
+    ],
+    "z": [
+      {
+        "under": 12,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0683,
+        "min": 0.9003,
+        "max": 2.5126
+      },
+      {
+        "under": 8,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0741,
+        "min": 0.8076,
+        "max": 2.4345
+      },
+      {
+        "under": 7,
+        "clear": 0,
+        "n": 54,
+        "median": 1.0979,
+        "min": 0.9524,
+        "max": 2.7595
+      }
+    ],
+    "all": [
+      {
+        "under": 45,
+        "clear": 0,
+        "n": 270,
+        "median": 1.0867,
+        "min": 0.7553,
+        "max": 2.9128
+      },
+      {
+        "under": 40,
+        "clear": 0,
+        "n": 270,
+        "median": 1.0905,
+        "min": 0.6792,
+        "max": 3.0243
+      },
+      {
+        "under": 27,
+        "clear": 0,
+        "n": 270,
+        "median": 1.0954,
+        "min": 0.5342,
+        "max": 2.7595
+      }
+    ]
+  },
+  "discarded": {
+    "conditional_rust_executable": "1f62199b47ce6cfc24b147a42140e69c7ed3d7425a48c568aa38b92574a08c20",
+    "reason": "Three preliminary invocation paths pointed to the original Rust conditional binary. These are excluded."
+  }
+}

@@ -8,9 +8,17 @@ on:
       - 'experiments/hia_portable_platform/**'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
+      - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_arm64_standalone/server.py'
+      - 'experiments/hia_simd_context/**'
+      - 'experiments/hia_simd_macos/**'
+      - 'experiments/hia_simd_blocks/**'
+      - 'experiments/hia_flow_plans/plans.json'
       - 'experiments/hia_platform_native_wide/**'
       - 'experiments/hia_platform_native_runtime/**'
       - 'experiments/hia_call_bootstrap/**'
+      - 'experiments/hia_simd_unroll/**'
+      - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_arm64_neon/**'
@@ -30,9 +38,17 @@ on:
       - 'experiments/hia_portable_platform/**'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
+      - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_arm64_standalone/server.py'
+      - 'experiments/hia_simd_context/**'
+      - 'experiments/hia_simd_macos/**'
+      - 'experiments/hia_simd_blocks/**'
+      - 'experiments/hia_flow_plans/plans.json'
       - 'experiments/hia_platform_native_wide/**'
       - 'experiments/hia_platform_native_runtime/**'
       - 'experiments/hia_call_bootstrap/**'
+      - 'experiments/hia_simd_unroll/**'
+      - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_arm64_neon/**'
@@ -375,10 +391,18 @@ jobs:
             /experiments/hia_portable_platform/
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_native/
+            /experiments/hia_native_roundtrip/
+            /experiments/hia_arm64_standalone/server.py
+            /experiments/hia_simd_context/
+            /experiments/hia_simd_blocks/
+            /experiments/hia_simd_macos/
+            /experiments/hia_flow_plans/plans.json
             /experiments/hia_flow_plans/bindings.json
             /experiments/hia_portable_choice/
             /experiments/hia_arm64_neon/
             /experiments/hia_call_bootstrap/
+            /experiments/hia_x64_flags/
+            /experiments/hia_simd_unroll/
             /experiments/hia_call_targets/
             /experiments/hia_call_plans/
             /experiments/hia_portable_scalars/
@@ -394,6 +418,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /examples/hia_bootstrap/assembly_core_frontend.hepta
+            /examples/hia_bootstrap/assembly_renderer.hepta
+            /examples/hia_bootstrap/assembly_v2_frontend.hepta
             /examples/hia_bootstrap/bytesum.hepta
             /examples/hia_bootstrap/core_admission.hepta
             /examples/hia_program/cooperative_task.hepta
@@ -449,6 +475,16 @@ jobs:
           D=experiments/hia_flag_native
           node "$D/run.mjs" "$H" --standalone | cmp - "$D/standalone.json"
           TMPDIR="$W" node "$D/run.mjs" "$H" "$W/g0" --bootstrap
+          node experiments/hia_call_bootstrap/run.mjs "$H" cold > "$W/builder"
+          D=experiments/hia_native_roundtrip
+          TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate-linux" > "$W/core.json"
+          cmp "$W/core.json" "$D/expected.json"
+          sha256sum "$W/core.json" "$W/gate-linux"
+          D=experiments/hia_simd_context
+          python3 -ISB "$D/install.py" "$W/gate-linux" "$W/kit"
+          python3 -ISB "$D/replay.py" "$W/kit" | cmp - "$D/results.json"
+          TMPDIR="$W" node experiments/hia_x64_flags/run.mjs "$H" arm64-emitter "$W/builder"
+          TMPDIR="$W" node experiments/hia_simd_unroll/native.mjs "$H" run
   whole_tree:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
