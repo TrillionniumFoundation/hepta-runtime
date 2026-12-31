@@ -10,6 +10,8 @@ on:
       - 'experiments/hia_platform_probe/z.hia'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_timing/**'
+      - 'experiments/hia_simd_timing/**'
+      - 'experiments/hia_arm64_neon/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_portable_scalars/**'
       - 'experiments/hia_portable_choice/**'
@@ -24,6 +26,8 @@ on:
       - 'experiments/hia_platform_probe/z.hia'
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_timing/**'
+      - 'experiments/hia_simd_timing/**'
+      - 'experiments/hia_arm64_neon/**'
       - 'experiments/hia_call_plans/**'
       - 'experiments/hia_portable_scalars/**'
       - 'experiments/hia_portable_choice/**'
@@ -52,6 +56,8 @@ jobs:
             /experiments/hia_platform_probe/z.hia
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_timing/
+            /experiments/hia_simd_timing/
+            /experiments/hia_arm64_neon/
             /experiments/hia_call_plans/
             /experiments/hia_portable_scalars/
             /experiments/hia_portable_choice/
@@ -91,6 +97,7 @@ jobs:
       - name: Rebuild Core, candidate objects and instruction readbacks
         run: |
           set -euo pipefail
+          node experiments/hia_arm64_neon/run.mjs
           node experiments/hia_flow_plans/run.mjs hepta-source
           node experiments/hia_arm64_flags/run.mjs hepta-source
           D=experiments/hia_call_plans
@@ -101,6 +108,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/env"
           P="$RUNNER_TEMP/env/bin/python"
           "$P" -m pip install --only-binary=:all: z3-solver==4.15.4.0
+          "$P" -IB experiments/hia_arm64_neon/prove.py
           "$P" -B experiments/hia_flow_plans/prove.py hepta-source/experiments/hia_arm64_leaf_frame/Frame.lean "$RUNNER_TEMP/Flow.lean"
           "$P" -IB experiments/hia_arm64_flags/check_flags.py experiments/hia_arm64_flags/Frame.lean "$RUNNER_TEMP/Flags.lean"
           "$P" -B experiments/hia_flow_plans/checker.py hepta-source "$RUNNER_TEMP/checker"
@@ -124,6 +132,8 @@ jobs:
             /experiments/hia_platform_probe/z.hia
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_timing/
+            /experiments/hia_simd_timing/
+            /experiments/hia_arm64_neon/
             /experiments/hia_call_plans/
             /experiments/hia_portable_scalars/
             /experiments/hia_portable_choice/
@@ -173,6 +183,17 @@ jobs:
           cd "$RUNNER_TEMP/timing"
           sha256sum -c measurements.sha256
           cat raw.csv
+      - name: Compare both loop bodies to GNU as and run paired NEON benchmarks
+        run: |
+          set -euo pipefail
+          D=experiments/hia_arm64_neon
+          O="$RUNNER_TEMP/vector"
+          mkdir -m 700 "$O"
+          node "$D/run.mjs" "$O"
+          bash experiments/hia_simd_timing/bench.sh "$O" "$D/bindings.json" "$RUNNER_TEMP/simd"
+          cd "$RUNNER_TEMP/simd"
+          sha256sum -c measurements.sha256
+          cat raw.csv
       - name: Retain timings and word checks without binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -183,5 +204,11 @@ jobs:
             ${{ runner.temp }}/timing/measurements.sha256
             ${{ runner.temp }}/timing/checked.json
             ${{ runner.temp }}/timing/verified.json
+            ${{ runner.temp }}/simd/raw.csv
+            ${{ runner.temp }}/simd/summary.json
+            ${{ runner.temp }}/simd/measurements.sha256
+            ${{ runner.temp }}/simd/checked.json
+            ${{ runner.temp }}/simd/verified.json
+            ${{ runner.temp }}/simd/environment.txt
           retention-days: 14
           if-no-files-found: error

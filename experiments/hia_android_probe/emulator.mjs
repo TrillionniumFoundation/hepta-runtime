@@ -76,16 +76,36 @@ async function simulate(sdk,work,binary,expected,digest) {
   const serial="emulator-"+consolePort
   env.ANDROID_ADB_SERVER_PORT=String(serverPort)
   env.ANDROID_SERIAL=serial
+  console.error("HIA Android image",JSON.stringify({...packages,accel}))
+  const help=spawnSync(emulator,["-help-all"],{...options,encoding:"utf8",timeout:20000,maxBuffer:2**20})
+  const metricOption=/\s-no-metrics\b/.test((help.stdout||"")+(help.stderr||""))?["-no-metrics"]:[]
   const owned=[]
   function start(program,args) {
-    const child=spawn(program,args,{...options,stdio:["ignore","ignore","inherit"]})
+    const child=spawn(program,args,{...options,stdio:["ignore","pipe","pipe"]})
+    child.label=program===adb?"adb":"emulator"
+    child.diagnostics=new Set()
+    const collect=chunk=>{
+      const line=chunk.toString().toLowerCase()
+      for (const key of ["unknown option","unknown avd","invalid option","unknown parameter",
+        "invalid command","invalid port","cannot find","not found","no such file",
+        "insufficient","disk space","not enough","cannot run","gpu mode","swiftshader",
+        "vulkan","kvm","requires hardware","acceleration","unsupported","not supported",
+        "failed to initialize","already running","permission denied","could not launch",
+        "cannot open","could not open","exceeds","too long","failed to bind",
+        "broken avd","panic","fatal","error"]) {
+        if (line.includes(key)) child.diagnostics.add(key)
+      }
+    }
+    child.stdout.on("data",collect)
+    child.stderr.on("data",collect)
     child.once("error",e=>{child.failure=e})
     owned.push(child)
   }
   function checkChildren() {
     for (const child of owned) {
       if (child.failure) throw child.failure
-      assert.ok(child.pid && child.exitCode===null && child.signalCode===null,"private SDK process exited")
+      assert.ok(child.pid && child.exitCode===null && child.signalCode===null,JSON.stringify({
+        process:child.label,exit:child.exitCode,signal:child.signalCode,diagnostics:[...child.diagnostics]}))
     }
   }
   const device=(args,timeout)=>{
@@ -98,8 +118,8 @@ async function simulate(sdk,work,binary,expected,digest) {
     await sleep(1500)
     checkChildren()
     start(emulator,["-avd",name,"-port",String(consolePort),"-no-window","-no-audio",
-      "-no-boot-anim","-no-snapshot","-no-metrics","-gpu","swiftshader_indirect",
-      "-camera-front","none","-camera-back","none","-memory","2048","-accel",accel])
+      "-no-boot-anim","-no-snapshot",...metricOption,"-gpu","swiftshader",
+      "-partition-size","2048","-camera-front","none","-camera-back","none","-memory","2048","-accel",accel])
     await sleep(1500)
     device(["wait-for-device"],360000)
     assert.equal(device(["emu","avd","name"]).split(/\r?\n/)[0],name,"new AVD only")

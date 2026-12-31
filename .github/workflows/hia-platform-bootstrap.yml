@@ -9,6 +9,13 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_platform_native_wide/**'
+      - 'experiments/hia_platform_native_runtime/**'
+      - 'experiments/hia_call_bootstrap/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_arm64_neon/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_flow_plans/bindings.json'
       - 'experiments/hia_portable_choice/inputs.json'
       - 'experiments/hia_portable_objects/**'
@@ -24,6 +31,13 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_platform_native_wide/**'
+      - 'experiments/hia_platform_native_runtime/**'
+      - 'experiments/hia_call_bootstrap/**'
+      - 'experiments/hia_call_targets/**'
+      - 'experiments/hia_call_plans/**'
+      - 'experiments/hia_arm64_neon/**'
+      - 'experiments/hia_portable_scalars/**'
+      - 'experiments/hia_portable_choice/**'
       - 'experiments/hia_flow_plans/bindings.json'
       - 'experiments/hia_portable_choice/inputs.json'
       - 'experiments/hia_portable_objects/**'
@@ -348,7 +362,7 @@ jobs:
           sha256sum "$D/results.json"
   native_flags:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - name: Read runtime implementation at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -362,7 +376,13 @@ jobs:
             /experiments/hia_arm64_flags/
             /experiments/hia_flag_native/
             /experiments/hia_flow_plans/bindings.json
-            /experiments/hia_portable_choice/inputs.json
+            /experiments/hia_portable_choice/
+            /experiments/hia_arm64_neon/
+            /experiments/hia_call_bootstrap/
+            /experiments/hia_call_targets/
+            /experiments/hia_call_plans/
+            /experiments/hia_portable_scalars/
+            /experiments/hia_portable_platform_frontend/
             /experiments/hia_portable_objects/
       - name: Read fixed Hepta inputs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -426,7 +446,9 @@ jobs:
           H=hepta-source
           W=$(mktemp -d)
           node experiments/hia_portable_platform/run.mjs "$H" image > "$W/g0"
-          TMPDIR="$W" node experiments/hia_flag_native/run.mjs "$H" "$W/g0"
+          D=experiments/hia_flag_native
+          node "$D/run.mjs" "$H" --standalone | cmp - "$D/standalone.json"
+          TMPDIR="$W" node "$D/run.mjs" "$H" "$W/g0" --bootstrap
   whole_tree:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
@@ -482,5 +504,76 @@ jobs:
           path: |
             ${{ runner.temp }}/whole/actual.json
             ${{ runner.temp }}/whole/all.jsonl
+          retention-days: 14
+          if-no-files-found: error
+  cross_tree:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - name: Read runtime implementation at the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /experiments/hia_arm64_portable/portable.mjs
+            /experiments/hia_portable_platform/
+            /experiments/hia_portable_platform_frontend/
+            /experiments/hia_platform_native_wide/
+            /experiments/hia_platform_native_runtime/
+            /experiments/hia_effect_block/0.hepta
+            /experiments/hia_effect_match/tile.hepta
+            /experiments/hia_effect_tune/lane.hepta
+            /experiments/hia_effect_tune/private.hepta
+            /experiments/hia_effect_wide/wide.hepta
+      - name: Read fixed Hepta inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: bd83e57e522d5717e22e8b2bd2aded9208f0caaa
+          path: hepta-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /benchmarks/
+            /docs/
+            /examples/
+            /experiments/
+            /formal/
+            /hepta/
+            /tests/
+      - name: Read the base runtime corpus
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 27536d056f1e61517b6e3a02358461c034c149f6
+          path: runtime-source
+          persist-credentials: false
+      - name: Check two repositories and self-compiled modules across five generations
+        run: |
+          set -euo pipefail
+          umask 077
+          D=experiments/hia_platform_native_runtime
+          H=hepta-source
+          R=runtime-source
+          X="$PWD"
+          W="$RUNNER_TEMP/cross"
+          mkdir -m 700 "$W"
+          node "$D/run.mjs" "$H" "$R" "$X" --controls pilot | cmp - "$D/controls.json"
+          node "$D/run.mjs" "$H" "$R" "$X" --plan full | cmp - "$D/full-expected.json"
+          node experiments/hia_portable_platform/run.mjs "$H" image >"$W/g0"
+          TMPDIR="$W" node "$D/run.mjs" "$H" "$R" "$X" "$W/g0" full "$W/log.json.gz" >"$W/actual.json"
+          cmp "$W/actual.json" "$D/full-expected.json"
+          node "$D/run.mjs" "$H" "$R" "$X" --verify full "$W/log.json.gz" | cmp - "$W/actual.json"
+          sha256sum "$W/g0" "$W/actual.json" "$W/log.json.gz"
+          cat "$W/actual.json"
+      - name: Retain the per-invocation digest ledger and checked summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-cross-generations
+          path: |
+            ${{ runner.temp }}/cross/actual.json
+            ${{ runner.temp }}/cross/log.json.gz
           retention-days: 14
           if-no-files-found: error

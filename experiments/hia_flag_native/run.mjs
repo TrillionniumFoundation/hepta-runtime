@@ -11,14 +11,18 @@ import {ascii} from "../hia_portable_platform/build.mjs"
 import {threeBufferProgram} from "../hia_arm64_portable/portable.mjs"
 import {tools,checkPlans,tests} from "../hia_arm64_flags/flags.mjs"
 
-const [root,seed,...extra] = process.argv.slice(2)
-need(root && seed && !extra.length,"node run.mjs HEPTA_ROOT --prepare | PLATFORM_SEED")
+import {standalone,retained,sameCommand,seedHash} from "./standalone.mjs"
+
+const [root,seed,option,...extra] = process.argv.slice(2)
+const bootstrap=option==="--bootstrap"
+need(root && seed && !extra.length && (option===undefined || (bootstrap && !seed.startsWith("--"))),
+     "node run.mjs HEPTA_ROOT --prepare | --standalone | PLATFORM_SEED [--bootstrap]")
 const h = resolve(root)
 const setup = inputs(h)
 const {modules,report} = prepare(setup)
 const target = "aarch64-unknown-linux-gnu\n"
 
-function replay(dir) {
+function replay(dir,boot,stamps) {
   const {src,patches,paths,ctx,sources} = setup
   const options = {cwd:dir,timeout:30000,killSignal:"SIGKILL",maxBuffer:4194304,
                    env:{PATH:"/usr/bin:/bin",LC_ALL:"C"}}
@@ -47,29 +51,30 @@ function replay(dir) {
   const p0 = install("platform0",readFileSync(resolve(seed)),id)
   const rebuilt = p0(ascii(ctx.inputs.join("")))
   const platform = install("platform1",rebuilt,id)
-  let assembler = install("a0",modules.compiler.image,report.compiler.sha256)
+  let assembler = install("a0",boot.image,seedHash)
   for (let i=1;i<=3;i++) {
-    const image = assembler(modules.compiler.src)
-    need(equal(image,modules.compiler.image),"fixed point "+i)
-    assembler=install("a"+i,image,report.compiler.sha256)
+    const image = assembler(boot.raw)
+    need(equal(image,boot.image),"fixed point "+i)
+    assembler=install("a"+i,image,seedHash)
   }
   const native = {}
   for (const [name,m] of Object.entries(modules)) {
     const obj = platform(ascii(target+sources[name]))
     need(equal(obj,m.obj),"platform object "+name)
     const direct = assembler(m.src)
-    need(equal(direct,m.image),"standalone "+name)
+    sameCommand(m.image,direct)
+    need(stamps.commands[name].prior===report[name].sha256,"archive "+name)
     need(equal(obj.subarray(64,64+report[name].body_bytes),
                direct.subarray(8192,8192+report[name].body_bytes)),"body "+name)
     if (name==="admit") {
       put("admit.o",obj)
       put("admit.hia",m.src)
     }
-    native[name] = install(name,direct,report[name].sha256)
+    native[name] = install(name,direct,stamps.commands[name].sha256)
   }
-  console.log("HIA-REBUILD",id,report.compiler.sha256,Object.keys(native))
+  console.log("HIA-REBUILD",id,seedHash,Object.keys(native))
 
-  // The standalone CLI supplies only 1 MiB. Bind the 8 MiB verifier by its
+  // The dedicated CLI supplies exactly 1 MiB. Bind the 8 MiB verifier by its
   // HIA f0 signature and compare the complete derived ELF before linking.
   const here = name=>fileURLToPath(new URL(name,import.meta.url))
   const inc = join(h,"experiments/hia_arm64_entry_binding")
@@ -131,16 +136,58 @@ function replay(dir) {
   need(controls.positive===116 && controls.negative===44 &&
        diagnostics===165 && objects===141 && refusals===44,"coverage")
   console.log("HIA-FLAGS-NATIVE",JSON.stringify({launches,diagnostics,objects,refusals,controls}))
+  if (bootstrap) {
+    const vector = ascii(local("../hia_arm64_neon/vector.hepta.inc"))
+    need(digest(vector)==="34a9b711cd9ec175216fb354a3f48a11643878d2ecac39c4d3536d9f19d25f2a","NEON assembler")
+    const vectorCore=native.frontend(vector)
+    need(digest(vectorCore)==="3c6fc882ade28d83f092d1b12d94f6bb50cd08bcd5e6ef12545aba7df95c64eb","NEON Core")
+    const approved=check(vectorCore)
+    console.log("HIA-NEON-CORE",vectorCore.length,digest(vectorCore),approved.toString("hex"))
+    need(approved.length===4 && approved.readUInt32LE()===0,"NEON admission")
+    const image=assembler(vector)
+    const neon=install("neon",image,"0eafb5dcb2ab55dbfeeb75400a4ac20fc77dbc1edf185118fcf06c9738e7b787")
+    const bindings=pinned("../hia_arm64_neon/bindings.json","694f781c5795da683f7715aa6395e0be438ec54181deb289a9fad43a9f8d8f30")
+    const vectors=JSON.parse(local("../hia_arm64_neon/plans.json"))
+    for (const item of bindings.cases) {
+      const plan=ascii(vectors[item.name.slice(10)])
+      need(digest(plan)===item.plan,"plan "+item.name)
+      const obj=neon(plan)
+      need(digest(obj)===item.objects[0].sha256,"vector ELF "+item.name)
+      const changed=plan.slice()
+      changed[0]=0
+      neon(changed,75)
+    }
+    need(bindings.cases.length===5,"NEON cases")
+    console.log("HIA-NEON-NATIVE",digest(image),bindings.cases.length)
+    const path=here("../hia_call_bootstrap/run.mjs")
+    const out=execFileSync(process.execPath,[path,h,"native",join(dir,"a0"),
+      join(dir,"admission"),digest(app)],{cwd:dir,env:{...options.env,TMPDIR:dir},
+      timeout:1800000,maxBuffer:4194304,stdio:["ignore","pipe","inherit"]})
+    const proof=JSON.parse(out.toString("utf8"))
+    need(proof.comparisons===42 && proof.objectEmissions===84 && proof.rejections===161 &&
+      proof.applicationRuns===0 && proof.generations.length===4 &&
+      proof.generations.every(s=>s===seedHash),"call bootstrap")
+    console.log("HIA-CALL-BOOTSTRAP",JSON.stringify(proof))
+  }
 }
 
 if (seed==="--prepare") process.stdout.write(JSON.stringify(report,null,2)+"\n")
 else {
-  need(process.platform==="linux" && process.arch==="arm64","Linux ARM64 only")
-  const dir=mkdtempSync(join(resolve(tmpdir()),"hia-flags-"))
-  try {
-    chmodSync(dir,0o700)
-    replay(dir)
-  } finally {
-    rmSync(dir,{recursive:true,force:true})
+  const boot=standalone(setup.ctx.inputs[7],digest)
+  const stamps=pinned("standalone.json","7d5460db5631dcf029a3ce108df0bd181740749882d7274a91b6c49542bccdb8")
+  need(JSON.stringify(boot.record)===JSON.stringify(stamps.seed),"standalone seed receipt")
+  if (seed==="--standalone") {
+    const raw=JSON.stringify(retained(boot,modules,digest),null,2)+"\n"
+    need(raw===local("standalone.json"),"standalone receipts")
+    process.stdout.write(raw)
+  } else {
+    need(process.platform==="linux" && process.arch==="arm64","Linux ARM64 only")
+    const dir=mkdtempSync(join(resolve(tmpdir()),"hia-flags-"))
+    try {
+      chmodSync(dir,0o700)
+      replay(dir,boot,stamps)
+    } finally {
+      rmSync(dir,{recursive:true,force:true})
+    }
   }
 }

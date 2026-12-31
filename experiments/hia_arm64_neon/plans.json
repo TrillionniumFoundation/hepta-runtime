@@ -1,0 +1,7 @@
+{
+  "mix": "HIAVEC01 2 hia_batch_mix\ncmhi v2 v1 v0\nmul v3 v0 v1\neor v4 v0 v1\nbsl v2 v3 v4\nret v2\n",
+  "exchange": "HIAVEC01 3 hia_batch_exchange\nshl.31 v2 v2\nsshr.31 v2 v2\nbsl v2 v1 v0\nret v2\n",
+  "logic": "HIAVEC01 6 hia_batch_logic\nbic v6 v3 v2\nadd v16 v0 v1\norr v6 v6 v4\ncmhi v20 v3 v2\neor v7 v6 v5\ncmeq v18 v0 v1\nmul v16 v16 v7\ncmhs v21 v5 v4\ncmhi v22 v0 v5\ncmeq v19 v1 v2\norr v21 v21 v22\nsub v17 v16 v3\nand v20 v20 v21\nbsl v19 v7 v16\nbsl v18 v17 v6\nbsl v20 v19 v18\nret v20\n",
+  "saturate": "HIAVEC01 2 hia_batch_saturate\nadd v2 v0 v1\ncmhi v1 v0 v2\norr v0 v1 v2\nret v0\n",
+  "z": "HIAVEC01 2 hia_batch_z\nshl.16 v2 v0\nadd v0 v0 v1\nadd v0 v0 v2\nret v0\n"
+}
