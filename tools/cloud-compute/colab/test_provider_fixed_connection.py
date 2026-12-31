@@ -53,7 +53,18 @@ class ProviderConnectionTests(unittest.TestCase):
         provider.session = SimpleNamespace(url="https://example.invalid", token="fixture-only")
         provider.runtime = None
         self.provider, self.messages = provider, messages
-        with patch.dict(sys.modules, {"colab_cli": package,
+        # This unit fixture isolates the provider/guard handoff. The separate
+        # actual-SDK qualifier preserves manager.client and WSSession themselves.
+        def initialize_fixture(channels, fixed_session):
+            self.assertIs(channels, fixture.channels)
+            self.assertEqual(fixed_session, SID)
+            self.assertNotIn("channels.start", calls)
+            calls.append("initialize_fresh_wire_session")
+            channels.session.session = fixed_session
+            return {"fixture_only": True}
+
+        with patch("fixed_kernel_connection.initialize_pinned_sdk_wire_session",
+                   initialize_fixture), patch.dict(sys.modules, {"colab_cli": package,
                                     "colab_cli.runtime": runtime_module,
                                     "jupyter_kernel_client": sdk}):
             return provider.execute({"wall_seconds": 600}, "fixture-wrapper", messages.append_hook)
@@ -62,9 +73,17 @@ class ProviderConnectionTests(unittest.TestCase):
         fixture = Fixture()
         self.assertEqual(self.run_provider(fixture), ["fixture-result"])
         self.assertEqual(fixture.calls, ["construct_runtime", "factory.GET",
-                         "channels.start", "hook", "execute_code"])
+                         "initialize_fresh_wire_session", "channels.start", "hook", "execute_code"])
         self.assertFalse(fixture.client._own_kernel)
         self.assertTrue(all(not row["connector_sent_execute_request"] for row in self.messages))
+
+    def test_fresh_wire_identity_is_bound_before_channel_start(self):
+        fixture = Fixture(session_id=OTHER)
+        self.assertEqual(self.run_provider(fixture), ["fixture-result"])
+        self.assertEqual(fixture.channels.session.session, SID)
+        self.assertEqual(fixture.calls.count("initialize_fresh_wire_session"), 1)
+        self.assertLess(fixture.calls.index("initialize_fresh_wire_session"),
+                        fixture.calls.index("channels.start"))
 
     def test_fixed_model_missing_blocks_normal_science_entry(self):
         fixture = Fixture(model_id=None)
@@ -83,8 +102,9 @@ class ProviderConnectionTests(unittest.TestCase):
         self.assertNotIn("channels.start", fixture.calls)
         self.assertNotIn("execute_code", fixture.calls)
 
-    def test_changed_session_blocks_normal_science_entry(self):
+    def test_changed_cached_session_blocks_normal_science_entry(self):
         fixture = Fixture(session_id=OTHER)
+        fixture.runtime._kernel_client = fixture.client
         with self.assertRaises(FixedKernelConnectionError):
             self.run_provider(fixture)
         self.assertNotIn("channels.start", fixture.calls)
