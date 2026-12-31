@@ -1,0 +1,509 @@
+{
+  "schema": "hepta.runtime.current-main-pre-writer-source-snapshot.v1",
+  "status": "PRE_WRITER_UNQUALIFIED",
+  "commit": "85fe369f64e58ad43c609cccf44d20cb593e31c7",
+  "tree": "72d4d8d4fd15da4874fb6d436a81f238a4172c6e",
+  "parents": [
+    "8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+    "ee6104c5008e589a57405c9857360b9ac10e8391"
+  ],
+  "branch": "staging/hia-runtime-main-merge-source-a79e-r1",
+  "source": {
+    "files": 12212,
+    "bytes": 481087695,
+    "delta": 143647,
+    "changedRoots": [
+      "docs",
+      "hia",
+      "src",
+      "tools"
+    ]
+  },
+  "raw_commit": {
+    "blob": "a524e70c1c993c1cd0c718356c53266cafd25dbe",
+    "bytes": 788,
+    "sha256": "33d3c1aefb6a357f29fbaf4c036363253c447e5650593ea3735e578ea7d828c0",
+    "source": "tree 72d4d8d4fd15da4874fb6d436a81f238a4172c6e\nparent 8997a4cc2aacc5ea2421451f2cd3e24abd2b5029\nparent ee6104c5008e589a57405c9857360b9ac10e8391\nauthor Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798728761 -0500\ncommitter Qian QI <102159240+ProfHepta@users.noreply.github.com> 1798728761 -0500\n\nstaging: preserve Runtime main and reviewed repair inputs [skip ci]\n\nUnqualified pre-writer source snapshot with both original parents. Preserve seven main Colab changes, seven original audit files, the strict catalog inverse repair and the canonical README author transformation. The source pair still selects Core05; final Core selection and all authoritative registry/ancestry writers remain pending. This snapshot is only an immutable checkout input for source/component controls."
+  },
+  "changes": [
+    {
+      "path": "docs/audit/20261230-generation-capture-source-pair.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bda409f18db85519f57ca7523d0bb117c9c0c7dc",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261230-hia-native-coverage-scope.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7f889a08e758e798895fcfbed2d2a1bf59e5c9c6",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261231-hia-audited-native-89d-cancellation.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b18037965437d523964d4f15a517f0dfb9b7ee99",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261231-hia-ci-terminals-89d-6d-4959.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8241343cba296c93432678772b00be9d23eb9008",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261231-hia-m3-4959d900.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b62bb7a4b6837a060c29540a6dfa98ab159cff77",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261231-hia-source-pair-4959d900.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22e858cbb7c6ab503fe72a3bf07141e3cc111f63",
+      "origin": "exact main"
+    },
+    {
+      "path": "docs/audit/20261231-hia-source-pair-update.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1bf0e4b8215021df6d3b5bb4c0aad095f1a8a1ae",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b4257dedf08a193a9ed0f92ca49450ca7cfa40f",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/fixed_kernel_connection.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3a21e6619e4ed3e0266b3e74acd57bc124552eff",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/hepta_colab.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7466de5111ecf9782cc4d1fbdc4475036820912d",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/qualify_fixed_kernel_sdk.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "09ee0ed032bc4451c04b92dab4901419bbed2c6d",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/remote_runner.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f2e3b9c6e6d3fbd68027d285fd37a0c7bd2ce333",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_fixed_kernel_connection.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "357c3361edee1ece95d94150d6d38a2d5f5ac88b",
+      "origin": "exact main"
+    },
+    {
+      "path": "tools/cloud-compute/colab/test_provider_fixed_connection.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46237c553f6efb35736c4fd25cde97eba0c7b846",
+      "origin": "exact main"
+    },
+    {
+      "path": "hia/authoring/current_registry_source_v2/integrate_source.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d3d84bd538947da57fa68dbb36309c448de45bd2",
+      "origin": "reviewed canonical author"
+    },
+    {
+      "path": "hia/native/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "559efb4de4d352a8ce07cbdb7714b479f76f75cc",
+      "origin": "pre-writer expected main scope and existing899 registration block"
+    },
+    {
+      "path": "src/mcp/hia_current_catalog_tests.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "414a2c8c6b3957b219dca0e3078f0d4a8721e604",
+      "origin": "reviewed strict module catalog inverse plus 4 new controls"
+    }
+  ],
+  "colab_merge": {
+    "schema": "hepta.audit.runtime-current-main-colab-preservation.v1",
+    "base": "2c23c7f0e7d4025c74fd4e06e79724c695d49fdc",
+    "main": "ee6104c5008e589a57405c9857360b9ac10e8391",
+    "runtime": "8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+    "runtime_equals_base_all_17_entries": true,
+    "base_rows": [
+      {
+        "name": "account_launcher.py",
+        "path": "tools/cloud-compute/colab/account_launcher.py",
+        "sha": "a6488f58e6467b45308377c51cc02a19ed2048c0",
+        "size": 8916,
+        "type": "file"
+      },
+      {
+        "name": "authorize_colab.py",
+        "path": "tools/cloud-compute/colab/authorize_colab.py",
+        "sha": "13e2902f5da09315dcb3821fe0b20efeee31e026",
+        "size": 17919,
+        "type": "file"
+      },
+      {
+        "name": "hepta_colab.py",
+        "path": "tools/cloud-compute/colab/hepta_colab.py",
+        "sha": "2a020099b72b3353c16e4528620002f3b1801e73",
+        "size": 48906,
+        "type": "file"
+      },
+      {
+        "name": "launch_authorization.py",
+        "path": "tools/cloud-compute/colab/launch_authorization.py",
+        "sha": "746bcdbf54ac90f5b44dd2598c1675206de9f6dc",
+        "size": 2970,
+        "type": "file"
+      },
+      {
+        "name": "manage_colab.py",
+        "path": "tools/cloud-compute/colab/manage_colab.py",
+        "sha": "af9fa14e546d7d3a38b9720837e3c1153f30f969",
+        "size": 43826,
+        "type": "file"
+      },
+      {
+        "name": "profile.example.json",
+        "path": "tools/cloud-compute/colab/profile.example.json",
+        "sha": "0c92baf815443e6645f5b95b5844927b6e9dbe12",
+        "size": 572,
+        "type": "file"
+      },
+      {
+        "name": "README.md",
+        "path": "tools/cloud-compute/colab/README.md",
+        "sha": "83a5deb556f7a10ae1bd2c10dd9171e65e01990c",
+        "size": 24217,
+        "type": "file"
+      },
+      {
+        "name": "release_dispatcher.py",
+        "path": "tools/cloud-compute/colab/release_dispatcher.py",
+        "sha": "6ca97166a618e41c3737357999f5c07548b71f55",
+        "size": 21033,
+        "type": "file"
+      },
+      {
+        "name": "remote_runner.py",
+        "path": "tools/cloud-compute/colab/remote_runner.py",
+        "sha": "4915c3752977871e0d400ec5b15cc653eb65f2ab",
+        "size": 10781,
+        "type": "file"
+      },
+      {
+        "name": "requirements.constraints.txt",
+        "path": "tools/cloud-compute/colab/requirements.constraints.txt",
+        "sha": "2c3a33daa95f2017f67179640f4e395067703e6a",
+        "size": 1142,
+        "type": "file"
+      },
+      {
+        "name": "requirements.resolved.txt",
+        "path": "tools/cloud-compute/colab/requirements.resolved.txt",
+        "sha": "be5d56eeb25c26d2e6b4bdfc26ff4c1937f1abe2",
+        "size": 1258,
+        "type": "file"
+      },
+      {
+        "name": "test_bind_ledger.py",
+        "path": "tools/cloud-compute/colab/test_bind_ledger.py",
+        "sha": "732f5bd22b80013ab7dff2c6abcb5fde75c0c536",
+        "size": 3573,
+        "type": "file"
+      },
+      {
+        "name": "test_cleanup_unstarted.py",
+        "path": "tools/cloud-compute/colab/test_cleanup_unstarted.py",
+        "sha": "b9ec56f4e0e09715a15febd0cf022c0b48419874",
+        "size": 11884,
+        "type": "file"
+      },
+      {
+        "name": "test_observation_errors.py",
+        "path": "tools/cloud-compute/colab/test_observation_errors.py",
+        "sha": "9bfb08daff739327a692ca65c55a216bcaa452ef",
+        "size": 7641,
+        "type": "file"
+      },
+      {
+        "name": "test_release_dispatcher.py",
+        "path": "tools/cloud-compute/colab/test_release_dispatcher.py",
+        "sha": "4ba61687975286738ebc03fd152f4607a0920475",
+        "size": 22868,
+        "type": "file"
+      },
+      {
+        "name": "test_remote_runner.py",
+        "path": "tools/cloud-compute/colab/test_remote_runner.py",
+        "sha": "8fbb0feb9dc6814d0d1cc3263a20428edaee4508",
+        "size": 2865,
+        "type": "file"
+      },
+      {
+        "name": "test_scoped_profiles.py",
+        "path": "tools/cloud-compute/colab/test_scoped_profiles.py",
+        "sha": "083ef138a41fdaf4fc8f132535de13fe21b96840",
+        "size": 11626,
+        "type": "file"
+      }
+    ],
+    "runtime_rows": [
+      {
+        "name": "account_launcher.py",
+        "path": "tools/cloud-compute/colab/account_launcher.py",
+        "sha": "a6488f58e6467b45308377c51cc02a19ed2048c0",
+        "size": 8916,
+        "type": "file"
+      },
+      {
+        "name": "authorize_colab.py",
+        "path": "tools/cloud-compute/colab/authorize_colab.py",
+        "sha": "13e2902f5da09315dcb3821fe0b20efeee31e026",
+        "size": 17919,
+        "type": "file"
+      },
+      {
+        "name": "hepta_colab.py",
+        "path": "tools/cloud-compute/colab/hepta_colab.py",
+        "sha": "2a020099b72b3353c16e4528620002f3b1801e73",
+        "size": 48906,
+        "type": "file"
+      },
+      {
+        "name": "launch_authorization.py",
+        "path": "tools/cloud-compute/colab/launch_authorization.py",
+        "sha": "746bcdbf54ac90f5b44dd2598c1675206de9f6dc",
+        "size": 2970,
+        "type": "file"
+      },
+      {
+        "name": "manage_colab.py",
+        "path": "tools/cloud-compute/colab/manage_colab.py",
+        "sha": "af9fa14e546d7d3a38b9720837e3c1153f30f969",
+        "size": 43826,
+        "type": "file"
+      },
+      {
+        "name": "profile.example.json",
+        "path": "tools/cloud-compute/colab/profile.example.json",
+        "sha": "0c92baf815443e6645f5b95b5844927b6e9dbe12",
+        "size": 572,
+        "type": "file"
+      },
+      {
+        "name": "README.md",
+        "path": "tools/cloud-compute/colab/README.md",
+        "sha": "83a5deb556f7a10ae1bd2c10dd9171e65e01990c",
+        "size": 24217,
+        "type": "file"
+      },
+      {
+        "name": "release_dispatcher.py",
+        "path": "tools/cloud-compute/colab/release_dispatcher.py",
+        "sha": "6ca97166a618e41c3737357999f5c07548b71f55",
+        "size": 21033,
+        "type": "file"
+      },
+      {
+        "name": "remote_runner.py",
+        "path": "tools/cloud-compute/colab/remote_runner.py",
+        "sha": "4915c3752977871e0d400ec5b15cc653eb65f2ab",
+        "size": 10781,
+        "type": "file"
+      },
+      {
+        "name": "requirements.constraints.txt",
+        "path": "tools/cloud-compute/colab/requirements.constraints.txt",
+        "sha": "2c3a33daa95f2017f67179640f4e395067703e6a",
+        "size": 1142,
+        "type": "file"
+      },
+      {
+        "name": "requirements.resolved.txt",
+        "path": "tools/cloud-compute/colab/requirements.resolved.txt",
+        "sha": "be5d56eeb25c26d2e6b4bdfc26ff4c1937f1abe2",
+        "size": 1258,
+        "type": "file"
+      },
+      {
+        "name": "test_bind_ledger.py",
+        "path": "tools/cloud-compute/colab/test_bind_ledger.py",
+        "sha": "732f5bd22b80013ab7dff2c6abcb5fde75c0c536",
+        "size": 3573,
+        "type": "file"
+      },
+      {
+        "name": "test_cleanup_unstarted.py",
+        "path": "tools/cloud-compute/colab/test_cleanup_unstarted.py",
+        "sha": "b9ec56f4e0e09715a15febd0cf022c0b48419874",
+        "size": 11884,
+        "type": "file"
+      },
+      {
+        "name": "test_observation_errors.py",
+        "path": "tools/cloud-compute/colab/test_observation_errors.py",
+        "sha": "9bfb08daff739327a692ca65c55a216bcaa452ef",
+        "size": 7641,
+        "type": "file"
+      },
+      {
+        "name": "test_release_dispatcher.py",
+        "path": "tools/cloud-compute/colab/test_release_dispatcher.py",
+        "sha": "4ba61687975286738ebc03fd152f4607a0920475",
+        "size": 22868,
+        "type": "file"
+      },
+      {
+        "name": "test_remote_runner.py",
+        "path": "tools/cloud-compute/colab/test_remote_runner.py",
+        "sha": "8fbb0feb9dc6814d0d1cc3263a20428edaee4508",
+        "size": 2865,
+        "type": "file"
+      },
+      {
+        "name": "test_scoped_profiles.py",
+        "path": "tools/cloud-compute/colab/test_scoped_profiles.py",
+        "sha": "083ef138a41fdaf4fc8f132535de13fe21b96840",
+        "size": 11626,
+        "type": "file"
+      }
+    ],
+    "main_colab_delta": [
+      {
+        "path": "tools/cloud-compute/colab/README.md",
+        "status": "modified",
+        "after_blob": "1b4257dedf08a193a9ed0f92ca49450ca7cfa40f",
+        "before": {
+          "name": "README.md",
+          "path": "tools/cloud-compute/colab/README.md",
+          "sha": "83a5deb556f7a10ae1bd2c10dd9171e65e01990c",
+          "size": 24217,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/README.md?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+          "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/README.md",
+          "git_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/83a5deb556f7a10ae1bd2c10dd9171e65e01990c",
+          "download_url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-runtime/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/README.md",
+          "type": "file",
+          "_links": {
+            "self": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/README.md?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+            "git": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/83a5deb556f7a10ae1bd2c10dd9171e65e01990c",
+            "html": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/README.md"
+          }
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/fixed_kernel_connection.py",
+        "status": "added",
+        "after_blob": "3a21e6619e4ed3e0266b3e74acd57bc124552eff",
+        "before": null
+      },
+      {
+        "path": "tools/cloud-compute/colab/hepta_colab.py",
+        "status": "modified",
+        "after_blob": "7466de5111ecf9782cc4d1fbdc4475036820912d",
+        "before": {
+          "name": "hepta_colab.py",
+          "path": "tools/cloud-compute/colab/hepta_colab.py",
+          "sha": "2a020099b72b3353c16e4528620002f3b1801e73",
+          "size": 48906,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/hepta_colab.py?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+          "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/hepta_colab.py",
+          "git_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/2a020099b72b3353c16e4528620002f3b1801e73",
+          "download_url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-runtime/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/hepta_colab.py",
+          "type": "file",
+          "_links": {
+            "self": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/hepta_colab.py?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+            "git": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/2a020099b72b3353c16e4528620002f3b1801e73",
+            "html": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/hepta_colab.py"
+          }
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/qualify_fixed_kernel_sdk.py",
+        "status": "added",
+        "after_blob": "09ee0ed032bc4451c04b92dab4901419bbed2c6d",
+        "before": null
+      },
+      {
+        "path": "tools/cloud-compute/colab/remote_runner.py",
+        "status": "modified",
+        "after_blob": "f2e3b9c6e6d3fbd68027d285fd37a0c7bd2ce333",
+        "before": {
+          "name": "remote_runner.py",
+          "path": "tools/cloud-compute/colab/remote_runner.py",
+          "sha": "4915c3752977871e0d400ec5b15cc653eb65f2ab",
+          "size": 10781,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/remote_runner.py?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+          "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/remote_runner.py",
+          "git_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/4915c3752977871e0d400ec5b15cc653eb65f2ab",
+          "download_url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-runtime/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/remote_runner.py",
+          "type": "file",
+          "_links": {
+            "self": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/tools/cloud-compute/colab/remote_runner.py?ref=8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+            "git": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs/4915c3752977871e0d400ec5b15cc653eb65f2ab",
+            "html": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/8997a4cc2aacc5ea2421451f2cd3e24abd2b5029/tools/cloud-compute/colab/remote_runner.py"
+          }
+        }
+      },
+      {
+        "path": "tools/cloud-compute/colab/test_fixed_kernel_connection.py",
+        "status": "added",
+        "after_blob": "357c3361edee1ece95d94150d6d38a2d5f5ac88b",
+        "before": null
+      },
+      {
+        "path": "tools/cloud-compute/colab/test_provider_fixed_connection.py",
+        "status": "added",
+        "after_blob": "46237c553f6efb35736c4fd25cde97eba0c7b846",
+        "before": null
+      }
+    ],
+    "project_execution": false,
+    "merged_ref_written": false
+  },
+  "readme_author_review": {
+    "blob": "ab6369f5b345c07e38c1054b06f0035a474a47f2",
+    "bytes": 197187,
+    "sha256": "de72973df95dbb9fb557e2196ce571f62b5b052a77ac40e455483a011cab7723"
+  },
+  "rust_repair_review": {
+    "blob": "d39e2433bc92f8e41b34a85203a0ee904a8c553b",
+    "bytes": 617889,
+    "sha256_prefix": "e88a0c7f"
+  },
+  "source_pair_still_core05": true,
+  "final_core_pending": true,
+  "all_original_authoritative_writers_pending": true,
+  "component_execution_claims": 0,
+  "root_top_level_changes_exact": [
+    "docs",
+    "hia",
+    "src",
+    "tools"
+  ]
+}
