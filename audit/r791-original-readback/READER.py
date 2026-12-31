@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Read original common/complete evidence with an explicit 8 MiB console profile; no execution."""
+"""Return exact pinned original reports through bounded lossless Z_FIXED transport; no execution."""
 from __future__ import annotations
 import argparse,base64,hashlib,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request,zipfile,zlib
 from pathlib import Path,PurePosixPath
-SCHEMA="hepta.audit.runtime-r791-complete-artifact-readback.v2"
+SCHEMA="hepta.audit.runtime-r791-pinned-report-transport.v1"
 REPO="TrillionniumFoundation/hepta-runtime"
 HEAD="79153092928a94ba2c57e35cb6dd0148644e6ded"
 RUN=52910849249
 LIMITS={"whole_seconds":240,"download_seconds":120,"finalization_reserve_seconds":5,
  "archive_bytes":512<<20,"member_bytes":2<<30,"expanded_bytes":8<<30,"members":65536,
- "selected_file_bytes":8<<20,"selected_total_bytes":64<<20,"selected_files":2048,"console_raw_bytes":8<<20,"console_file_bytes":1<<20,"console_wire_bytes":16<<20,"console_records":256}
+ "selected_file_bytes":64<<20,"selected_total_bytes":64<<20,"selected_files":32,"console_raw_bytes":8<<20,"console_file_bytes":1<<20,"console_wire_bytes":16<<20,"console_records":256}
 SCOPE={"project_executions":0,"generator_executions":0,"native_executions":0,"artifacts_executed":False,
  "source_qualification_transferred":False,"macos_qualified":False,"installation_qualified":False,"final_runtime_tuple":None}
 def need(value,message):
@@ -112,16 +112,23 @@ def download(source,token,deadline,target):
  left(end)
  return {"path":str(target),"bytes":size,"sha256":digest.hexdigest(),
          "elapsed_seconds":time.monotonic()-started,"redirect_authorization_sent":False}
-def selection(info):
- if info.is_dir():return None
- name=PurePosixPath(info.filename).name.lower()
- words=("report","summary","manifest","qualification","receipt","owner","result","inventory","readback","handoff","terminal","admission")
- if name.endswith(".json") and (any(x in name for x in words) or name in ("tests.json","exit.json","returned.json","input.json")):
-  return (0 if name in ("report.json","summary.json","manifest.json","returned.json") else 1,
-          len(PurePosixPath(info.filename).parts),info.filename)
- if name.endswith((".stderr",".stdout",".stderr.log",".stdout.log")) or name in ("stdout.bin","stderr.bin"):
-  return (2,len(PurePosixPath(info.filename).parts),info.filename)
- return None
+def compressed_original(raw,deadline):
+ need(len(raw)<=LIMITS["selected_file_bytes"],"explicit original report byte bound")
+ compressor=zlib.compressobj(level=9,method=zlib.DEFLATED,wbits=15,memLevel=8,strategy=zlib.Z_FIXED)
+ chunks=[];size=0
+ for offset in range(0,len(raw),1<<20):
+  left(deadline)
+  block=compressor.compress(raw[offset:offset+(1<<20)])
+  size+=len(block);need(size<=LIMITS["console_raw_bytes"],"fixed compressed report bound");chunks.append(block)
+ block=compressor.flush();size+=len(block)
+ need(size<=LIMITS["console_raw_bytes"],"fixed compressed report flush bound");chunks.append(block)
+ packed=b"".join(chunks);left(deadline)
+ decoder=zlib.decompressobj(wbits=15)
+ restored=decoder.decompress(packed,len(raw)+1)
+ need(decoder.eof and not decoder.unconsumed_tail and not decoder.unused_data and restored==raw,
+      "complete standard zlib roundtrip differs")
+ left(deadline)
+ return packed
 
 def read_archive(source,token,deadline,out,report,manifest,console):
  actual=api("/actions/artifacts/"+str(source["artifact"]["id"]),token,deadline,out/"ARTIFACT_API.json")
@@ -136,13 +143,24 @@ def read_archive(source,token,deadline,out,report,manifest,console):
   infos=archive.infolist()
   need(0<len(infos)<=LIMITS["members"] and len({x.filename for x in infos})==len(infos),"duplicate or unbounded ZIP membership")
   need(sum(x.file_size for x in infos)<=LIMITS["expanded_bytes"],"expanded read-only observation bound exceeded")
-  candidates=sorted((selection(x),x) for x in infos if selection(x) is not None)
-  chosen=set();selected_bytes=0
-  for priority,info in candidates:
-   if len(chosen)<LIMITS["selected_files"] and info.file_size<=LIMITS["selected_file_bytes"] and selected_bytes+info.file_size<=LIMITS["selected_total_bytes"]:
-    chosen.add(info.filename);selected_bytes+=info.file_size
-   else:manifest["unselected"].append({"original_path":info.filename,"bytes":info.file_size,
-    "reason":"full-original selection bound; whole member still stream-verified"})
+  expected=source["original_reports"]
+  need(type(expected) is list and 0<len(expected)<=LIMITS["selected_files"],"explicit fixed report list required")
+  need(all(type(row) is dict and set(row)=={"original_path","bytes","sha256","crc32"}
+       and type(row["original_path"]) is str and row["original_path"].endswith(".json")
+       and type(row["bytes"]) is int and 0<=row["bytes"]<=LIMITS["selected_file_bytes"]
+       and type(row["sha256"]) is str and re.fullmatch("[a-f0-9]{64}",row["sha256"])
+       and type(row["crc32"]) is int and 0<=row["crc32"]<=0xffffffff for row in expected),
+       "complete fixed original pins required")
+  expected={row["original_path"]:row for row in expected}
+  need(len(expected)==len(source["original_reports"]),"duplicate fixed report path")
+  members={info.filename:info for info in infos}
+  need(set(expected)<=set(members) and sum(row["bytes"] for row in expected.values())<=LIMITS["selected_total_bytes"],
+       "fixed original membership/total bound")
+  for name,row in expected.items():
+   info=members[name]
+   need(not info.is_dir() and info.file_size==row["bytes"] and info.CRC==row["crc32"],
+        "fixed original central-directory pin differs")
+  chosen=set(expected)
   directory=out/"selected";directory.mkdir(mode=0o700)
   for index,info in enumerate(infos):
    left(deadline);name=info.filename
@@ -165,34 +183,83 @@ def read_archive(source,token,deadline,out,report,manifest,console):
    manifest["members"].append(row)
    if parts is not None:
     raw=b"".join(parts);need(pin(raw)=={"bytes":size,"sha256":digest.hexdigest()},"selected complete original differs")
+    need(pin(raw)=={k:expected[name][k] for k in ("bytes","sha256")} and row["crc32"]==expected[name]["crc32"],
+         "complete pinned original differs")
+    document(raw)
     path=directory/(str(index).zfill(6)+"-"+hashlib.sha256(name.encode()).hexdigest()+".bin")
-    ref=save(path,raw);record={"original_path":name,"retained":ref,"priority":selection(info)[0]}
+    ref=save(path,raw);record={"original_path":name,"retained":ref,"priority":0}
     manifest["selected"].append(record);selected[name]=(raw,record)
   manifest["all_members_complete"]=True
  left(deadline)
  raw=wire(manifest);report["manifest"]=save(out/"MANIFEST.json",raw)
  need(len(raw)<=LIMITS["console_raw_bytes"]//2,"complete manifest exceeds the declared console budget")
  emit("MANIFEST.json",raw,{"artifact":source["artifact"]["id"]},console)
- for name,(raw,record) in sorted(selected.items(),key=lambda item:(item[1][1]["priority"],len(PurePosixPath(item[0]).parts),item[0])):
+ for name,(raw,record) in sorted(selected.items()):
   left(deadline)
-  if len(raw)<=LIMITS["console_file_bytes"] and console["bytes"]+len(raw)<=LIMITS["console_raw_bytes"]-(512<<10) and console["records"]<LIMITS["console_records"]-1 and console_fits("ORIGINAL",raw,{"artifact":source["artifact"]["id"],"original_path":name},console):
-   emit("ORIGINAL",raw,{"artifact":source["artifact"]["id"],"original_path":name},console)
-   report["console_originals"].append({"original_path":name,**pin(raw)})
-  else:report["omitted_console_originals"].append({"original_path":name,**pin(raw),
-   "reason":"complete original retained in selected/ and outer ZIP; exceeds console selection budget"})
+  packed=compressed_original(raw,deadline)
+  compressed_ref=save(out/"selected"/(hashlib.sha256(name.encode()).hexdigest()+".zlib"),packed)
+  metadata={"artifact":source["artifact"]["id"],"original_path":name,
+            "encoding":"zlib-rfc1950-fixed-huffman","original":pin(raw)}
+  need(console["bytes"]+len(packed)<=LIMITS["console_raw_bytes"]-(512<<10)
+       and console["records"]<LIMITS["console_records"]-1
+       and console_fits("ORIGINAL_ZLIB_FIXED",packed,metadata,console),
+       "complete fixed report transport exceeds console bound")
+  emit("ORIGINAL_ZLIB_FIXED",packed,metadata,console)
+  report["compressed_originals"].append({"original_path":name,"original":pin(raw),
+   "compressed":compressed_ref,"encoding":metadata["encoding"],"roundtrip_bytes_equal":True})
+ need(len(report["compressed_originals"])==len(source["original_reports"]),"fixed report transport incomplete")
  report["status"]="PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK"
+
+def read_cancellations(plan,token,deadline,out,report,console):
+ report["cancellations"]=[]
+ need([j["id"] for j in plan["cancellation_jobs"]]==[163822830933],"exact original ARM retained consumer job required")
+ for expected in plan["cancellation_jobs"]:
+  directory=out/str(expected["id"]);directory.mkdir(mode=0o700)
+  job=api("/actions/jobs/"+str(expected["id"]),token,deadline,directory/"JOB.json")
+  need(all(job.get(k)==v for k,v in expected.items()) and job["run_id"]==RUN
+       and job["head_sha"]==HEAD and job["status"]=="completed" and job["conclusion"]=="cancelled"
+       and job["runner_id"]==0 and job["steps"]==[]
+       and job["labels"]==["macos-15"],"actual original unassigned ARM cancellation identity differs")
+  pattern=r"https://api\.github\.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/([1-9][0-9]*)"
+  match=re.fullmatch(pattern,job["check_run_url"]);need(match is not None,"same-repository check-run URL required")
+  endpoint="/check-runs/"+match.group(1)
+  check=api(endpoint,token,deadline,directory/"CHECK_RUN.json")
+  need(check["id"]==int(match.group(1)) and check["head_sha"]==HEAD and check["status"]=="completed",
+       "actual check run does not bind the selected original job")
+  count=check["output"]["annotations_count"]
+  need(type(count) is int and 0<=count<=2000,"bounded complete annotations count required")
+  annotations=[]
+  for page in range(1,22):
+   values=api(endpoint+"/annotations?per_page=100&page="+str(page),token,deadline,
+              directory/("ANNOTATIONS_PAGE_"+str(page)+".json"))
+   need(type(values) is list and len(values)<=100,"bounded original annotations page required")
+   annotations.extend(values);need(len(annotations)<=2000,"complete annotation bound exceeded")
+   if len(values)<100:break
+  else:raise RuntimeError("annotation pagination did not terminate")
+  need(len(annotations)==count,"complete actual check annotations count differs")
+  annotation_raw=wire(annotations);annotation_ref=save(directory/"ANNOTATIONS_COMPLETE.json",annotation_raw)
+  refs={}
+  for path in sorted(directory.iterdir()):
+   need(path.is_file() and not path.is_symlink(),"ordinary cancellation evidence required")
+   raw=path.read_bytes();refs[path.name]={"path":str(path),**pin(raw)}
+   emit("CANCELLATION_ORIGINAL",raw,{"job":expected["id"],"original_path":path.name},console)
+  report["cancellations"].append({"job":expected["id"],"check_run":check["id"],
+   "runner_id":job["runner_id"],"steps":len(job["steps"]),"check_conclusion":check["conclusion"],
+   "annotations":annotation_ref,"files":refs,"qualification_inherited":False})
+ report["status"]="PASS_COMPLETE_CANCELLATION_READBACK"
+
 
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument("--plan",type=Path,required=True)
- parser.add_argument("--key",choices=("common","complete"),required=True)
+ parser.add_argument("--key",choices=("common","complete","arm_cancellation"),required=True)
  parser.add_argument("--output",type=Path,required=True)
  args=parser.parse_args()
  os.umask(0o077);started=time.monotonic();deadline=started+LIMITS["whole_seconds"]
  processing=deadline-LIMITS["finalization_reserve_seconds"]
  plan_raw=args.plan.read_bytes();source_raw=Path(__file__).read_bytes();plan=document(plan_raw)
- need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources"}
-      and plan["schema"]=="hepta.audit.runtime-r791-complete-artifact-readback-input.v2"
+ need(set(plan)=={"schema","ready","repository","run","source_head","limits","sources","cancellation_jobs"}
+      and plan["schema"]=="hepta.audit.runtime-r791-pinned-report-transport-input.v1"
       and plan["ready"] is True and plan["repository"]==REPO and plan["run"]==RUN
       and plan["source_head"]==HEAD and plan["limits"]==LIMITS
       and set(plan["sources"])=={"common","complete"},"complete fixed observation plan differs")
@@ -203,7 +270,7 @@ def main():
  selected=plan["sources"].get(args.key)
  report={"schema":SCHEMA,"status":"FAIL","key":args.key,"selected":selected,"limits":LIMITS,
          "error":None,"closure":[],"started_monotonic":started,"reader":pin(source_raw),"plan":pin(plan_raw),
-         "python":sys.version,"console_originals":[],"omitted_console_originals":[],
+         "python":sys.version,"console_originals":[],"omitted_console_originals":[],"compressed_originals":[],
          "nested_archives_opened":False,**SCOPE}
  manifest={"schema":SCHEMA+".members","artifact":None if selected is None else selected["artifact"]["id"],
            "members":[],"all_members_complete":False,"selected":[],"unselected":[]}
@@ -211,7 +278,10 @@ def main():
  try:
   save(out/"PLAN.json",plan_raw);save(out/"READER.py",source_raw)
   need(type(token) is str and bool(token),"read-only Actions token missing")
-  read_archive(selected,token,processing,out,report,manifest,console)
+  need(zlib.decompress(base64.b64decode("eAFzHAVAAAAu2UKH"))==b"A"*262,
+       "fixed reference overlap fixture differs from standard zlib")
+  if args.key=="arm_cancellation":read_cancellations(plan,token,processing,out,report,console)
+  else:read_archive(selected,token,processing,out,report,manifest,console)
  except BaseException as error:
   report["error"]={"type":type(error).__name__,"message":str(error)[:500]}
  finally:
@@ -230,5 +300,5 @@ def main():
   if terminal["elapsed_seconds"]>=LIMITS["whole_seconds"]:terminal["status"]="FAIL"
   save(out/"TERMINAL.json",wire(terminal))
   print("HIA_R791_READBACK_TERMINAL "+wire(terminal).decode(),end="",flush=True)
- return 0 if terminal["status"]=="PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK" and time.monotonic()<deadline else 1
+ return 0 if terminal["status"] in ("PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK","PASS_COMPLETE_CANCELLATION_READBACK") and time.monotonic()<deadline else 1
 if __name__=="__main__":raise SystemExit(main())

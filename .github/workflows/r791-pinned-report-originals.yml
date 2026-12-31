@@ -1,12 +1,13 @@
-name: Read original R791 common and complete artifacts
+name: Return pinned R791 reports and original ARM cancellation
 
 on:
   push:
-    branches: ['audit/hia-r791-large-original-readback-a79e-r2']
+    branches: ['audit/hia-r791-pinned-large-reports-and-arm-cancellation-a79e-r1']
 
 permissions:
   contents: read
   actions: read
+  checks: read
 
 jobs:
   read-originals:
@@ -17,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        key: [common, complete]
+        key: [common, complete, arm_cancellation]
     steps:
       - name: Read only the small external audit carrier
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -31,8 +32,8 @@ jobs:
           import ast, hashlib, pathlib
           root=pathlib.Path("audit/r791-original-readback")
           required={
-            "READER.py":(15456,"1d8d7c952ae683b1e9d6898371c1b76cb8c3ae2c3b9df827afc74218c1b55cd1"),
-            "PLAN.json":(3865,"4d97d42a5af2fe799d505c1b476d6e7e6beffe9bdcb049a5e1040ff77ef6a4ea"),
+            "READER.py":(19693,"f83eca59907af10e81f7a92598ff54c96cfe62dbee840fc305b6345ba79463ed"),
+            "PLAN.json":(9846,"6946b48cd042b14e88fe1fa2d072826eeae9d5bdbe1f97784da7b4eafb0a03bc"),
           }
           for name,(size,digest) in required.items():
               raw=(root/name).read_bytes()
@@ -41,7 +42,7 @@ jobs:
                   ast.parse(raw,filename=str(root/name))
           print("PASS_COMPLETE_FROZEN_READER_AST_AND_PLAN_BYTES; zero project execution")
           PY
-      - name: Read original common or complete archive without executing contents
+      - name: Read exact original reports or ARM cancellation without executing products
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           READBACK_KEY: ${{ matrix.key }}
@@ -55,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r791-original-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: r791-pinned-reports-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/r791-original-${{ matrix.key }}
           include-hidden-files: true
           if-no-files-found: error
