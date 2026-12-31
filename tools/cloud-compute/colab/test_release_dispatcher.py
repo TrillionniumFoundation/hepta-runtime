@@ -1,5 +1,5 @@
 """Offline routing tests. Fixtures contain no credentials and prohibit networking."""
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from dataclasses import asdict
 import hashlib
 import io
@@ -115,7 +115,7 @@ class ReleaseDispatcherTests(unittest.TestCase):
         return result.returncode, json.loads(result.stdout)
 
     def snapshot(self):
-        with sqlite3.connect(self.ledger.path.as_uri() + "?mode=ro", uri=True) as db:
+        with closing(sqlite3.connect(self.ledger.path.as_uri() + "?mode=ro", uri=True)) as db, db:
             return db.execute("SELECT * FROM jobs").fetchall(), db.execute("SELECT * FROM events").fetchall()
 
     def refused(self, argv, code):
@@ -430,7 +430,7 @@ class ReleaseDispatcherTests(unittest.TestCase):
             db.execute("PRAGMA wal_autocheckpoint=0")
             self.submit()
             self.assertTrue(Path(str(self.ledger.path) + "-wal").exists())
-            with sqlite3.connect(self.ledger.path.as_uri() + "?immutable=1", uri=True) as stale:
+            with closing(sqlite3.connect(self.ledger.path.as_uri() + "?immutable=1", uri=True)) as stale, stale:
                 self.assertEqual(stale.execute("SELECT count(*) FROM jobs").fetchone()[0], 0)
             self.assertEqual(self.plan(self.args_submit()).release, "v4")
         finally:

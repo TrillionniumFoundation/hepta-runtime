@@ -33,7 +33,7 @@ SHA256 35c6edd04105452aaa6a4b45908acf57429bfef6879c1abe21e4a7075fcd5c6c.
 
 The 53 natural methods preserve all 49 original assertions and add missing and
 changed transaction-plan cases independently for verify and rollback. Their
-complete discovery with the 91 existing Colab methods is 144. Actual execution
+complete discovery with the 93 Colab methods is 146. Actual execution
 must be established by CI evidence bound to this source revision. The original
 49-method result below and SCOPED_DEPLOYMENT_TEST_RESULT.json retain their exact
 historical source pins; they do not qualify this revision or activate Colab.
