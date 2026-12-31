@@ -1,0 +1,191 @@
+name: Dispatch fixed Core05 Runtime899 original release
+on:
+  push:
+    branches: ['audit/hia-release899-dispatch-a79e-r1']
+    paths: ['.github/workflows/hia-release899-dispatch-a79e.yml']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: hia-release899-dispatch-a79e-r1
+  cancel-in-progress: false
+jobs:
+  dispatch-original:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify exact source and dispatch original workflow once
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+          
+          REPOSITORY = "TrillionniumFoundation/hepta-runtime"
+          SOURCE_SHA = "8997a4cc2aacc5ea2421451f2cd3e24abd2b5029"
+          SOURCE_TREE = "d75ad0fbe1cb2d50011accd87e94e02628a075b2"
+          SOURCE_BRANCH = "audit/hia-release899-source-a79e-r1"
+          DISPATCH_BRANCH = "audit/hia-release899-dispatch-a79e-r1"
+          WORKFLOW_ID = 419120552
+          PINS = {".github/workflows/release.yml":{"bytes":16859,"sha256":"fac3224d8956fafffc040138f4e47ac3e14e5193231f0e6134b598859631a26f"},"config/hia-source-pair.json":{"bytes":1233,"sha256":"9e111f2bdcd4719dbbc3f54aaff3e4b64402d3a310ecf0f5a50e2f3d8c6f3810"},"deploy/contracts/hia-release-pair.json":{"bytes":1013,"sha256":"6c2fe2d95c33ade09a0b564f8938a9e949c341dfa5e5a3f680d7bb77faa718dd"},"deploy/contracts/hia-release-formal.json":{"bytes":1078,"sha256":"2f1b7fc10a403a4c42249acc4faf557048b7fa81ec6b132fc4da29da5164f5d5"}}
+          OUT = Path(os.environ["RUNNER_TEMP"]) / "release899-dispatch"
+          OUT.mkdir(mode=0o700, exist_ok=False)
+          report = {
+              "schema": "hia-original-release-dispatch-v1",
+              "repository": REPOSITORY,
+              "runtime_source_sha": SOURCE_SHA,
+              "core_source_sha": "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
+              "source_branch": SOURCE_BRANCH,
+              "workflow_id": WORKFLOW_ID,
+              "dispatcher_run_id": os.environ["GITHUB_RUN_ID"],
+              "dispatcher_source_sha": os.environ["GITHUB_SHA"],
+              "dispatch_attempts": 0,
+              "product_qualification_passed": False,
+              "observations": [],
+              "status": "started",
+          }
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise RuntimeError("unexpected API redirect refused")
+          opener = urllib.request.build_opener(NoRedirect)
+          token = os.environ["GITHUB_TOKEN"]
+          api = "https://api.github.com/repos/" + REPOSITORY
+          def record_bytes(name, payload):
+              path = OUT / name
+              with path.open("xb") as stream:
+                  stream.write(payload)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              return {"path": name, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
+          def save():
+              with (OUT / "REPORT.json").open("w", encoding="utf-8") as stream:
+                  json.dump(report, stream, indent=2, sort_keys=True)
+                  stream.write("\n")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          def request(path, name, method="GET", body=None):
+              if not path.startswith("/") or ".." in path:
+                  raise RuntimeError("invalid fixed API path")
+              data = None if body is None else json.dumps(body, separators=(",", ":")).encode()
+              req = urllib.request.Request(api + path, data=data, method=method, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": "Bearer " + token,
+                  "X-GitHub-Api-Version": "2026-03-10",
+                  "Content-Type": "application/json",
+                  "User-Agent": "hia-original-release-dispatch",
+              })
+              if data is not None:
+                  report["observations"].append(record_bytes(name + ".request.json", data))
+                  save()
+              try:
+                  with opener.open(req, timeout=30) as response:
+                      payload, code = response.read(), response.status
+              except urllib.error.HTTPError as error:
+                  payload = error.read()
+                  report["observations"].append(record_bytes(name + ".http-error.json", payload))
+                  report["last_http_error"] = error.code
+                  save()
+                  raise RuntimeError("GitHub API HTTP " + str(error.code)) from None
+              report["observations"].append({"method": method, "api_path": path, "http_status": code, **record_bytes(name + ".response.json", payload)})
+              save()
+              return code, json.loads(payload) if payload else None
+          def check_source_ref(label):
+              _, obj = request("/git/ref/heads/" + SOURCE_BRANCH, label)
+              if obj.get("ref") != "refs/heads/" + SOURCE_BRANCH or obj.get("object", {}).get("sha") != SOURCE_SHA or obj.get("object", {}).get("type") != "commit":
+                  raise RuntimeError("immutable source branch binding mismatch")
+          def bind_run(run, label):
+              if run.get("head_sha") != SOURCE_SHA or run.get("event") != "workflow_dispatch" or run.get("workflow_id") != WORKFLOW_ID or run.get("head_branch") != SOURCE_BRANCH:
+                  raise RuntimeError("actual release run identity mismatch")
+              if run.get("path") != ".github/workflows/release.yml":
+                  raise RuntimeError("actual release workflow path mismatch")
+              report["release_run_id"] = run["id"]
+              report["release_run_url"] = run["html_url"]
+              report["release_run_status"] = run["status"]
+              report["release_run_conclusion"] = run["conclusion"]
+              report["status"] = label
+              save()
+          try:
+              if os.environ["GITHUB_REPOSITORY"] != REPOSITORY or os.environ["GITHUB_REF"] != "refs/heads/" + DISPATCH_BRANCH or os.environ["GITHUB_EVENT_NAME"] != "push" or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+                  raise RuntimeError("dispatcher invocation outside exact one-shot context")
+              check_source_ref("source-ref-initial")
+              _, commit = request("/git/commits/" + SOURCE_SHA, "source-commit")
+              if commit.get("sha") != SOURCE_SHA or commit.get("tree", {}).get("sha") != SOURCE_TREE:
+                  raise RuntimeError("runtime commit or tree differs")
+              _, workflow = request("/actions/workflows/" + str(WORKFLOW_ID), "original-workflow")
+              if workflow.get("id") != WORKFLOW_ID or workflow.get("path") != ".github/workflows/release.yml" or workflow.get("state") != "active":
+                  raise RuntimeError("original private release workflow is unavailable")
+              for index, (path, pin) in enumerate(PINS.items()):
+                  _, obj = request("/contents/" + path + "?ref=" + SOURCE_SHA, "source-pin-" + str(index))
+                  if obj.get("encoding") != "base64" or obj.get("type") != "file":
+                      raise RuntimeError("unexpected source leaf encoding")
+                  body = base64.b64decode(obj["content"].replace("\n", ""), validate=True)
+                  if len(body) != pin["bytes"] or hashlib.sha256(body).hexdigest() != pin["sha256"]:
+                      raise RuntimeError("original release source pin differs: " + path)
+                  report["observations"].append({"source_path": path, **record_bytes("source-pin-" + str(index) + ".original", body)})
+                  save()
+              query = "/actions/workflows/" + str(WORKFLOW_ID) + "/runs?event=workflow_dispatch&head_sha=" + SOURCE_SHA + "&per_page=100"
+              _, runs = request(query, "existing-release-runs")
+              if runs.get("total_count", 0) > 100:
+                  raise RuntimeError("existing release run inventory is truncated")
+              existing = [run for run in runs["workflow_runs"] if run.get("head_sha") == SOURCE_SHA and run.get("event") == "workflow_dispatch" and run.get("workflow_id") == WORKFLOW_ID]
+              if existing:
+                  if len(existing) != 1:
+                      raise RuntimeError("multiple existing release runs require readback")
+                  bind_run(existing[0], "existing-release-bound-no-new-dispatch")
+              else:
+                  check_source_ref("source-ref-before-dispatch")
+                  report["dispatch_attempts"] = 1
+                  report["status"] = "single-dispatch-request-started"
+                  save()
+                  code, response = request("/actions/workflows/" + str(WORKFLOW_ID) + "/dispatches", "dispatch-once", "POST", {"ref": SOURCE_BRANCH})
+                  if code not in (200, 204):
+                      raise RuntimeError("unexpected workflow dispatch response")
+                  report["status"] = "dispatch-accepted-awaiting-identity"
+                  save()
+                  run_id = response.get("workflow_run_id") if isinstance(response, dict) else None
+                  bound = False
+                  for attempt in range(12):
+                      if run_id is not None:
+                          _, run = request("/actions/runs/" + str(int(run_id)), "release-run-" + str(attempt))
+                          bind_run(run, "dispatched-and-bound")
+                          bound = True
+                          break
+                      _, runs = request(query, "release-run-search-" + str(attempt))
+                      matches = [run for run in runs["workflow_runs"] if run.get("head_sha") == SOURCE_SHA and run.get("event") == "workflow_dispatch" and run.get("workflow_id") == WORKFLOW_ID and run.get("head_branch") == SOURCE_BRANCH]
+                      if len(matches) > 1:
+                          raise RuntimeError("multiple new release runs observed")
+                      if matches:
+                          bind_run(matches[0], "dispatched-and-bound")
+                          bound = True
+                          break
+                      time.sleep(3)
+                  if not bound:
+                      raise RuntimeError("accepted dispatch not yet visible; no retry authorized")
+              print(json.dumps({key: report[key] for key in ("status", "runtime_source_sha", "core_source_sha", "dispatch_attempts", "release_run_id", "release_run_url", "product_qualification_passed")}, sort_keys=True))
+          except BaseException as error:
+              report["status"] = "failed-or-dispatch-outcome-unconfirmed"
+              report["error_type"] = type(error).__name__
+              report["error"] = str(error).replace(token, "[REDACTED]")
+              save()
+              print(json.dumps({"status": report["status"], "dispatch_attempts": report["dispatch_attempts"], "error_type": report["error_type"], "error": report["error"]}, sort_keys=True))
+              sys.exit(1)
+          PY
+      - name: Retain exact dispatch request and original responses
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-release899-dispatch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release899-dispatch/
+          if-no-files-found: error
+          retention-days: 7
