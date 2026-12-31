@@ -374,6 +374,7 @@ def compiler_type(base):
             self.source_loader = AllSourceModules(self.hepta, self.sources)
             self.source_loader.install()
             self.retained, self.products = [], []
+            self.captures = {}
             self.profile_capture = self.capture(self.profile_path)
             self.adapters = {}
             scripts = self.runtime / 'scripts'
@@ -466,8 +467,17 @@ def compiler_type(base):
             self._recheck()
 
         def capture(self, path):
+            path = Path(path).absolute()
+            if path in self.captures:
+                value = self.captures[path]
+                # Repeated receipt references share the original physical
+                # identity, never its validation. Read all current bytes and
+                # check the original stamps before returning that identity.
+                value.recheck()
+                return value
             value = PhysicalFile(path, base.read_regular)
             self.retained.append(value)
+            self.captures[path] = value
             return value
 
         def record(self, path):

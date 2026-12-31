@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,6 +45,97 @@ def operation(name, target=None):
 
 
 class ServiceG3SourceControls(unittest.TestCase):
+    def capture_owner(self):
+        owner = object.__new__(g3.compiler_type(base))
+        owner.retained, owner.products, owner.captures = [], [], {}
+        return owner
+
+    def test_repeated_capture_retains_one_original_and_reads_every_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; path.write_bytes(b'original complete bytes')
+            owner = self.capture_owner()
+            with mock.patch.object(base, 'read_regular', wraps=base.read_regular) as read:
+                first = owner.capture(path)
+                for _ in range(128):
+                    self.assertIs(owner.capture(str(path)), first)
+                self.assertEqual(read.call_count, 129)
+                self.assertEqual(owner.retained, [first])
+                read.reset_mock()
+                for item in owner.retained:
+                    item.recheck()
+                self.assertEqual(read.call_count, 1)
+            self.assertEqual(first.raw, b'original complete bytes')
+
+    def test_repeated_capture_refuses_content_drift_without_rebinding_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; path.write_bytes(b'first')
+            owner = self.capture_owner(); first = owner.capture(path)
+            before = path.stat(); path.write_bytes(b'other')
+            self.assertEqual(path.stat().st_ino, before.st_ino)
+            with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+                owner.capture(path)
+            self.assertEqual(owner.retained, [first])
+            self.assertEqual(first.raw, b'first')
+
+    def test_repeated_capture_refuses_same_bytes_at_a_replacement_inode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'receipt'; path.write_bytes(b'first')
+            owner = self.capture_owner(); first = owner.capture(path)
+            replacement = root / 'replacement'; replacement.write_bytes(b'first')
+            self.assertNotEqual(path.stat().st_ino, replacement.stat().st_ino)
+            replacement.replace(path)
+            with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+                owner.capture(path)
+            self.assertEqual(owner.retained, [first])
+
+    def test_identical_bytes_at_different_paths_keep_independent_custody(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); owner = self.capture_owner()
+            first_path, second_path = root / 'first', root / 'second'
+            first_path.write_bytes(b'same'); second_path.write_bytes(b'same')
+            first, second = owner.capture(first_path), owner.capture(second_path)
+            self.assertIsNot(first, second)
+            self.assertEqual(owner.retained, [first, second])
+            self.assertIs(owner.capture(first_path), first)
+            self.assertIs(owner.capture(second_path), second)
+            second_path.write_bytes(b'changed')
+            self.assertIs(owner.capture(first_path), first)
+            with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+                owner.capture(second_path)
+
+    def test_path_aliases_cannot_reuse_an_original_capture(self):
+        for kind in ('symlink', 'hardlink'):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); path = root / 'receipt'; path.write_bytes(b'first')
+                owner = self.capture_owner(); first = owner.capture(path)
+                alias = root / 'alias'; getattr(alias, kind + '_to')(path)
+                with self.assertRaises(ValueError):
+                    owner.capture(alias)
+                self.assertEqual(owner.retained, [first])
+
+    def test_reused_capture_checks_complete_bytes_when_stamp_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; path.write_bytes(b'first')
+            owner = self.capture_owner(); first = owner.capture(path)
+            with mock.patch.object(first, 'read', return_value=b'other') as read:
+                with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+                    owner.capture(path)
+                read.assert_called_once_with(path)
+            self.assertEqual(owner.retained, [first])
+            self.assertEqual(first.raw, b'first')
+
+    def test_capture_failure_does_not_publish_a_reusable_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; path.write_bytes(b'first')
+            owner = self.capture_owner()
+            with mock.patch.object(base, 'read_regular', side_effect=OSError('read refused')):
+                with self.assertRaisesRegex(OSError, 'read refused'):
+                    owner.capture(path)
+            self.assertEqual(owner.retained, [])
+            self.assertEqual(owner.captures, {})
+            self.assertEqual(owner.capture(path).raw, b'first')
+
     def test_small_source_selects_cold_before_execution(self):
         row = g3.source_plan(core(), LIMITS)
         self.assertEqual(row['producer_path'], 'cold-b3')
