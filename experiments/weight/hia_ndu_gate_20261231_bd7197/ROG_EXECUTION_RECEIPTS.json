@@ -1,0 +1,282 @@
+{
+  "schema": "hepta.ndu128.recovery.execution-receipts.sanitized.v1",
+  "scope": "Public whitelist projection of original private service receipts. Raw nested tool text and service launch_nonce are omitted. Source, law, numerical reports and build reports are unchanged.",
+  "private_original_receipts_location": "ROG:/home/qian-qi/wsp-native-recovery-bd7197/private-receipts/ROG_EXECUTION_RECEIPTS_RAW.json",
+  "r1": {
+    "request": {
+      "host": "rog",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-B",
+        "/home/qian-qi/wsp-native-recovery-bd7197/requalification_r1/requalify_rog_v1.py",
+        "--toolchain",
+        "/home/qian-qi/chain-v48-849732-hepta-f33d8da-r1",
+        "--laws",
+        "/home/qian-qi/wsp-bd7197-20261231/research/wsp_continuation_20261231_bd7197/actual/posthoc/FINITE_LAWS.json"
+      ],
+      "idempotency_key": "wsp-bd7197-native-independent-rog-requalification-r1",
+      "timeout_seconds": 180,
+      "cpu_quota_percent": 25,
+      "memory_max_bytes": 536870912,
+      "nice": 19
+    },
+    "launch": {
+      "job": {
+        "id": "1a2cb9197bb-13a23-3431",
+        "host": "rog",
+        "idempotency_key": "wsp-bd7197-native-independent-rog-requalification-r1",
+        "request_digest": "66d6f42b9f1c9f6163c29b48d5891d3974c1796a0cc0c2e6584f1019121b546d",
+        "created_unix_ms": 1798711646139,
+        "launch_state": "launched",
+        "execution_mode": "operator",
+        "unit": "hepta-runtime-job-1a2cb9197bb-13a23-3431"
+      },
+      "backend": "systemd",
+      "ok": true,
+      "reused": false
+    },
+    "terminal_status": {
+      "job_id": "1a2cb9197bb-13a23-3431",
+      "state": "failed",
+      "exit_code": 1,
+      "at_unix_ms": 1798711648208,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "timed_out": false,
+      "output_complete": true,
+      "output_durable": true,
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "log_bytes": {
+        "stderr": {
+          "seen": 852,
+          "stored": 852
+        },
+        "stdout": {
+          "seen": 326,
+          "stored": 326
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      }
+    },
+    "terminal_read": {
+      "job_id": "1a2cb9197bb-13a23-3431",
+      "audit_recorded": true,
+      "stdout": {
+        "offset": 0,
+        "next_offset": 326,
+        "size": 326,
+        "eof": true,
+        "text": "{\"actual_model_law_cases\": null, \"artifact_sha256\": null, \"core_vm_calls\": null, \"elapsed_seconds\": 0.09706935100257397, \"gate_counts\": null, \"native_calls\": null, \"result_sha256\": \"1fe0bacbcbf1ab046f732f60da2807120dec18200df1d1aca8a11db081eab58b\", \"scope\": \"new independent ROG offline v8 qualification\", \"status\": \"failed\"}\n"
+      },
+      "stderr": {
+        "offset": 0,
+        "next_offset": 852,
+        "size": 852,
+        "eof": true,
+        "text": "Traceback (most recent call last):\n  File \"/home/qian-qi/wsp-native-recovery-bd7197/requalification_r1/requalify_rog_v1.py\", line 198, in <module>\n    main()\n    ~~~~^^\n  File \"/home/qian-qi/wsp-native-recovery-bd7197/requalification_r1/requalify_rog_v1.py\", line 70, in main\n    laws_raw = args.laws.read_bytes()\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 778, in read_bytes\n    with self.open(mode='rb', buffering=0) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 772, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/qian-qi/wsp-bd7197-20261231/research/wsp_continuation_20261231_bd7197/actual/posthoc/FINITE_LAWS.json'\n"
+      }
+    }
+  },
+  "r2": {
+    "request": {
+      "host": "rog",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-B",
+        "/home/qian-qi/wsp-native-recovery-bd7197/requalification_r1/requalify_rog_v2.py",
+        "--toolchain",
+        "/home/qian-qi/chain-v48-849732-hepta-f33d8da-r1",
+        "--laws",
+        "/home/qian-qi/wsp-bd7197-20261231/recovery/research/wsp_continuation_20261231_bd7197/actual/posthoc/FINITE_LAWS.json"
+      ],
+      "idempotency_key": "wsp-bd7197-native-independent-rog-requalification-r2",
+      "timeout_seconds": 180,
+      "cpu_quota_percent": 25,
+      "memory_max_bytes": 536870912,
+      "nice": 19
+    },
+    "launch": {
+      "job": {
+        "id": "1a2cb935c26-13a23-3460",
+        "host": "rog",
+        "idempotency_key": "wsp-bd7197-native-independent-rog-requalification-r2",
+        "request_digest": "b0dcd6a3db01f3666a9216a9d5f5a2d6bb6654022d86f25204d62089206515f2",
+        "created_unix_ms": 1798711761958,
+        "launch_state": "launched",
+        "execution_mode": "operator",
+        "unit": "hepta-runtime-job-1a2cb935c26-13a23-3460"
+      },
+      "backend": "systemd",
+      "ok": true,
+      "reused": false
+    },
+    "terminal_status": {
+      "job_id": "1a2cb935c26-13a23-3460",
+      "state": "succeeded",
+      "exit_code": 0,
+      "at_unix_ms": 1798711771380,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "timed_out": false,
+      "output_complete": true,
+      "output_durable": true,
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 400,
+          "stored": 400
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      }
+    },
+    "terminal_read": {
+      "job_id": "1a2cb935c26-13a23-3460",
+      "audit_recorded": true,
+      "stdout": {
+        "offset": 0,
+        "next_offset": 400,
+        "size": 400,
+        "eof": true,
+        "text": "{\"actual_model_law_cases\": 36, \"artifact_sha256\": \"d8726d7afd7fe1229256515c1bbd7b26dc25f9449fb78e0b3a355300c2d138cf\", \"core_vm_calls\": 52, \"elapsed_seconds\": 8.48668822098989, \"gate_counts\": {\"0\": 6, \"1\": 27, \"2\": 3}, \"native_calls\": 55, \"result_sha256\": \"3e50b403f3497c838504a23190f369363f1835d6e4b49117d28033cd1fe87071\", \"scope\": \"new independent ROG offline v8 qualification\", \"status\": \"passed\"}\n"
+      },
+      "stderr": {
+        "offset": 0,
+        "next_offset": 0,
+        "size": 0,
+        "eof": true,
+        "text": ""
+      }
+    }
+  },
+  "export": {
+    "request": {},
+    "launch": {
+      "job": {
+        "id": "1a2cb96c19e-13a23-34ce",
+        "host": "rog",
+        "idempotency_key": "wsp-bd7197-native-r2-export-bundle-v1",
+        "request_digest": "cc30f6ce4e46b5b530944a53863a2be7d27498005e7609a9e06f49200a043b4d",
+        "created_unix_ms": 1798711984542,
+        "launch_state": "launched",
+        "execution_mode": "operator",
+        "unit": "hepta-runtime-job-1a2cb96c19e-13a23-34ce"
+      },
+      "backend": "systemd",
+      "ok": true,
+      "reused": false
+    },
+    "terminal_status": {
+      "job_id": "1a2cb96c19e-13a23-34ce",
+      "state": "succeeded",
+      "exit_code": 0,
+      "at_unix_ms": 1798711986622,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "timed_out": false,
+      "output_complete": true,
+      "output_durable": true,
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 191,
+          "stored": 191
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      }
+    },
+    "terminal_read": {
+      "job_id": "1a2cb96c19e-13a23-34ce",
+      "audit_recorded": true,
+      "stdout": {
+        "offset": 0,
+        "next_offset": 191,
+        "size": 191,
+        "eof": true,
+        "text": "{\"bytes\": 167938, \"files\": 45, \"path\": \"/home/qian-qi/wsp-native-recovery-bd7197/native_recovery_r2_bundle.zip\", \"sha256\": \"8a12d0094aabc236915575bccbecc3caf27cc85c2c1ba2fa8ee41d3c15b4ed6c\"}\n"
+      },
+      "stderr": {
+        "offset": 0,
+        "next_offset": 0,
+        "size": 0,
+        "eof": true,
+        "text": ""
+      }
+    },
+    "binary_read_chunks": [
+      {
+        "chunk_sha256": "ae897b7a0a8f60f2ff32333856455cb43ebd2c919036cade638566532830c2f7",
+        "eof": false,
+        "next_offset": 65536,
+        "offset": 0,
+        "path": "/home/qian-qi/wsp-native-recovery-bd7197/native_recovery_r2_bundle.zip",
+        "size": 167938,
+        "version": "66306:27460015:167938:1798711986581935921:1798711986581935921"
+      },
+      {
+        "chunk_sha256": "bf5756c88b8c9523210371aced6c37e4bde0dc26c0fc30ed669adce7d65c2b6c",
+        "eof": false,
+        "next_offset": 131072,
+        "offset": 65536,
+        "path": "/home/qian-qi/wsp-native-recovery-bd7197/native_recovery_r2_bundle.zip",
+        "size": 167938,
+        "version": "66306:27460015:167938:1798711986581935921:1798711986581935921"
+      },
+      {
+        "chunk_sha256": "cfb1f20d882bbddb0bf7875eda753e07dc4cebb0ec2f30f559e88c42011bc661",
+        "eof": true,
+        "next_offset": 167938,
+        "offset": 131072,
+        "path": "/home/qian-qi/wsp-native-recovery-bd7197/native_recovery_r2_bundle.zip",
+        "size": 167938,
+        "version": "66306:27460015:167938:1798711986581935921:1798711986581935921"
+      }
+    ]
+  }
+}
