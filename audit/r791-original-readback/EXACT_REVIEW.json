@@ -1,208 +1,93 @@
 {
-  "schema": "hepta.audit.pinned-original-report-transport-review.v1",
-  "scope": {
-    "project_executions": 0,
-    "qualification_inherited": false
-  },
-  "base": {
-    "blob": "cb27b618ec197631bf1202f67eeca55fdc68f639",
-    "bytes": 15456,
-    "sha256": "1d8d7c952ae683b1e9d6898371c1b76cb8c3ae2c3b9df827afc74218c1b55cd1"
-  },
-  "candidate": {
+  "schema": "hepta.audit.pinned-json-failure-transport-exact.v1",
+  "basis": {
+    "blob": "7dc26d888d584b269721f78ca14dc218d655a736",
     "bytes": 19693,
     "sha256": "f83eca59907af10e81f7a92598ff54c96cfe62dbee840fc305b6345ba79463ed"
   },
+  "candidate": {
+    "bytes": 17024,
+    "sha256": "217f4d41d7f29feec6670f45648208d917ccc88073c2b32b4d5eee890bc7c40b"
+  },
   "edits": [
     {
-      "offset": 23,
-      "before": "\"\"\"Read original common/complete evidence with an explicit 8 MiB console profile; no execution.\"\"\"",
-      "after": "\"\"\"Return exact pinned original reports through bounded lossless Z_FIXED transport; no execution.\"\"\"",
-      "before_sha256": "1d8d7c952ae683b1e9d6898371c1b76cb8c3ae2c3b9df827afc74218c1b55cd1",
-      "after_sha256": "3ebeb195b08307a47ad8e471f38d6d4079510c1200b98308e2cc6b0a3b2b8dcc"
-    },
-    {
       "offset": 303,
-      "before": "SCHEMA=\"hepta.audit.runtime-r791-complete-artifact-readback.v2\"",
-      "after": "SCHEMA=\"hepta.audit.runtime-r791-pinned-report-transport.v1\"",
-      "before_sha256": "3ebeb195b08307a47ad8e471f38d6d4079510c1200b98308e2cc6b0a3b2b8dcc",
-      "after_sha256": "6188144adbecc27d58c42da50f41b1c1af182d3546a0eb2607efbe2a40b8c1e7"
+      "before": "SCHEMA=\"hepta.audit.runtime-r791-pinned-report-transport.v1\"",
+      "after": "SCHEMA=\"hepta.audit.runtime-r791-pinned-json-failure-transport.v1\"",
+      "before_sha256": "f83eca59907af10e81f7a92598ff54c96cfe62dbee840fc305b6345ba79463ed",
+      "after_sha256": "f9f216cd1ed2b61a734fe5ad809588caa23acbdb26b766c6f8f7cf404d0bc520"
     },
     {
-      "offset": 644,
-      "before": "\"selected_file_bytes\":8<<20,",
-      "after": "\"selected_file_bytes\":64<<20,",
-      "before_sha256": "6188144adbecc27d58c42da50f41b1c1af182d3546a0eb2607efbe2a40b8c1e7",
-      "after_sha256": "638bd0f506e93ac0cbfb7e4806e6eaa317ef54031691507689b1793d023d79bc"
+      "offset": 13114,
+      "before": "def read_cancellations(plan,token,deadline,out,report,console):\n report[\"cancellations\"]=[]\n need([j[\"id\"] for j in plan[\"cancellation_jobs\"]]==[163822830933],\"exact original ARM retained consumer job required\")\n for expected in plan[\"cancellation_jobs\"]:\n  directory=out/str(expected[\"id\"]);directory.mkdir(mode=0o700)\n  job=api(\"/actions/jobs/\"+str(expected[\"id\"]),token,deadline,directory/\"JOB.json\")\n  need(all(job.get(k)==v for k,v in expected.items()) and job[\"run_id\"]==RUN\n       and job[\"head_sha\"]==HEAD and job[\"status\"]==\"completed\" and job[\"conclusion\"]==\"cancelled\"\n       and job[\"runner_id\"]==0 and job[\"steps\"]==[]\n       and job[\"labels\"]==[\"macos-15\"],\"actual original unassigned ARM cancellation identity differs\")\n  pattern=r\"https://api\\.github\\.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/([1-9][0-9]*)\"\n  match=re.fullmatch(pattern,job[\"check_run_url\"]);need(match is not None,\"same-repository check-run URL required\")\n  endpoint=\"/check-runs/\"+match.group(1)\n  check=api(endpoint,token,deadline,directory/\"CHECK_RUN.json\")\n  need(check[\"id\"]==int(match.group(1)) and check[\"head_sha\"]==HEAD and check[\"status\"]==\"completed\",\n       \"actual check run does not bind the selected original job\")\n  count=check[\"output\"][\"annotations_count\"]\n  need(type(count) is int and 0<=count<=2000,\"bounded complete annotations count required\")\n  annotations=[]\n  for page in range(1,22):\n   values=api(endpoint+\"/annotations?per_page=100&page=\"+str(page),token,deadline,\n              directory/(\"ANNOTATIONS_PAGE_\"+str(page)+\".json\"))\n   need(type(values) is list and len(values)<=100,\"bounded original annotations page required\")\n   annotations.extend(values);need(len(annotations)<=2000,\"complete annotation bound exceeded\")\n   if len(values)<100:break\n  else:raise RuntimeError(\"annotation pagination did not terminate\")\n  need(len(annotations)==count,\"complete actual check annotations count differs\")\n  annotation_raw=wire(annotations);annotation_ref=save(directory/\"ANNOTATIONS_COMPLETE.json\",annotation_raw)\n  refs={}\n  for path in sorted(directory.iterdir()):\n   need(path.is_file() and not path.is_symlink(),\"ordinary cancellation evidence required\")\n   raw=path.read_bytes();refs[path.name]={\"path\":str(path),**pin(raw)}\n   emit(\"CANCELLATION_ORIGINAL\",raw,{\"job\":expected[\"id\"],\"original_path\":path.name},console)\n  report[\"cancellations\"].append({\"job\":expected[\"id\"],\"check_run\":check[\"id\"],\n   \"runner_id\":job[\"runner_id\"],\"steps\":len(job[\"steps\"]),\"check_conclusion\":check[\"conclusion\"],\n   \"annotations\":annotation_ref,\"files\":refs,\"qualification_inherited\":False})\n report[\"status\"]=\"PASS_COMPLETE_CANCELLATION_READBACK\"\n\n",
+      "after": "",
+      "before_sha256": "f9f216cd1ed2b61a734fe5ad809588caa23acbdb26b766c6f8f7cf404d0bc520",
+      "after_sha256": "ef77c93be59b8810d89b5a75a851106a019936650a888f45b6b855f852fe5ef2"
     },
     {
-      "offset": 703,
-      "before": "\"selected_files\":2048,",
-      "after": "\"selected_files\":32,",
-      "before_sha256": "638bd0f506e93ac0cbfb7e4806e6eaa317ef54031691507689b1793d023d79bc",
-      "after_sha256": "b7d2f8c88cbf3243051f20b6db5e60e45ec7d4b601cce85fefc7891b91b5a174"
+      "offset": 13245,
+      "before": "choices=(\"common\",\"complete\",\"arm_cancellation\")",
+      "after": "choices=(\"generation_core_json\",)",
+      "before_sha256": "ef77c93be59b8810d89b5a75a851106a019936650a888f45b6b855f852fe5ef2",
+      "after_sha256": "55f050a1c7f716f6409f85c3f60415c32550d7704c933c4f037f05cfe2ea9b7c"
     },
     {
-      "offset": 6684,
-      "before": "def selection(info):\n if info.is_dir():return None\n name=PurePosixPath(info.filename).name.lower()\n words=(\"report\",\"summary\",\"manifest\",\"qualification\",\"receipt\",\"owner\",\"result\",\"inventory\",\"readback\",\"handoff\",\"terminal\",\"admission\")\n if name.endswith(\".json\") and (any(x in name for x in words) or name in (\"tests.json\",\"exit.json\",\"returned.json\",\"input.json\")):\n  return (0 if name in (\"report.json\",\"summary.json\",\"manifest.json\",\"returned.json\") else 1,\n          len(PurePosixPath(info.filename).parts),info.filename)\n if name.endswith((\".stderr\",\".stdout\",\".stderr.log\",\".stdout.log\")) or name in (\"stdout.bin\",\"stderr.bin\"):\n  return (2,len(PurePosixPath(info.filename).parts),info.filename)\n return None\n",
-      "after": "def compressed_original(raw,deadline):\n need(len(raw)<=LIMITS[\"selected_file_bytes\"],\"explicit original report byte bound\")\n compressor=zlib.compressobj(level=9,method=zlib.DEFLATED,wbits=15,memLevel=8,strategy=zlib.Z_FIXED)\n chunks=[];size=0\n for offset in range(0,len(raw),1<<20):\n  left(deadline)\n  block=compressor.compress(raw[offset:offset+(1<<20)])\n  size+=len(block);need(size<=LIMITS[\"console_raw_bytes\"],\"fixed compressed report bound\");chunks.append(block)\n block=compressor.flush();size+=len(block)\n need(size<=LIMITS[\"console_raw_bytes\"],\"fixed compressed report flush bound\");chunks.append(block)\n packed=b\"\".join(chunks);left(deadline)\n decoder=zlib.decompressobj(wbits=15)\n restored=decoder.decompress(packed,len(raw)+1)\n need(decoder.eof and not decoder.unconsumed_tail and not decoder.unused_data and restored==raw,\n      \"complete standard zlib roundtrip differs\")\n left(deadline)\n return packed\n",
-      "before_sha256": "b7d2f8c88cbf3243051f20b6db5e60e45ec7d4b601cce85fefc7891b91b5a174",
-      "after_sha256": "2b54cff0706703c4d1b3861e3fd63fee882b2dd5b8894cc2a2e473be7a1d028b"
+      "offset": 8959,
+      "before": "row[\"original_path\"].endswith(\".json\")",
+      "after": "row[\"original_path\"].endswith((\".json\",\".jsonl\"))",
+      "before_sha256": "55f050a1c7f716f6409f85c3f60415c32550d7704c933c4f037f05cfe2ea9b7c",
+      "after_sha256": "93772883ac6c3b92d13b5084926819103bc9531640bb4a491045ec19aee86768"
     },
     {
-      "offset": 8665,
-      "before": "  candidates=sorted((selection(x),x) for x in infos if selection(x) is not None)\n  chosen=set();selected_bytes=0\n  for priority,info in candidates:\n   if len(chosen)<LIMITS[\"selected_files\"] and info.file_size<=LIMITS[\"selected_file_bytes\"] and selected_bytes+info.file_size<=LIMITS[\"selected_total_bytes\"]:\n    chosen.add(info.filename);selected_bytes+=info.file_size\n   else:manifest[\"unselected\"].append({\"original_path\":info.filename,\"bytes\":info.file_size,\n    \"reason\":\"full-original selection bound; whole member still stream-verified\"})\n",
-      "after": "  expected=source[\"original_reports\"]\n  need(type(expected) is list and 0<len(expected)<=LIMITS[\"selected_files\"],\"explicit fixed report list required\")\n  need(all(type(row) is dict and set(row)=={\"original_path\",\"bytes\",\"sha256\",\"crc32\"}\n       and type(row[\"original_path\"]) is str and row[\"original_path\"].endswith(\".json\")\n       and type(row[\"bytes\"]) is int and 0<=row[\"bytes\"]<=LIMITS[\"selected_file_bytes\"]\n       and type(row[\"sha256\"]) is str and re.fullmatch(\"[a-f0-9]{64}\",row[\"sha256\"])\n       and type(row[\"crc32\"]) is int and 0<=row[\"crc32\"]<=0xffffffff for row in expected),\n       \"complete fixed original pins required\")\n  expected={row[\"original_path\"]:row for row in expected}\n  need(len(expected)==len(source[\"original_reports\"]),\"duplicate fixed report path\")\n  members={info.filename:info for info in infos}\n  need(set(expected)<=set(members) and sum(row[\"bytes\"] for row in expected.values())<=LIMITS[\"selected_total_bytes\"],\n       \"fixed original membership/total bound\")\n  for name,row in expected.items():\n   info=members[name]\n   need(not info.is_dir() and info.file_size==row[\"bytes\"] and info.CRC==row[\"crc32\"],\n        \"fixed original central-directory pin differs\")\n  chosen=set(expected)\n",
-      "before_sha256": "2b54cff0706703c4d1b3861e3fd63fee882b2dd5b8894cc2a2e473be7a1d028b",
-      "after_sha256": "76c377e8f633717822e2e9c6f5cb0cb45ded2e75c1d066c6b5e56c4c4c1b07be"
+      "offset": 11537,
+      "before": "    document(raw)\n",
+      "after": "",
+      "before_sha256": "93772883ac6c3b92d13b5084926819103bc9531640bb4a491045ec19aee86768",
+      "after_sha256": "46f4b7b5a638a1ea73bd1445bd1ee7c514413a03baf77baeac1cd294ed1de5d5"
     },
     {
-      "offset": 11243,
-      "before": "    raw=b\"\".join(parts);need(pin(raw)=={\"bytes\":size,\"sha256\":digest.hexdigest()},\"selected complete original differs\")",
-      "after": "    raw=b\"\".join(parts);need(pin(raw)=={\"bytes\":size,\"sha256\":digest.hexdigest()},\"selected complete original differs\")\n    need(pin(raw)=={k:expected[name][k] for k in (\"bytes\",\"sha256\")} and row[\"crc32\"]==expected[name][\"crc32\"],\n         \"complete pinned original differs\")\n    document(raw)",
-      "before_sha256": "76c377e8f633717822e2e9c6f5cb0cb45ded2e75c1d066c6b5e56c4c4c1b07be",
-      "after_sha256": "95dedff0f3f3ab77e7c315b600e5fcf412a48f69f50c9a3a4f247bbb41dcf8b8"
+      "offset": 11905,
+      "before": " need(len(raw)<=LIMITS[\"console_raw_bytes\"]//2,\"complete manifest exceeds the declared console budget\")\n emit(\"MANIFEST.json\",raw,{\"artifact\":source[\"artifact\"][\"id\"]},console)",
+      "after": " packed_manifest=compressed_original(raw,deadline)\n report[\"compressed_manifest\"]=save(out/\"MANIFEST.json.zlib\",packed_manifest)\n emit(\"MANIFEST_ZLIB_FIXED\",packed_manifest,{\"artifact\":source[\"artifact\"][\"id\"],\n      \"encoding\":\"zlib-rfc1950-fixed-huffman\",\"original\":pin(raw)},console)",
+      "before_sha256": "46f4b7b5a638a1ea73bd1445bd1ee7c514413a03baf77baeac1cd294ed1de5d5",
+      "after_sha256": "cf9e74dcc3eead27777e561e4f818dc7ac3255045438c75daacd7bd141050388"
     },
     {
-      "offset": 11636,
-      "before": "ref=save(path,raw);record={\"original_path\":name,\"retained\":ref,\"priority\":selection(info)[0]}",
-      "after": "ref=save(path,raw);record={\"original_path\":name,\"retained\":ref,\"priority\":0}",
-      "before_sha256": "95dedff0f3f3ab77e7c315b600e5fcf412a48f69f50c9a3a4f247bbb41dcf8b8",
-      "after_sha256": "ff91521671e061e5d7e15215d5d6df211f04a05fb0658bf35650d0136b5ad36b"
+      "offset": 13837,
+      "before": "plan[\"schema\"]==\"hepta.audit.runtime-r791-pinned-report-transport-input.v1\"",
+      "after": "plan[\"schema\"]==\"hepta.audit.runtime-r791-pinned-json-failure-transport-input.v1\"",
+      "before_sha256": "cf9e74dcc3eead27777e561e4f818dc7ac3255045438c75daacd7bd141050388",
+      "after_sha256": "e3c4086a779cc98f4e750130f61935e595e64aa4f32e8a096592cac79bb46839"
     },
     {
-      "offset": 12083,
-      "before": " for name,(raw,record) in sorted(selected.items(),key=lambda item:(item[1][1][\"priority\"],len(PurePosixPath(item[0]).parts),item[0])):\n  left(deadline)\n  if len(raw)<=LIMITS[\"console_file_bytes\"] and console[\"bytes\"]+len(raw)<=LIMITS[\"console_raw_bytes\"]-(512<<10) and console[\"records\"]<LIMITS[\"console_records\"]-1 and console_fits(\"ORIGINAL\",raw,{\"artifact\":source[\"artifact\"][\"id\"],\"original_path\":name},console):\n   emit(\"ORIGINAL\",raw,{\"artifact\":source[\"artifact\"][\"id\"],\"original_path\":name},console)\n   report[\"console_originals\"].append({\"original_path\":name,**pin(raw)})\n  else:report[\"omitted_console_originals\"].append({\"original_path\":name,**pin(raw),\n   \"reason\":\"complete original retained in selected/ and outer ZIP; exceeds console selection budget\"})\n",
-      "after": " for name,(raw,record) in sorted(selected.items()):\n  left(deadline)\n  packed=compressed_original(raw,deadline)\n  compressed_ref=save(out/\"selected\"/(hashlib.sha256(name.encode()).hexdigest()+\".zlib\"),packed)\n  metadata={\"artifact\":source[\"artifact\"][\"id\"],\"original_path\":name,\n            \"encoding\":\"zlib-rfc1950-fixed-huffman\",\"original\":pin(raw)}\n  need(console[\"bytes\"]+len(packed)<=LIMITS[\"console_raw_bytes\"]-(512<<10)\n       and console[\"records\"]<LIMITS[\"console_records\"]-1\n       and console_fits(\"ORIGINAL_ZLIB_FIXED\",packed,metadata,console),\n       \"complete fixed report transport exceeds console bound\")\n  emit(\"ORIGINAL_ZLIB_FIXED\",packed,metadata,console)\n  report[\"compressed_originals\"].append({\"original_path\":name,\"original\":pin(raw),\n   \"compressed\":compressed_ref,\"encoding\":metadata[\"encoding\"],\"roundtrip_bytes_equal\":True})\n need(len(report[\"compressed_originals\"])==len(source[\"original_reports\"]),\"fixed report transport incomplete\")\n",
-      "before_sha256": "ff91521671e061e5d7e15215d5d6df211f04a05fb0658bf35650d0136b5ad36b",
-      "after_sha256": "1f0c6391980fe49afb764670ed08fd5d174c7e365caed496a1daed2a91d4b996"
+      "offset": 14070,
+      "before": "and set(plan[\"sources\"])=={\"common\",\"complete\"}",
+      "after": "and set(plan[\"sources\"])=={\"generation_core_json\"} and plan[\"cancellation_jobs\"]==[]",
+      "before_sha256": "e3c4086a779cc98f4e750130f61935e595e64aa4f32e8a096592cac79bb46839",
+      "after_sha256": "761697a2b433a30fae32f38e3b499e257d620d2302959ffbfcc46717187a0783"
     },
     {
-      "offset": 13703,
-      "before": "plan[\"schema\"]==\"hepta.audit.runtime-r791-complete-artifact-readback-input.v2\"",
-      "after": "plan[\"schema\"]==\"hepta.audit.runtime-r791-pinned-report-transport-input.v1\"",
-      "before_sha256": "1f0c6391980fe49afb764670ed08fd5d174c7e365caed496a1daed2a91d4b996",
-      "after_sha256": "d2c618dd85ba5059971e18981ca343087f914018e9ef06f249a9eb4efb88b598"
+      "offset": 15527,
+      "before": "  if args.key==\"arm_cancellation\":read_cancellations(plan,token,processing,out,report,console)\n  else:read_archive(selected,token,processing,out,report,manifest,console)",
+      "after": "  read_archive(selected,token,processing,out,report,manifest,console)",
+      "before_sha256": "761697a2b433a30fae32f38e3b499e257d620d2302959ffbfcc46717187a0783",
+      "after_sha256": "50706fad0d701cc55539099f38b66d0d5019d7cdb27020358e9ad8a5e44f7403"
     },
     {
-      "offset": 14632,
-      "before": "\"python\":sys.version,\"console_originals\":[],\"omitted_console_originals\":[],",
-      "after": "\"python\":sys.version,\"console_originals\":[],\"omitted_console_originals\":[],\"compressed_originals\":[],",
-      "before_sha256": "d2c618dd85ba5059971e18981ca343087f914018e9ef06f249a9eb4efb88b598",
-      "after_sha256": "632613bd91c222f7d216cf905b1c0b4b709a5ee239fc77e687971f03b5150fcc"
+      "offset": 13156,
+      "before": " report[\"status\"]=\"PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK\"",
+      "after": " report[\"status\"]=\"PASS_COMPLETE_PINNED_ORIGINAL_TRANSPORT\"",
+      "before_sha256": "50706fad0d701cc55539099f38b66d0d5019d7cdb27020358e9ad8a5e44f7403",
+      "after_sha256": "e0f212414bd8b85819dddfee06836fb6762f8a88c68312611b195c488035abbf"
     },
     {
-      "offset": 13108,
-      "before": "def main():",
-      "after": "def read_cancellations(plan,token,deadline,out,report,console):\n report[\"cancellations\"]=[]\n need([j[\"id\"] for j in plan[\"cancellation_jobs\"]]==[163822830933],\"exact original ARM retained consumer job required\")\n for expected in plan[\"cancellation_jobs\"]:\n  directory=out/str(expected[\"id\"]);directory.mkdir(mode=0o700)\n  job=api(\"/actions/jobs/\"+str(expected[\"id\"]),token,deadline,directory/\"JOB.json\")\n  need(all(job.get(k)==v for k,v in expected.items()) and job[\"run_id\"]==RUN\n       and job[\"head_sha\"]==HEAD and job[\"status\"]==\"completed\" and job[\"conclusion\"]==\"cancelled\"\n       and job[\"runner_id\"]==0 and job[\"steps\"]==[]\n       and job[\"labels\"]==[\"macos-15\"],\"actual original unassigned ARM cancellation identity differs\")\n  pattern=r\"https://api\\.github\\.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/([1-9][0-9]*)\"\n  match=re.fullmatch(pattern,job[\"check_run_url\"]);need(match is not None,\"same-repository check-run URL required\")\n  endpoint=\"/check-runs/\"+match.group(1)\n  check=api(endpoint,token,deadline,directory/\"CHECK_RUN.json\")\n  need(check[\"id\"]==int(match.group(1)) and check[\"head_sha\"]==HEAD and check[\"status\"]==\"completed\",\n       \"actual check run does not bind the selected original job\")\n  count=check[\"output\"][\"annotations_count\"]\n  need(type(count) is int and 0<=count<=2000,\"bounded complete annotations count required\")\n  annotations=[]\n  for page in range(1,22):\n   values=api(endpoint+\"/annotations?per_page=100&page=\"+str(page),token,deadline,\n              directory/(\"ANNOTATIONS_PAGE_\"+str(page)+\".json\"))\n   need(type(values) is list and len(values)<=100,\"bounded original annotations page required\")\n   annotations.extend(values);need(len(annotations)<=2000,\"complete annotation bound exceeded\")\n   if len(values)<100:break\n  else:raise RuntimeError(\"annotation pagination did not terminate\")\n  need(len(annotations)==count,\"complete actual check annotations count differs\")\n  annotation_raw=wire(annotations);annotation_ref=save(directory/\"ANNOTATIONS_COMPLETE.json\",annotation_raw)\n  refs={}\n  for path in sorted(directory.iterdir()):\n   need(path.is_file() and not path.is_symlink(),\"ordinary cancellation evidence required\")\n   raw=path.read_bytes();refs[path.name]={\"path\":str(path),**pin(raw)}\n   emit(\"CANCELLATION_ORIGINAL\",raw,{\"job\":expected[\"id\"],\"original_path\":path.name},console)\n  report[\"cancellations\"].append({\"job\":expected[\"id\"],\"check_run\":check[\"id\"],\n   \"runner_id\":job[\"runner_id\"],\"steps\":len(job[\"steps\"]),\"check_conclusion\":check[\"conclusion\"],\n   \"annotations\":annotation_ref,\"files\":refs,\"qualification_inherited\":False})\n report[\"status\"]=\"PASS_COMPLETE_CANCELLATION_READBACK\"\n\n\ndef main():",
-      "before_sha256": "632613bd91c222f7d216cf905b1c0b4b709a5ee239fc77e687971f03b5150fcc",
-      "after_sha256": "59fa66ba5accbbe1434d01edf6447839fe59589a4dad43e2eb3daae81fb1c01b"
-    },
-    {
-      "offset": 15903,
-      "before": "choices=(\"common\",\"complete\")",
-      "after": "choices=(\"common\",\"complete\",\"arm_cancellation\")",
-      "before_sha256": "59fa66ba5accbbe1434d01edf6447839fe59589a4dad43e2eb3daae81fb1c01b",
-      "after_sha256": "df72c0c20803737a0eb82ead8f8efa37b8cc9090ff1d01e82c41be81c9043049"
-    },
-    {
-      "offset": 16306,
-      "before": "{\"schema\",\"ready\",\"repository\",\"run\",\"source_head\",\"limits\",\"sources\"}",
-      "after": "{\"schema\",\"ready\",\"repository\",\"run\",\"source_head\",\"limits\",\"sources\",\"cancellation_jobs\"}",
-      "before_sha256": "df72c0c20803737a0eb82ead8f8efa37b8cc9090ff1d01e82c41be81c9043049",
-      "after_sha256": "1b6d4168ad7608a7249810c618dfa9f6518ea8f9e1c0567afd6e79d83c2c39d7"
-    },
-    {
-      "offset": 17913,
-      "before": "  read_archive(selected,token,processing,out,report,manifest,console)",
-      "after": "  need(zlib.decompress(base64.b64decode(\"eAFzHAVAAAAu2UKH\"))==b\"A\"*262,\n       \"fixed reference overlap fixture differs from standard zlib\")\n  if args.key==\"arm_cancellation\":read_cancellations(plan,token,processing,out,report,console)\n  else:read_archive(selected,token,processing,out,report,manifest,console)",
-      "before_sha256": "1b6d4168ad7608a7249810c618dfa9f6518ea8f9e1c0567afd6e79d83c2c39d7",
-      "after_sha256": "ccb00a3ce504c52de273add35950cb28ff15b6f2fb07c1388fe5e55a399b728a"
-    },
-    {
-      "offset": 19491,
-      "before": "return 0 if terminal[\"status\"]==\"PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK\" and time.monotonic()<deadline else 1",
-      "after": "return 0 if terminal[\"status\"] in (\"PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK\",\"PASS_COMPLETE_CANCELLATION_READBACK\") and time.monotonic()<deadline else 1",
-      "before_sha256": "ccb00a3ce504c52de273add35950cb28ff15b6f2fb07c1388fe5e55a399b728a",
-      "after_sha256": "f83eca59907af10e81f7a92598ff54c96cfe62dbee840fc305b6345ba79463ed"
+      "offset": 16864,
+      "before": "return 0 if terminal[\"status\"] in (\"PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK\",\"PASS_COMPLETE_CANCELLATION_READBACK\") and time.monotonic()<deadline else 1",
+      "after": "return 0 if terminal[\"status\"]==\"PASS_COMPLETE_PINNED_ORIGINAL_TRANSPORT\" and time.monotonic()<deadline else 1",
+      "before_sha256": "e0f212414bd8b85819dddfee06836fb6762f8a88c68312611b195c488035abbf",
+      "after_sha256": "217f4d41d7f29feec6670f45648208d917ccc88073c2b32b4d5eee890bc7c40b"
     }
   ],
   "full_inverse": true,
-  "transport": {
-    "encoding": "RFC1950 zlib with zlib.Z_FIXED (stored/fixed-Huffman only)",
-    "selected_original_paths": 18,
-    "per_original_bytes": 67108864,
-    "per_job_total_original_bytes": 67108864,
-    "whole_seconds": 240,
-    "download_seconds": 120,
-    "ordinary_archive_member_bytes": 2147483648,
-    "archive_expanded_bytes": 8589934592,
-    "no_artifact_execution": true
-  },
-  "decoder": {
-    "source_bytes": 4220,
-    "source_sha256": "69059dbda0455c61c2bae049f25522d5a86ec6b206e7d4592e83f606bb3255f2",
-    "controls": {
-      "positive": {
-        "compressed_base64": "eAFzHAVAAAAu2UKH",
-        "raw_bytes": 262,
-        "raw_sha256": "b0a4f8dc36f58693a3b64d26df1ae362d56f04adabc65949ca92127708a42876"
-      },
-      "negative": [
-        {
-          "name": "reserved_length",
-          "rejected": true,
-          "error": "Error: reserved length code"
-        },
-        {
-          "name": "distance_before_start",
-          "rejected": true,
-          "error": "Error: back reference bound"
-        },
-        {
-          "name": "reserved_distance",
-          "rejected": true,
-          "error": "Error: reserved distance code"
-        }
-      ],
-      "prior": [
-        {
-          "fixture": "hello",
-          "okay": true,
-          "bytes": 5
-        },
-        {
-          "fixture": "",
-          "okay": true,
-          "bytes": 0
-        },
-        {
-          "name": "checksum",
-          "rejected": true,
-          "error": "Error: Adler32 mismatch"
-        },
-        {
-          "name": "too_short_output",
-          "rejected": true,
-          "error": "Error: literal exceeds decoded bound"
-        },
-        {
-          "name": "too_long_output",
-          "rejected": true,
-          "error": "Error: exact stream termination"
-        },
-        {
-          "name": "truncated",
-          "rejected": true,
-          "error": "Error: truncated deflate stream"
-        },
-        {
-          "name": "trailing",
-          "rejected": true,
-          "error": "Error: exact stream termination"
-        }
-      ]
-    }
-  },
-  "remaining": "Actual cloud Python AST, standard-zlib roundtrip and original raw SHA readback pending. Reader success does not transfer product qualification."
+  "scope": "Three exact original failure/progress byte streams. Malformed JSON is retained, not rejected as a new product failure. Full manifest uses the same bounded lossless zlib transport. No product execution or limit changes."
 }

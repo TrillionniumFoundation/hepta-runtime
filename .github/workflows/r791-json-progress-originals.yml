@@ -1,13 +1,12 @@
-name: Return pinned R791 reports and original ARM cancellation
+name: Return exact original R791 JSON cancellation progress
 
 on:
   push:
-    branches: ['audit/hia-r791-pinned-large-reports-and-arm-cancellation-a79e-r1']
+    branches: ['audit/hia-r791-json-final-original-reports-a79e-r1']
 
 permissions:
   contents: read
   actions: read
-  checks: read
 
 jobs:
   read-originals:
@@ -18,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        key: [common, complete, arm_cancellation]
+        key: [generation_core_json]
     steps:
       - name: Read only the small external audit carrier
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -32,8 +31,8 @@ jobs:
           import ast, hashlib, pathlib
           root=pathlib.Path("audit/r791-original-readback")
           required={
-            "READER.py":(19693,"f83eca59907af10e81f7a92598ff54c96cfe62dbee840fc305b6345ba79463ed"),
-            "PLAN.json":(9846,"6946b48cd042b14e88fe1fa2d072826eeae9d5bdbe1f97784da7b4eafb0a03bc"),
+            "READER.py":(17024,"217f4d41d7f29feec6670f45648208d917ccc88073c2b32b4d5eee890bc7c40b"),
+            "PLAN.json":(3290,"9a53584897c2913724938cabda5b85672e24977b83121407555fa03ca0fdd19a"),
           }
           for name,(size,digest) in required.items():
               raw=(root/name).read_bytes()
