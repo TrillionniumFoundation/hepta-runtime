@@ -234,7 +234,7 @@ def main():
       and plan["schema"]=="hepta.audit.runtime-r791-complete-report-window-input.v1"
       and plan["ready"] is True and plan["repository"]==REPO and plan["run"]==RUN
       and plan["source_head"]==HEAD and plan["limits"]==LIMITS
-      and set(plan["sources"])=={"generation_core_json"} and plan["cancellation_jobs"]==[],"complete fixed observation plan differs")
+      and set(plan["sources"])=={"complete_mcp_0","complete_mcp_1","complete_object_0","complete_object_1"} and plan["cancellation_jobs"]==[],"complete fixed observation plan differs")
  need(os.environ.get("GITHUB_REPOSITORY")==REPO,"same-repository read-only token authorization required")
  need(args.output.is_absolute() and args.output.parent.resolve(strict=True)==args.output.parent
       and not args.output.exists() and not args.output.is_symlink(),"new independent observation directory required")
