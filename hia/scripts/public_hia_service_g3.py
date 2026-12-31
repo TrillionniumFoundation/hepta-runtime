@@ -347,6 +347,15 @@ def source_module_type(base):
     return AllSourceModules
 
 
+def selected_read_workers(profile):
+    """Select the complete read strategy from an explicit source-bound profile."""
+    require(type(profile) is dict, 'complete compiler profile object required')
+    workers = profile.get('evidence_read_workers', 4)
+    require(type(workers) is int and workers in (1, 4),
+            'explicit one or four complete evidence readers required')
+    return workers
+
+
 def compiler_type(base):
     AllSourceModules = source_module_type(base)
 
@@ -370,6 +379,7 @@ def compiler_type(base):
                     and self.profile['compile_entry'] == 'tools.qualify_hia_selfhost.compile_stage'
                     and [self.profile[key] for key in ('source_capacity', 'output_capacity', 'workspace_capacity')]
                         == [LIMIT] * 3, 'explicit complete current compiler profile required')
+            read_workers = selected_read_workers(self.profile)
             self.source_identity = self.git_identity()
             self.sources = self.read_source_tree()
             self.source_loader = AllSourceModules(self.hepta, self.sources)
@@ -467,12 +477,31 @@ def compiler_type(base):
             self.identity.update(admission=dict(self.custody.pin),
                 compiler_custody_sha256=self.custody.pin['sha256'], mode=MODE)
             self._recheck()
-            # Only complete read-only evidence checks are distributed. The one
-            # compiler authority, session and each native owner stay unchanged.
-            self.driver_session.enable_parallel_reads(4,
-                source_inputs=(self.hepta, base.read_source_member, base.source_reader_binding()))
-            if self.driver_session.read_pool is not None:
-                self._source_read_pool = self._source_read_pool_bound = self.driver_session.read_pool
+            self.start_read_workers(read_workers)
+
+        def start_read_workers(self, workers):
+            """Select complete reads before replay; a failed pool never falls back.
+
+            The retained authority replay forks a read-only native consumer. Its
+            child rechecks every inherited witness but cannot use a parent's
+            process pool. That author explicitly selects the serial reader at
+            construction through its named profile; ordinary service builds
+            retain four read workers.
+            """
+            require(type(workers) is int and workers in (1, 4)
+                    and not hasattr(self, 'read_workers'),
+                    'complete read strategy must be selected once before execution')
+            require(type(self.driver_session) is self.admission.CurrentG3Session,
+                    'actual complete construction session required')
+            self.driver_session.check_scope()
+            require(not self.driver_session.active and self.driver_session.read_pool is None,
+                    'complete read strategy requires a fresh idle session')
+            if workers == 4:
+                self.driver_session.enable_parallel_reads(4,
+                    source_inputs=(self.hepta, base.read_source_member, base.source_reader_binding()))
+                if self.driver_session.read_pool is not None:
+                    self._source_read_pool = self._source_read_pool_bound = self.driver_session.read_pool
+            self.read_workers = workers
 
         def capture(self, path):
             value = PhysicalFile(path, base.read_regular)

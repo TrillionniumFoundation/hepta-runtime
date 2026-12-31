@@ -68,19 +68,19 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 NATIVE_PUBLIC_PROFILES = {
     "public-current-registry-source-v2": {
         "binding": {
-            "bytes": 788269,
-            "sha256": "ecd8efef56e8e95f9f966a5b231a3904bcb80c6b772063ea92c88d5c96d6491a",
-            "git_blob": "91cce4a7437c0d5a9b1d97dbd735c11d2331d82d"
+            "bytes": 789146,
+            "sha256": "dc4f086ea8f431a0b80f946643e7ddfc65efbcf16497ee15064d3294d39ad8b0",
+            "git_blob": "1a6809ee7bf9c9ffd4ae533e414ff8df36ac59de"
         },
         "map": {
-            "bytes": 1110417,
-            "sha256": "aee53422673b58af9879ce7fbe0e5cd4911d9a889d55b9574f4e41249b22d7d2",
-            "git_blob": "64dd0904d5a149690b56b07a87451fb62275db14"
+            "bytes": 1111699,
+            "sha256": "d8c166af83e6a297c6df7ea7509d052ce1ed97fbce85a977a19b2eb1eefc0553",
+            "git_blob": "0fc5a82127896f8b3d966f35df76ec34f5a0cef6"
         },
         "helper": {
             "bytes": 21520,
-            "sha256": "c5bab19f9fc84689e8ef0ffb39884d21e46d883db12e2757203f2b8af7b8a11d",
-            "git_blob": "bf63469cf6fdf819ca70a85402259a083fe7a12a"
+            "sha256": "3fddb2fd79da06f3929831bd0c08232068956a0439b69baf1e6821f1b23cff11",
+            "git_blob": "96efb3889c18a568dac5ce2fdc7c356d34c7cf06"
         }
     },
     "public-current-source-closure-v1": {
