@@ -1,0 +1,54 @@
+name: Return complete original R791 JSON evidence reader log
+
+on:
+  push:
+    branches: ['audit/hia-r791-json-original-job-log-transport-a79e-r1']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-original-log:
+    name: Losslessly return one completed read-only evidence log
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read small external audit carrier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Parse complete fixed reader and validate actual input bytes
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast,hashlib,pathlib
+          root=pathlib.Path("audit/r791-original-log")
+          for name,size,digest in [
+            ("READER.py",10776,"8defa89557aa335e533a2a7c39b7bf05732ce6371e2548ae48d7011bdb24d14e"),
+            ("PLAN.json",3823,"8475a0bfe5a0d7c5c68489cde536fea04f16cbecdce44f17e4b8384de178e0ca"),
+          ]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              if name.endswith(".py"):ast.parse(raw,filename=str(root/name))
+          print("PASS_READ_ONLY_SOURCE_AST; zero product execution")
+          PY
+      - name: Preserve the entire immutable source job log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -I -B audit/r791-original-log/READER.py \
+            --plan audit/r791-original-log/PLAN.json \
+            --output "$RUNNER_TEMP/r791-complete-original-job-log"
+      - name: Preserve all raw metadata and compressed and uncompressed originals
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r791-complete-original-job-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r791-complete-original-job-log
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
