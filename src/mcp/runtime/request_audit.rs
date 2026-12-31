@@ -147,6 +147,10 @@ type Record = record_schema::Record<String>;
 #[path = "request_audit_native_codec.rs"]
 mod record_native_codec;
 
+#[cfg(all(unix, hia_request_history_native))]
+#[path = "request_history_native.rs"]
+mod history_native;
+
 /// The private owner and state-directory handle are deliberately not printable.
 pub struct RequestTicket {
 	directory: File,
@@ -2255,7 +2259,7 @@ fn wire_size(value: &Value) -> Result<usize> {
 	Ok(serde_json::to_vec(&result)?.len())
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(hia_request_history_native)))]
 fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<String> {
 	if !valid_id(owner) {
 		bail!("request history unavailable to this session");
@@ -2311,6 +2315,25 @@ fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<
 	Ok(serde_json::to_string(&output)?)
 }
 
+
+#[cfg(all(unix, hia_request_history_native))]
+fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<String> {
+	let page = history_native::Page::admit(owner, &params)?;
+	let _guard = store_lock()?;
+	let directory = open_store(root)?;
+	let retained = entries(&directory)?;
+	let output = page.render(&retained, is_dispatch_active)?;
+	// Keep the exact original MCP wire envelope and limit. HIA has already
+	// rendered the complete successful JSON; no Rust page projection is used.
+	let result = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+		output.clone(),
+	)]);
+	if serde_json::to_vec(&result)?.len() > MAX_PAGE_BYTES {
+		bail!("request history wire page limit exceeded");
+	}
+	Ok(output)
+}
+
 #[cfg(not(unix))]
 fn history_at(_root: &Path, _owner: &str, _params: RequestHistoryParams) -> Result<String> {
 	bail!("private request auditing requires Unix descriptor support")
@@ -2335,6 +2358,10 @@ pub async fn history(owner: &str, params: RequestHistoryParams) -> Result<String
 #[cfg(all(test, unix))]
 #[path = "request_audit_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix, hia_request_history_native))]
+#[path = "request_history_consumer_tests.rs"]
+mod history_consumer_tests;
 
 #[cfg(all(test, unix))]
 #[path = "request_audit_lookup_tests.rs"]
