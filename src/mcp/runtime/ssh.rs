@@ -70,6 +70,12 @@ pub(super) fn remote_failure_code(error: &anyhow::Error) -> Option<&'static str>
 		.map(|failure| failure.kind.code())
 }
 
+// Only the physical spawn attempt or owned-child capture may add this tag.
+// Preparation, admission, identity and unproven queue/reply failures stay hard.
+fn capture_failure(error: anyhow::Error) -> anyhow::Error {
+	classify_remote_failure(error, RemoteFailureKind::Capture)
+}
+
 #[path = "ssh_private_config.rs"]
 mod private_config;
 pub use private_config::PrivateSshConfig;
@@ -408,9 +414,7 @@ pub(super) async fn run_job_observation(
 ) -> Result<serde_json::Value> {
 	let host = super::config::runtime_config()?.host(host_name)?;
 	let (command, bytes, duration, system) = prepare_observation(value)?;
-	let output = capture_observation(host_name, command, bytes, duration)
-		.await
-		.map_err(|error| classify_remote_failure(error, RemoteFailureKind::Capture))?;
+	let output = capture_observation(host_name, command, bytes, duration).await?;
 	if !output.status.success() {
 		let error = if system {
 			anyhow!(
@@ -648,9 +652,8 @@ where
 		.context("SSH deadline exceeds the monotonic clock range")?;
 	let remote_command = python_json_command("python3", code)?;
 	let payload = serde_json::to_vec(input)?;
-	let output = run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter)
-		.await
-		.map_err(|error| classify_remote_failure(error, RemoteFailureKind::Capture))?;
+	let output =
+		run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter).await?;
 	decode_python_json(host, output)
 }
 
@@ -695,9 +698,7 @@ where
 		.context("SSH deadline exceeds the monotonic clock range")?;
 	let remote_command = python_json_command(interpreter, code)?;
 	let payload = serde_json::to_vec(input)?;
-	let output = run_capture_until(host, &remote_command, &payload, deadline)
-		.await
-		.map_err(|error| classify_remote_failure(error, RemoteFailureKind::Capture))?;
+	let output = run_capture_until(host, &remote_command, &payload, deadline).await?;
 	decode_python_json(host, output)
 }
 
@@ -803,8 +804,7 @@ pub async fn run_jobctl(host: &HostConfig, input: &serde_json::Value) -> Result<
 		&data,
 		deadline,
 	)
-	.await
-	.map_err(|error| classify_remote_failure(error, RemoteFailureKind::Capture))?;
+	.await?;
 	decode_jobctl(output)
 }
 
@@ -827,8 +827,7 @@ where
 		deadline,
 		enter,
 	)
-	.await
-	.map_err(|error| classify_remote_failure(error, RemoteFailureKind::Capture))?;
+	.await?;
 	decode_jobctl(output)
 }
 
@@ -869,3 +868,7 @@ mod preparation_bench;
 #[cfg(all(test, unix))]
 #[path = "ssh_diagnostics_tests.rs"]
 mod diagnostic_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "ssh_boundary_diagnostics_tests.rs"]
+mod boundary_diagnostic_tests;
