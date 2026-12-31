@@ -1,0 +1,81 @@
+name: Module selfhost Rust controller controls
+on:
+  push:
+    branches: [audit/hia-runtime-module-selfhost-rust-controls-a79e-r1]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  rust-controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - name: Checkout immutable observation carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: transport
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Checkout exact five-leaf candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 600f7d1f7116cf5155384eab45716caec1878c76
+          path: source
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install original fixed Rust and nextest tools
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          rustc --version --verbose
+          cargo --version
+          cargo nextest --version
+      - name: Parse complete observer source
+        run: |
+          /usr/bin/python3 -I -B -c 'import ast,pathlib; p=pathlib.Path("transport/RUN.py"); ast.parse(p.read_bytes(),filename=str(p)); print("PASS_COMPLETE_OBSERVER_AST")'
+      - name: Check original feature modes and strict controller contracts
+        timeout-minutes: 125
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B transport/RUN.py \
+            --source "$GITHUB_WORKSPACE/source" \
+            --plan "$GITHUB_WORKSPACE/transport/PLAN.json" \
+            --output "$RUNNER_TEMP/provider-controls"
+      - name: Preserve bounded original diagnostics in job log
+        if: always()
+        run: |
+          /usr/bin/python3 -I -B - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"provider-controls"
+          for path in sorted(root.rglob("*")) if root.exists() else []:
+              if not path.is_file() or path.name not in ("REPORT.json","RESULT.json","stderr.bin"):
+                  continue
+              raw=path.read_bytes()
+              row={"path":str(path.relative_to(root)),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+              if len(raw)<=65536:
+                  print("HIA_RUST_ORIGINAL "+json.dumps({**row,"base64":base64.b64encode(raw).decode()},sort_keys=True))
+              else:
+                  print("HIA_RUST_DIAGNOSTIC_TAIL "+json.dumps({**row,"complete_original_retained_in_artifact":True,"tail":raw[-32768:].decode("utf-8",errors="replace")},sort_keys=True))
+          PY
+      - name: Retain all requests reports streams and complete source inventories
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: module-selfhost-rust-controls-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/provider-controls
+            transport/RUN.py
+            transport/PLAN.json
+            transport/SOURCE_REVIEW.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

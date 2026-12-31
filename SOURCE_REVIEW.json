@@ -1,0 +1,859 @@
+{
+  "schema": "hia-runtime-module-selfhost-provider-source-review.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "base_commit": "c81d8527cd2d41083bb1c3401197edf4d870b16a",
+  "base_tree": "201d3eefb456c5684a2621d38576140ce246a7f6",
+  "source_files": {
+    "src/mcp/hia_contract.rs": {
+      "git_blob": "b9f7271a730a8f93e1d006d4a164f98d558736be",
+      "bytes": 37613,
+      "sha256": "35c3345d91261adc7d3bd8f6a514acd00c0df43877735c4548237c5a5c190837"
+    },
+    "src/mcp/hia_contract_tests.rs": {
+      "git_blob": "03794f2001f4b3793de55294b0db22d22887c30d",
+      "bytes": 41573,
+      "sha256": "c79a4e2cbfbf0d98400ba01f11571b6ece82b6af9569ee8bfb58554d912b3c47"
+    },
+    "src/mcp/hia_module_selfhost_provider_tests.rs": {
+      "git_blob": "cb236a77fc11945555ff2134bba22568c20416a3",
+      "bytes": 22044,
+      "sha256": "7e9969857eeb9a4b087caf5688fcb40a126b34e8c0d83065a187464b0fc89156"
+    },
+    "src/mcp/hia_provider.rs": {
+      "git_blob": "f97dfa001586e95a8f339dcfc15725ffcf6a13bd",
+      "bytes": 114906,
+      "sha256": "6ceb20487fd427bd96fc4516cbfaecbee05fd58d23fb2d5405d382e0c7d129b6"
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "git_blob": "23816b29f2f917dde857f6e8eac0832e511f5812",
+      "bytes": 248289,
+      "sha256": "13586ac27bb465584824d3210240b600e97d93d1a0bfc328228547b398f6fafd"
+    }
+  },
+  "exact_production_and_include_edits": [
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "offset": 1157,
+      "before": "pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;\n",
+      "after": "pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;\npub(super) const MODULE_SELFHOST_OBJECT_PROFILE: &str = \"hepta.hia.agent.module-selfhost-object.v1\";\n",
+      "occurrences_before": 1,
+      "before_sha256": "f3a776e7ad53ac74e37e0e4649fe8e5233bbd8e22489911dd1c22f466ae5e716",
+      "after_sha256": "3f7a8f097903b358eb7029584755e43bdd9b2c3ead431f1f75edd4a9cd109cb6"
+    },
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "offset": 16964,
+      "before": "\tpub(crate) fn sha256(self) -> String {\n",
+      "after": "\t/// This capability belongs only to the actual current official catalog.\n\t/// An older retained owner cannot acquire it from a newer Runtime binary.\n\tpub(crate) fn permits_module_selfhost_profiles(self) -> bool {\n\t\tself.is_current()\n\t\t\t&& !C703_CONTRACT_SELECTED\n\t\t\t&& catalog_declares_module_selfhost(self.catalog())\n\t}\n\n\tpub(crate) fn sha256(self) -> String {\n",
+      "occurrences_before": 1,
+      "before_sha256": "3f7a8f097903b358eb7029584755e43bdd9b2c3ead431f1f75edd4a9cd109cb6",
+      "after_sha256": "cb20b566fbee0bc2410f01a7e1009d66a23ff1e639aeef9b64d341c275d83bc3"
+    },
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "offset": 4760,
+      "before": "fn catalog() -> &'static Catalog {\n",
+      "after": "fn catalog_declares_module_selfhost(catalog: &Catalog) -> bool {\n\t[\"hia_verify\", \"hia_emit\"].iter().all(|name| {\n\t\tcatalog.tools.get(*name).is_some_and(|tool| {\n\t\t\ttool.output\n\t\t\t\t.get(\"properties\")\n\t\t\t\t.and_then(|properties| properties.get(\"result\"))\n\t\t\t\t.and_then(|result| result.get(\"properties\"))\n\t\t\t\t.and_then(|properties| properties.get(\"module_selfhost_profile\"))\n\t\t\t\t.and_then(|profile| profile.get(\"const\"))\n\t\t\t\t.and_then(Value::as_str)\n\t\t\t\t== Some(MODULE_SELFHOST_OBJECT_PROFILE)\n\t\t})\n\t})\n}\n\nfn catalog() -> &'static Catalog {\n",
+      "occurrences_before": 1,
+      "before_sha256": "cb20b566fbee0bc2410f01a7e1009d66a23ff1e639aeef9b64d341c275d83bc3",
+      "after_sha256": "35c3345d91261adc7d3bd8f6a514acd00c0df43877735c4548237c5a5c190837"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 6638,
+      "before": "/// Development-only v9 module producers selected by the administrator.\n",
+      "after": "/// Fixed graph and selfhost compiler composition selected only by the operator.\n/// This route produces an object and grants no execution or machine-code proof.\n#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]\npub enum ModuleSelfhostProfile {\n\t#[serde(rename = \"hepta.hia.agent.module-selfhost-object.v1\")]\n\tObjectV1,\n}\n\nimpl ModuleSelfhostProfile {\n\tfn as_str(self) -> &'static str {\n\t\tmatch self {\n\t\t\tSelf::ObjectV1 => hia_contract::MODULE_SELFHOST_OBJECT_PROFILE,\n\t\t}\n\t}\n}\n\n/// Development-only v9 module producers selected by the administrator.\n",
+      "occurrences_before": 1,
+      "before_sha256": "959a4c8e9d3f5b646e1e87f82d1f98c8781237774955d6e11007a1801ab424ae",
+      "after_sha256": "28cdb1a89956fa42e7154524f3b3ea648d8f22c8f3a4f06671db18f287727ace"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 12756,
+      "before": "\t/// Select the paired module manifest instead of the legacy compiler manifest.\n",
+      "after": "\t/// The explicit graph selection and existing compiler pair form five fixed fields.\n\t/// Omitted fields preserve every previous serialized profile and request identity.\n\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub module_selfhost_profile: Option<ModuleSelfhostProfile>,\n\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub module_selfhost_graph_manifest: Option<String>,\n\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n\tpub module_selfhost_graph_manifest_sha256: Option<String>,\n\t/// Select the paired module manifest instead of the legacy compiler manifest.\n",
+      "occurrences_before": 1,
+      "before_sha256": "28cdb1a89956fa42e7154524f3b3ea648d8f22c8f3a4f06671db18f287727ace",
+      "after_sha256": "4cedaf53959e03d54561bbe5a6cd0214fa04a39cf84d2bbe3337ecf6c82b0455"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 23866,
+      "before": "\tvalidate_module_selection(config, profile)?;\n",
+      "after": "\tvalidate_module_selection(config, profile)?;\n\tvalidate_module_selfhost_selection(config, profile)?;\n",
+      "occurrences_before": 1,
+      "before_sha256": "4cedaf53959e03d54561bbe5a6cd0214fa04a39cf84d2bbe3337ecf6c82b0455",
+      "after_sha256": "2840199be7e59f98c2ef6aa09f470d902802c5eafcc8a75c916077904368aeba"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 36373,
+      "before": "/// Direct execution requires an explicit exclusive operator selection. The\n",
+      "after": "/// Resolve all five fixed fields without reading any caller-controlled manifest.\n/// The existing compiler pair alone retains its original producer meaning.\nfn module_selfhost_manifests(\n\tprofile: &HiaWorkerProfile,\n) -> Result<Option<[(&str, &str); 2]>> {\n\tlet (graph, graph_sha, compiler, compiler_sha) = match (\n\t\tprofile.module_selfhost_profile,\n\t\tprofile.module_selfhost_graph_manifest.as_deref(),\n\t\tprofile.module_selfhost_graph_manifest_sha256.as_deref(),\n\t\tprofile.selfhost_compiler_manifest.as_deref(),\n\t\tprofile.selfhost_compiler_sha256.as_deref(),\n\t) {\n\t\t(None, None, None, _, _) => return Ok(None),\n\t\t(\n\t\t\tSome(ModuleSelfhostProfile::ObjectV1),\n\t\t\tSome(graph),\n\t\t\tSome(graph_sha),\n\t\t\tSome(compiler),\n\t\t\tSome(compiler_sha),\n\t\t) => (graph, graph_sha, compiler, compiler_sha),\n\t\t_ => bail!(\"HIA module selfhost requires all five fixed administrator fields\"),\n\t};\n\tlet selected = serde_json::to_value(profile)?;\n\tif profile.execution_mode.is_some()\n\t\t|| profile.macos_clang.is_some()\n\t\t|| profile.macos_sdk.is_some()\n\t\t|| profile.linux_owned.is_some()\n\t\t|| profile.scalar_call_execution_profile.is_some()\n\t\t|| selected\n\t\t\t.as_object()\n\t\t\t.context(\"HIA profile is not an object\")?\n\t\t\t.keys()\n\t\t\t.any(|name| {\n\t\t\t\t(name.starts_with(\"selfhost_\")\n\t\t\t\t\t&& !matches!(\n\t\t\t\t\t\tname.as_str(),\n\t\t\t\t\t\t\"selfhost_compiler_manifest\" | \"selfhost_compiler_sha256\"\n\t\t\t\t\t))\n\t\t\t\t\t|| [\n\t\t\t\t\t\t\"worker_release_\",\n\t\t\t\t\t\t\"native_helpers_\",\n\t\t\t\t\t\t\"hosted_scalar_\",\n\t\t\t\t\t\t\"typed_scalar_workspace_\",\n\t\t\t\t\t\t\"complete_pipeline_source_\",\n\t\t\t\t\t]\n\t\t\t\t\t.iter()\n\t\t\t\t\t.any(|prefix| name.starts_with(prefix))\n\t\t\t})\n\t{\n\t\tbail!(\"HIA module selfhost excludes other Worker, helper, module, Typed, hosted and execution selections\");\n\t}\n\tif graph == compiler {\n\t\tbail!(\"HIA module selfhost requires two distinct manifest paths\");\n\t}\n\tlet pairs = [(graph, graph_sha), (compiler, compiler_sha)];\n\tfor (path, digest) in pairs {\n\t\tif !super::rea_provider::is_sha256(digest)\n\t\t\t|| !super::rea_provider::absolute_normal_path(path)\n\t\t\t|| Path::new(path).starts_with(&profile.state_root)\n\t\t{\n\t\t\tbail!(\"HIA module selfhost requires exact immutable manifest pins outside mutable state\");\n\t\t}\n\t}\n\tOk(Some(pairs))\n}\n\nfn validate_module_selfhost_selection(\n\tconfig: &RuntimeConfig,\n\tprofile: &HiaWorkerProfile,\n) -> Result<()> {\n\tlet Some(pairs) = module_selfhost_manifests(profile)? else {\n\t\treturn Ok(());\n\t};\n\tif !profile_contract(profile)?.permits_module_selfhost_profiles() {\n\t\tbail!(\"the current official HIA catalog does not declare the module selfhost object profile\");\n\t}\n\tlet host = config.host(&profile.host)?;\n\tif host.platform != Platform::Linux\n\t\t|| host.execution_mode != super::runtime::config::ExecutionMode::Operator\n\t{\n\t\tbail!(\"HIA module selfhost requires an explicit Linux operator host\");\n\t}\n\tfor (path, _) in pairs {\n\t\tif !inside(path, &host.allowed_read_path_prefixes)\n\t\t\t|| inside(path, &host.protected_path_prefixes)\n\t\t{\n\t\t\tbail!(\"HIA module selfhost manifest exceeds the configured host read policy\");\n\t\t}\n\t}\n\tOk(())\n}\n\n/// Direct execution requires an explicit exclusive operator selection. The\n",
+      "occurrences_before": 1,
+      "before_sha256": "2840199be7e59f98c2ef6aa09f470d902802c5eafcc8a75c916077904368aeba",
+      "after_sha256": "5ec0b2bb601aad4f0ae158662ea58d4b2bb4f3517d94bde7fc3bafe05fa79e6e"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 51842,
+      "before": "pub(super) fn prepare_request(\n",
+      "after": "#[derive(Debug)]\nstruct ModuleSelfhostScopeError(&'static str);\n\nimpl std::fmt::Display for ModuleSelfhostScopeError {\n\tfn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n\t\tformatter.write_str(self.0)\n\t}\n}\n\nimpl std::error::Error for ModuleSelfhostScopeError {}\n\n/// Public request arguments select artifacts, never another producer or effect.\nfn validate_module_selfhost_request_scope(\n\ttool: &str,\n\targuments: &Value,\n\tprofile: &HiaWorkerProfile,\n) -> Result<()> {\n\tif profile.module_selfhost_profile.is_none() {\n\t\treturn Ok(());\n\t}\n\tmatch tool {\n\t\t\"hia_slot_status\" | \"hia_evaluate\" | \"hia_adopt\" | \"hia_rollback\" => {\n\t\t\tbail!(ModuleSelfhostScopeError(\n\t\t\t\t\"HIA module selfhost does not admit execution, activation or slots\"\n\t\t\t));\n\t\t}\n\t\t\"hia_candidate\"\n\t\t\tif arguments[\"change\"][\"kind\"] != \"import\"\n\t\t\t\t|| arguments[\"change\"][\"format\"] != \"module-workspace-json.v1\" =>\n\t\t{\n\t\t\tbail!(ModuleSelfhostScopeError(\n\t\t\t\t\"HIA module selfhost requires a declared module workspace import\"\n\t\t\t));\n\t\t}\n\t\t\"hia_verify\"\n\t\t\tif arguments[\"subject\"] != json!({\"kind\":\"core\"})\n\t\t\t\t|| arguments[\"claims\"] != json!([\"core_admission\"])\n\t\t\t\t|| !arguments[\"base_program\"].is_null() =>\n\t\t{\n\t\t\tbail!(ModuleSelfhostScopeError(\n\t\t\t\t\"HIA module selfhost admits only Core admission without a base or machine claim\"\n\t\t\t));\n\t\t}\n\t\t\"hia_emit\"\n\t\t\tif arguments[\"output_kind\"] != \"object\"\n\t\t\t\t|| arguments[\"codegen\"][\"kind\"] != \"canonical\"\n\t\t\t\t|| arguments[\"verification_receipts\"]\n\t\t\t\t\t.as_array()\n\t\t\t\t\t.is_none_or(|receipts| receipts.is_empty()) =>\n\t\t{\n\t\t\tbail!(ModuleSelfhostScopeError(\n\t\t\t\t\"HIA module selfhost requires canonical object emission with verification receipts\"\n\t\t\t));\n\t\t}\n\t\t_ => {}\n\t}\n\tOk(())\n}\n\nfn validate_module_selfhost_result(\n\ttool: &str,\n\targuments: &Value,\n\tresult: &Value,\n\tprofile: &HiaWorkerProfile,\n) -> Result<()> {\n\tvalidate_module_selfhost_request_scope(tool, arguments, profile)?;\n\tif matches!(tool, \"hia_verify\" | \"hia_emit\") {\n\t\tmatch profile.module_selfhost_profile {\n\t\t\tSome(selected)\n\t\t\t\tif result[\"module_selfhost_profile\"] != selected.as_str()\n\t\t\t\t\t|| result[\"target_triple\"] != \"x86_64-unknown-linux-gnu\"\n\t\t\t\t\t|| result[\"object_format\"] != \"elf\" =>\n\t\t\t{\n\t\t\t\tbail!(\"HIA result differs from the selected module selfhost profile or target\");\n\t\t\t}\n\t\t\tNone if result.get(\"module_selfhost_profile\").is_some() => {\n\t\t\t\tbail!(\"HIA result introduced an unselected module selfhost producer\");\n\t\t\t}\n\t\t\t_ => {}\n\t\t}\n\t} else if result.get(\"module_selfhost_profile\").is_some() {\n\t\tbail!(\"HIA result introduced a module selfhost marker outside verification or emission\");\n\t}\n\tif profile.module_selfhost_profile.is_some() {\n\t\tif tool == \"hia_emit\"\n\t\t\t&& (result[\"codegen_backend\"] != \"hia-selfhost-module\"\n\t\t\t\t|| [\n\t\t\t\t\t\"linker_used\",\n\t\t\t\t\t\"native_execution_observed\",\n\t\t\t\t\t\"adopted\",\n\t\t\t\t\t\"llvm_codegen_used\",\n\t\t\t\t\t\"external_assembler_used\",\n\t\t\t\t]\n\t\t\t\t.iter()\n\t\t\t\t.any(|field| result[*field] != false))\n\t\t{\n\t\t\tbail!(\"HIA module selfhost emission changed its unexecuted object-only scope\");\n\t\t}\n\t\tif tool == \"hia_verify\" {\n\t\t\tfor check in result[\"checks\"]\n\t\t\t\t.as_array()\n\t\t\t\t.context(\"HIA module selfhost result omitted its Core admission checks\")?\n\t\t\t{\n\t\t\t\tif check[\"claim\"] != \"core_admission\"\n\t\t\t\t\t|| check[\"checker\"][\"method\"] != \"core_admission\"\n\t\t\t\t{\n\t\t\t\t\tbail!(\"HIA module selfhost admission changed its Core-only checker method\");\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tOk(())\n}\n\npub(super) fn prepare_request(\n",
+      "occurrences_before": 1,
+      "before_sha256": "5ec0b2bb601aad4f0ae158662ea58d4b2bb4f3517d94bde7fc3bafe05fa79e6e",
+      "after_sha256": "b4095014b0046d439cd28ddef37768312c8756fb7f7b9445105e4055f7ffccf7"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 56318,
+      "before": "\tvalidate_complete_pipeline_request_scope(tool, &arguments, &profile)?;\n",
+      "after": "\tvalidate_complete_pipeline_request_scope(tool, &arguments, &profile)?;\n\tvalidate_module_selfhost_request_scope(tool, &arguments, &profile)?;\n",
+      "occurrences_before": 1,
+      "before_sha256": "b4095014b0046d439cd28ddef37768312c8756fb7f7b9445105e4055f7ffccf7",
+      "after_sha256": "4473df439c76b2c9d0f2e553a11b8d204438adf2f1f16e33766830a1fe24729e"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 60066,
+      "before": "\tif let Some(module) = profile.selfhost_module_profile {\n",
+      "after": "\tif let Some(module) = profile.module_selfhost_profile {\n\t\targs.extend([\n\t\t\t\"--module-selfhost-profile\".into(),\n\t\t\tmodule.as_str().into(),\n\t\t\t\"--module-selfhost-graph-manifest\".into(),\n\t\t\tprofile\n\t\t\t\t.module_selfhost_graph_manifest\n\t\t\t\t.as_ref()\n\t\t\t\t.context(\"HIA module selfhost graph manifest is missing\")?\n\t\t\t\t.clone(),\n\t\t\t\"--module-selfhost-graph-manifest-sha256\".into(),\n\t\t\tprofile\n\t\t\t\t.module_selfhost_graph_manifest_sha256\n\t\t\t\t.as_ref()\n\t\t\t\t.context(\"HIA module selfhost graph digest is missing\")?\n\t\t\t\t.clone(),\n\t\t]);\n\t}\n\tif let Some(module) = profile.selfhost_module_profile {\n",
+      "occurrences_before": 1,
+      "before_sha256": "4473df439c76b2c9d0f2e553a11b8d204438adf2f1f16e33766830a1fe24729e",
+      "after_sha256": "c8faae9bc1d61eb69be987d7fbbc564108b87ae6e915623b27ab9cdc570a42a0"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 67080,
+      "before": "\t\tvalidate_retained_native_profile_scope(contract, &self.profile)?;\n\t\tif !contract.permits_scalar_call_profiles()\n",
+      "after": "\t\tvalidate_retained_native_profile_scope(contract, &self.profile)?;\n\t\tvalidate_module_selfhost_request_scope(tool, &self.worker.arguments, &self.profile)?;\n\t\tif !contract.permits_scalar_call_profiles()\n",
+      "occurrences_before": 1,
+      "before_sha256": "c8faae9bc1d61eb69be987d7fbbc564108b87ae6e915623b27ab9cdc570a42a0",
+      "after_sha256": "df2cabcbe51df162abe15173c6324f45ab7cdf4355c7337e23f03fafa85de364"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 70500,
+      "before": "\tlet selected = profile_contract(profile)?;\n\tif contract.is_macos_scalar()",
+      "after": "\tlet selected = profile_contract(profile)?;\n\tif module_selfhost_manifests(profile)?.is_some()\n\t\t&& !contract.permits_module_selfhost_profiles()\n\t{\n\t\tbail!(\"historical HIA owner introduced a module selfhost profile absent from its original catalog\");\n\t}\n\tif contract.is_macos_scalar()",
+      "occurrences_before": 1,
+      "before_sha256": "df2cabcbe51df162abe15173c6324f45ab7cdf4355c7337e23f03fafa85de364",
+      "after_sha256": "00efce81dcc329e32125aa9f131841aecb4af29b9760ff4787b1e00de97bbc7d"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 73002,
+      "before": "\tlet result = &response[\"result\"];\n\tif matches!(tool, \"hia_evaluate\" | \"hia_adopt\") {\n",
+      "after": "\tlet result = &response[\"result\"];\n\tvalidate_module_selfhost_result(tool, arguments, result, profile)?;\n\tif matches!(tool, \"hia_evaluate\" | \"hia_adopt\") {\n",
+      "occurrences_before": 1,
+      "before_sha256": "00efce81dcc329e32125aa9f131841aecb4af29b9760ff4787b1e00de97bbc7d",
+      "after_sha256": "527124ef605b5feca14512120e3c1a36d0c2daea6970ce95edfa0b54b5f744ca"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 77105,
+      "before": "\t\t\t\t&& profile.complete_pipeline_source_profile.is_none()\n\t\t\t\t&& [\"target_triple\", \"object_format\"]\n",
+      "after": "\t\t\t\t&& profile.complete_pipeline_source_profile.is_none()\n\t\t\t\t&& profile.module_selfhost_profile.is_none()\n\t\t\t\t&& [\"target_triple\", \"object_format\"]\n",
+      "occurrences_before": 2,
+      "before_sha256": "527124ef605b5feca14512120e3c1a36d0c2daea6970ce95edfa0b54b5f744ca",
+      "after_sha256": "67e81eec51a45007a6c7316d0da6ad98bdcb8446b0a8a90d3443c29e49af8087"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 80413,
+      "before": "\t\tlet expected = if profile.complete_pipeline_source_profile.is_some() {\n",
+      "after": "\t\tlet expected = if profile.module_selfhost_profile.is_some() {\n\t\t\t\"hia-selfhost-module\"\n\t\t} else if profile.complete_pipeline_source_profile.is_some() {\n",
+      "occurrences_before": 1,
+      "before_sha256": "67e81eec51a45007a6c7316d0da6ad98bdcb8446b0a8a90d3443c29e49af8087",
+      "after_sha256": "101b206d1e3615c9fd3d1cd70186a312d0989070029789b95d0d95b99907821f"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 84371,
+      "before": "\t\t\t\t&& profile.complete_pipeline_source_profile.is_none()\n\t\t\t\t&& [\"target_triple\", \"object_format\"]\n",
+      "after": "\t\t\t\t&& profile.complete_pipeline_source_profile.is_none()\n\t\t\t\t&& profile.module_selfhost_profile.is_none()\n\t\t\t\t&& [\"target_triple\", \"object_format\"]\n",
+      "occurrences_before": 1,
+      "before_sha256": "101b206d1e3615c9fd3d1cd70186a312d0989070029789b95d0d95b99907821f",
+      "after_sha256": "484b3419730864af4a9cb0714923b3a60f381bfcede269a501db5bb8f176819d"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 93826,
+      "before": "\t\tif profile.typed_scalar_workspace_profile.is_some() != workspace_import {\n",
+      "after": "\t\tif (profile.typed_scalar_workspace_profile.is_some()\n\t\t\t|| profile.module_selfhost_profile.is_some())\n\t\t\t!= workspace_import\n\t\t{\n",
+      "occurrences_before": 1,
+      "before_sha256": "484b3419730864af4a9cb0714923b3a60f381bfcede269a501db5bb8f176819d",
+      "after_sha256": "cd04c8696426e9ac1e4091f926468f2ae36ffde54fb630bc999766e1ca497cfc"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 101145,
+      "before": "\t\t\telse if error.downcast_ref::<CompletePipelineScopeError>().is_some() { \"E_HIA_COMPLETE_PIPELINE_PROFILE\" }\n",
+      "after": "\t\t\telse if error.downcast_ref::<CompletePipelineScopeError>().is_some() { \"E_HIA_COMPLETE_PIPELINE_PROFILE\" }\n\t\t\telse if error.downcast_ref::<ModuleSelfhostScopeError>().is_some() { \"E_HIA_MODULE_SELFHOST_PROFILE\" }\n",
+      "occurrences_before": 1,
+      "before_sha256": "cd04c8696426e9ac1e4091f926468f2ae36ffde54fb630bc999766e1ca497cfc",
+      "after_sha256": "aa3f9288dd165438d005728d9a6c462e5970f5fb56d26996bd6f09a757fcc674"
+    },
+    {
+      "path": "src/mcp/hia_provider_tests.rs",
+      "offset": 248154,
+      "before": "#[path = \"hia_module_provider_tests.rs\"]\nmod module;\n",
+      "after": "#[path = \"hia_module_provider_tests.rs\"]\nmod module;\n\n#[path = \"hia_module_selfhost_provider_tests.rs\"]\nmod module_selfhost;\n",
+      "occurrences_before": 1,
+      "before_sha256": "72d960e85c4784e3fe379aa3ca6529083410c9beaae27f88cab650b744438329",
+      "after_sha256": "13586ac27bb465584824d3210240b600e97d93d1a0bfc328228547b398f6fafd"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 38738,
+      "before": "\tif !profile_contract(profile)?.permits_module_selfhost_profiles() {\n\t\tbail!(\"the current official HIA catalog does not declare the module selfhost object profile\");\n\t}\n\tlet host = config.host(&profile.host)?;\n",
+      "after": "\tlet host = config.host(&profile.host)?;\n",
+      "occurrences_before": 1,
+      "before_sha256": "aa3f9288dd165438d005728d9a6c462e5970f5fb56d26996bd6f09a757fcc674",
+      "after_sha256": "f64b99fb6eb98ceece0edee5e40535ed93f6d088d00aeed8f4f819006f75399c"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "offset": 39104,
+      "before": "\t\t\tbail!(\"HIA module selfhost manifest exceeds the configured host read policy\");\n\t\t}\n\t}\n\tOk(())\n",
+      "after": "\t\t\tbail!(\"HIA module selfhost manifest exceeds the configured host read policy\");\n\t\t}\n\t}\n\tif !profile_contract(profile)?.permits_module_selfhost_profiles() {\n\t\tbail!(\"the current official HIA catalog does not declare the module selfhost object profile\");\n\t}\n\tOk(())\n",
+      "occurrences_before": 1,
+      "before_sha256": "f64b99fb6eb98ceece0edee5e40535ed93f6d088d00aeed8f4f819006f75399c",
+      "after_sha256": "6dc80f09bd0eabf6c2af0fb0d5f85cd1e27a438cd59ac94f0f22ade4134957a0"
+    }
+  ],
+  "original_contract_test_append": "\n#[test]\nfn module_selfhost_capability_comes_from_both_actual_current_schemas() {\n\tlet source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n\tlet declares = [\"hia_verify\",\"hia_emit\"].iter().all(|name| {\n\t\tsource[\"tools\"].as_array().unwrap().iter().find(|tool| tool[\"name\"] == *name)\n\t\t\t.is_some_and(|tool| tool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"]\n\t\t\t\t[\"module_selfhost_profile\"][\"const\"] == MODULE_SELFHOST_OBJECT_PROFILE)\n\t});\n\tassert_eq!(catalog_declares_module_selfhost(catalog()),declares);\n\tassert_eq!(ContractView::current().permits_module_selfhost_profiles(),declares && !C703_CONTRACT_SELECTED);\n\tassert!(!ContractView::macos_scalar().permits_module_selfhost_profiles());\n\tassert!(!ContractView::linux_owned().permits_module_selfhost_profiles());\n}\n\n#[test]\nfn module_selfhost_schema_detector_requires_two_exact_result_constants() {\n\t// A schema-detector fixture is not a registered catalog or installation.\n\tlet mut source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n\tfor tool in source[\"tools\"].as_array_mut().unwrap() {\n\t\tif matches!(tool[\"name\"].as_str(),Some(\"hia_verify\" | \"hia_emit\")) {\n\t\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"][\"module_selfhost_profile\"] =\n\t\t\t\tjson!({\"const\":MODULE_SELFHOST_OBJECT_PROFILE});\n\t\t}\n\t}\n\tlet fixture = parse_catalog(&serde_json::to_vec(&source).unwrap());\n\tassert!(catalog_declares_module_selfhost(&fixture));\n\tfor target in [\"hia_verify\",\"hia_emit\"] {\n\t\tfor invalid in [\n\t\t\tjson!({\"const\":\"hepta.hia.agent.module-selfhost-object.v2\"}),\n\t\t\tjson!({\"enum\":[MODULE_SELFHOST_OBJECT_PROFILE]}),\n\t\t\tjson!({\"type\":\"string\"}),\n\t\t] {\n\t\t\tlet mut changed = source.clone();\n\t\t\tlet tool = changed[\"tools\"].as_array_mut().unwrap().iter_mut()\n\t\t\t\t.find(|tool| tool[\"name\"] == target).unwrap();\n\t\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"][\"module_selfhost_profile\"] = invalid;\n\t\t\tlet parsed = parse_catalog(&serde_json::to_vec(&changed).unwrap());\n\t\t\tassert!(!catalog_declares_module_selfhost(&parsed),\"{target}\");\n\t\t}\n\t\tlet mut changed = source.clone();\n\t\tlet tool = changed[\"tools\"].as_array_mut().unwrap().iter_mut()\n\t\t\t.find(|tool| tool[\"name\"] == target).unwrap();\n\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"].as_object_mut().unwrap()\n\t\t\t.remove(\"module_selfhost_profile\");\n\t\ttool[\"inputSchema\"][\"properties\"][\"module_selfhost_profile\"] = json!({\"const\":MODULE_SELFHOST_OBJECT_PROFILE});\n\t\tlet parsed = parse_catalog(&serde_json::to_vec(&changed).unwrap());\n\t\tassert!(!catalog_declares_module_selfhost(&parsed),\"{target}\");\n\t}\n}\n\n#[cfg(not(hia_c703_native_contract))]\n#[test]\nfn module_selfhost_new_code_cannot_grant_a_retained_catalog_capability() {\n\tfor digest in [RETAINED_E2F_SHA256,RETAINED_28673_SHA256,RETAINED_61325_SHA256] {\n\t\tlet retained = ContractView::for_retained_owner(digest).unwrap();\n\t\tassert!(!retained.is_current());\n\t\tassert!(!retained.permits_module_selfhost_profiles());\n\t}\n}\n",
+  "formatting": {
+    "closure": [],
+    "elapsed_seconds": 0.2515347480075434,
+    "files": {
+      "src/mcp/hia_contract.rs": {
+        "after": {
+          "bytes": 37613,
+          "sha256": "35c3345d91261adc7d3bd8f6a514acd00c0df43877735c4548237c5a5c190837"
+        },
+        "argv": [
+          "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2021",
+          "--config",
+          "hard_tabs=true,skip_children=true",
+          "--emit",
+          "stdout"
+        ],
+        "before": {
+          "bytes": 37613,
+          "sha256": "35c3345d91261adc7d3bd8f6a514acd00c0df43877735c4548237c5a5c190837"
+        },
+        "exact_edits": [],
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "src/mcp/hia_contract_tests.rs": {
+        "after": {
+          "bytes": 41573,
+          "sha256": "c79a4e2cbfbf0d98400ba01f11571b6ece82b6af9569ee8bfb58554d912b3c47"
+        },
+        "argv": [
+          "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2021",
+          "--config",
+          "hard_tabs=true,skip_children=true",
+          "--emit",
+          "stdout"
+        ],
+        "before": {
+          "bytes": 41463,
+          "sha256": "3309a82b19c4664db783535f57985f2cdfe5b0bf73eefb6efcb896ab34a40450"
+        },
+        "exact_edits": [
+          {
+            "after": "\tlet declares = [\"hia_verify\", \"hia_emit\"].iter().all(|name| {\n\t\tsource[\"tools\"]\n\t\t\t.as_array()\n\t\t\t.unwrap()\n\t\t\t.iter()\n\t\t\t.find(|tool| tool[\"name\"] == *name)\n\t\t\t.is_some_and(|tool| {\n\t\t\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"]\n\t\t\t\t\t[\"module_selfhost_profile\"][\"const\"]\n\t\t\t\t\t== MODULE_SELFHOST_OBJECT_PROFILE\n\t\t\t})\n",
+            "before": "\tlet declares = [\"hia_verify\",\"hia_emit\"].iter().all(|name| {\n\t\tsource[\"tools\"].as_array().unwrap().iter().find(|tool| tool[\"name\"] == *name)\n\t\t\t.is_some_and(|tool| tool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"]\n\t\t\t\t[\"module_selfhost_profile\"][\"const\"] == MODULE_SELFHOST_OBJECT_PROFILE)\n",
+            "offset": 38685
+          },
+          {
+            "after": "\tassert_eq!(catalog_declares_module_selfhost(catalog()), declares);\n\tassert_eq!(\n\t\tContractView::current().permits_module_selfhost_profiles(),\n\t\tdeclares && !C703_CONTRACT_SELECTED\n\t);\n",
+            "before": "\tassert_eq!(catalog_declares_module_selfhost(catalog()),declares);\n\tassert_eq!(ContractView::current().permits_module_selfhost_profiles(),declares && !C703_CONTRACT_SELECTED);\n",
+            "offset": 38990
+          },
+          {
+            "after": "\t\tif matches!(tool[\"name\"].as_str(), Some(\"hia_verify\" | \"hia_emit\")) {\n",
+            "before": "\t\tif matches!(tool[\"name\"].as_str(),Some(\"hia_verify\" | \"hia_emit\")) {\n",
+            "offset": 39606
+          },
+          {
+            "after": "\tfor target in [\"hia_verify\", \"hia_emit\"] {\n",
+            "before": "\tfor target in [\"hia_verify\",\"hia_emit\"] {\n",
+            "offset": 39951
+          },
+          {
+            "after": "\t\t\tlet tool = changed[\"tools\"]\n\t\t\t\t.as_array_mut()\n\t\t\t\t.unwrap()\n\t\t\t\t.iter_mut()\n\t\t\t\t.find(|tool| tool[\"name\"] == target)\n\t\t\t\t.unwrap();\n\t\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"][\"module_selfhost_profile\"] =\n\t\t\t\tinvalid;\n",
+            "before": "\t\t\tlet tool = changed[\"tools\"].as_array_mut().unwrap().iter_mut()\n\t\t\t\t.find(|tool| tool[\"name\"] == target).unwrap();\n\t\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"][\"module_selfhost_profile\"] = invalid;\n",
+            "offset": 40203
+          },
+          {
+            "after": "\t\t\tassert!(!catalog_declares_module_selfhost(&parsed), \"{target}\");\n",
+            "before": "\t\t\tassert!(!catalog_declares_module_selfhost(&parsed),\"{target}\");\n",
+            "offset": 40491
+          },
+          {
+            "after": "\t\tlet tool = changed[\"tools\"]\n\t\t\t.as_array_mut()\n\t\t\t.unwrap()\n\t\t\t.iter_mut()\n\t\t\t.find(|tool| tool[\"name\"] == target)\n\t\t\t.unwrap();\n\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"]\n\t\t\t.as_object_mut()\n\t\t\t.unwrap()\n",
+            "before": "\t\tlet tool = changed[\"tools\"].as_array_mut().unwrap().iter_mut()\n\t\t\t.find(|tool| tool[\"name\"] == target).unwrap();\n\t\ttool[\"outputSchema\"][\"properties\"][\"result\"][\"properties\"].as_object_mut().unwrap()\n",
+            "offset": 40598
+          },
+          {
+            "after": "\t\ttool[\"inputSchema\"][\"properties\"][\"module_selfhost_profile\"] =\n\t\t\tjson!({\"const\":MODULE_SELFHOST_OBJECT_PROFILE});\n",
+            "before": "\t\ttool[\"inputSchema\"][\"properties\"][\"module_selfhost_profile\"] = json!({\"const\":MODULE_SELFHOST_OBJECT_PROFILE});\n",
+            "offset": 40838
+          },
+          {
+            "after": "\t\tassert!(!catalog_declares_module_selfhost(&parsed), \"{target}\");\n",
+            "before": "\t\tassert!(!catalog_declares_module_selfhost(&parsed),\"{target}\");\n",
+            "offset": 41022
+          },
+          {
+            "after": "\tfor digest in [\n\t\tRETAINED_E2F_SHA256,\n\t\tRETAINED_28673_SHA256,\n\t\tRETAINED_61325_SHA256,\n\t] {\n",
+            "before": "\tfor digest in [RETAINED_E2F_SHA256,RETAINED_28673_SHA256,RETAINED_61325_SHA256] {\n",
+            "offset": 41215
+          }
+        ],
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "src/mcp/hia_module_selfhost_provider_tests.rs": {
+        "after": {
+          "bytes": 22044,
+          "sha256": "7e9969857eeb9a4b087caf5688fcb40a126b34e8c0d83065a187464b0fc89156"
+        },
+        "argv": [
+          "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2021",
+          "--config",
+          "hard_tabs=true,skip_children=true",
+          "--emit",
+          "stdout"
+        ],
+        "before": {
+          "bytes": 21089,
+          "sha256": "610affcd51c91c94120b196052857d9b3e33c08027d594afd0f8579c3cf9fc93"
+        },
+        "exact_edits": [
+          {
+            "after": "\t\t&config(),\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"module source\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n",
+            "before": "\t\t&config(), \"hia_artifact\", artifact_request(\"module source\"), Path::new(\"/controller\"),\n\t).unwrap();\n",
+            "offset": 2604
+          },
+          {
+            "after": "\tworker.request_sha256 = sha256(\n\t\t&canonical(&json!({\n\t\t\t\"schema\":worker.schema,\"tool\":worker.tool,\"arguments\":worker.arguments,\n\t\t\t\"profile_sha256\":worker.profile_sha256,\"catalog_sha256\":worker.catalog_sha256\n\t\t}))\n\t\t.unwrap(),\n\t);\n",
+            "before": "\tworker.request_sha256 = sha256(&canonical(&json!({\n\t\t\"schema\":worker.schema,\"tool\":worker.tool,\"arguments\":worker.arguments,\n\t\t\"profile_sha256\":worker.profile_sha256,\"catalog_sha256\":worker.catalog_sha256\n\t})).unwrap());\n",
+            "offset": 2838
+          },
+          {
+            "after": "\t\t&profile,\n\t\t&worker,\n",
+            "before": "\t\t&profile, &worker,\n",
+            "offset": 3090
+          },
+          {
+            "after": "\t)\n\t.unwrap();\n\tPreparedRequest {\n\t\tparams,\n\t\tworker,\n\t\tprofile,\n\t}\n",
+            "before": "\t).unwrap();\n\tPreparedRequest { params, worker, profile }\n",
+            "offset": 3234
+          },
+          {
+            "after": "\tassert!(!encoded\n\t\t.as_object()\n\t\t.unwrap()\n\t\t.keys()\n\t\t.any(|key| key.starts_with(\"module_selfhost_\")));\n",
+            "before": "\tassert!(!encoded.as_object().unwrap().keys().any(|key| key.starts_with(\"module_selfhost_\")));\n",
+            "offset": 3504
+          },
+          {
+            "after": "\tlet a = prepare_request(\n\t\t&ordinary,\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\tlet b = prepare_request(\n\t\t&ordinary,\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t)\n\t.unwrap();\n\tassert_eq!(\n\t\ta.worker.profile_sha256,\n\t\tsha256(&canonical(&encoded).unwrap())\n\t);\n",
+            "before": "\tlet a = prepare_request(&ordinary, \"hia_artifact\", artifact_request(\"input\"), Path::new(\"/controller\")).unwrap();\n\tlet b = prepare_request(&ordinary, \"hia_artifact\", artifact_request(\"input\"), Path::new(\"/controller\")).unwrap();\n\tassert_eq!(a.worker.profile_sha256, sha256(&canonical(&encoded).unwrap()));\n",
+            "offset": 3663
+          },
+          {
+            "after": "\tassert!(!a\n\t\t.params\n\t\t.args\n\t\t.iter()\n\t\t.any(|arg| arg.starts_with(\"--module-selfhost-\")));\n",
+            "before": "\tassert!(!a.params.args.iter().any(|arg| arg.starts_with(\"--module-selfhost-\")));\n",
+            "offset": 4098
+          },
+          {
+            "after": "\tassert_eq!(\n\t\tserde_json::to_value(serde_json::from_value::<HiaWorkerProfile>(encoded.clone()).unwrap())\n\t\t\t.unwrap(),\n\t\tencoded\n\t);\n\tfor bad in [\n\t\tjson!(\"\"),\n\t\tjson!(\"hepta.hia.agent.module-selfhost-object.v2\"),\n\t\tjson!(true),\n\t\tjson!(0),\n\t\tjson!({}),\n\t] {\n",
+            "before": "\tassert_eq!(serde_json::to_value(serde_json::from_value::<HiaWorkerProfile>(encoded.clone()).unwrap()).unwrap(), encoded);\n\tfor bad in [json!(\"\"), json!(\"hepta.hia.agent.module-selfhost-object.v2\"), json!(true), json!(0), json!({})] {\n",
+            "offset": 4367
+          },
+          {
+            "after": "\t\t\"module_selfhost_profile\",\n\t\t\"module_selfhost_graph_manifest\",\n\t\t\"module_selfhost_graph_manifest_sha256\",\n\t\t\"selfhost_compiler_manifest\",\n",
+            "before": "\t\t\"module_selfhost_profile\",\"module_selfhost_graph_manifest\",\n\t\t\"module_selfhost_graph_manifest_sha256\",\"selfhost_compiler_manifest\",\n",
+            "offset": 5020
+          },
+          {
+            "after": "\t\t\t31 => assert_eq!(\n\t\t\t\tmodule_selfhost_manifests(&selected).unwrap().unwrap().len(),\n\t\t\t\t2\n\t\t\t),\n",
+            "before": "\t\t\t31 => assert_eq!(module_selfhost_manifests(&selected).unwrap().unwrap().len(), 2),\n",
+            "offset": 5542
+          },
+          {
+            "after": "\tfor path in [\n\t\t\"\",\n\t\t\"relative.json\",\n\t\t\"/srv/../graph.json\",\n\t\t\"/srv/./graph.json\",\n\t\t\"/srv/hia-state/graph.json\",\n\t] {\n",
+            "before": "\tfor path in [\"\", \"relative.json\", \"/srv/../graph.json\", \"/srv/./graph.json\", \"/srv/hia-state/graph.json\"] {\n",
+            "offset": 5885
+          },
+          {
+            "after": "\t\t\tif graph {\n\t\t\t\tprofile.module_selfhost_graph_manifest = Some(path.into());\n\t\t\t} else {\n\t\t\t\tprofile.selfhost_compiler_manifest = Some(path.into());\n\t\t\t}\n\t\t\tassert!(\n\t\t\t\tmodule_selfhost_manifests(&profile).is_err(),\n\t\t\t\t\"{path}, graph={graph}\"\n\t\t\t);\n",
+            "before": "\t\t\tif graph { profile.module_selfhost_graph_manifest = Some(path.into()); }\n\t\t\telse { profile.selfhost_compiler_manifest = Some(path.into()); }\n\t\t\tassert!(module_selfhost_manifests(&profile).is_err(), \"{path}, graph={graph}\");\n",
+            "offset": 6066
+          },
+          {
+            "after": "\t\t(\"worker_release_manifest\", json!(\"/srv/release.json\")),\n\t\t(\"worker_release_sha256\", json!(\"e\".repeat(64))),\n\t\t(\"worker_release_ledger_config\", json!(\"/srv/ledger.json\")),\n\t\t(\"worker_release_ledger_sha256\", json!(\"e\".repeat(64))),\n\t\t(\"native_helpers_manifest\", json!(\"/srv/helpers.json\")),\n\t\t(\"native_helpers_sha256\", json!(\"e\".repeat(64))),\n\t\t(\n\t\t\t\"selfhost_module_profile\",\n\t\t\tjson!(\"module-built-classic-v9-object-development-v1\"),\n\t\t),\n\t\t(\n\t\t\t\"selfhost_module_native_helpers_sha256\",\n\t\t\tjson!(\"e\".repeat(64)),\n\t\t),\n\t\t(\n\t\t\t\"selfhost_delivery_profile\",\n\t\t\tjson!(SELFHOST_SCALAR_SHARED_DELIVERY),\n\t\t),\n\t\t(\n\t\t\t\"selfhost_execution_profile\",\n\t\t\tjson!(SELFHOST_SCALAR_SHARED_EXECUTION),\n\t\t),\n\t\t(\n\t\t\t\"scalar_call_execution_profile\",\n\t\t\tjson!(\"scalar-call-loaded-execution-v1\"),\n\t\t),\n\t\t(\n\t\t\t\"typed_scalar_workspace_profile\",\n\t\t\tjson!(\"hepta.hia.agent.typed-scalar-workspace-elf.v1\"),\n\t\t),\n\t\t(\n\t\t\t\"typed_scalar_workspace_graph_manifest\",\n\t\t\tjson!(\"/srv/typed.json\"),\n\t\t),\n\t\t(\n\t\t\t\"complete_pipeline_source_profile\",\n\t\t\tjson!(\"hepta.hia.agent.complete-pipeline-source-object.v1\"),\n\t\t),\n\t\t(\"complete_pipeline_source_root\", json!(\"/srv/source\")),\n\t\t(\n\t\t\t\"hosted_scalar_object_profile\",\n\t\t\tjson!(\"hepta.hia.program.macos-arm64-scalar-object-hosted.v1\"),\n\t\t),\n\t\t(\n\t\t\t\"hosted_scalar_object_lowering_manifest\",\n\t\t\tjson!(\"/srv/lowering.json\"),\n\t\t),\n\t\t(\"macos_clang\", json!(\"/usr/bin/clang\")),\n\t\t(\"macos_sdk\", json!(\"/Library/SDK\")),\n",
+            "before": "\t\t(\"worker_release_manifest\",json!(\"/srv/release.json\")),\n\t\t(\"worker_release_sha256\",json!(\"e\".repeat(64))),\n\t\t(\"worker_release_ledger_config\",json!(\"/srv/ledger.json\")),\n\t\t(\"worker_release_ledger_sha256\",json!(\"e\".repeat(64))),\n\t\t(\"native_helpers_manifest\",json!(\"/srv/helpers.json\")),\n\t\t(\"native_helpers_sha256\",json!(\"e\".repeat(64))),\n\t\t(\"selfhost_module_profile\",json!(\"module-built-classic-v9-object-development-v1\")),\n\t\t(\"selfhost_module_native_helpers_sha256\",json!(\"e\".repeat(64))),\n\t\t(\"selfhost_delivery_profile\",json!(SELFHOST_SCALAR_SHARED_DELIVERY)),\n\t\t(\"selfhost_execution_profile\",json!(SELFHOST_SCALAR_SHARED_EXECUTION)),\n\t\t(\"scalar_call_execution_profile\",json!(\"scalar-call-loaded-execution-v1\")),\n\t\t(\"typed_scalar_workspace_profile\",json!(\"hepta.hia.agent.typed-scalar-workspace-elf.v1\")),\n\t\t(\"typed_scalar_workspace_graph_manifest\",json!(\"/srv/typed.json\")),\n\t\t(\"complete_pipeline_source_profile\",json!(\"hepta.hia.agent.complete-pipeline-source-object.v1\")),\n\t\t(\"complete_pipeline_source_root\",json!(\"/srv/source\")),\n\t\t(\"hosted_scalar_object_profile\",json!(\"hepta.hia.program.macos-arm64-scalar-object-hosted.v1\")),\n\t\t(\"hosted_scalar_object_lowering_manifest\",json!(\"/srv/lowering.json\")),\n\t\t(\"macos_clang\",json!(\"/usr/bin/clang\")),\n\t\t(\"macos_sdk\",json!(\"/Library/SDK\")),\n",
+            "offset": 7085
+          },
+          {
+            "after": "\tfor mutation in [\"macos\", \"execution-mode\", \"read\", \"protected\"] {\n",
+            "before": "\tfor mutation in [\"macos\",\"execution-mode\",\"read\",\"protected\"] {\n",
+            "offset": 8695
+          },
+          {
+            "after": "\t\tlet error =\n\t\t\tvalidate_module_selfhost_selection(&changed, changed.hia_worker.as_ref().unwrap())\n\t\t\t\t.unwrap_err();\n\t\tassert!(\n\t\t\t!error.to_string().contains(\"catalog\"),\n\t\t\t\"{mutation}: {error}\"\n\t\t);\n",
+            "before": "\t\tlet error = validate_module_selfhost_selection(&changed, changed.hia_worker.as_ref().unwrap()).unwrap_err();\n\t\tassert!(!error.to_string().contains(\"catalog\"), \"{mutation}: {error}\");\n",
+            "offset": 9189
+          },
+          {
+            "after": "\tassert_eq!(\n\t\tvalidate_module_selfhost_selection(&selected, selected.hia_worker.as_ref().unwrap())\n\t\t\t.is_ok(),\n\t\tdeclared\n\t);\n",
+            "before": "\tassert_eq!(validate_module_selfhost_selection(&selected, selected.hia_worker.as_ref().unwrap()).is_ok(), declared);\n",
+            "offset": 9563
+          },
+          {
+            "after": "\tlet request = prepare_request(\n\t\t&selected,\n\t\t\"hia_artifact\",\n\t\tartifact_request(\"input\"),\n\t\tPath::new(\"/controller\"),\n\t);\n",
+            "before": "\tlet request = prepare_request(&selected, \"hia_artifact\", artifact_request(\"input\"), Path::new(\"/controller\"));\n",
+            "offset": 9732
+          },
+          {
+            "after": "\tfor digest in [\n\t\thia_contract::RETAINED_E2F_SHA256,\n\t\thia_contract::RETAINED_28673_SHA256,\n\t] {\n",
+            "before": "\tfor digest in [hia_contract::RETAINED_E2F_SHA256, hia_contract::RETAINED_28673_SHA256] {\n",
+            "offset": 10227
+          },
+          {
+            "after": "\tfor (flag, value) in [\n\t\t(\"--module-selfhost-profile\", PROFILE),\n\t\t(\n\t\t\t\"--module-selfhost-graph-manifest\",\n\t\t\t\"/srv/hia-install/module-graph.json\",\n\t\t),\n\t\t(\"--module-selfhost-graph-manifest-sha256\", &\"e\".repeat(64)),\n\t\t(\n\t\t\t\"--selfhost-compiler-manifest\",\n\t\t\t\"/srv/hia-install/selfhost-compiler.json\",\n\t\t),\n\t\t(\"--selfhost-compiler-sha256\", &\"f\".repeat(64)),\n",
+            "before": "\tfor (flag,value) in [\n\t\t(\"--module-selfhost-profile\",PROFILE),\n\t\t(\"--module-selfhost-graph-manifest\",\"/srv/hia-install/module-graph.json\"),\n\t\t(\"--module-selfhost-graph-manifest-sha256\",&\"e\".repeat(64)),\n\t\t(\"--selfhost-compiler-manifest\",\"/srv/hia-install/selfhost-compiler.json\"),\n\t\t(\"--selfhost-compiler-sha256\",&\"f\".repeat(64)),\n",
+            "offset": 10732
+          },
+          {
+            "after": "\t\tassert_eq!(\n\t\t\tselected\n\t\t\t\t.params\n\t\t\t\t.args\n\t\t\t\t.windows(2)\n\t\t\t\t.filter(|pair| pair[0] == flag && pair[1] == value)\n\t\t\t\t.count(),\n\t\t\t1,\n\t\t\t\"{flag}\"\n\t\t);\n",
+            "before": "\t\tassert_eq!(selected.params.args.windows(2).filter(|pair| pair[0] == flag && pair[1] == value).count(),1, \"{flag}\");\n",
+            "offset": 11069
+          },
+          {
+            "after": "\tassert!(!selected\n\t\t.params\n\t\t.args\n\t\t.iter()\n\t\t.any(|arg| arg == \"--selfhost-module-profile\"));\n\tassert!(!selected\n\t\t.params\n\t\t.env\n\t\t.keys()\n\t\t.any(|key| key.starts_with(\"HEPTA_HIA_\")));\n",
+            "before": "\tassert!(!selected.params.args.iter().any(|arg| arg == \"--selfhost-module-profile\"));\n\tassert!(!selected.params.env.keys().any(|key| key.starts_with(\"HEPTA_HIA_\")));\n",
+            "offset": 11190
+          },
+          {
+            "after": "\tassert_eq!(\n\t\tselected.validate_frozen(\"hia_artifact\", &arguments).is_ok(),\n\t\tContractView::current().permits_module_selfhost_profiles()\n\t);\n",
+            "before": "\tassert_eq!(selected.validate_frozen(\"hia_artifact\",&arguments).is_ok(), ContractView::current().permits_module_selfhost_profiles());\n",
+            "offset": 11408
+          },
+          {
+            "after": "\tlet position = altered\n\t\t.params\n\t\t.args\n\t\t.iter()\n\t\t.position(|arg| arg == \"--module-selfhost-profile\")\n\t\t.unwrap();\n",
+            "before": "\tlet position = altered.params.args.iter().position(|arg| arg == \"--module-selfhost-profile\").unwrap();\n",
+            "offset": 11571
+          },
+          {
+            "after": "\tassert!(altered.validate_frozen(\"hia_artifact\", &arguments).is_err());\n",
+            "before": "\tassert!(altered.validate_frozen(\"hia_artifact\",&arguments).is_err());\n",
+            "offset": 11738
+          },
+          {
+            "after": "\tfor graph in [true, false] {\n",
+            "before": "\tfor graph in [true,false] {\n",
+            "offset": 11951
+          },
+          {
+            "after": "\t\tif graph {\n\t\t\tprofile.module_selfhost_graph_manifest_sha256 = Some(\"0\".repeat(64));\n\t\t} else {\n\t\t\tprofile.selfhost_compiler_sha256 = Some(\"0\".repeat(64));\n\t\t}\n",
+            "before": "\t\tif graph { profile.module_selfhost_graph_manifest_sha256 = Some(\"0\".repeat(64)); }\n\t\telse { profile.selfhost_compiler_sha256 = Some(\"0\".repeat(64)); }\n",
+            "offset": 12020
+          },
+          {
+            "after": "\t\tassert_eq!(\n\t\t\toriginal.params.idempotency_key,\n\t\t\tchanged.params.idempotency_key\n\t\t);\n\t\tassert_ne!(\n\t\t\toriginal.worker.profile_sha256,\n\t\t\tchanged.worker.profile_sha256\n\t\t);\n\t\tassert_ne!(\n\t\t\toriginal.worker.request_sha256,\n\t\t\tchanged.worker.request_sha256\n\t\t);\n\t\tassert_ne!(original.params.args, changed.params.args);\n",
+            "before": "\t\tassert_eq!(original.params.idempotency_key,changed.params.idempotency_key);\n\t\tassert_ne!(original.worker.profile_sha256,changed.worker.profile_sha256);\n\t\tassert_ne!(original.worker.request_sha256,changed.worker.request_sha256);\n\t\tassert_ne!(original.params.args,changed.params.args);\n",
+            "offset": 12214
+          },
+          {
+            "after": "\thia_contract::validate_input(\"hia_candidate\", &good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_candidate\", &good, &profile).unwrap();\n\tfor (field, value) in [\n\t\t(\"kind\", json!(\"rewrite\")),\n\t\t(\"format\", json!(\"core-text.v1\")),\n\t\t(\"format\", json!(\"typed-scalar-workspace-json.v1\")),\n\t\t(\"format\", Value::Null),\n",
+            "before": "\thia_contract::validate_input(\"hia_candidate\",&good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_candidate\",&good,&profile).unwrap();\n\tfor (field,value) in [\n\t\t(\"kind\",json!(\"rewrite\")),(\"format\",json!(\"core-text.v1\")),\n\t\t(\"format\",json!(\"typed-scalar-workspace-json.v1\")),(\"format\",Value::Null),\n",
+            "offset": 12648
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_request_scope(\"hia_candidate\", &bad, &profile).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_request_scope(\"hia_candidate\",&bad,&profile).is_err(), \"{field}\");\n",
+            "offset": 13023
+          },
+          {
+            "after": "\thia_contract::validate_input(\"hia_verify\", &good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_verify\", &good, &profile).unwrap();\n\tfor (field, value) in [\n\t\t(\"base_program\", reference()),\n\t\t(\"claims\", json!([])),\n\t\t(\"claims\", json!([\"encoding_check\"])),\n\t\t(\"claims\", json!([\"core_admission\", \"behavior_equivalence\"])),\n\t\t(\"claims\", json!([\"core_admission\", \"core_admission\"])),\n\t\t(\"subject\", json!({\"kind\":\"native_artifact\"})),\n\t\t(\"subject\", json!({\"kind\":\"core\",\"target\":\"x86_64\"})),\n",
+            "before": "\thia_contract::validate_input(\"hia_verify\",&good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_verify\",&good,&profile).unwrap();\n\tfor (field,value) in [\n\t\t(\"base_program\",reference()),(\"claims\",json!([])),(\"claims\",json!([\"encoding_check\"])),\n\t\t(\"claims\",json!([\"core_admission\",\"behavior_equivalence\"])),\n\t\t(\"claims\",json!([\"core_admission\",\"core_admission\"])),\n\t\t(\"subject\",json!({\"kind\":\"native_artifact\"})),\n\t\t(\"subject\",json!({\"kind\":\"core\",\"target\":\"x86_64\"})),\n",
+            "offset": 13275
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_request_scope(\"hia_verify\", &bad, &profile).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_request_scope(\"hia_verify\",&bad,&profile).is_err(), \"{field}\");\n",
+            "offset": 13810
+          },
+          {
+            "after": "\thia_contract::validate_input(\"hia_emit\", &good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_emit\", &good, &profile).unwrap();\n\tfor (field, value) in [\n\t\t(\"output_kind\", json!(\"shared_library\")),\n\t\t(\"output_kind\", json!(\"executable\")),\n\t\t(\"codegen\", json!({\"kind\":\"optimized\"})),\n\t\t(\"verification_receipts\", json!([])),\n\t\t(\"verification_receipts\", Value::Null),\n",
+            "before": "\thia_contract::validate_input(\"hia_emit\",&good).unwrap();\n\tvalidate_module_selfhost_request_scope(\"hia_emit\",&good,&profile).unwrap();\n\tfor (field,value) in [\n\t\t(\"output_kind\",json!(\"shared_library\")),(\"output_kind\",json!(\"executable\")),\n\t\t(\"codegen\",json!({\"kind\":\"optimized\"})),\n\t\t(\"verification_receipts\",json!([])),(\"verification_receipts\",Value::Null),\n",
+            "offset": 14059
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_request_scope(\"hia_emit\", &bad, &profile).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_request_scope(\"hia_emit\",&bad,&profile).is_err(), \"{field}\");\n",
+            "offset": 14474
+          },
+          {
+            "after": "\tfor tool in [\n\t\t\"hia_evaluate\",\n\t\t\"hia_adopt\",\n\t\t\"hia_rollback\",\n\t\t\"hia_slot_status\",\n\t] {\n",
+            "before": "\tfor tool in [\"hia_evaluate\",\"hia_adopt\",\"hia_rollback\",\"hia_slot_status\"] {\n",
+            "offset": 14698
+          },
+          {
+            "after": "\t\tlet error = validate_module_selfhost_request_scope(tool, &arguments, &profile).unwrap_err();\n",
+            "before": "\t\tlet error = validate_module_selfhost_request_scope(tool,&arguments,&profile).unwrap_err();\n",
+            "offset": 14851
+          },
+          {
+            "after": "\t\t\tlet refusal = admission_failure(tool, &arguments, &config(), &error).unwrap();\n\t\t\tassert_eq!(refusal[\"status\"], \"rejected\");\n\t\t\tassert_eq!(refusal[\"error\"][\"code\"], \"E_HIA_MODULE_SELFHOST_PROFILE\");\n",
+            "before": "\t\t\tlet refusal = admission_failure(tool,&arguments,&config(),&error).unwrap();\n\t\t\tassert_eq!(refusal[\"status\"],\"rejected\");\n\t\t\tassert_eq!(refusal[\"error\"][\"code\"],\"E_HIA_MODULE_SELFHOST_PROFILE\");\n",
+            "offset": 15066
+          },
+          {
+            "after": "\tvalidate_module_selfhost_result(\"hia_emit\", &arguments, &good, &profile).unwrap();\n\tfor (field, value) in [\n\t\t(\"module_selfhost_profile\", Value::Null),\n\t\t(\n\t\t\t\"module_selfhost_profile\",\n\t\t\tjson!(\"hepta.hia.agent.module-selfhost-object.v2\"),\n\t\t),\n\t\t(\"target_triple\", json!(\"aarch64-linux-gnu\")),\n\t\t(\"object_format\", json!(\"ELF64\")),\n",
+            "before": "\tvalidate_module_selfhost_result(\"hia_emit\",&arguments,&good,&profile).unwrap();\n\tfor (field,value) in [\n\t\t(\"module_selfhost_profile\",Value::Null),\n\t\t(\"module_selfhost_profile\",json!(\"hepta.hia.agent.module-selfhost-object.v2\")),\n\t\t(\"target_triple\",json!(\"aarch64-linux-gnu\")),\n\t\t(\"object_format\",json!(\"ELF64\")),\n",
+            "offset": 15541
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_result(\"hia_emit\", &arguments, &bad, &profile).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_result(\"hia_emit\",&arguments,&bad,&profile).is_err(), \"{field}\");\n",
+            "offset": 15912
+          },
+          {
+            "after": "\tassert!(validate_module_selfhost_result(\n\t\t\"hia_emit\",\n\t\t&arguments,\n\t\t&good,\n\t\tconfig().hia_worker.as_ref().unwrap()\n\t)\n\t.is_err());\n",
+            "before": "\tassert!(validate_module_selfhost_result(\"hia_emit\",&arguments,&good,config().hia_worker.as_ref().unwrap()).is_err());\n",
+            "offset": 16016
+          },
+          {
+            "after": "\tfor field in [\n\t\t\"linker_used\",\n\t\t\"native_execution_observed\",\n\t\t\"adopted\",\n\t\t\"llvm_codegen_used\",\n\t\t\"external_assembler_used\",\n\t] {\n\t\tfor value in [json!(true), Value::Null] {\n",
+            "before": "\tfor field in [\"linker_used\",\"native_execution_observed\",\"adopted\",\"llvm_codegen_used\",\"external_assembler_used\"] {\n\t\tfor value in [json!(true),Value::Null] {\n",
+            "offset": 16255
+          },
+          {
+            "after": "\t\t\tassert!(\n\t\t\t\tvalidate_module_selfhost_result(\"hia_emit\", &emit_arguments(), &result, &profile)\n\t\t\t\t\t.is_err(),\n\t\t\t\t\"{field}\"\n\t\t\t);\n",
+            "before": "\t\t\tassert!(validate_module_selfhost_result(\"hia_emit\",&emit_arguments(),&result,&profile).is_err(), \"{field}\");\n",
+            "offset": 16477
+          },
+          {
+            "after": "\tfor backend in [\"hia-direct\", \"hia-selfhost\", \"clang\", \"hia-native-arm64\"] {\n",
+            "before": "\tfor backend in [\"hia-direct\",\"hia-selfhost\",\"clang\",\"hia-native-arm64\"] {\n",
+            "offset": 16596
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_result(\"hia_emit\", &emit_arguments(), &result, &profile)\n\t\t\t\t.is_err(),\n\t\t\t\"{backend}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_result(\"hia_emit\",&emit_arguments(),&result,&profile).is_err(), \"{backend}\");\n",
+            "offset": 16753
+          },
+          {
+            "after": "\t\t\"hia_describe\",\n\t\t\"hia_context\",\n\t\t\"hia_artifact\",\n\t\t\"hia_candidate\",\n\t\t\"hia_resource_read\",\n\t\t\"hia_evaluate\",\n\t\t\"hia_adopt\",\n\t\t\"hia_rollback\",\n\t\t\"hia_slot_status\",\n",
+            "before": "\t\t\"hia_describe\",\"hia_context\",\"hia_artifact\",\"hia_candidate\",\"hia_resource_read\",\n\t\t\"hia_evaluate\",\"hia_adopt\",\"hia_rollback\",\"hia_slot_status\",\n",
+            "offset": 16996
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_module_selfhost_result(\n\t\t\t\ttool,\n\t\t\t\t&json!({}),\n\t\t\t\t&json!({\"module_selfhost_profile\":PROFILE}),\n\t\t\t\t&profile\n\t\t\t)\n\t\t\t.is_err(),\n\t\t\t\"{tool}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_module_selfhost_result(tool,&json!({}),&json!({\"module_selfhost_profile\":PROFILE}),&profile).is_err(), \"{tool}\");\n",
+            "offset": 17147
+          },
+          {
+            "after": "\tvalidate_module_selfhost_result(\"hia_verify\", &verify_arguments(), &good, &profile).unwrap();\n\tfor (field, value) in [\n\t\t(\"claim\", json!(\"encoding_check\")),\n\t\t(\n\t\t\t\"method\",\n\t\t\tjson!(\"independent_unsigned_checked_shift_supplied_elf_validation\"),\n\t\t),\n",
+            "before": "\tvalidate_module_selfhost_result(\"hia_verify\",&verify_arguments(),&good,&profile).unwrap();\n\tfor (field,value) in [\n\t\t(\"claim\",json!(\"encoding_check\")),\n\t\t(\"method\",json!(\"independent_unsigned_checked_shift_supplied_elf_validation\")),\n",
+            "offset": 17605
+          },
+          {
+            "after": "\t\tif field == \"claim\" {\n\t\t\tbad[\"checks\"][0][\"claim\"] = value;\n\t\t} else {\n\t\t\tbad[\"checks\"][0][\"checker\"][\"method\"] = value;\n\t\t}\n\t\tassert!(\n\t\t\tvalidate_module_selfhost_result(\"hia_verify\", &verify_arguments(), &bad, &profile)\n\t\t\t\t.is_err()\n\t\t);\n",
+            "before": "\t\tif field == \"claim\" { bad[\"checks\"][0][\"claim\"] = value; }\n\t\telse { bad[\"checks\"][0][\"checker\"][\"method\"] = value; }\n\t\tassert!(validate_module_selfhost_result(\"hia_verify\",&verify_arguments(),&bad,&profile).is_err());\n",
+            "offset": 17875
+          },
+          {
+            "after": "\t\t\"module_selfhost_profile\",\n\t\t\"module_selfhost_graph_manifest\",\n\t\t\"module_selfhost_graph_manifest_sha256\",\n\t\t\"selfhost_compiler_manifest\",\n",
+            "before": "\t\t\"module_selfhost_profile\",\"module_selfhost_graph_manifest\",\n\t\t\"module_selfhost_graph_manifest_sha256\",\"selfhost_compiler_manifest\",\n",
+            "offset": 18197
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\thia_contract::validate_input(\"hia_artifact\", &arguments).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(hia_contract::validate_input(\"hia_artifact\",&arguments).is_err(), \"{field}\");\n",
+            "offset": 18452
+          },
+          {
+            "after": "\tassert_eq!(\n\t\tvalidate_report(&request, &good, 0).is_ok(),\n\t\tContractView::current().permits_module_selfhost_profiles()\n\t);\n",
+            "before": "\tassert_eq!(validate_report(&request,&good,0).is_ok(), ContractView::current().permits_module_selfhost_profiles());\n",
+            "offset": 18754
+          },
+          {
+            "after": "\t\tfor field in [\n\t\t\t\"catalog_sha256\",\n\t\t\t\"worker_sha256\",\n\t\t\t\"backend_sha256\",\n\t\t\t\"request_sha256\",\n\t\t\t\"profile_sha256\",\n\t\t] {\n",
+            "before": "\t\tfor field in [\"catalog_sha256\",\"worker_sha256\",\"backend_sha256\",\"request_sha256\",\"profile_sha256\"] {\n",
+            "offset": 18935
+          },
+          {
+            "after": "\t\t\tassert!(\n\t\t\t\tvalidate_report(&request, &serde_json::to_vec(&altered).unwrap(), 0).is_err(),\n\t\t\t\t\"{field}\"\n\t\t\t);\n",
+            "before": "\t\t\tassert!(validate_report(&request,&serde_json::to_vec(&altered).unwrap(),0).is_err(), \"{field}\");\n",
+            "offset": 19129
+          },
+          {
+            "after": "\tlet (legacy, original_report) = scoped_verification_report();\n",
+            "before": "\tlet (legacy,original_report) = scoped_verification_report();\n",
+            "offset": 19352
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tprepare_request(&selected, \"hia_verify\", arguments, Path::new(\"/controller\")).is_err()\n\t\t);\n",
+            "before": "\t\tassert!(prepare_request(&selected,\"hia_verify\",arguments,Path::new(\"/controller\")).is_err());\n",
+            "offset": 19522
+          },
+          {
+            "after": "\tlet request =\n\t\tprepare_request(&selected, \"hia_verify\", arguments, Path::new(\"/controller\")).unwrap();\n",
+            "before": "\tlet request = prepare_request(&selected,\"hia_verify\",arguments,Path::new(\"/controller\")).unwrap();\n",
+            "offset": 19631
+          },
+          {
+            "after": "\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n",
+            "before": "\tvalidate_report(&request,&serde_json::to_vec(&report).unwrap(),0).unwrap();\n",
+            "offset": 20253
+          },
+          {
+            "after": "\t\t\"/subject/candidate/sha256\",\n\t\t\"/subject/context/sha256\",\n\t\t\"/profile/sha256\",\n\t\t\"/validator/sha256\",\n\t\t\"/checker/installation/worker_sha256\",\n\t\t\"/checker/installation/backend_sha256\",\n\t\t\"/checker/installation/catalog_sha256\",\n",
+            "before": "\t\t\"/subject/candidate/sha256\",\"/subject/context/sha256\",\"/profile/sha256\",\n\t\t\"/validator/sha256\",\"/checker/installation/worker_sha256\",\n\t\t\"/checker/installation/backend_sha256\",\"/checker/installation/catalog_sha256\",\n",
+            "offset": 20348
+          },
+          {
+            "after": "\t\t*altered[\"response\"][\"result\"][\"checks\"][0]\n\t\t\t.pointer_mut(pointer)\n\t\t\t.unwrap() = json!(\"0\".repeat(64));\n\t\tassert!(\n\t\t\tvalidate_report(&request, &serde_json::to_vec(&altered).unwrap(), 0).is_err(),\n\t\t\t\"{pointer}\"\n\t\t);\n",
+            "before": "\t\t*altered[\"response\"][\"result\"][\"checks\"][0].pointer_mut(pointer).unwrap() = json!(\"0\".repeat(64));\n\t\tassert!(validate_report(&request,&serde_json::to_vec(&altered).unwrap(),0).is_err(), \"{pointer}\");\n",
+            "offset": 20606
+          },
+          {
+            "after": "\tfor field in [\"global_safety_proved\", \"execution_authority_granted\"] {\n",
+            "before": "\tfor field in [\"global_safety_proved\",\"execution_authority_granted\"] {\n",
+            "offset": 20811
+          },
+          {
+            "after": "\t\tassert!(\n\t\t\tvalidate_report(&request, &serde_json::to_vec(&altered).unwrap(), 0).is_err(),\n\t\t\t\"{field}\"\n\t\t);\n",
+            "before": "\t\tassert!(validate_report(&request,&serde_json::to_vec(&altered).unwrap(),0).is_err(), \"{field}\");\n",
+            "offset": 20985
+          }
+        ],
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "src/mcp/hia_provider.rs": {
+        "after": {
+          "bytes": 114906,
+          "sha256": "6ceb20487fd427bd96fc4516cbfaecbee05fd58d23fb2d5405d382e0c7d129b6"
+        },
+        "argv": [
+          "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2021",
+          "--config",
+          "hard_tabs=true,skip_children=true",
+          "--emit",
+          "stdout"
+        ],
+        "before": {
+          "bytes": 114910,
+          "sha256": "6dc80f09bd0eabf6c2af0fb0d5f85cd1e27a438cd59ac94f0f22ade4134957a0"
+        },
+        "exact_edits": [
+          {
+            "after": "fn module_selfhost_manifests(profile: &HiaWorkerProfile) -> Result<Option<[(&str, &str); 2]>> {\n",
+            "before": "fn module_selfhost_manifests(\n\tprofile: &HiaWorkerProfile,\n) -> Result<Option<[(&str, &str); 2]>> {\n",
+            "offset": 36531
+          },
+          {
+            "after": "\t\t\t\t\t)) || [\n\t\t\t\t\t\"worker_release_\",\n\t\t\t\t\t\"native_helpers_\",\n\t\t\t\t\t\"hosted_scalar_\",\n\t\t\t\t\t\"typed_scalar_workspace_\",\n\t\t\t\t\t\"complete_pipeline_source_\",\n\t\t\t\t]\n\t\t\t\t.iter()\n\t\t\t\t.any(|prefix| name.starts_with(prefix))\n\t\t\t}) {\n",
+            "before": "\t\t\t\t\t))\n\t\t\t\t\t|| [\n\t\t\t\t\t\t\"worker_release_\",\n\t\t\t\t\t\t\"native_helpers_\",\n\t\t\t\t\t\t\"hosted_scalar_\",\n\t\t\t\t\t\t\"typed_scalar_workspace_\",\n\t\t\t\t\t\t\"complete_pipeline_source_\",\n\t\t\t\t\t]\n\t\t\t\t\t.iter()\n\t\t\t\t\t.any(|prefix| name.starts_with(prefix))\n\t\t\t})\n\t{\n",
+            "offset": 37729
+          },
+          {
+            "after": "\t\t\tbail!(\n\t\t\t\t\"HIA module selfhost requires exact immutable manifest pins outside mutable state\"\n\t\t\t);\n",
+            "before": "\t\t\tbail!(\"HIA module selfhost requires exact immutable manifest pins outside mutable state\");\n",
+            "offset": 38423
+          },
+          {
+            "after": "\t\tbail!(\n\t\t\t\"the current official HIA catalog does not declare the module selfhost object profile\"\n\t\t);\n",
+            "before": "\t\tbail!(\"the current official HIA catalog does not declare the module selfhost object profile\");\n",
+            "offset": 39262
+          },
+          {
+            "after": "\tif module_selfhost_manifests(profile)?.is_some() && !contract.permits_module_selfhost_profiles()\n",
+            "before": "\tif module_selfhost_manifests(profile)?.is_some()\n\t\t&& !contract.permits_module_selfhost_profiles()\n",
+            "offset": 70544
+          }
+        ],
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "src/mcp/hia_provider_tests.rs": {
+        "after": {
+          "bytes": 248289,
+          "sha256": "13586ac27bb465584824d3210240b600e97d93d1a0bfc328228547b398f6fafd"
+        },
+        "argv": [
+          "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2021",
+          "--config",
+          "hard_tabs=true,skip_children=true",
+          "--emit",
+          "stdout"
+        ],
+        "before": {
+          "bytes": 248289,
+          "sha256": "13586ac27bb465584824d3210240b600e97d93d1a0bfc328228547b398f6fafd"
+        },
+        "exact_edits": [],
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "project_execution": false,
+    "rust_compilation": false,
+    "schema": "runtime-module-selfhost-rustfmt-observation.v1",
+    "status": "PASS",
+    "tool": "/home/alex/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+    "tool_after": {
+      "bytes": 5295560,
+      "native9": [
+        66306,
+        35307184,
+        33216,
+        1,
+        1000,
+        1000,
+        5295560,
+        1793906777043760400,
+        1793906777145030100
+      ],
+      "sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c"
+    },
+    "tool_before": {
+      "bytes": 5295560,
+      "native9": [
+        66306,
+        35307184,
+        33216,
+        1,
+        1000,
+        1000,
+        5295560,
+        1793906777043760400,
+        1793906777145030100
+      ],
+      "sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c"
+    },
+    "version": "rustfmt 1.9.0-stable (59807616e1 2026-04-14)\n"
+  },
+  "format_terminal": {
+    "at_unix_ms": 1798707571028,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2cb53663b-13a23-2cb0",
+    "launch_nonce": "4010d367dc4bfdbd125eb3bf030a9c31",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 247,
+        "stored": 247
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "format_stdout": {
+    "audit_recorded": true,
+    "job_id": "1a2cb53663b-13a23-2cb0",
+    "stderr": {
+      "bytes_hex": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "bytes_hex": "7b226279746573223a2033393633342c2022656c61707365645f7365636f6e6473223a20302e323531353334373438303037353433342c20227265706f7274223a20222f686f6d652f616c65782f486570746152756e74696d655461736b732f72756e74696d652d6d6f64756c652d73656c66686f73742d70726f76696465722d613739652d72312f5245504f52542e6a736f6e222c2022736861323536223a202266613162613261333735393438333833356633663833386435376535616664613639313964356362393336343565363434313232643630376665303165316331222c2022737461747573223a202250415353227d0a",
+      "eof": true,
+      "next_offset": 247,
+      "offset": 0,
+      "size": 247,
+      "text": "{\"bytes\": 39634, \"elapsed_seconds\": 0.2515347480075434, \"report\": \"/home/alex/HeptaRuntimeTasks/runtime-module-selfhost-provider-a79e-r1/REPORT.json\", \"sha256\": \"fa1ba2a3759483835f3f838d57e5afda6919d5cb93645e644122d607fe01e1c1\", \"status\": \"PASS\"}\n"
+    }
+  },
+  "format_report_pin": {
+    "path": "/home/alex/HeptaRuntimeTasks/runtime-module-selfhost-provider-a79e-r1/REPORT.json",
+    "bytes": 39634,
+    "sha256": "fa1ba2a3759483835f3f838d57e5afda6919d5cb93645e644122d607fe01e1c1"
+  },
+  "actual_generated_catalog": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "git_blob": "a9e5379dde6a324ffa10c910c7e07e83332b3ef8",
+    "bytes": 565719,
+    "sha256": "54fb97b30be7eec5c31762178f4aa8c8fd7a14591882def388f7be22db57f573",
+    "copied_into_production": false,
+    "fields": [
+      "tools[hia_verify].outputSchema.properties.result.properties.module_selfhost_profile.const",
+      "tools[hia_emit].outputSchema.properties.result.properties.module_selfhost_profile.const"
+    ],
+    "profile": "hepta.hia.agent.module-selfhost-object.v1"
+  },
+  "controls": {
+    "new_provider_methods": 21,
+    "new_contract_methods": 3,
+    "discovered": null,
+    "executed": null
+  },
+  "scope": {
+    "rustfmt_parse_five_files": true,
+    "rust_compilation": false,
+    "rust_tests": false,
+    "mcp_execution": false,
+    "installed_native_worker_capability": false,
+    "final_runtime_tuple": null
+  },
+  "full_inverse_to_base": true
+}
