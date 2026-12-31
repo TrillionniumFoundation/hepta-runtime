@@ -1,0 +1,105 @@
+{
+  "schema": "hepta.audit.runtime899-original-release-readback.v1",
+  "runtime": "8997a4cc2aacc5ea2421451f2cd3e24abd2b5029",
+  "core": "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
+  "run": 52970855170,
+  "attempt": 1,
+  "verify_release": {
+    "job": 164006197928,
+    "conclusion": "failure",
+    "original_tests": {
+      "executed": 3558,
+      "passed": 3530,
+      "failed": 28,
+      "skipped": 46,
+      "elapsed_seconds": 349.689
+    },
+    "original_nextest_exit": 100,
+    "common_failure_boundary": "src/mcp/hia_current_catalog_tests.rs:163:5",
+    "failed_methods": [
+      "mcp::hia_contract::b23_retained_tests::hia_b23_observation_view_is_exact_closed_and_not_an_admission_selector",
+      "mcp::hia_contract::current_catalog_tests::current_catalog_source_pair_pin_and_worker_pin_are_checked",
+      "mcp::hia_contract::current_catalog_tests::current_migrations_preserve_the_complete_pre_migration_catalog",
+      "mcp::hia_contract::current_catalog_tests::current_resource_migration_rejects_changed_live_request_without_retained_authority",
+      "mcp::hia_contract::current_catalog_tests::migration_inverse_cannot_hide_changes_in_old_candidate_or_other_tools",
+      "mcp::hia_contract::current_catalog_tests::migration_inverse_rejects_changed_adapter_mapping_and_artifact_schemas",
+      "mcp::hia_contract::current_catalog_tests::migration_inverse_requires_exact_description_and_branch_order",
+      "mcp::hia_contract::current_catalog_tests::migrations_are_current_schema_only_and_never_extend_retained_views",
+      "mcp::hia_contract::current_catalog_tests::resource_migration_inverse_rejects_unreviewed_members_types_and_order",
+      "mcp::hia_contract::current_catalog_tests::word64_inverse_cannot_hide_unrelated_verify_or_catalog_changes",
+      "mcp::hia_contract::current_catalog_tests::word64_inverse_preserves_live_catalog_and_exact_historical_identity",
+      "mcp::hia_contract::current_catalog_tests::word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_members",
+      "mcp::hia_contract::retained_676_tests::current_describe_observation_extension_recovers_exact_12d_catalog",
+      "mcp::hia_contract::retained_676_tests::current_describe_observation_extension_refuses_unreviewed_changes",
+      "mcp::hia_contract::retained_676_tests::retained_676_is_explicit_observation_and_never_a_caller_selector",
+      "mcp::hia_contract::retained_tests::current_catalog_adds_only_the_reviewed_observation_to_retained_12d",
+      "mcp::hia_contract::tests::hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time",
+      "mcp::hia_provider::describe_tests::current_completed_discovery_cannot_omit_substitute_or_invent_its_observation_key",
+      "mcp::hia_provider::describe_tests::current_discovery_admits_fresh_keys_but_not_retained_owners_or_profiles",
+      "mcp::hia_provider::describe_tests::current_discovery_key_preserves_terminal_rejection_without_claiming_a_snapshot",
+      "mcp::hia_provider::describe_tests::current_discovery_rejects_invalid_observation_keys_before_admission",
+      "mcp::hia_provider::describe_tests::current_explicit_discovery_key_conflicts_on_changed_payload_or_profile_without_new_owner",
+      "mcp::hia_provider::describe_tests::current_explicit_discovery_retry_keeps_owner_and_new_key_selects_fresh_observation",
+      "mcp::hia_provider::describe_tests::current_keyed_module_observations_bind_all_five_profiles_and_complete_requests",
+      "mcp::hia_provider::describe_tests::hia_build_contract_discovery_key_is_not_admitted_by_c703",
+      "mcp::hia_provider::describe_tests::original_b0_catalog_profile_cannot_be_reused_for_new_current_discovery",
+      "mcp::hia_provider::describe_tests::retained_e2f_discovery_rejects_catalog_rebinding_and_incomplete_capture",
+      "mcp::hia_provider::legacy_observation::tests::ordinary_predecessor_is_not_a_release_owner_or_public_catalog"
+    ]
+  },
+  "formal": [
+    {
+      "job": 164006197411,
+      "name": "Original Core formal (nested-observed-calls)",
+      "conclusion": "success"
+    },
+    {
+      "job": 164006197880,
+      "name": "Original Core formal (formal)",
+      "conclusion": "success"
+    },
+    {
+      "job": 164006197921,
+      "name": "Original Core formal (linear-callee-observed-calls)",
+      "conclusion": "success"
+    },
+    {
+      "job": 164006198035,
+      "name": "Original Core formal (selected-heap-models)",
+      "conclusion": "success"
+    },
+    {
+      "job": 164006198206,
+      "name": "Original Core formal (counted-observed-calls)",
+      "conclusion": "success"
+    },
+    {
+      "job": 164006198222,
+      "name": "Original Core formal (branch-callee-observed-calls)",
+      "conclusion": "success"
+    }
+  ],
+  "qualify_and_package": {
+    "job": 164020465451,
+    "conclusion": "skipped",
+    "executed": false
+  },
+  "complete_log": {
+    "git_blob": "081e678051f4f2497d2ca0f3a3dafd97c3a4c5b1",
+    "bytes": 938959,
+    "sha256": "cff1218a1f09a73d0c2dbc37bc024ead3df5f7714cf995b0eb806423e8504d0d"
+  },
+  "complete_jobs_api": {
+    "bytes": 26437,
+    "sha256": "25505076473f401bf9b37a8ca90af36cb8b03436e1e4698b7baa37b40e9ae525"
+  },
+  "source_artifact_metadata_only": {
+    "id": 18333459297,
+    "bytes": 1446136,
+    "sha256": "674689f560bc6101eb54582dcde773293f9728f34e29184b24a465b1cb168251",
+    "full_archive_readback": false
+  },
+  "same_head_redispatched": false,
+  "release_qualified": false,
+  "production_source_modified": false
+}
