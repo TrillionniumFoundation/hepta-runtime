@@ -41,7 +41,9 @@ jobs:
   current-module-core:
     name: Exact source pair / ${{ matrix.lane }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # This complete lane retains preparation, MCP and fresh-owner refusals on one runner.
+    # Native owners, request deadlines and the three other lanes keep their original limits.
+    timeout-minutes: ${{ matrix.lane == 'generation_core_json' && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix:

@@ -426,7 +426,10 @@ class JsonCoreSelectionControls(unittest.TestCase):
             "sources": {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}},
             "native_json_selection": composition}
         path = self.write("mcp-record-fixture.json", mcp)
-        self.assertTrue(ci.stage_outcomes(steps, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
+        observed = ci.stage_outcomes(steps, path, objects_path, "a" * 40, "b" * 40)
+        self.assertTrue(observed["runtime_mcp_qualified"])
+        self.assertEqual(observed["job_timeout_minutes"], 90)
+        self.assertEqual(observed["job_timeout_minutes"], ci.JOB_TIMEOUT_MINUTES)
         for stage in ci.STAGES:
             altered = deepcopy(steps); altered[stage]["outcome"] = "skipped"
             with self.subTest(stage=stage):
@@ -471,7 +474,9 @@ class JsonCoreWorkflowControls(unittest.TestCase):
         for suffix in suffixes:
             self.assertIn("!cancelled() && steps." + previous + ".outcome == 'success'", blocks[prefix + suffix])
             previous = prefix + suffix
-        self.assertIn("timeout-minutes: 60", text)
+        self.assertEqual(re.findall(r"^    timeout-minutes: (.+)$", text, re.MULTILINE),
+                         ["${{ matrix.lane == 'generation_core_json' && 90 || 60 }}"])
+        self.assertEqual(ci.JOB_TIMEOUT_MINUTES, 90)
         for suffix in ("interrupt", "build"):
             block = blocks[prefix + suffix]
             self.assertIn("python -I -S -B " + ci.BUILDER, block)

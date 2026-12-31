@@ -1197,7 +1197,8 @@ class WorkflowControls(unittest.TestCase):
             "source_controls", "interrupt", "build", "manifest", "controls", "worker", "objects", "mcp"))
         self.assertEqual(ids, list(ci.STAGES + ci.PROFILE_STAGES["generation"] + ci.PROFILE_STAGES["generation_core"] + fifth))
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertIn("timeout-minutes: 60", workflow)
+        self.assertEqual(re.findall(r"^    timeout-minutes: (.+)$", workflow, re.MULTILINE),
+                         ["${{ matrix.lane == 'generation_core_json' && 90 || 60 }}"])
         self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
         self.assertIn("ref: " + "$" + "{{ github.sha }}", workflow)

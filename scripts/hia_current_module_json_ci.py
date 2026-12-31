@@ -25,6 +25,8 @@ require, record, snapshot = base.require, base.record, base.snapshot
 original_pin, same = base.original_pin, base.same_bound_value
 
 KIND = "generation_core_json"
+# Explicit same-runner CI coordination envelope; original product deadlines are unchanged.
+JOB_TIMEOUT_MINUTES = 90
 PROFILE = "hia.current-v9-generational-module-native-json-core-compiler-linux-x86_64.v1"
 TARGET = "x86_64-unknown-linux-gnu"
 WORKER_PROFILE = "module-built-classic-v9-generational-native-json-core-object-development-v1"
@@ -461,7 +463,7 @@ def stage_outcomes(steps, mcp_path, objects_path, runtime_sha, hepta_sha):
         "mcp_report": observation, "object_selection": object_observation,
         "mcp_report_read_error": error, "runtime_mcp_qualified": passed,
         "object_only": True, "generated_object_invocations": 0, "production_deployed": False,
-        "historical_qualification_inherited": False, "job_timeout_minutes": 60,
+        "historical_qualification_inherited": False, "job_timeout_minutes": JOB_TIMEOUT_MINUTES,
         "required_native_calls": {"generation": 175, "interruption": 16, "recovery": 16,
                                  "core_interruption": 1, "core_recovery": 1,
                                  "json_interruption": 2, "json_recovery": 2}}

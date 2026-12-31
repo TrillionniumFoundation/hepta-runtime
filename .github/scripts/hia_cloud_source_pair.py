@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
 BASE = "c81d8527cd2d41083bb1c3401197edf4d870b16a"
+SEED_PARENT = "ddd2e570fe3b9705b577cb64e09ec2e9270998d1"
 CORE = "1419c7764ec2dbcb469ed55aa0055104289b3b2a"
 CORE_TREE = "85021805cc3e41da710240f8bab73e0318441852"
 OLD_CORE = "67bd311e8a30f0a5979d03a438b740931a8f4c10"
@@ -101,7 +102,7 @@ def snapshot(root, boundary, deadline):
 def allowed(root):
     sync = load("_cloud_catalog", root / "scripts/sync_hia_catalog.py")
     names = (set(JSON_PINS) | set(LITERALS) | set(REGISTRY_OUTPUTS)
-             | {REGISTRY_INPUTS, REGISTRY_AUTHOR, ARM_EXPORTER, ANCESTRY,
+             | {REGISTRY_INPUTS, REGISTRY_AUTHOR, ARM_EXPORTER, ARM_QUALIFICATION, ANCESTRY,
                 "src/mcp/hia_core_language_registry.json"})
     for key in ("RUNTIME_CATALOG","DEPLOY_CONTRACT","MACOS_RUNTIME_CATALOG","MACOS_DEPLOY_CONTRACT",
                 "LINUX_OWNED_RUNTIME_CATALOG","LINUX_OWNED_DEPLOY_CONTRACT"):
@@ -110,6 +111,8 @@ def allowed(root):
     return names, sync
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
+ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
+ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "dd7e80bbcddf4d715bd89a44d20ff97595ca47edac5273eac8ee5553bdb1cab5"}
 ARM_EXPORTER_PIN = {"bytes": 106116, "sha256": "f2242c52f14e3640196613a332a51da5cd9d2d2d2b42fc43d8048f397bc86da5"}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
@@ -138,6 +141,40 @@ def project_arm_sources(raw):
     require(after.replace(anchor + ('    "' + CORE + '",\n').encode(), anchor, 1) == raw,
             "ARM exporter complete inverse differs")
     return after
+
+def project_arm_qualification(raw, exporter_before, exporter_after):
+    """Rebind only the production route's digest of the changed exporter."""
+    require(pin(raw) == ARM_QUALIFICATION_PIN
+            and pin(exporter_before) == ARM_EXPORTER_PIN,
+            "ARM qualification or exporter complete preimage differs")
+    old_digest, new_digest = pin(exporter_before)["sha256"], pin(exporter_after)["sha256"]
+    require(old_digest != new_digest, "ARM exporter projection did not change its bytes")
+    before = "        EXPORTER: " + repr(old_digest) + ",\n"
+    after = "        EXPORTER: " + repr(new_digest) + ",\n"
+    text = raw.decode("utf-8")
+    require(text.count(before) == 1, "production ARM exporter pin is not unique")
+    projected = text.replace(before, after, 1)
+    require(projected.count(after) == 1 and projected.replace(after, before, 1) == text,
+            "production ARM source pin complete inverse differs")
+    tree = ast.parse(text)
+    assignments = [node for node in tree.body if isinstance(node, ast.Assign)
+                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                   and node.targets[0].id == "PINS"]
+    require(len(assignments) == 1 and isinstance(assignments[0].value, ast.Dict),
+            "production ARM pin map declaration differs")
+    mapping = assignments[0].value
+    runtime = [value for key, value in zip(mapping.keys, mapping.values)
+               if isinstance(key, ast.Constant) and key.value == "runtime"]
+    require(len(runtime) == 1 and isinstance(runtime[0], ast.Dict),
+            "production Runtime source pin map differs")
+    fields = [value for key, value in zip(runtime[0].keys, runtime[0].values)
+              if isinstance(key, ast.Name) and key.id == "EXPORTER"]
+    require(len(fields) == 1 and isinstance(fields[0], ast.Constant)
+            and fields[0].value == old_digest, "production exporter pin binding differs")
+    fields[0].value = new_digest
+    require(ast.dump(tree) == ast.dump(ast.parse(projected)),
+            "production qualification changed outside its exporter digest")
+    return projected.encode("utf-8")
 
 def command_environment():
     """Drop only the two observed setup-python build/search overrides."""
@@ -175,7 +212,7 @@ def child_generate(root, core, output, deadline):
     sync.check_source_revision(core, CORE)
     require(git(core, "rev-parse", "HEAD^{tree}").decode().strip() == CORE_TREE, "Core tree differs")
     originals = {name: (root / name).read_bytes() for name in
-                 set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, REGISTRY_INPUTS, REGISTRY_AUTHOR}}
+                 set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, ARM_QUALIFICATION, REGISTRY_INPUTS, REGISTRY_AUTHOR}}
     for name, raw in originals.items():
         require(raw == git(root, "show", BASE + ":" + name), "original production leaf differs: " + name)
     raw = run_command([sys.executable,"-B","-E","-s","-m","hepta.hia_agent_worker","--installation-manifest"],
@@ -210,6 +247,8 @@ def child_generate(root, core, output, deadline):
         require(originals[name].count(OLD_CORE.encode()) == count, "original active literal count differs: " + name)
         mutations[name] = originals[name].replace(OLD_CORE.encode(), CORE.encode())
     mutations[ARM_EXPORTER] = project_arm_sources(originals[ARM_EXPORTER])
+    mutations[ARM_QUALIFICATION] = project_arm_qualification(
+        originals[ARM_QUALIFICATION], originals[ARM_EXPORTER], mutations[ARM_EXPORTER])
     # Only the already-reviewed current Core literal changes in this HIA input.
     # Every other manifest member, source domain, predecessor and scope stays exact.
     reviewed = json.loads(originals[REGISTRY_INPUTS],
@@ -429,7 +468,9 @@ def outer(args):
         original_head = git(root,"rev-parse","HEAD").decode().strip()
         original_core_head = git(core,"rev-parse","HEAD").decode().strip()
         require(original_head == args.expected_runtime and original_core_head == CORE, "actual checkout identity differs")
-        require(git(root,"show","-s","--format=%P","HEAD").decode().strip() == BASE, "generation seed must have the exact current-main merge as its sole parent")
+        require(git(root,"show","-s","--format=%P","HEAD").decode().strip() == SEED_PARENT,
+                "generation seed must have the exact reviewed predecessor as its sole parent")
+        git(root, "merge-base", "--is-ancestor", BASE, "HEAD")
         require(git(core,"rev-parse","HEAD^{tree}").decode().strip() == CORE_TREE, "complete Core tree identity differs")
         sys.path.insert(0,str(root/"scripts"))
         import source_byte_boundary as boundary
