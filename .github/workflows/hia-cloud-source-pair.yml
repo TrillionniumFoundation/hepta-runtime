@@ -1,8 +1,8 @@
-name: Prospective Runtime886 ordinary Core source pairing
+name: Current-main Runtime and Core source pairing
 
 on:
   push:
-    branches: ['integration/hia-runtime886-ordinary-cloud-a79e-h67-r1']
+    branches: ['integration/hia-runtime-current-main-source-pair-a79e-r1']
 
 permissions:
   contents: read
@@ -30,8 +30,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 67bd311e8a30f0a5979d03a438b740931a8f4c10
+          ref: 1419c7764ec2dbcb469ed55aa0055104289b3b2a
           path: Core
+          persist-credentials: false
+      - name: Checkout the exact retained historical source donor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 8dadd4d2a2beb46cbe730bfeca941320ffdcf712
+          path: historical
+          fetch-depth: 1
           persist-credentials: false
       - name: Install original qualification Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -94,11 +102,11 @@ jobs:
           pair=json.loads(pathlib.Path("config/hia-source-pair.json").read_bytes())
           release=json.loads(pathlib.Path("deploy/contracts/hia-release-pair.json").read_bytes())
           formal=json.loads(pathlib.Path("deploy/contracts/hia-release-formal.json").read_bytes())
-          expected="67bd311e8a30f0a5979d03a438b740931a8f4c10"
+          expected="1419c7764ec2dbcb469ed55aa0055104289b3b2a"
           assert git("rev-parse","HEAD")==os.environ["EXPECTED_RUNTIME"]
           assert git("show","-s","--format=%P","HEAD")==os.environ["EXPECTED_PARENT"]
           assert pair["hepta_source_sha"]==release["core"]["commit"]==formal["core_commit"]==expected
-          assert release["core"]["tree"]=="5697d9954c36ea7f5651151c0999714f5733d290"
+          assert release["core"]["tree"]=="85021805cc3e41da710240f8bab73e0318441852"
           assert pair["production_activated"] is False
           result={"runtime":git("rev-parse","HEAD"),"tree":git("rev-parse","HEAD^{tree}"),
                   "parent":os.environ["EXPECTED_PARENT"],"core":expected,"final_tuple":None,

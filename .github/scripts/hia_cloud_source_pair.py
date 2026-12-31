@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
-"""Prospective cloud source pairing. This does not implement the retained 23-author or 201/17 installation gates."""
+"""Generate the explicit current-main source pair with original bounded owners.
+
+This observation covers source generation and the retained finite source controls.
+Installation, native execution, and release qualification remain separate gates.
+"""
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "886526016ce68076ec09d2175a6a995387b8bfef"
-CORE = "67bd311e8a30f0a5979d03a438b740931a8f4c10"
-CORE_TREE = "5697d9954c36ea7f5651151c0999714f5733d290"
-OLD_CORE = "0dacf6c7e94c02b4bec7085b8bb893ea6aa9870b"
-BRANCH = "integration/hia-runtime886-ordinary-cloud-a79e-h67-r1"
+BASE = "c81d8527cd2d41083bb1c3401197edf4d870b16a"
+CORE = "1419c7764ec2dbcb469ed55aa0055104289b3b2a"
+CORE_TREE = "85021805cc3e41da710240f8bab73e0318441852"
+OLD_CORE = "67bd311e8a30f0a5979d03a438b740931a8f4c10"
+BRANCH = "integration/hia-runtime-current-main-source-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -22,6 +26,23 @@ RELEASE = "deploy/contracts/hia-release-pair.json"
 FORMAL = "deploy/contracts/hia-release-formal.json"
 ANCESTRY = "config/hia-product-ancestry.json"
 JSON_PINS = (PAIR, RELEASE, FORMAL)
+REGISTRY_INPUTS = "hia/authoring/current_registry_source_v2/INPUTS.json"
+REGISTRY_AUTHOR = "hia/authoring/current_registry_source_v2/integrate_source.py"
+REGISTRY_PROFILE = "authoring/worker_terminal_failure_v1/source_profiles.py"
+REGISTRY_OUTPUTS = frozenset({
+    "hia/authoring/current_registry_source_v2/SOURCE_RELATION.json",
+    "hia/native/runtime_mcp_sources.json",
+    "hia/scripts/hia_native_public_source.py",
+    "hia/.github/scripts/hia_runtime_public_source_relation.json",
+    "hia/native/README.md",
+    "hia/.github/scripts/hia_native_prepare.py",
+})
+CONTROL_COUNTS = {
+    "source-pair-controls": 8, "catalog-controls": 29, "module-registry-controls": 28,
+    "explicit-product-controls": 53, "formal-pair-controls": 1,
+    "current-registration-controls": 20, "reviewed-source-refusal-controls": 18,
+    "arm-source-qualification-controls": 48, "arm-exporter-controls": 109,
+}
 def require(condition, message):
     if not condition: raise RuntimeError(message)
 def encoded(value):
@@ -79,7 +100,9 @@ def snapshot(root, boundary, deadline):
 
 def allowed(root):
     sync = load("_cloud_catalog", root / "scripts/sync_hia_catalog.py")
-    names = set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, ANCESTRY, "src/mcp/hia_core_language_registry.json"}
+    names = (set(JSON_PINS) | set(LITERALS) | set(REGISTRY_OUTPUTS)
+             | {REGISTRY_INPUTS, REGISTRY_AUTHOR, ARM_EXPORTER, ANCESTRY,
+                "src/mcp/hia_core_language_registry.json"})
     for key in ("RUNTIME_CATALOG","DEPLOY_CONTRACT","MACOS_RUNTIME_CATALOG","MACOS_DEPLOY_CONTRACT",
                 "LINUX_OWNED_RUNTIME_CATALOG","LINUX_OWNED_DEPLOY_CONTRACT"):
         names.add(str(getattr(sync, key)))
@@ -87,7 +110,7 @@ def allowed(root):
     return names, sync
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
-ARM_EXPORTER_PIN = {"bytes": 106068, "sha256": "21ea113eb70edc556d57d3381afb72a8cb981b2d953e95b0e6af744fec258190"}
+ARM_EXPORTER_PIN = {"bytes": 106116, "sha256": "f2242c52f14e3640196613a332a51da5cd9d2d2d2b42fc43d8048f397bc86da5"}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
@@ -151,7 +174,8 @@ def child_generate(root, core, output, deadline):
     permitted, sync = allowed(root)
     sync.check_source_revision(core, CORE)
     require(git(core, "rev-parse", "HEAD^{tree}").decode().strip() == CORE_TREE, "Core tree differs")
-    originals = {name: (root / name).read_bytes() for name in set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER}}
+    originals = {name: (root / name).read_bytes() for name in
+                 set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, REGISTRY_INPUTS, REGISTRY_AUTHOR}}
     for name, raw in originals.items():
         require(raw == git(root, "show", BASE + ":" + name), "original production leaf differs: " + name)
     raw = run_command([sys.executable,"-B","-E","-s","-m","hepta.hia_agent_worker","--installation-manifest"],
@@ -161,6 +185,10 @@ def child_generate(root, core, output, deadline):
     require(type(worker) is dict and set(worker) == {"worker_sha256","backend_sha256","catalog_sha256"}
             and all(type(x) is str and re.fullmatch("[0-9a-f]{64}",x) for x in worker.values()),
             "default Worker observation has unexpected fields")
+    require(pin((core / "examples/hia_bootstrap/selfhost.hepta").read_bytes()) == {
+        "bytes": 468872,
+        "sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35"},
+        "fixed Worker compiler source changed; a new source/image relation is required")
     catalog = (core / sync.SOURCE_CATALOG).read_bytes()
     registry = (core / "docs/HIA_LANGUAGE_REGISTRY.json").read_bytes()
     support = (core / "docs/HIA_SELFHOST_CORE_SUPPORT.json").read_bytes()
@@ -182,6 +210,35 @@ def child_generate(root, core, output, deadline):
         require(originals[name].count(OLD_CORE.encode()) == count, "original active literal count differs: " + name)
         mutations[name] = originals[name].replace(OLD_CORE.encode(), CORE.encode())
     mutations[ARM_EXPORTER] = project_arm_sources(originals[ARM_EXPORTER])
+    # Only the already-reviewed current Core literal changes in this HIA input.
+    # Every other manifest member, source domain, predecessor and scope stays exact.
+    reviewed = json.loads(originals[REGISTRY_INPUTS],
+                         object_pairs_hook=sync._unique_object,
+                         parse_constant=sync._invalid_constant)
+    require(encoded(reviewed) == originals[REGISTRY_INPUTS],
+            "reviewed input manifest must retain its complete canonical bytes")
+    profile_path = "hia/" + REGISTRY_PROFILE
+    prior_profile = {**pin(originals[profile_path]),
+                     "git_blob": blob(originals[profile_path]), "mode": 0o644}
+    require(reviewed["files"][REGISTRY_PROFILE] == prior_profile,
+            "original profile does not match the complete reviewed input")
+    reviewed["files"][REGISTRY_PROFILE] = {
+        **pin(mutations[profile_path]), "git_blob": blob(mutations[profile_path]), "mode": 0o644}
+    mutations[REGISTRY_INPUTS] = encoded(reviewed)
+    restored = json.loads(mutations[REGISTRY_INPUTS])
+    restored["files"][REGISTRY_PROFILE] = prior_profile
+    require(encoded(restored) == originals[REGISTRY_INPUTS],
+            "reviewed input projection changed another original field")
+    before_pin = "INPUTS_PIN = " + repr(pin(originals[REGISTRY_INPUTS])) + "\n"
+    after_pin = "INPUTS_PIN = " + repr(pin(mutations[REGISTRY_INPUTS])) + "\n"
+    author_before = originals[REGISTRY_AUTHOR].decode("utf-8")
+    require(author_before.count(before_pin) == 1 and before_pin != after_pin,
+            "original registry author input pin is not the complete selected preimage")
+    author_after = author_before.replace(before_pin, after_pin, 1)
+    require(author_after.count(after_pin) == 1
+            and author_after.replace(after_pin, before_pin, 1) == author_before,
+            "registry author changed outside its exact input pin")
+    mutations[REGISTRY_AUTHOR] = author_after.encode("utf-8")
     for name, payload in mutations.items():
         require((root / name).read_bytes() == originals[name], "production preimage changed: " + name)
         sync._replace_if_different(root / name, payload)
@@ -189,6 +246,10 @@ def child_generate(root, core, output, deadline):
         {"path": name, "before": pin(originals[name]), "after": pin(raw),
          "before_base64": base64.b64encode(originals[name]).decode(),
          "after_base64": base64.b64encode(raw).decode()} for name, raw in sorted(mutations.items())]))
+    for action in ("--write", "--check"):
+        run_command([sys.executable, "-I", "-B", str(root / REGISTRY_AUTHOR),
+                     "--source", str(root / "hia"), action],
+                    root, output, "registry-source-" + action[2:], deadline, 45)
     for label, mode in (("default",None),("macos",sync.MACOS_SCALAR_MODE),("linux-owned",sync.LINUX_OWNED_MODE)):
         for action in ("--write","--check"):
             argv = [sys.executable,"-I","-B","scripts/sync_hia_catalog.py",action,
@@ -220,8 +281,114 @@ def child_controls(root, core, output, deadline):
     ]
     for label, args in commands:
         run_command([sys.executable,"-I","-B",*args], root, output, label, deadline, 180)
+        check_control_output(output, label)
     create(output / "CONTROLS.json", encoded({"status":"SELECTED_ORIGINAL_SOURCE_CONTROLS_COMPLETED",
         "commands":[name for name,_ in commands],"native_or_mcp_qualified":False,"final_tuple":None}))
+
+def check_control_output(output, label):
+    raw = (output / "commands" / label / "stderr").read_bytes()
+    text = raw.decode("utf-8")
+    counts = re.findall(r"(?m)^Ran ([0-9]+) tests? in ", text)
+    require(counts and int(counts[-1]) == CONTROL_COUNTS[label]
+            and re.search(r"(?m)^OK\s*$", text)
+            and "skipped=" not in text,
+            "complete original control outcome or count differs: " + label)
+
+def child_source_controls(root, core, output, deadline):
+    fixture = output.parent / "historical-source-fixture"
+    require(not fixture.exists(), "fresh historical source fixture required")
+    historical = root.parent / "historical"
+    require(git(historical, "rev-parse", "HEAD").decode().strip()
+            == "8dadd4d2a2beb46cbe730bfeca941320ffdcf712"
+            and git(historical, "rev-parse", "HEAD^{tree}").decode().strip()
+            == "1f0a999685fd85e853d28cb5774e5f025bd49c38",
+            "actual original historical source donor differs")
+    run_command([sys.executable, "-I", "-B", str(root / REGISTRY_AUTHOR),
+                 "--source", str(root / "hia"), "--prepare-historical-fixture", str(fixture),
+                 "--historical-git-root", str(historical)],
+                root, output, "original-historical-source-preparation", deadline, 90)
+    commands = [
+        ("current-registration-controls", ["scripts/test_hia_current_source_registry.py", "-v"]),
+        ("reviewed-source-refusal-controls", [REGISTRY_AUTHOR.replace("integrate_source.py", "source_controls.py"),
+                                              "--historical-fixture", str(fixture / "MANIFEST.json")]),
+        ("arm-source-qualification-controls", ["tests/test_hia_arm64_github_qualification.py", "-v"]),
+        ("arm-exporter-controls", ["tests/test_hia_arm64_subject_export.py", "-v"]),
+    ]
+    for label, args in commands:
+        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
+        check_control_output(output, label)
+    create(output / "SOURCE_CONTROLS.json", encoded({
+        "status": "SELECTED_ORIGINAL_SOURCE_CONTROLS_COMPLETED",
+        "commands": [label for label, _ in commands],
+        "outer_control_counts": {label: CONTROL_COUNTS[label] for label, _ in commands},
+        "historical_predecessor_controls": 16,
+        "native_or_mcp_qualified": False, "final_tuple": None}))
+
+def emit_generation_originals(root, output, report, files, deadline):
+    """Return complete selected originals; keep the full archive as an artifact."""
+    selected = []
+    for name in ("REPORT.json", "GENERATION.json", "CONTROLS.json", "SOURCE_CONTROLS.json",
+                 "PUBLICATION.json", "PIN_PROJECTIONS.json", "ERROR.txt"):
+        path = output / name
+        if path.exists():
+            selected.append((name, path, None))
+    for name in ("commands", "steps", "logs", "owners"):
+        directory = output / name
+        if directory.exists():
+            for path in sorted(directory.rglob("*")):
+                if path.is_file() or path.is_symlink():
+                    selected.append((path.relative_to(output).as_posix(), path, None))
+    for row in files:
+        selected.append(("payload/" + row["path"], root / row["path"], row["after"]))
+    require(len(selected) <= 2048 and len({name for name, _, _ in selected}) == len(selected),
+            "original console file domain exceeds its bound or duplicates")
+    total, records = 0, []
+    for name, path, expected in selected:
+        remaining(deadline, 30)
+        before = physical(path.lstat())
+        require(path.resolve(strict=True) == path and not path.is_symlink()
+                and stat.S_ISREG(before[2]) and before[3] == 1
+                and 0 <= before[6] <= 8 << 20,
+                "complete original regular file identity or byte bound differs")
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            require(physical(os.fstat(descriptor)) == before, "original descriptor differs")
+            parts, count = [], 0
+            while True:
+                block = os.read(descriptor, 1 << 20)
+                if not block:
+                    break
+                count += len(block)
+                require(count <= before[6], "original grew during console capture")
+                parts.append(block)
+            raw = b"".join(parts)
+            require(len(raw) == before[6]
+                    and physical(os.fstat(descriptor)) == physical(path.lstat()) == before,
+                    "complete original changed during console capture")
+        finally:
+            os.close(descriptor)
+        reference = pin(raw)
+        if expected is not None:
+            require(reference == {key: expected[key] for key in ("bytes", "sha256")}
+                    and blob(raw) == expected["git_blob"], "generated payload original differs")
+        total += len(raw)
+        require(total <= 32 << 20, "complete console original byte bound exceeded")
+        record = {"path": name, **reference}
+        print("HIA_P1_PAIR_ORIGINAL_BEGIN " + json.dumps(record, sort_keys=True), flush=True)
+        data = base64.b64encode(raw).decode("ascii")
+        for offset in range(0, len(data), 4096):
+            remaining(deadline, 30)
+            print("HIA_P1_PAIR_ORIGINAL_CHUNK " + str(offset) + " " + data[offset:offset+4096],
+                  flush=True)
+        print("HIA_P1_PAIR_ORIGINAL_END", flush=True)
+        records.append(record)
+    remaining(deadline, 30)
+    print("HIA_P1_PAIR_ORIGINALS_TERMINAL " + json.dumps({
+        "status": report["status"], "runtime": report["input_runtime"], "core": CORE,
+        "files": records, "total_bytes": total,
+        "complete_source_snapshots_retained_in_artifact": True,
+        "source_generation_only": True, "native_or_mcp_qualified": False, "final_tuple": None,
+    }, sort_keys=True), flush=True)
 
 def original_source_check(root, scripts):
     code = ("import json,sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]); "
@@ -241,12 +408,13 @@ def outer(args):
     require(not output.exists(), "fresh cloud evidence directory required")
     output.mkdir(mode=0o700)
     for name in ("steps","logs"): (output / name).mkdir(mode=0o700)
-    report = {"schema":"hepta.runtime.prospective-cloud-source-pair.v1","status":"FAIL",
+    report = {"schema":"hepta.runtime.current-main-cloud-source-pair.v1","status":"FAIL",
         "base_runtime":BASE,"input_runtime":args.expected_runtime,"core_commit":CORE,"core_tree":CORE_TREE,
         "retained_23_author_gate_executed":False,"complete_201_17_installation_executed":False,
         "native_or_mcp_qualified":False,"ordinary_source19_qualified":False,"final_tuple":None,
         "owner_seconds":180,"cleanup_seconds":3,"whole_seconds":570,"owners":[],"closure":[],"error":None}
     before = core_before = frozen = None
+    files = []
     original_head = original_core_head = None
     boundary = formal = local = None
     try:
@@ -254,11 +422,14 @@ def outer(args):
                 and os.uname().machine == "x86_64", "Python3.14 Linux x86_64 required")
         require(os.environ.get("GITHUB_REPOSITORY") == "TrillionniumFoundation/hepta-runtime"
                 and os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH, "private candidate branch differs")
-        require(re.fullmatch("[0-9a-f]{40}", args.expected_runtime or ""), "exact Runtime event commit required")
+        require(re.fullmatch("[0-9a-f]{40}", args.expected_runtime or "")
+                and re.fullmatch("[0-9a-f]{40}", CORE)
+                and re.fullmatch("[0-9a-f]{40}", CORE_TREE),
+                "exact Runtime event and selected Core commit/tree required")
         original_head = git(root,"rev-parse","HEAD").decode().strip()
         original_core_head = git(core,"rev-parse","HEAD").decode().strip()
         require(original_head == args.expected_runtime and original_core_head == CORE, "actual checkout identity differs")
-        require(git(root,"show","-s","--format=%P","HEAD").decode().strip() == BASE, "unique initial parent must remain Runtime886")
+        require(git(root,"show","-s","--format=%P","HEAD").decode().strip() == BASE, "generation seed must have the exact current-main merge as its sole parent")
         require(git(core,"rev-parse","HEAD^{tree}").decode().strip() == CORE_TREE, "complete Core tree identity differs")
         sys.path.insert(0,str(root/"scripts"))
         import source_byte_boundary as boundary
@@ -270,7 +441,7 @@ def outer(args):
         create(output/"RUNTIME_BEFORE.json",encoded(before)); create(output/"CORE_BEFORE.json",encoded(core_before))
         permitted, _ = allowed(root)
         report["allowed_output_paths"] = sorted(permitted)
-        for index, action in enumerate(("generate","controls"),1):
+        for index, action in enumerate(("generate","controls","source-controls"),1):
             limit = min(time.monotonic()+180,whole_deadline)
             command = [sys.executable,"-I","-B",str(Path(__file__).resolve()),
                 "--child",action,"--runtime",str(root),"--core",str(core),"--output-parent",str(output),
@@ -355,13 +526,9 @@ def outer(args):
         report["closure"].append("whole570 exhausted while sealing publication"); report["status"]="FAIL"
     create(output/"REPORT.json",encoded(report))
     print(json.dumps({k:report[k] for k in ("schema","status","input_runtime","core_commit","elapsed_seconds","closure","error")},sort_keys=True))
+    emit_generation_originals(root, output, report, files, whole_deadline)
     if report["status"] == "PASS_PROSPECTIVE_PUBLIC_SOURCE_GENERATION":
-        raw=(output/"PUBLICATION_PAYLOAD.zip").read_bytes()
-        text=base64.b64encode(raw).decode()
-        print("HIA_CLOUD_PAYLOAD_BEGIN "+json.dumps(pin(raw),sort_keys=True))
-        for offset in range(0,len(text),4096):
-            print("HIA_CLOUD_PAYLOAD_CHUNK "+str(offset)+" "+text[offset:offset+4096])
-        print("HIA_CLOUD_PAYLOAD_END")
+        remaining(whole_deadline, 30)
         return 0
     for row in report["owners"]:
         for name in ("stdout","stderr"):
@@ -372,12 +539,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime",required=True); parser.add_argument("--core",required=True)
     parser.add_argument("--output-parent",required=True); parser.add_argument("--expected-runtime")
-    parser.add_argument("--child",choices=("generate","controls")); parser.add_argument("--deadline-ns",type=int)
+    parser.add_argument("--child",choices=("generate","controls","source-controls")); parser.add_argument("--deadline-ns",type=int)
     args=parser.parse_args()
     if args.child:
         require(args.deadline_ns is not None,"actual owner deadline required")
         root,core,output=(Path(v).resolve(strict=True) for v in (args.runtime,args.core,args.output_parent))
-        (child_generate if args.child=="generate" else child_controls)(root,core,output,args.deadline_ns/1e9)
+        {"generate": child_generate, "controls": child_controls,
+         "source-controls": child_source_controls}[args.child](root, core, output, args.deadline_ns/1e9)
         return 0
     return outer(args)
 if __name__=="__main__": raise SystemExit(main())
