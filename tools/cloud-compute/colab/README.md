@@ -179,8 +179,9 @@ exec /absolute/trusted/sdk-venv/bin/python -I -B -X pycache_prefix=/dev/null \
 入口前拒绝。测试使用隔离 fixture，不申请云资源。源码和 fixture 测试
 不等于真实 provider 验收；官方 SDK 与依赖仍须使用既有固定来源和版本。
 
-在已有受信任 SDK 环境中，可以用 `python -I -B qualify_fixed_kernel_sdk.py`
-做额外的禁网兼容检查。此脚本先核验三份已审阅 SDK 源码的完整摘要，再
+历史 `qualify_fixed_kernel_sdk.py` 为第一版连接器提供了 12 项禁网检查；
+它替换了 `KernelHttpManager.client`，未覆盖真实 wire Session 的构造。
+该脚本保持原字节供历史版本复核，新版本应使用下述实际客户端资格脚本。此脚本先核验三份已审阅 SDK 源码的完整摘要，再
 模拟 GET 404、HTTP 403、身份变化和正常连接；正常 provider 的
 `execute_code` 也被替身拦截。12 个案例包括原始错误的复现及正常入口的
 4 个回归案例。它不加载凭据、模型或真实云数据，也不执行科学 wrapper。
@@ -200,6 +201,60 @@ runner 的执行协议和资源限制没有变化。不要覆盖旧版本文件�
 处于 `unknown` 的旧任务仍由原版本处理。当前资源缺失不是历史零执行
 证据；旧任务的资源回收需要符合其原版本的正常资格门。无法匹配的回收
 情形应保留为恢复缺口，不能套用仅适用于科学执行前失败的退役证明。
+
+### 固定客户端 wire Session 初始化修复
+
+固定来源的 `KernelWebSocketClient` 接收 `session` 关键字参数，却在构造器内
+新建 `WSSession` 并忽略该值。正常账号管理器分别保存 REST 的
+`server_session_id` 和客户端 `client_session_id`；`Profile.session_id` 明确
+绑定后者。修复只在新建且尚未连接的本地 wire Session 上初始化客户端 ID。
+REST session、原 profile、kernel 身份及已有连接均保持不变。
+
+`initialize_pinned_sdk_wire_session` 先核验真实客户端/Session 类型及已审
+`wsclient.py` 的完整 SHA256，再要求 socket、连接线程、interrupt 线程、全部
+channel 对象尚未存在，两个事件均未置位，stdin 和 shutdown 均关闭。赋值后
+同时核验字符串 session 与 `bsession`。新建分支仍执行原有 ID 等值检查；
+缓存分支不调用初始化器，已有 session 改变仍被拒绝。固定 kernel 缺失或
+HTTP 错误依旧不能触发创建、重启、替换、科学执行或自动重试。
+
+`qualify_actual_sdk_session.py` 保留真实 `KernelHttpManager.client` 属性、
+`KernelWebSocketClient` 和 `WSSession`，只替换 `manager.fetch` 与
+`websocket.WebSocketApp` 两个网络边界。17 项实际 SDK 资格全部通过，覆盖
+构造器参数丢失的复现、wire URL/header/bytes 三层身份、正常 provider 入口、
+缓存拒绝及 7 个非 fresh 状态拒绝案例。真实网络和 execute-request 计数均为
+0；正常 provider 的 `execute_code` 只有 1 次明确标识的合成替身调用。
+
+该脚本通过显式路径和摘要参数接收候选、旧版基线、provider、固定的 34 件
+部署依赖清单以及新建结果路径。它不会安装或获取 SDK，也不读取凭据和科学
+输入。它拒绝 SDK/清单身份不符；其成功只证明相应固定 SDK 的离线对象兼容性，
+不证明真实 Colab 连接成功。实际资格使用保留的 CPU600 扩展 provider；本目录
+provider 的相同集成改动另通过 18 项隔离单元验证。结果与精确来源摘要见
+`WIRE_SESSION_QUALIFICATION_RESULT.json`，两种验证范围和成本分别记录。
+
+新的 runner 注释身份为 `fixed-kernel-wire-session-v2`，为正常的新保留版本
+提供不同的源码摘要；执行协议和资源上限未改变。公开源码提交不等于安装。
+已有任务必须继续由各自的旧来源处理，不能把此修复覆盖到旧 release 或改写
+UNKNOWN 的来源、执行次数及账本。真实连接验证须经明确授权的正常只连接诊断；
+科学恢复须由适用的正常 reconciliation 对原 attempt 的完整证据单独判定。
+
+### Integrated public-source qualification
+
+The current source combines the wire-session initializer, the SQLite
+connection-lifetime repair and version 2 private storage with complete
+transaction-plan checks. Its ordinary and scoped discovery contains 167
+natural methods. Historical 49/69-method and private-extension SDK results
+remain bound to their original source hashes.
+
+Use `qualify_public_sdk_session.py` for the complete 30-file public directory.
+This explicit profile preserves all 17 actual SDK cases, pins the real
+`WSSession` implementation, verifies the complete public source manifest and
+requires the original connection guard as an external baseline. Its manifest
+and result belong outside the immutable source directory. The enclosing
+product gate verifies the declared commit and tree before and after execution.
+
+The historical 12-case script and 34-file private-extension qualifier remain
+unchanged. The new public profile requires its own actual result; source
+publication does not activate Colab or reconcile any historical job.
 
 ## Profile 与准备条件
 

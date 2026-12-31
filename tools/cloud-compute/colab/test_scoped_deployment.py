@@ -18,8 +18,17 @@ exec(compile((HERE / "scoped_deployment.py").read_bytes(), str(HERE / "scoped_de
 
 class Temporary(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp(prefix="pft-deployment-qual-"))
         self.home = Path(pwd.getpwuid(os.geteuid()).pw_dir)
+        self.storage = os.environ.get("HEPTA_DEPLOYMENT_TEST_STORAGE", m.TMP_STORAGE)
+        if self.storage == m.HOME_STORAGE:
+            namespace = self.home / m.HOME_NAMESPACE
+            info = namespace.lstat()
+            self.assertTrue(stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
+                            and stat.S_IMODE(info.st_mode) == 0o700)
+            self.root = Path(tempfile.mkdtemp(prefix="pft-deployment-qual-", dir=namespace))
+        else:
+            self.assertEqual(self.storage, m.TMP_STORAGE)
+            self.root = Path(tempfile.mkdtemp(prefix="pft-deployment-qual-"))
     def tearDown(self):
         for directory, _, names in os.walk(self.root):
             os.chmod(directory, 0o700)
@@ -44,9 +53,10 @@ class Temporary(unittest.TestCase):
             [cfg/"accounts.json", cfg/"release-map.json", self.home/".local/bin/hepta-colab-account",
              self.home/".local/bin/hepta-compute", old, router, router.parent/"bootstrap_fixed.py"]}
         guards[str(old)]["sha256"] = m.OLD_DISPATCH_SHA
-        request = "fixture-new-scientific-batch"
+        request = self.root.name if self.storage == m.HOME_STORAGE else "fixture-new-scientific-batch"
         old_request = "fixture-protected-request"
-        return {"schema": "hepta.colab.scoped-deployment.v1", "host": "fixture",
+        return {"schema": "hepta.colab.scoped-deployment.v2", "host": "fixture",
+            "storage_profile": self.storage,
             "host_identity": {"uid": os.geteuid(), "hostname": os.uname().nodename},
             "home": str(self.home), "task_root": str(self.root), "transaction_id": "fixture-transaction",
             "coordinator_sha256": m.sha((HERE/"scoped_deployment.py").read_bytes()), "account": "fixture-account",
@@ -158,8 +168,8 @@ class PlanBoundaryTests(Temporary):
         self.reject(lambda p:p["retained_files"].pop(str(self.home/".local/bin/hepta-compute")), "RETAINED_GUARDS")
     def test_private_old_request_cannot_be_reused(self):
         def change(p):
-            p["request_id"]=p["protected_requests"][0]["request_id"]
-            p["provision_key"]=p["protected_requests"][0]["provision_key"]
+            p["protected_requests"][0]["request_id"]=p["request_id"]
+            p["protected_requests"][0]["provision_key"]=p["provision_key"]
         self.reject(change, "OLD_REQUEST_REPLAY")
     def test_old_source_cannot_be_resubmitted_under_new_key(self):
         self.reject(lambda p:p["scientific_source"].update(sha256=p["protected_requests"][0]["source_sha256"]),
@@ -172,6 +182,97 @@ class PlanBoundaryTests(Temporary):
         self.reject(lambda p:p["scientific_source"].update(path=str(self.root)+"/a/../science.py"), "ABSOLUTE_CANONICAL")
     def test_duplicate_artifact_names_denied(self):
         self.reject(lambda p:p.update(artifacts=["RESULT.json","RESULT.json"]), "ARTIFACT_NAMES")
+
+class StorageBoundaryTests(Temporary):
+    def test_original_tmp_location_remains_bounded(self):
+        profile, _ = m.task_location(Path("/tmp/fixture-owned-task"))
+        self.assertEqual(profile, m.TMP_STORAGE)
+        self.assertEqual(m.plan_task_root("/tmp/fixture-owned-task/plans/plan.json"),
+                         Path("/tmp/fixture-owned-task"))
+    def test_other_home_directory_is_not_a_storage_root(self):
+        with self.assertRaisesRegex(m.Refused, "TASK_ROOT_SCOPE"):
+            m.task_location(self.home / "arbitrary-task")
+    def test_nested_task_cannot_expand_namespace(self):
+        with self.assertRaisesRegex(m.Refused, "TASK_ROOT_SCOPE"):
+            m.task_location(self.home / m.HOME_NAMESPACE / "first/second")
+    def test_neighbor_namespace_is_denied(self):
+        with self.assertRaisesRegex(m.Refused, "TASK_ROOT_SCOPE"):
+            m.task_location(self.home / ".local/state/hepta-scoped-deployments-other/task")
+    def test_profile_cannot_relabel_tmp_as_home(self):
+        with self.assertRaisesRegex(m.Refused, "STORAGE_PROFILE_BINDING"):
+            m.task_location("/tmp/fixture-owned-task", storage_profile=m.HOME_STORAGE)
+    def test_profile_cannot_relabel_home_as_tmp(self):
+        with self.assertRaisesRegex(m.Refused, "STORAGE_PROFILE_BINDING"):
+            m.task_location(self.home / m.HOME_NAMESPACE / "fixture-task", storage_profile=m.TMP_STORAGE)
+    def test_home_task_must_match_request(self):
+        with self.assertRaisesRegex(m.Refused, "REQUEST_ROOT_BINDING"):
+            m.task_location(self.home / m.HOME_NAMESPACE / "fixture-task", request_id="other-request")
+    def test_missing_storage_profile_is_denied(self):
+        plan=self.plan();plan.pop("storage_profile")
+        with self.assertRaisesRegex(m.Refused,"PLAN_FIELDS"):m.Deployment(plan,"f"*64)
+    def test_unknown_storage_profile_is_denied(self):
+        plan=self.plan();plan["storage_profile"]="all-home"
+        with self.assertRaisesRegex(m.Refused,"STORAGE_PROFILE"):m.Deployment(plan,"f"*64)
+    def test_implicit_v1_schema_is_not_silently_migrated(self):
+        plan=self.plan();plan["schema"]="hepta.colab.scoped-deployment.v1"
+        with self.assertRaisesRegex(m.Refused,"PLAN_SCHEMA"):m.Deployment(plan,"f"*64)
+    def test_plan_directly_in_namespace_is_denied(self):
+        with self.assertRaisesRegex(m.Refused,"PLAN_TASK_SCOPE"):
+            m.plan_task_root(self.home/m.HOME_NAMESPACE/"plan.json")
+    def test_plan_outside_exact_namespace_is_denied(self):
+        with self.assertRaisesRegex(m.Refused,"PLAN_TASK_SCOPE"):
+            m.plan_task_root(self.home/"elsewhere/plan.json")
+
+class HomeNamespaceFilesystemTests(unittest.TestCase):
+    """Only pwd's home identity is a fixture; descriptor and mode checks are real.
+
+    A private disposable home under the real home avoids changing permissions of
+    a shared production namespace or consuming quota on the /tmp filesystem.
+    """
+    def setUp(self):
+        real_home=Path(pwd.getpwuid(os.geteuid()).pw_dir)
+        self.home=Path(tempfile.mkdtemp(prefix=".pft-home-scope-test-",dir=real_home))
+        self.namespace=self.home/m.HOME_NAMESPACE
+        parent=self.home
+        for part in m.HOME_NAMESPACE.parts:
+            parent/=part;parent.mkdir(mode=0o700)
+        self.root=self.namespace/"fixture-request";self.root.mkdir(mode=0o700)
+        self.path=self.root/"plan.json";self.path.write_bytes(b"fixture");self.path.chmod(0o600)
+        self.mapping=patch.object(m.pwd,"getpwuid",return_value=type("Home",(),{"pw_dir":str(self.home)})())
+        self.mapping.start()
+    def tearDown(self):
+        self.mapping.stop()
+        for directory,_,_ in os.walk(self.home):os.chmod(directory,0o700)
+        shutil.rmtree(self.home)
+    def read(self):return m.checked(self.path,private=True,task_root=self.root)
+    def test_private_home_descriptor_path_passes(self):
+        self.assertEqual(self.read()[0],b"fixture")
+        self.assertEqual(m.plan_task_root(self.path),self.root)
+        self.assertEqual(m.task_location(self.root,request_id=self.root.name,
+                         storage_profile=m.HOME_STORAGE)[0],m.HOME_STORAGE)
+    def test_readable_namespace_is_denied(self):
+        self.namespace.chmod(0o750)
+        with self.assertRaisesRegex(m.Refused,"HOME_NAMESPACE_NOT_PRIVATE"):self.read()
+    def test_writable_namespace_is_denied(self):
+        self.namespace.chmod(0o770)
+        with self.assertRaisesRegex(m.Refused,"PARENT_OWNER_OR_MODE"):self.read()
+    def test_readonly_home_task_is_not_accepted_for_staging(self):
+        self.root.chmod(0o500)
+        with self.assertRaisesRegex(m.Refused,"TASK_ROOT_NOT_PRIVATE"):self.read()
+    def test_intermediate_ancestor_write_permission_is_denied(self):
+        (self.home/".local").chmod(0o770)
+        with self.assertRaisesRegex(m.Refused,"PARENT_OWNER_OR_MODE"):self.read()
+    def test_home_namespace_symlink_is_denied(self):
+        moved=self.namespace.with_name("kept-namespace")
+        self.namespace.rename(moved);self.namespace.symlink_to(moved,target_is_directory=True)
+        with self.assertRaises(OSError):self.read()
+    def test_home_task_symlink_is_denied(self):
+        moved=self.root.with_name("kept-task")
+        self.root.rename(moved);self.root.symlink_to(moved,target_is_directory=True)
+        with self.assertRaises(OSError):self.read()
+    def test_home_file_hardlink_is_denied(self):
+        os.link(self.path,self.root/"duplicate")
+        with self.assertRaisesRegex(m.Refused,"SINGLE_LINK"):self.read()
 
 class StageBoundaryTests(Temporary):
     def setUp(self):

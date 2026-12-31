@@ -1,0 +1,204 @@
+{
+  "actual_sdk": {
+    "actual_channels_preserved": true,
+    "actual_manager_property_preserved": true,
+    "baseline_sha256": "c917bef6818587592ec8c45230106feb09576985886b97c9a027dd262a4038c1",
+    "candidate_sha256": "9b666e503c76bc5a003680f116013f77093a82aee5b43c3073ac2b69e5bb8bf7",
+    "case_count": 17,
+    "cases": [
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_CLIENT_SESSION_MISMATCH"
+        },
+        "name": "baseline_real_manager_reproduces_argument_loss",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_CLIENT_SESSION_MISMATCH"
+        },
+        "name": "new_guard_without_explicit_initializer_still_rejects",
+        "passed": true
+      },
+      {
+        "error": null,
+        "name": "bound_real_manager_channels_and_wire_session",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_CLIENT_SESSION_MISMATCH"
+        },
+        "name": "cached_session_mismatch_cannot_be_rebound",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_KERNEL_MODEL_MISSING_OR_CHANGED"
+        },
+        "name": "missing_kernel_still_rejected",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_KERNEL_MODEL_MISSING_OR_CHANGED"
+        },
+        "name": "changed_kernel_still_rejected",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "HTTPError",
+          "code": null
+        },
+        "name": "http403_still_rejected",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "FIXED_IDENTIFIERS_REQUIRED"
+        },
+        "name": "invalid_fixed_client_id_rejected",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "RUNTIME_BINDING_MISMATCH"
+        },
+        "name": "runtime_client_id_mismatch_rejected",
+        "passed": true
+      },
+      {
+        "error": null,
+        "name": "normal_provider_uses_real_bound_wire_session",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "socket_present_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "thread_present_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "connected_event_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "shutting_down_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "created_channel_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS"
+        },
+        "name": "stdin_enabled_rejects_initialization",
+        "passed": true
+      },
+      {
+        "error": {
+          "class": "FixedKernelConnectionError",
+          "code": "UNSUPPORTED_FRESH_SESSION_TYPE"
+        },
+        "name": "replacement_session_type_rejected",
+        "passed": true
+      }
+    ],
+    "counts": {
+      "execute_requests": 0,
+      "normal_execute_fixture_calls": 1,
+      "real_network_attempts": 0
+    },
+    "dependency_manifest_sha256": "0d8199742f9e4e0cc2df80e5059efae6c8660d497ca8d27fe2279c390caa4537",
+    "fixture_cpu_self_seconds": 0.499494,
+    "fixture_peak_rss_bytes": 54644736,
+    "fixture_wall_seconds": 0.6585663630103227,
+    "live_provider_compatibility_proved": false,
+    "network_boundaries_replaced": [
+      "manager.fetch",
+      "websocket.WebSocketApp"
+    ],
+    "private_result_bytes": 16055,
+    "private_result_sha256": "8a6be12dfbaa3d024d4c7be87434c4076f566f4e538b29a7cfa93147ff96ba7c",
+    "qualified_private_extension_provider_sha256": "db53e9d69813e9b0601e4a8bcab11450a3f35c3622e363f9bfb284472fae44ad",
+    "reviewed_sources": [
+      {
+        "bytes": 14820,
+        "name": "runtime.py",
+        "sha256": "33e3daf0e2ccef3cfa94a1283e631f7da45b4310e91dc55de82e4b3cc9f005d0"
+      },
+      {
+        "bytes": 24129,
+        "name": "client.py",
+        "sha256": "3212adba1eb0c347c36773785d16ad34f7bb65d190314bef64410d4c12883bdc"
+      },
+      {
+        "bytes": 11692,
+        "name": "manager.py",
+        "sha256": "7dc2088193afacbe2ae25e9769bec92a2682c52df4590762c16422af837c6239"
+      },
+      {
+        "bytes": 47803,
+        "name": "wsclient.py",
+        "sha256": "97744a71e4c1290449ee85a922a5a538f86a2b108934966a76c3b028fa5a4a6d"
+      },
+      {
+        "bytes": 38165,
+        "name": "session.py",
+        "sha256": "1136752e651282c094b836cf2a5b1012b11dc3ccfab236c706f3541da84c6c5a"
+      }
+    ],
+    "science_replay_or_reconciliation_performed": false,
+    "status": "ACTUAL_SDK_WIRE_SESSION_17_PASSED"
+  },
+  "historical_12_case_limit": "The historical qualifier replaced KernelHttpManager.client; it did not qualify the real WSSession constructor.",
+  "historical_unknown_states_unchanged": true,
+  "installation_performed": false,
+  "public_provider_sha256": "4681a50cbd8e89b8ec59da9fe56282c40794cd02006801a82e094ea1c0b6802e",
+  "public_provider_units": {
+    "cpu_self_seconds": 0.594104,
+    "errors": 0,
+    "failures": 0,
+    "passed": true,
+    "schema": "hepta-fixed-wire-session-public-units-v1",
+    "scope": "isolated provider/guard handoff fixtures; actual SDK qualified separately",
+    "skipped": 0,
+    "tests": 18,
+    "wall_seconds": 0.599785486003384
+  },
+  "qualification_script_sha256": "88c8f6555a949b6ed03036ed330f6142e88402b44121933fa9c257af2ce2863b",
+  "schema": "hepta-fixed-wire-session-published-qualification-v1"
+}
