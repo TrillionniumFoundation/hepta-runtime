@@ -57,7 +57,7 @@ def inverse_main_documentation_author(source, testcase, reviewed_inputs):
     testcase.assertIs(type(reviewed_inputs), bytes)
     reviewed_pin = {"bytes": len(reviewed_inputs),
                     "sha256": hashlib.sha256(reviewed_inputs).hexdigest()}
-    testcase.assertEqual(reviewed_pin, {'bytes': 142011, 'sha256': 'ee44abd0d15b1cb801c7cdf9890e35208e4aca48d4289df89da0bc51b5a58e21'})
+    testcase.assertEqual(reviewed_pin, {'bytes': 143295, 'sha256': '70f6b9c93dde4d2613bb6438124540de42054f08886c115fe86bbb6ad55b1af3'})
     tree = ast.parse(source)
     declarations = []
     inputs_declarations = []
