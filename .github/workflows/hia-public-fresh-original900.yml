@@ -1,0 +1,91 @@
+name: Fresh 6b67 complete current public native construction
+
+on:
+  push:
+    branches: ['integration/hia-runtime-fresh-profile-original900-5ff1fe7']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-fresh-${{ github.sha }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  original-native:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[hia-original900]')
+    runs-on: ubuntu-24.04
+    # This is the scheduling envelope for fresh prerequisites, the separately
+    # enforced original 900-second native owner, and full failure retention.
+    # No inner native, cold, author or 900-second construction budget changes.
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_OPTIONAL_LOCKS: '0'
+    steps:
+      - name: Checkout scheduling source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+      - name: Checkout immutable tested Runtime
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6b67ab37a706ec0a3d9494ff5f1f040916070e68
+          path: runtime
+          persist-credentials: false
+      - name: Checkout immutable current service compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 1419c7764ec2dbcb469ed55aa0055104289b3b2a
+          path: Core
+          persist-credentials: false
+      - name: Checkout original fixed default compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          path: compiler
+          persist-credentials: false
+      - name: Install original qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Install pinned author dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install jsonschema==4.26.0 z3-solver==4.15.4.0 PyYAML==6.0.3
+          command -v cc as ld objcopy
+          python --version
+          df -h "$RUNNER_TEMP"
+          free -h
+      - name: Check scheduling refusals and retained owner lifecycle
+        run: |
+          set -euo pipefail
+          python -I -B controller/.github/scripts/test_hia_public_fresh_original900.py
+          python -I -B runtime/tests/test_hia_release_formal.py
+      - name: Produce fresh fixed bootstrap and original 1419 cold 124 and 160 chains
+        run: |
+          set -euo pipefail
+          python -I -B controller/.github/scripts/hia_public_fresh_original900.py prepare \
+            --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
+            --legacy "$GITHUB_WORKSPACE/compiler" --output "$RUNNER_TEMP/hia-public-fresh"
+      - name: Execute fresh original profile author and complete current 166 220 388 graph inside original 900 seconds
+        run: |
+          set -euo pipefail
+          python -I -B controller/.github/scripts/hia_public_fresh_original900.py native \
+            --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
+            --legacy "$GITHUB_WORKSPACE/compiler" --output "$RUNNER_TEMP/hia-public-fresh"
+      - name: Retain complete original sources products logs and owner evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-fresh-original900-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-fresh
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
