@@ -1,0 +1,87 @@
+{
+  "schema": "hepta.runtime.json-description-source-pair-observation.v1",
+  "status": "SOURCE_PAIR_CANDIDATE_FULL_QUALIFICATION_PENDING",
+  "runtime_parent_commit": "aa477e92f51562b90824619d19287f32532156f4",
+  "hepta_source_sha": "bc2d9beef63b957dff2ad3ebc0f4997cb814fb85",
+  "hepta_tree": "a6d3670d17b02ac176bd4a8715d98108ca2563a1",
+  "pair_sha256": "e7e909acfca80bedc1afaf59b65affee9fc877dc1ebe1744186d852cf3528d29",
+  "purpose": "Qualify the JSON description validation repair on the original four current-module lanes, including the unchanged 45-second Worker and 3-second cleanup limits.",
+  "previous_failure": {
+    "runtime_source_sha": "f1f6dc47c69861dfed9fa179cc11b73c6a663c3d",
+    "hepta_source_sha": "e8e4620c38ddad64a57a8fc54aed027fb85b82b7",
+    "run_id": 52906872438,
+    "job_id": 163794672895,
+    "lane": "generation_core_json",
+    "worker": "worker-037",
+    "status": "QUALIFICATION_TIMEOUT",
+    "original_failure_retained": true
+  },
+  "default_worker_observation": {
+    "status": "OBSERVED",
+    "head_before": "bc2d9beef63b957dff2ad3ebc0f4997cb814fb85",
+    "head_after": "bc2d9beef63b957dff2ad3ebc0f4997cb814fb85",
+    "clean_after": true,
+    "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+    "returncode": 0,
+    "stdout_sha256": "65c836e07ed6fb167ac3ab08912c8319c75db3da3215f62fb39dd998f4d525dc",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker_identity": {
+      "backend_sha256": "5446ab62b956d27670654321afffeedb9d973990ec44dc1453ab16be7b40728c",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "3fc5deb0f858b3a7406f1a9f8ce4e3c4eb6768e680f50d93c77036d005b428aa"
+    },
+    "stderr": ""
+  },
+  "selected_pair": {
+    "catalog_bytes": 451950,
+    "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+    "default_worker_installation": {
+      "backend_sha256": "5446ab62b956d27670654321afffeedb9d973990ec44dc1453ab16be7b40728c",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "3fc5deb0f858b3a7406f1a9f8ce4e3c4eb6768e680f50d93c77036d005b428aa"
+    },
+    "default_worker_selection": "ordinary hosted direct worker without optional producer, helper or execution selections",
+    "hepta_repository": "TrillionniumFoundation/Hepta",
+    "hepta_source_sha": "bc2d9beef63b957dff2ad3ebc0f4997cb814fb85",
+    "language_registry_sha256": "ef081ce7b8319867ec55ca1dc463e9eeed947860ac985e5bceb8548a539fb6e6",
+    "production_activated": false,
+    "qualification": "source pairing only; cold, native, MCP and installed-service outcomes require their original execution receipts",
+    "runtime_source_rule": "the exact Runtime commit containing this manifest; recorded separately in every build and qualification receipt",
+    "schema": "hepta.runtime.source-pair.v1",
+    "selfhost_support_sha256": "0ca4e0c2b0bb651dfff4db4e896bec2d7b1f86ea7309a88a98ad47d0d468095f",
+    "tool_count": 12
+  },
+  "source_controls": {
+    "tests": 4,
+    "elapsed_seconds": 0.015,
+    "returncode": 0,
+    "log_bytes": 716,
+    "log_sha256": "f0c3c18d47c0b13fe99f00f5d196ce50654e10736163c335a0923a11ea779e7c"
+  },
+  "original_local_pair_gate": {
+    "status": "REFUSED_PARTIAL_CLONE_CONFIGURATION",
+    "returncode": 1,
+    "message": "HIA source pair refused: cannot verify Hepta source checkout: unreviewed executable Git configuration keys: remote.origin.partialclonefilter, remote.origin.promisor",
+    "log_bytes": 165,
+    "log_sha256": "5ef8c60dbe9bb6578662602f8d7ae4dd619693b1dc3b284bf3ae3639a2d32e7a",
+    "configuration_not_relaxed_or_removed": true,
+    "complete_working_files_do_not_replace_git_source_qualification": true
+  },
+  "qualification_route": {
+    "workflow": ".github/workflows/hia-current-module-core.yml",
+    "push_path": "config/hia-source-pair.json",
+    "lanes": [
+      "module_core",
+      "generation",
+      "generation_core",
+      "generation_core_json"
+    ],
+    "workflow_changed": false,
+    "original_limits_changed": false,
+    "old_lane_successes_transferred": false,
+    "native_or_mcp_qualified": false,
+    "nonpromisor_development_checkout_validation": "pending independent complete checkout"
+  },
+  "production_activated": false,
+  "services_changed": false
+}
