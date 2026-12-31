@@ -1,0 +1,50 @@
+{
+  "schema": "hepta.field96.capability-review.v1",
+  "toolchain_root": "/home/qian-qi/chain-v48-849732-hepta-f33d8da-r1",
+  "toolchain_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+  "review_only_before_native_qualification": true,
+  "writable_type_name": "mutbuf",
+  "writebuf_type_present_in_reviewed_v8_sources": false,
+  "mutbuf_read_supported_by_type_rules": true,
+  "findings": [
+    {
+      "file": "hepta/hia_opcodes.py",
+      "fact": "view group is {readbuf,mutbuf}; buffer.load takes view,usize and returns u8; buffer.store requires mutbuf."
+    },
+    {
+      "file": "hepta/hia_program_native.py",
+      "fact": "Direct x86 emitter lowers buffer.load/store to checked u8 memory operations; no C/LLVM computation needed."
+    },
+    {
+      "file": "hepta/hia_native_byte_abi.py",
+      "fact": "Separate borrowed-byte profile; loans expand to pointer,length; wrapper rejects oversize/null/wrapping-address/mutable overlap before Core. Foreign pointers must still be valid and live."
+    },
+    {
+      "file": "hepta/hia_agent_buffers.py",
+      "fact": "Core VM reference adapter materializes distinct owned external roots. Native runner separately supplies isolated real allocations; VM snapshots are not evidence of production owner mutation."
+    }
+  ],
+  "terminology": "Conditional live-buffer byte replacement under caller exclusivity, not atomic CAS or crash-safe transaction.",
+  "authority_boundary": "Independent offline fixed toolchain only; installed v9 operation remains unknown; no profile, permission or environment-selector edits.",
+  "peer_review": "hia_wsp_audit agreed with source-defined mutbuf read/write boundary and required nonaliasing, caller exclusivity, signed-zero comparison and exact rejection preservation.",
+  "no_new_model_candidates": 0,
+  "toolchain_source_sha256": {
+    "hepta/hia_opcodes.py": "05d09dad1057b9a929389ac80de1fddf533652e63160434ace41818c22f0289b",
+    "hepta/hia_program_native.py": "84f0ac31384218c0e9f3f0adb41f5551ce3aa6cf84ebec3a5eb70416a021d81a",
+    "hepta/hia_agent_assembly.py": "e37095496bf159ad573a31214d4d73e916648b4f0664edb541014f54681fbc03",
+    "hepta/hia_agent_buffers.py": "e71239529e0900c2efed0cbeecfacb308690de2b46bdcef4f7b122d3bf5695b3",
+    "hepta/hia_native_byte_abi.py": "65393efd9d0fee950b45e06976f07c917e77843ad6ba151e39f20c763e54be39"
+  },
+  "read_only_hardware_observation": {
+    "sampled_at_unix_ms": 1798716225858,
+    "machine": "x86_64",
+    "cpu_model": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "memory": {
+      "MemAvailable": "17882308 kB",
+      "MemTotal": "128651312 kB",
+      "SwapFree": "16 kB",
+      "SwapTotal": "8388604 kB"
+    },
+    "cpu_temperature_celsius": 90
+  }
+}

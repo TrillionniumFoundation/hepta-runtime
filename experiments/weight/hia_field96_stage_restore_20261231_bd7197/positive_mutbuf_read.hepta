@@ -1,0 +1,8 @@
+hia-asm.v1 hepta.hia.program.v8 mutbuf_read_probe
+fn read_mutbuf(b:mutbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(b:mutbuf)
+  i:usize = const() {"value":0}
+  x:u8 = buffer.load(b,i)
+  y:u32 = int.cast(x) {"mode":"wrap"}
+  ret(y)
+end
