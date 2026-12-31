@@ -73,6 +73,39 @@ def inverse_publication_author(source, testcase):
     return source
 
 
+# The reviewed current README scope is an exact, reversible source extension.
+README_AUTHOR_EDITS = (
+    ("README = \"native/README.md\"\n",
+     "README = \"native/README.md\"\n\n# Retain the reviewed main documentation when the registry writer replays its frozen input.\nREADME_CURRENT_SCOPE_CHANGES = (\n    (\"This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The production target has **136 MCP\\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\\n`production_activated` and `old_stack_removal_qualified` remain **false**.\",\n     \"This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The retained migration target has **136 MCP\\nhandlers**; this is not today's production declaration count. No production\\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\\nand `old_stack_removal_qualified` remain **false**.\"),\n    (\"| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |\",\n     \"| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |\"),\n    (\"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->\",\n     \"### Frozen registration and current production declarations\\n\\nThe generated block below describes the retained 136-name declaration input\\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\\nunregistered routes are snapshot counts, not today's production denominator.\\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\\nretained declaration input. These are source counts, not an installed tool\\nlisting or a production replacement qualification.\\n\\nFor the current checkout, run from the repository root:\\n\\n```sh\\npython3 -B scripts/check_hia_rewrite_coverage.py\\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\\n```\\n\\nThe second command returns 2 while current source registration is incomplete.\\nThe compact registration gate below still checks its original frozen domain;\\nits recorded declarations, qualification flags and evidence remain unchanged.\\n\\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->\"),\n)\n"),
+    ("    documentation = old[README].decode()\n",
+     "    documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)\n    documentation = documentation.decode(\"utf-8\")\n"),
+)
+
+
+def inverse_readme_author(source, testcase):
+    tree = ast.parse(source)
+    references = [node for node in ast.walk(tree)
+                  if isinstance(node, ast.Name)
+                  and node.id == "README_CURRENT_SCOPE_CHANGES"]
+    testcase.assertEqual(len(references), 2)
+    testcase.assertEqual(sum(isinstance(node.ctx, ast.Store) for node in references), 1)
+    testcase.assertEqual(sum(isinstance(node.ctx, ast.Load) for node in references), 1)
+    declaration = README_AUTHOR_EDITS[0][1]
+    assignment = declaration[declaration.index("README_CURRENT_SCOPE_CHANGES = "):]
+    expected, = ast.parse(assignment).body
+    definitions = [node for node in tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name)
+                           and target.id == "README_CURRENT_SCOPE_CHANGES"
+                           for target in node.targets)]
+    testcase.assertEqual(len(definitions), 1)
+    testcase.assertEqual(ast.dump(definitions[0], include_attributes=False),
+                         ast.dump(expected, include_attributes=False))
+    for before, after in reversed(README_AUTHOR_EDITS):
+        testcase.assertEqual(source.count(after), 1)
+        source = source.replace(after, before, 1)
+    return source
+
+
 class CurrentServiceSourceControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -144,6 +177,51 @@ class CurrentServiceSourceControls(unittest.TestCase):
     def test_author_function_bodies_preserve_original_checks(self):
         original = (self.source / "authoring/current_registry_source_v1/integrate_source.py").read_text()
         current = (self.source / self.author.SELF).read_text()
+        admitted_documentation = current
+        current = inverse_readme_author(current, self)
+        declaration = README_AUTHOR_EDITS[0][1]
+        original_declaration = README_AUTHOR_EDITS[0][0]
+        original_assignment = README_AUTHOR_EDITS[1][0]
+        assignment = README_AUTHOR_EDITS[1][1]
+        changes = ast.literal_eval(ast.parse(
+            declaration[declaration.index("README_CURRENT_SCOPE_CHANGES = "):]).body[0].value)
+        self.assertEqual(len(changes), 3)
+        for index, (old_text, new_text) in enumerate(changes):
+            for side, original_text in (("predecessor", old_text), ("current", new_text)):
+                literal = json.dumps(original_text)
+                self.assertEqual(declaration.count(literal), 1)
+                altered_declaration = declaration.replace(
+                    literal, json.dumps(original_text + " unreviewed drift"), 1)
+                mutated = admitted_documentation.replace(declaration, altered_declaration, 1)
+                with self.subTest(readme_pair=index, side=side):
+                    with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                        inverse_readme_author(mutated, self)
+        mutations = {
+            "missing declaration": admitted_documentation.replace(
+                declaration, original_declaration, 1),
+            "duplicate declaration": admitted_documentation.replace(
+                declaration, declaration + declaration, 1),
+            "reordered replacements": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(tuple(reversed(changes))) + "\n", 1),
+            "missing replacement": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(changes[:-1]) + "\n", 1),
+            "duplicate replacement": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(changes + changes[-1:]) + "\n", 1),
+            "unreviewed reference": admitted_documentation.replace(
+                declaration, declaration + "_unreviewed = README_CURRENT_SCOPE_CHANGES\n", 1),
+            "skipped complete replacement": admitted_documentation.replace(
+                assignment, original_assignment, 1),
+            "different decode": admitted_documentation.replace(
+                assignment, assignment.replace('decode("utf-8")', 'decode("ascii")'), 1),
+        }
+        for name, mutated in mutations.items():
+            with self.subTest(readme_author_mutation=name):
+                self.assertNotEqual(mutated, admitted_documentation)
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_readme_author(mutated, self)
         admitted_publication = current
         current = inverse_publication_author(current, self)
         altered = admitted_publication.replace(
