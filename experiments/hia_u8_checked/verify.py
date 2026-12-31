@@ -77,7 +77,15 @@ def verify(root, lean, unavailable=False):
         record = tool(prefix+"select", approval)
         selected, verified = record["selected"], record["verification"]
         check(record["nativePolicy"] == policy, "decision replay")
-        proof = verified["proof"]
+        proof, gate = verified["proof"], verified["policy"]
+        check(gate["kernelChecked"] and gate["lean"] == "4.19.0", "decision theorem")
+        check(all(gate[k] == policy[k] for k in ("request", "reply", "firstDifference")), "decision frame")
+        check(gate["reason"] == int.from_bytes(bytes.fromhex(policy["reply"])[:8], "little"),
+              "decision code")
+        signed = dict(verified)
+        signature = signed.pop("certificate")
+        check(signature == sha256(json.dumps(signed, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+              "proof bundle")
         check(proof["kernelChecked"] is True and proof["lean"] == "4.19.0", "Lean check")
         check(record["decision"] == verified["decision"] == preview["decision"], "decision")
         check(verified["target"] == args["target"] == selected["target"], "target")
@@ -93,9 +101,9 @@ def verify(root, lean, unavailable=False):
         check((raw != obj) == accepted, "replacement")
         if leaf and accepted:
             check(selected["stackBytes"] == 0 and selected["encoding"] == "U8LEAF01", "leaf")
-            check(proof["returnAgreement"] == ("X0" if args["target"] == targets[0] else "W0"), "ABI")
+            check(proof["returnAgreement"] == ("X0" if args["target"] in targets[:3] else "W0"), "ABI")
         summaries.append(dict(target=record["target"], objective=proposal["objective"],
-                              native=policy, leaf=leaf,
+                              native=policy, leaf=leaf, policyProof=gate["module"],
                               before=before["selected"]["textBytes"], after=len(text),
                               sha256=selected["sha256"], certificate=verified["certificate"],
                               checkedWords=len(text)//4, decision=record["action"], reason=reason,
@@ -103,7 +111,25 @@ def verify(root, lean, unavailable=False):
                               timing=record["timing"].get("name"), counterexample=counter))
         return record, approval
 
-    summaries = []
+    def emit_x64(fields, expected):
+        result = tool("x64_emit", fields)
+        check(result["action"] == "EmitChecked" and result["executed"] is False, "x64 emit")
+        info, receipt = result["selected"], result["verification"]
+        check(receipt["selected"] == info and receipt["profile"] == guide["profile"], "input")
+        proof = receipt["proof"]
+        check(proof["kernelChecked"] and proof["lean"] == "4.19.0", "x64 Lean")
+        check(proof["source"] == sha256(fields["source"].encode()).hexdigest() and
+              proof["values"] == sha256(expected).hexdigest(), "x64 source")
+        check(proof["target"] == fields["target"] == info["target"], "x64 target")
+        check(all(proof["plan"][k] == fields[k] for k in ("shape", "multiplier", "offset")), "x64 plan")
+        body, obj = get(result, "text"), get(result)
+        check(obj[64:64+len(body)] == body and info["text"] == proof["text"] == sha256(body).hexdigest()
+              and info["sha256"] == proof["sha256"] == sha256(obj).hexdigest(), "x64 bytes")
+        xproofs.append(dict(target=proof["target"], plan=proof["plan"], proof=proof["proofSha256"],
+                            object=proof["sha256"], textBytes=len(body), certificate=receipt["certificate"]))
+        return result
+
+    summaries, xproofs = [], []
     try:
         initial = request("initialize", dict(protocolVersion="2025-11-25", capabilities={},
                           clientInfo=dict(name="hia-checked-replay", version="1")))
@@ -117,8 +143,10 @@ def verify(root, lean, unavailable=False):
               "catalog")
         args, proposal = guide["example"], guide["proposal"]
         triple = bytes(3*x % 256 for x in range(256))
+        xcase = guide["x64"]["proposal"]
         if unavailable:
             evaluate(args, proposal, "eligible", triple)
+            tool("x64_emit", xcase, "certificate_unavailable")
         else:
             for target in targets:
                 req = dict(args, target=target)
@@ -146,7 +174,7 @@ def verify(root, lean, unavailable=False):
                      "different_outputs", triple, dict(x=1, expected=3, observed=4))
             evaluate(args, dict(proposal, minimumSaving=21), "size_threshold", triple)
             plans = guide["leaf"]
-            check(plans["targets"] == [targets[i] for i in (0, 3, 4)], "leaf targets")
+            check(plans["targets"] == [targets[i] for i in (0, 3, 4, 1, 2)], "leaf targets")
             linear = plans["proposal"]
             identity = dict(linear, multiplier=1)
             squared = dict(linear, shape="square", multiplier=0)
@@ -167,16 +195,28 @@ def verify(root, lean, unavailable=False):
             evaluate(mac, dict(linear, minimumSaving=85), "size_threshold", triple)
             frozen = tool("assemble", mac)
             bad = dict(mac, context=frozen["context"], **linear)
-            tool("leaf_compare", dict(bad, target=targets[2]), "invalid_target")
+            tool("leaf_compare", dict(bad, target=guide["x64"]["targets"][1]), "invalid_target")
             tool("leaf_compare", dict(bad, shape="square"), "unsupported_or_limit")
             tool("leaf_compare", dict(bad, offset=256), "invalid_offset")
+            for abi in guide["x64"]["targets"]:
+                request_x = dict(xcase, target=abi)
+                emit_x64(request_x, triple)
+                emit_x64(dict(request_x, source=poly, multiplier=13, offset=231),
+                         bytes((13*x+231) % 256 for x in range(256)))
+                last = emit_x64(dict(request_x, source=shifted, shape="square", multiplier=0, offset=9),
+                                bytes((x*x+9) % 256 for x in range(256)))
+                tool("x64_emit", dict(request_x, multiplier=4), "different_outputs")
+                get(last, rejection="generation")
+            tool("x64_emit", dict(xcase, target=targets[0]), "invalid_target")
+            tool("x64_emit", dict(xcase, offset=False), "invalid_offset")
+            tool("x64_emit", dict(xcase, shape="square"), "unsupported_or_limit")
         child.stdin.close()
         check(child.wait(timeout=10) == 0 and child.stdout.read() == b"", "stdio exit")
     finally:
         if child.poll() is None:
             child.kill()
             child.wait()
-    return dict(profile=guide["profile"], replies=len(replies), rejected=rejected, selections=summaries,
+    return dict(profile=guide["profile"], replies=len(replies), rejected=rejected, selections=summaries, x64=xproofs,
                 executedObjects=0, transcript=sha256(json.dumps(replies, sort_keys=True).encode()).hexdigest())
 
 

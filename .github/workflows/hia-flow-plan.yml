@@ -33,6 +33,12 @@ on:
       - 'experiments/hia_u8_leaf/**'
       - 'experiments/hia_u8_leaf_proofs/**'
       - 'experiments/hia_u8_policy/**'
+      - 'experiments/hia_u8_policy_proofs/**'
+      - 'experiments/hia_u8_leaf_cross/**'
+      - 'experiments/hia_u8_x64_leaf/**'
+      - 'experiments/hia_u8_x64_grid/**'
+      - 'experiments/hia_u8_x64_proofs/**'
+      - 'experiments/hia_u8_leaf_cross_proofs/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -76,6 +82,12 @@ on:
       - 'experiments/hia_u8_leaf/**'
       - 'experiments/hia_u8_leaf_proofs/**'
       - 'experiments/hia_u8_policy/**'
+      - 'experiments/hia_u8_policy_proofs/**'
+      - 'experiments/hia_u8_leaf_cross/**'
+      - 'experiments/hia_u8_x64_leaf/**'
+      - 'experiments/hia_u8_x64_grid/**'
+      - 'experiments/hia_u8_x64_proofs/**'
+      - 'experiments/hia_u8_leaf_cross_proofs/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -133,6 +145,12 @@ jobs:
             /experiments/hia_u8_leaf/
             /experiments/hia_u8_leaf_proofs/
             /experiments/hia_u8_policy/
+            /experiments/hia_u8_policy_proofs/
+            /experiments/hia_u8_leaf_cross/
+            /experiments/hia_u8_x64_leaf/
+            /experiments/hia_u8_x64_grid/
+            /experiments/hia_u8_x64_proofs/
+            /experiments/hia_u8_leaf_cross_proofs/
             /experiments/hia_lesson_proofs/
             /experiments/hia_x64_flags/
             /experiments/hia_call_targets/
@@ -229,13 +247,19 @@ jobs:
           done
           D=experiments/hia_u8_certify
           python3 -ISB "$D/replay.py" --lean "$L" | cmp - "$D/report.json"
-          for profile in apple windows leaf; do
+          for profile in apple windows leaf policy leaf_cross x64; do
             D="experiments/hia_u8_${profile}_proofs"
             python3 -ISB "$D/replay.py" "$L" | cmp - "$D/report.json"
           done
           D=experiments/hia_u8_portable
           python3 -ISB "$D/witness.py" | cmp - "$D/witness.json"
           python3 -ISB experiments/hia_u8_leaf/review.py
+          python3 -ISB experiments/hia_u8_leaf_cross/review.py
+          python3 -ISB experiments/hia_u8_x64_grid/review.py
+          D=experiments/hia_u8_x64_leaf
+          python3 -ISB "$D/verify.py"
+          "$P" -IB "$D/proof.py" > "$RUNNER_TEMP/X64.json"
+          echo "34b4e93f005f58f154a7ea3c2d3bbc19d26eb0909067a48c310ca87e26326d0e  $RUNNER_TEMP/X64.json" | sha256sum -c -
           D=experiments/hia_u8_checked
           python3 -ISB "$D/history.py" | cmp - "$D/timing.json"
   compare:

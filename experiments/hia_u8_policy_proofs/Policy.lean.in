@@ -1,0 +1,530 @@
+-- Copyright 2026 TrillionniumFoundation
+-- SPDX-License-Identifier: Apache-2.0
+import Std
+
+namespace HIA.Policy
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+abbrev Bound := 18446744073709551616
+def add64 (x y : Nat) := (x + y) % Bound
+def mul64 (x y : Nat) := (x * y) % Bound
+
+-- Pure read views. Out-of-range reads are excluded by separate span lemmas.
+structure Packet where
+  byte : Nat → UInt8
+  word : Nat → Nat
+
+
+-- Generated Core blocks
+
+-- f0 and f1. The last iteration exits on both paths, with 256 or 255.
+theorem frameSize (n cap : Nat) : sourceGate n cap = true ↔ n = 1104 ∧ 16 ≤ cap := by
+  simp [sourceGate]
+
+theorem shortFrame : sourceFailure = 4294967295 := rfl
+
+def same (p : Packet) (i : Nat) := p.byte (i+80) = p.byte (i+336)
+
+theorem stepForm (p : Packet) (i : Nat) (h : i < 256) :
+    sourceStep p i =
+      (decide (p.byte (i+80) = p.byte (i+336)) && decide (i+1 < 256),
+       i+1, if p.byte (i+80) = p.byte (i+336) then i+1 else i) := by
+  have a : add64 i 80 = i+80 := Nat.mod_eq_of_lt (by unfold Bound; omega)
+  have b : add64 i 336 = i+336 := Nat.mod_eq_of_lt (by unfold Bound; omega)
+  have c : add64 i 1 = i+1 := Nat.mod_eq_of_lt (by unfold Bound; omega)
+  simp [sourceStep,a,b,c,UInt8.toNat_inj]
+
+theorem tableBounds (i : Nat) (h : i < 256) :
+    80 ≤ i+80 ∧ i+80 < 336 ∧ 336 ≤ i+336 ∧ i+336 < 592 := by omega
+
+def scan (p : Packet) : Nat → Nat → Option Nat
+  | 0, _ => none
+  | fuel+1, i =>
+    let r := sourceStep p i
+    if r.1 then scan p fuel r.2.1 else some r.2.2
+
+def first (p : Packet) (i j : Nat) : Prop :=
+  i ≤ j ∧ j ≤ 256 ∧ (∀ k, i ≤ k → k < j → same p k) ∧ (j < 256 → ¬ same p j)
+
+theorem scanTotal (p : Packet) (fuel i : Nat) (budget : i + fuel = 256) (pos : 0 < fuel) :
+    ∃ j, scan p fuel i = some j ∧ first p i j := by
+  induction fuel generalizing i with
+  | zero => omega
+  | succ n ih =>
+    have h : i < 256 := by omega
+    rw [scan,stepForm _ _ h]
+    by_cases eq : p.byte (i+80) = p.byte (i+336)
+    · by_cases more : i+1 < 256
+      · obtain ⟨j,found,lo,hi,before,stop⟩ := ih (i+1) (by omega) (by omega)
+        refine ⟨j,by simp [eq,more,found],by omega,hi,?_,stop⟩
+        intro k a b
+        by_cases k0 : k = i
+        · exact k0.symm ▸ eq
+        · exact before k (by omega) b
+      · refine ⟨i+1,by simp [eq,more],by omega,by omega,?_,by omega⟩
+        intro k a b
+        have k0 : k = i := by omega
+        exact k0.symm ▸ eq
+    · exact ⟨i,by simp [eq],by omega,by omega,by intros; omega,fun _ => eq⟩
+
+def index (p : Packet) := (scan p 256 sourceStart).getD 257
+
+theorem firstMismatch (p : Packet) : first p 0 (index p) ∧
+    scan p 256 sourceStart = some (index p) := by
+  obtain ⟨j,found,ok⟩ := scanTotal p 256 0 rfl (by decide)
+  simp [index,sourceStart,found,ok]
+
+theorem equality (p : Packet) : index p = 256 ↔ ∀ i, i < 256 → same p i := by
+  obtain ⟨_,hi,before,stop⟩ := (firstMismatch p).1
+  constructor
+  · intro done i bound
+    exact before i (Nat.zero_le _) (by omega)
+  · intro all
+    by_cases h : index p < 256
+    · exact False.elim (stop h (all _ h))
+    · omega
+
+
+-- f3 takes eight pairs of doubled medians. It checks a presorted order.
+structure Pair where
+  old : Nat
+  new : Nat
+
+structure Group where
+  a : Pair
+  b : Pair
+  c : Pair
+  d : Pair
+  e : Pair
+  f : Pair
+  g : Pair
+  h : Pair
+
+def row (p : Packet) (base n : Nat) : Pair :=
+  ⟨p.word (add64 base (16*n)), p.word (add64 base (16*n+8))⟩
+def rows (p : Packet) (base : Nat) : Group :=
+  ⟨row p base 0,row p base 1,row p base 2,row p base 3,
+   row p base 4,row p base 5,row p base 6,row p base 7⟩
+
+def within (r : Pair) : Bool :=
+  decide (r.old ≥ 1) && decide (r.old ≤ 500000000) &&
+  decide (r.new ≥ 1) && decide (r.new ≤ 500000000)
+
+def ordered64 (r s : Pair) : Bool := decide (mul64 r.new s.old ≤ mul64 s.new r.old)
+
+def valid64 (g : Group) : Bool :=
+  within g.a && within g.b && ordered64 g.a g.b &&
+  within g.c && ordered64 g.b g.c && within g.d && ordered64 g.c g.d &&
+  within g.e && ordered64 g.d g.e && within g.f && ordered64 g.e g.f &&
+  within g.g && ordered64 g.f g.g && within g.h && ordered64 g.g g.h
+
+def floor64 (t : Nat) := if decide (mul64 t 32 ≥ 2000) then mul64 t 32 else 2000
+def win64 (t : Nat) (r : Pair) : Nat :=
+  if decide (mul64 100 r.new ≤ mul64 98 r.old) &&
+     decide (add64 r.new (floor64 t) ≤ r.old) then 1 else 0
+
+def groupList (g : Group) := [g.a,g.b,g.c,g.d,g.e,g.f,g.g,g.h]
+def count64 (t : Nat) (g : Group) :=
+  (groupList g).foldl (fun n r => add64 n (win64 t r)) 0
+
+def median64 (r s : Pair) : Bool :=
+  decide (mul64 10 (add64 (mul64 r.new s.old) (mul64 s.new r.old))
+      ≤ mul64 19 (mul64 r.old s.old))
+
+def result64 (t : Nat) (g : Group) : Nat :=
+  if valid64 g then
+    if decide (count64 t g ≥ 7) && median64 g.d g.e then 1 else 0
+  else 2
+
+theorem emittedGroup (p : Packet) (base t : Nat) :
+    sourceGroup p base t = result64 t (rows p base) := by rfl
+
+theorem groupSpan (base i : Nat)
+    (h : base = 592 ∨ base = 720 ∨ base = 848 ∨ base = 976) (hi : i < 8) :
+    add64 base (16*i) = base + 16*i ∧ add64 base (16*i+8) = base + 16*i + 8 ∧
+    592 ≤ base ∧ base+16*i+16 ≤ base+128 ∧ base+128 ≤ 1104 := by
+  have a : add64 base (16*i) = base+16*i := Nat.mod_eq_of_lt (by unfold Bound; omega)
+  have b : add64 base (16*i+8) = base+(16*i+8) := Nat.mod_eq_of_lt (by unfold Bound; omega)
+  rw [a,b,← Nat.add_assoc]
+  simp only [true_and]
+  rcases h with rfl | rfl | rfl | rfl <;> omega
+
+-- Literal range bounds for every arithmetic family in f3.
+def rangeOK (r : Pair) : Prop :=
+  1 ≤ r.old ∧ r.old ≤ 500000000 ∧ 1 ≤ r.new ∧ r.new ≤ 500000000
+
+theorem validPair (r : Pair) : within r = true ↔ rangeOK r := by
+  simp [within,rangeOK,and_assoc]
+
+theorem productMax {x y : Nat} (hx : x ≤ 500000000) (hy : y ≤ 500000000) :
+    x*y ≤ 250000000000000000 := Nat.mul_le_mul hx hy
+
+theorem costMul {x y : Nat} (hx : x ≤ 500000000) (hy : y ≤ 500000000) :
+    mul64 x y = x*y :=
+  Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (productMax hx hy) (by decide))
+
+def leRatio (r s : Pair) := r.new * s.old ≤ s.new * r.old
+
+theorem orderSafe (r s : Pair) (hr : rangeOK r) (hs : rangeOK s) :
+    ordered64 r s = true ↔ leRatio r s := by
+  simp [ordered64,leRatio,costMul hr.2.2.2 hs.2.1,costMul hs.2.2.2 hr.2.1]
+
+theorem ratioTrans {r s t : Pair} (p : 0 < s.old) (h : leRatio r s) (k : leRatio s t) :
+    leRatio r t := by
+  apply Nat.le_of_mul_le_mul_right _ p
+  calc
+    r.new * t.old * s.old = r.new * s.old * t.old := Nat.mul_right_comm _ _ _
+    _ ≤ s.new * r.old * t.old := Nat.mul_le_mul_right _ h
+    _ = s.new * t.old * r.old := Nat.mul_right_comm _ _ _
+    _ ≤ t.new * s.old * r.old := Nat.mul_le_mul_right _ k
+    _ = t.new * r.old * s.old := Nat.mul_right_comm _ _ _
+
+
+def chain : List Pair → Prop
+  | [] => True
+  | [x] => rangeOK x
+  | x :: y :: tail => rangeOK x ∧ leRatio x y ∧ chain (y :: tail)
+
+def sorted (rs : List Pair) : Prop := (∀ r ∈ rs, rangeOK r) ∧ rs.Pairwise leRatio
+
+theorem chainSorted (rs : List Pair) : chain rs ↔ sorted rs := by
+  induction rs with
+  | nil => simp [sorted,chain]
+  | cons x tail ih =>
+    cases tail with
+    | nil => simp [sorted,chain]
+    | cons y ys =>
+      rw [chain,ih]
+      unfold sorted
+      simp only [List.pairwise_cons,List.forall_mem_cons]
+      constructor
+      · rintro ⟨hx,xy,⟨hy,tail⟩,yall,pairs⟩
+        exact ⟨⟨hx,hy,tail⟩,⟨xy,fun a ha => ratioTrans hy.1 xy (yall a ha)⟩,yall,pairs⟩
+      · rintro ⟨⟨hx,hy,tail⟩,⟨xy,_⟩,yall,pairs⟩
+        exact ⟨hx,xy,⟨hy,tail⟩,yall,pairs⟩
+
+theorem allRatios (g : Group) : valid64 g = true ↔ sorted (groupList g) := by
+  rw [← chainSorted]
+  simp only [valid64,Bool.and_eq_true,validPair,groupList,chain]
+  constructor
+  · rintro ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a,b⟩,ab⟩,c⟩,bc⟩,d⟩,cd⟩,e⟩,de⟩,f⟩,ef⟩,g⟩,fg⟩,h⟩,gh⟩
+    exact ⟨a,(orderSafe _ _ a b).mp ab,b,(orderSafe _ _ b c).mp bc,
+           c,(orderSafe _ _ c d).mp cd,d,(orderSafe _ _ d e).mp de,
+           e,(orderSafe _ _ e f).mp ef,f,(orderSafe _ _ f g).mp fg,
+           g,(orderSafe _ _ g h).mp gh,h⟩
+  · rintro ⟨a,ab,b,bc,c,cd,d,de,e,ef,f,fg,g,gh,h⟩
+    exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a,b⟩,(orderSafe _ _ a b).mpr ab⟩,c⟩,(orderSafe _ _ b c).mpr bc⟩,
+             d⟩,(orderSafe _ _ c d).mpr cd⟩,e⟩,(orderSafe _ _ d e).mpr de⟩,
+             f⟩,(orderSafe _ _ e f).mpr ef⟩,g⟩,(orderSafe _ _ f g).mpr fg⟩,
+             h⟩,(orderSafe _ _ g h).mpr gh⟩
+
+theorem clockBound {step : Nat} (ht : step ≤ 9999) :
+    floor64 step = max 2000 (32 * step) ∧ max 2000 (32 * step) ≤ 319968 := by
+  have w : mul64 step 32 = step * 32 := costMul (by omega) (by decide)
+  rw [floor64,w]
+  by_cases h : step * 32 ≥ 2000
+  · rw [if_pos (by simp [h]),Nat.max_eq_right (by omega)]
+    exact ⟨Nat.mul_comm _ _,by omega⟩
+  · rw [if_neg (by simp [h]),Nat.max_eq_left (by omega)]
+    exact ⟨rfl,by decide⟩
+
+def beats (t : Nat) (r : Pair) : Bool :=
+  decide (100 * r.new ≤ 98 * r.old ∧ max 2000 (32 * t) ≤ r.old - r.new)
+
+theorem winExact (r : Pair) (t : Nat) (h : rangeOK r) (ht : t ≤ 9999) :
+    win64 t r = (if beats t r then 1 else 0) := by
+  obtain ⟨floor,limit⟩ := clockBound ht
+  have add : add64 r.new (max 2000 (32*t)) = r.new + max 2000 (32*t) :=
+    Nat.mod_eq_of_lt (by unfold Bound; unfold rangeOK at h; omega)
+  have iff : r.new + max 2000 (32*t) ≤ r.old ↔ max 2000 (32*t) ≤ r.old - r.new := by omega
+  simp [win64,beats,floor,add,costMul (by decide : 100 ≤ 500000000) h.2.2.2,
+        costMul (by decide : 98 ≤ 500000000) h.2.1,iff]
+
+theorem countExact (t : Nat) (ht : t ≤ 9999) (rs : List Pair)
+    (all : ∀ r ∈ rs, rangeOK r) (i : Nat) (lim : i + rs.length ≤ 8) :
+    rs.foldl (fun n r => add64 n (win64 t r)) i = i + rs.countP (beats t) := by
+  induction rs generalizing i with
+  | nil => simp
+  | cons r rs ih =>
+    have small : win64 t r ≤ 1 := by unfold win64; split <;> decide
+    simp only [List.length_cons] at lim
+    have add : add64 i (win64 t r) = i + win64 t r :=
+      Nat.mod_eq_of_lt (by unfold Bound; omega)
+    rw [List.foldl_cons,add,ih (fun x hx => all x (by simp [hx])) _ (by omega)]
+    rw [List.countP_cons,winExact r t (all _ (by simp)) ht]
+    rw [Nat.add_assoc,Nat.add_comm _ (rs.countP (beats t))]
+
+-- The median of the eight sorted ratios is the mean of entries 4 and 5.
+-- Represent that fraction by numerator and positive denominator.
+def median95 (r s : Pair) : Prop :=
+  100 * (r.new*s.old + s.new*r.old) ≤ 95 * (2 * (r.old*s.old))
+
+theorem medianExact (r s : Pair) (hr : rangeOK r) (hs : rangeOK s) :
+    0 < 2 * (r.old*s.old) ∧ (median64 r s = true ↔ median95 r s) := by
+  have one := productMax hr.2.2.2 hs.2.1
+  have two := productMax hs.2.2.2 hr.2.1
+  have three := productMax hr.2.1 hs.2.1
+  have sum : add64 (r.new*s.old) (s.new*r.old) = r.new*s.old + s.new*r.old :=
+    Nat.mod_eq_of_lt (by unfold Bound; omega)
+  have left : mul64 10 (r.new*s.old+s.new*r.old) = 10*(r.new*s.old+s.new*r.old) :=
+    Nat.mod_eq_of_lt (by unfold Bound; omega)
+  have right : mul64 19 (r.old*s.old) = 19*(r.old*s.old) :=
+    Nat.mod_eq_of_lt (by unfold Bound; omega)
+  refine ⟨Nat.mul_pos (by decide) (Nat.mul_pos hr.1 hs.1),?_⟩
+  rw [median64,costMul hr.2.2.2 hs.2.1,costMul hs.2.2.2 hr.2.1,
+      costMul hr.2.1 hs.2.1,sum,left,right,decide_eq_true_eq,median95]
+  have scale (u v : Nat) : 10 * u ≤ 19 * v ↔ 100 * u ≤ 95 * (2 * v) := by
+    constructor
+    · intro h
+      have z := Nat.mul_le_mul_left 10 h
+      simpa only [← Nat.mul_assoc, Nat.reduceMul] using z
+    · intro h
+      apply Nat.le_of_mul_le_mul_left _ (by decide : 0 < 10)
+      simpa only [← Nat.mul_assoc, Nat.reduceMul] using h
+  exact scale _ _
+
+def enough (g : Group) (t : Nat) : Prop :=
+  7 ≤ (groupList g).countP (beats t) ∧ median95 g.d g.e
+
+theorem groupValid (p : Packet) (base t : Nat) :
+    sourceGroup p base t ≤ 1 ↔ sorted (groupList (rows p base)) := by
+  rw [emittedGroup,← allRatios,result64]
+  split
+  · split <;> simp_all
+  · simp_all
+
+theorem groupPass (p : Packet) (base t : Nat) (ht : t ≤ 9999) :
+    sourceGroup p base t = 1 ↔
+      sorted (groupList (rows p base)) ∧ enough (rows p base) t := by
+  rw [emittedGroup]
+  generalize (rows p base) = g
+  by_cases valid : valid64 g = true
+  · have order := (allRatios g).mp valid
+    have eq : count64 t g = (groupList g).countP (beats t) := by
+      simpa [count64] using countExact t ht (groupList g) order.1 0 (by simp [groupList])
+    have median := (medianExact g.d g.e (order.1 _ (by simp [groupList]))
+                   (order.1 _ (by simp [groupList]))).2
+    simp [result64,valid,order,enough,eq,median]
+  · simp [result64,valid,← allRatios]
+
+
+-- f2 fields are little-endian words at byte offsets 0 through 72.
+def fields (p : Packet) : Bool :=
+  let w := p.word
+  let clock := (decide (w 64 = 0) && decide (w 72 = 0)) ||
+    (decide (w 64 = 1) && decide (w 8 = 4) && decide (w 72 ≥ 1) && decide (w 72 ≤ 9999))
+  decide (w 0 = 827668552) && decide (w 8 ≥ 1) && decide (w 8 ≤ 5) &&
+    decide (w 16 ≥ 1) && decide (w 16 ≤ 3) && decide (w 24 ≥ 1) && decide (w 24 ≤ 1024) &&
+    decide (w 32 ≥ 4) && decide (w 40 ≥ 4) && decide (w 32 ≤ 704) && decide (w 40 ≤ 704) &&
+    decide (w 48 ≥ w 32) && decide (w 56 ≥ w 40) && decide (w 48 ≤ 1152) &&
+    decide (w 56 ≤ 1152) && clock
+
+def oldCost (p : Packet) := if decide (p.word 16 = 2) then p.word 48 else p.word 32
+def newCost (p : Packet) := if decide (p.word 16 = 2) then p.word 56 else p.word 40
+def meets64 (p : Packet) := decide (oldCost p ≥ add64 (newCost p) (p.word 24))
+
+def probes (p : Packet) (check : Nat → Bool) :=
+  let test := fun off => check (sourceGroup p off (p.word 72))
+  test 592 && test 720 && test 848 && test 976
+
+def recorded (p : Packet) := decide (p.word 64 = 1)
+def timely (p : Packet) := probes p fun x => decide (x = 1)
+def allowed (p : Packet) :=
+  fields p && (decide (p.word 64 = 0) || probes p fun x => decide (x ≤ 1))
+
+def reason (valid equal price timed evidence wins : Bool) : Nat :=
+  if valid then
+    if equal then
+      if price then
+        if timed then
+          if evidence then
+            if wins then 0 else 4
+          else 3
+        else 0
+      else 2
+    else 1
+  else 5
+
+def choose (p : Packet) := sourceDecision p (index p) sourceGroup
+
+theorem emittedDecision (p : Packet) :
+    choose p = reason (allowed p) (decide (index p = 256)) (meets64 p)
+      (decide (p.word 16 = 3)) (recorded p) (timely p) := by rfl
+
+theorem emittedReply (p : Packet) :
+    sourceWrites p index (fun q i => sourceDecision q i sourceGroup) =
+      (0,choose p,8,index p,16) := by rfl
+
+theorem headerBounds (p : Packet) (h : fields p = true) :
+    1 ≤ p.word 24 ∧ p.word 24 ≤ 1024 ∧ p.word 72 ≤ 9999 ∧
+    (p.word 64 = 0 ∨ (p.word 64 = 1 ∧ p.word 8 = 4 ∧ p.word 72 ≥ 1)) ∧
+    oldCost p ≤ 1152 ∧ newCost p ≤ 1152 := by
+  simp only [fields,Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq] at h
+  unfold oldCost newCost
+  split <;> omega
+
+theorem costExact (p : Packet) (h : fields p = true) :
+    newCost p + p.word 24 ≤ 2176 ∧
+    (meets64 p = true ↔ p.word 24 ≤ oldCost p - newCost p) := by
+  obtain ⟨lo,hi,_,_,_,limit⟩ := headerBounds p h
+  have sum : add64 (newCost p) (p.word 24) = newCost p + p.word 24 :=
+    Nat.mod_eq_of_lt (by unfold Bound; omega)
+  rw [meets64,sum,decide_eq_true_eq]
+  omega
+
+def allFour (p : Packet) (test : Group → Prop) : Prop :=
+  test (rows p 592) ∧ test (rows p 720) ∧ test (rows p 848) ∧ test (rows p 976)
+
+def wellFormed (p : Packet) : Prop :=
+  fields p = true ∧ (p.word 64 = 0 ∨ allFour p (fun g => sorted (groupList g)))
+
+theorem admissible (p : Packet) : allowed p = true ↔ wellFormed p := by
+  simp [allowed,wellFormed,probes,groupValid,allFour,and_assoc]
+
+theorem samples (p : Packet) (ok : fields p = true) :
+    timely p = true ↔
+      allFour p (fun g => sorted (groupList g) ∧ enough g (p.word 72)) := by
+  have ht := (headerBounds p ok).2.2.1
+  simp only [timely,probes,Bool.and_eq_true,decide_eq_true_eq,groupPass _ _ _ ht,allFour,and_assoc]
+
+
+-- Priority is total, including invalid metadata and missing timing evidence.
+theorem priorities (a b c d e f : Bool) :
+    (reason a b c d e f = 0 ↔ a = true ∧ b = true ∧ c = true ∧
+      (d = false ∨ e = true ∧ f = true)) ∧
+    (reason a b c d e f = 1 ↔ a = true ∧ b = false) ∧
+    (reason a b c d e f = 2 ↔ a = true ∧ b = true ∧ c = false) ∧
+    (reason a b c d e f = 3 ↔ a = true ∧ b = true ∧ c = true ∧ d = true ∧ e = false) ∧
+    (reason a b c d e f = 4 ↔ a = true ∧ b = true ∧ c = true ∧ d = true ∧ e = true ∧ f = false) ∧
+    (reason a b c d e f = 5 ↔ a = false) ∧ reason a b c d e f ≤ 5 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> decide
+
+def needTime (p : Packet) : Prop :=
+  p.word 16 ≠ 3 ∨ p.word 64 = 1 ∧
+    allFour p (fun g => sorted (groupList g) ∧ enough g (p.word 72))
+
+theorem eligible (p : Packet) :
+    choose p = 0 ↔ wellFormed p ∧ (∀ i, i < 256 → same p i) ∧
+      p.word 24 ≤ oldCost p - newCost p ∧ needTime p := by
+  rw [emittedDecision,(priorities _ _ _ _ _ _).1,admissible,decide_eq_true_eq,equality]
+  by_cases h : fields p = true
+  · simp only [(costExact p h).2,samples p h,recorded,decide_eq_true_eq,
+               decide_eq_false_iff_not,needTime]
+  · simp [wellFormed,h]
+
+theorem invalid (p : Packet) : choose p = 5 ↔ ¬wellFormed p := by
+  rw [emittedDecision,(priorities _ _ _ _ _ _).2.2.2.2.2.1,← admissible]
+  simp
+
+theorem mismatch (p : Packet) :
+    choose p = 1 ↔ wellFormed p ∧ index p < 256 := by
+  rw [emittedDecision,(priorities _ _ _ _ _ _).2.1,admissible,decide_eq_false_iff_not]
+  have hi := (firstMismatch p).1.2.1
+  exact and_congr_right' (by omega)
+
+-- t is a clock step. A recorded frame may use at most 9999 steps.
+-- The raw cells already hold *doubled* medians; there is no rounding here.
+theorem literalBounds :
+    500000000 * 500000000 = 250000000000000000 ∧
+    10 * (250000000000000000 + 250000000000000000) < Bound ∧
+    19 * 250000000000000000 < Bound ∧
+    500000000 + 319968 < Bound ∧ 1152 + 1024 < Bound := by decide
+
+
+def readLE (b : Nat → UInt8) (i : Nat) : Nat :=
+  (b i).toNat + 256 * ((b (i+1)).toNat + 256 * ((b (i+2)).toNat +
+  256 * ((b (i+3)).toNat + 256 * ((b (i+4)).toNat + 256 * ((b (i+5)).toNat +
+  256 * ((b (i+6)).toNat + 256 * (b (i+7)).toNat))))))
+
+def view (b : Nat → UInt8) : Packet := ⟨b,readLE b⟩
+
+theorem wordFits (b : Nat → UInt8) (i : Nat) : readLE b i < Bound := by
+  have b0 := (b i).toNat_lt
+  have b1 := (b (i+1)).toNat_lt
+  have b2 := (b (i+2)).toNat_lt
+  have b3 := (b (i+3)).toNat_lt
+  have b4 := (b (i+4)).toNat_lt
+  have b5 := (b (i+5)).toNat_lt
+  have b6 := (b (i+6)).toNat_lt
+  have b7 := (b (i+7)).toNat_lt
+  unfold readLE Bound
+  omega
+
+theorem headerSpan (i : Nat) (k : i < 10) : 8*i + 8 ≤ 80 := by omega
+
+-- A direct claim about the complete raw frame. Byte positions outside the
+-- 1104-byte prefix are never queried. Offsets in this theorem are bytes.
+theorem rawAccepted (b : Nat → UInt8) :
+    choose (view b) = 0 ↔ wellFormed (view b) ∧
+      (∀ i, i < 256 → b (i+80) = b (i+336)) ∧
+      readLE b 24 ≤ oldCost (view b) - newCost (view b) ∧ needTime (view b) :=
+  eligible (view b)
+
+theorem rawMismatch (b : Nat → UInt8) (m : choose (view b) = 1) :
+    let i := index (view b)
+    i < 256 ∧ b (i+80) ≠ b (i+336) ∧
+    ∀ k, k < i → b (k+80) = b (k+336) := by
+  obtain ⟨_,lt⟩ := (mismatch _).mp m
+  obtain ⟨_,_,start,diff⟩ := (firstMismatch (view b)).1
+  exact ⟨lt,diff lt,fun j hj => start j (Nat.zero_le _) hj⟩
+
+theorem missingHistory (p : Packet) (wf : wellFormed p)
+    (eq : index p = 256) (cost : p.word 24 ≤ oldCost p - newCost p)
+    (time : p.word 16 = 3) (empty : p.word 64 = 0) :
+    choose p = 3 := by
+  rw [emittedDecision,(priorities _ _ _ _ _ _).2.2.2.1]
+  exact ⟨(admissible p).mpr wf,decide_eq_true eq,(costExact p wf.1).2.mpr cost,
+         decide_eq_true time,by simp [recorded,empty]⟩
+
+-- The four groups are already sorted on input. No assumption that all
+-- eight ratios are different is made by this count.
+theorem countPartition (pred : Pair → Bool) (xs : List Pair) :
+    xs.countP pred + xs.countP (fun p => !(pred p)) = xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons r rs ih =>
+    rw [List.countP_cons,List.countP_cons,List.length_cons]
+    cases h : pred r <;> simp only [h,Bool.not_true,Bool.not_false] at * <;> simp <;> omega
+
+theorem sevenOfEight (g : Group) (step : Nat) :
+    7 ≤ (groupList g).countP (beats step) ↔
+      (groupList g).countP (fun p => !(beats step p)) ≤ 1 := by
+  have h := countPartition (beats step) (groupList g)
+  have width : (groupList g).length = 8 := rfl
+  rw [width] at h
+  omega
+
+#print axioms sevenOfEight
+#print axioms wordFits
+#print axioms rawAccepted
+#print axioms rawMismatch
+#print axioms missingHistory
+#print axioms frameSize
+#print axioms emittedReply
+#print axioms firstMismatch
+#print axioms equality
+#print axioms tableBounds
+#print axioms emittedGroup
+#print axioms groupSpan
+#print axioms allRatios
+#print axioms clockBound
+#print axioms countExact
+#print axioms medianExact
+#print axioms groupPass
+#print axioms costExact
+#print axioms emittedDecision
+#print axioms priorities
+#print axioms eligible
+#print axioms mismatch
+#print axioms invalid
+#print axioms literalBounds
+
+
+def rawPacket (fields : List Nat) : Packet :=
+  view fun i => UInt8.ofNat ((fields.getD (i/8) 0) / 256^(i%8))
+
+
+-- Concrete packet theorem
+#eval Lean.versionString
+end HIA.Policy

@@ -11,12 +11,19 @@ from certify import certify
 from certify_apple import certify_apple, MAC, IOS
 from certify_windows import certify_windows
 from experiments.hia_u8_apple.check import compare_apple
-from decision import decide
+from decision import decide, packet, REASONS
+from policy import certify_decision, SOURCE, CORE
+from certify_x64 import certify_x64
+from experiments.hia_u8_x64_leaf import check as x64
 from certify_leaf import certify_leaf
-from experiments.hia_u8_leaf.check import TARGETS as LEAF_TARGETS, frame, inspect_leaf
+from experiments.hia_u8_leaf.check import frame, inspect_leaf
+from experiments.hia_u8_leaf_cross import check as cross
+from certify_cross import certify_cross
 from formats import compare_other, ANDROID, WINDOWS
 
 LEAF_COMPARE, LEAF_SELECT = "hia_u8_leaf_compare", "hia_u8_leaf_select"
+X64_EMIT = "hia_u8_x64_emit"
+LEAF_TARGETS = cross.TARGETS
 LINUX = base.TARGET
 TARGETS = (LINUX, ANDROID, WINDOWS, MAC, IOS)
 
@@ -44,6 +51,11 @@ def catalog():
                        else "Check equivalence with Lean before staging a register plan.")
         entries.append(dict(name=name, description=description, inputSchema=dict(
             type="object", required=list(fields), properties=fields, additionalProperties=False)))
+    plan = {k: fields[k] for k in ("source", "shape", "multiplier", "offset")}
+    plan["target"] = dict(type="string", enum=list(x64.TARGETS))
+    entries.append(dict(name=X64_EMIT, description="Prove and emit an explicit x64 plan for a HIA source.",
+                        inputSchema=dict(type="object", required=list(plan), properties=plan,
+                                         additionalProperties=False)))
     return entries
 
 
@@ -59,10 +71,10 @@ class Backend(base.Backend):
         guide = super().describe()
         guide.update(timing="textBytesWithM5 requires an exact macOS pair that also passed both recorded "
                             "Apple M5 comparisons against original HIA. No matching data keeps the baseline.",
-                     targets=list(TARGETS), certificate="Required on select. The proof timeout is 90 seconds.",
+                     targets=list(TARGETS), certificate="Required on select or x64 emission. Each proof has a 90 second timeout.",
                      limits=["One AArch64 calc(u8) function, 4096 bytes of aligned independent stack",
                              "Windows requires 4112 bytes. No exception or external-call model.",
-                             "Only select produces a proof receipt. Timings are historical.",
+                             "Select and x64 emission require proofs. Timings are historical.",
                              "Object files require a native linker. No deployment or timing."],
                      readback="Each build attempt replaces the previous read generation.")
         guide["leaf"] = dict(tools=[LEAF_COMPARE, LEAF_SELECT], targets=list(LEAF_TARGETS),
@@ -72,6 +84,11 @@ class Backend(base.Backend):
                                        "and requires multiplier=0. Coefficients and results are u8.",
                              abi="Use a u8 caller. Apple callers zero extend the argument to W0. "
                                  "Only the low byte of the result is required by the source.")
+        guide["x64"] = dict(tool=X64_EMIT, targets=list(x64.TARGETS),
+                            proposal=dict(target=x64.LINUX, source=base.BASE, shape="affine",
+                                          multiplier=3, offset=0),
+                            scope="Direct plan emission only. Requires a proof against the given source. "
+                                  "No stack-based x64 baseline or timing claim. RET consumes one slot.")
         return guide
 
     def _platform(self, target, normalized):
@@ -113,13 +130,45 @@ class Backend(base.Backend):
         original = self._build(source, target)
         return self._result(original, dict(action="Baseline", context=self._identity(original)))
 
+    def emit_x64(self, args):
+        target, source = args["target"], args["source"]
+        plan = {k: args[k] for k in ("shape", "multiplier", "offset")}
+        data = x64.frame(target, plan)
+        # Bind the same HIA source and canonical Core. The AArch64 reference
+        # never enters a cross-ISA cost comparison.
+        _, values, ref = self._compile(source)
+        obj = self._run("x64", data)
+        image = x64.inspect_leaf(target, obj, plan)
+        need(image["values"] == values, "different_outputs")
+        code, pos = image["text"], image["offset"]
+        info = dict(source=ref["source"], core=ref["core"], normalized=ref["normalized"],
+                    target=target, plan=plan, input=digest(data), encoding="U8X64001",
+                    operations=ref["operations"], values=digest(values),
+                    sha256=digest(obj), objectBytes=len(obj), text=digest(code), textOffset=pos,
+                    textBytes=len(code), stackBytes=0, returnSlotBytes=8)
+        need(obj[pos:pos+len(code)] == code and len(obj) <= PAGE, "layout")
+        try:
+            proof = certify_x64(target, obj, plan, source, lean=self.lean)
+            need(proof["kernelChecked"] is True and proof["lean"] == "4.19.0", "x64_kernel")
+            need(all(proof[k] == info[k] for k in ("source", "plan", "target", "sha256",
+                     "objectBytes", "operations", "text", "textBytes", "values")), "x64_receipt")
+        except (OSError, ValueError) as exc:
+            raise Refusal("certificate_unavailable") from exc
+        bound = dict(proof=proof, profile=self.profile, selected=info, image=self.expected["x64"])
+        evidence = dict(bound, certificate=digest(canonical(bound)))
+        return self._result(dict(report=info, obj=obj), dict(action="EmitChecked", verification=evidence))
+
     def _prove(self, target, builds, decision):
         if len(builds) == 2 and "plan" in builds[1]["report"]:
             old, leaf = builds
             plan = leaf["report"]["plan"]
-            proof = certify_leaf(target, old["source"], old["linux"],
-                                 None if target == LINUX else old["obj"],
-                                 plan, leaf["obj"], lean=self.lean)
+            if target in cross.EXTRA:
+                proof = certify_cross(target, old["source"], old["linux"], old["obj"],
+                                      plan, leaf["obj"], leaf["linux"], lean=self.lean)
+            else:
+                proof = certify_leaf(target, old["source"], old["linux"],
+                                     None if target == LINUX else old["obj"],
+                                     plan, leaf["obj"], lean=self.lean)
             need(proof["kernelChecked"] is True and proof["target"] == target, "leaf_receipt")
             need(proof["candidate"]["proposal"] == plan, "leaf_proposal")
             need(proof["baseline"]["source"] == old["report"]["source"], "leaf_source")
@@ -177,16 +226,23 @@ class Backend(base.Backend):
 
     def _leaf(self, target, args):
         proposal = {k: args[k] for k in ("shape", "multiplier", "offset")}
-        data = frame(target, proposal)
-        obj = self._run("leaf", data)
-        checked = inspect_leaf(target, obj, proposal)
+        if target in cross.EXTRA:
+            data = cross.frame(target, proposal)
+            obj = self._run("cross", data)
+            linux = self._run("leaf", frame(LINUX, proposal))
+            checked = cross.inspect_cross(target, obj, proposal, linux)
+        else:
+            data = frame(target, proposal)
+            obj = self._run("leaf", data)
+            checked = inspect_leaf(target, obj, proposal)
+            linux = None
         pos, size = checked["text_offset"], checked["text_bytes"]
         values = checked["values"]
         report = dict(target=target, plan=proposal, encoding="U8LEAF01", input=digest(data),
                       textOffset=pos, textBytes=size, text=checked["text_sha256"], objectBytes=len(obj),
                       sha256=checked["object_sha256"], stackBytes=0, values=digest(values),
                       requiresExtendedArgument=checked["apple_requires_zero_extended_argument"])
-        return dict(obj=obj, text=obj[pos:pos+size], values=values, report=report)
+        return dict(obj=obj, linux=linux, text=obj[pos:pos+size], values=values, report=report)
 
     def _compare(self, args, commit):
         target = args["target"]
@@ -228,8 +284,20 @@ class Backend(base.Backend):
         if commit:
             need(args["decision"] == decision, "stale_decision")
             try:
-                record["verification"] = self._prove(
-                    target, [original, candidate] if take else [original], decision)
+                raw = packet(target, goal, limit, original, candidate, history)
+                gate = certify_decision(raw, bytes.fromhex(selection["reply"]), lean=self.lean)
+                need(gate["kernelChecked"] is True and gate["lean"] == "4.19.0", "policy_kernel")
+                need(gate["source"] == SOURCE and gate["core"] == CORE and
+                     selection["image"] == self.expected["choose"], "policy_identity")
+                need(gate["request"] == selection["request"] == digest(raw)
+                     and gate["reply"] == selection["reply"], "policy_binding")
+                need(gate["reason"] == REASONS.index(reason)
+                     and gate["firstDifference"] == selection["firstDifference"], "policy_reason")
+                checked = self._prove(target, [original, candidate] if take else [original], decision)
+                checked.pop("certificate")
+                checked["policy"] = gate
+                checked["certificate"] = digest(canonical(checked))
+                record["verification"] = checked
             except (OSError, ValueError) as exc:
                 raise Refusal("certificate_unavailable") from exc
         return self._result(candidate if take else original, record)

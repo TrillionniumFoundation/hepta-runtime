@@ -10,6 +10,42 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 FILES = {
+    "choose.hepta": [
+        "hia_u8_policy/choose.hepta",
+        "394b591e204a4dd7215f823ceb27a17a94624ba7b80db4e68c7897bf94fd5864"
+    ],
+    "policy.py": [
+        "hia_u8_policy_proofs/policy.py",
+        "5ecd2fc3bbd3c1d35e5347719797886012c3fc0084ac06de43729582dd52cea5"
+    ],
+    "Policy.lean.in": [
+        "hia_u8_policy_proofs/Policy.lean.in",
+        "17909dfeb248288e2c4b9d1d760cf010825f6ef3eaccc9c3569367725e8dd492"
+    ],
+    "experiments/hia_u8_x64_leaf/check.py": [
+        "hia_u8_x64_leaf/check.py",
+        "7a6c3f817588b34cd4e7a7fdc8d90d60dc6383b8b205554e2cff8c534e59ce83"
+    ],
+    "certify_x64.py": [
+        "hia_u8_x64_proofs/certify_x64.py",
+        "51de35463259cc1aa396860a6331716727a23218f33316b0bc6f799a9675d026"
+    ],
+    "X64Leaf.lean.inc": [
+        "hia_u8_x64_proofs/X64Leaf.lean.inc",
+        "256521a416d1ff07d39595ffbb5bea27fb6f47b8bd05445ca84fa1e90b0f4c0d"
+    ],
+    "experiments/hia_u8_leaf_cross/check.py": [
+        "hia_u8_leaf_cross/check.py",
+        "00b65f2b0fc0aefdd2e6219fa749d815f93396b31dac2e8e636b2db78a816a84"
+    ],
+    "certify_cross.py": [
+        "hia_u8_leaf_cross_proofs/certify_cross.py",
+        "2ef0a1748cfbd07379805cd21fedde4de7f4be2f5ca210cd9e128f11abb94a49"
+    ],
+    "Cross.lean.inc": [
+        "hia_u8_leaf_cross_proofs/Cross.lean.inc",
+        "9903f74a701ec7bf08023f37c4167b999694b1ccdb0914728e18c5124805c082"
+    ],
     "backend.py": [
         "hia_u8_agent/backend.py",
         "22d24398fd5c8b630fc2718e1b2ebf5df66687e5511341f018e8ca9c8148f7df"
@@ -56,7 +92,7 @@ FILES = {
     ],
     "checked.py": [
         "hia_u8_checked/checked.py",
-        "6bd645f42b26a5dab40de5a682eb84de6743f09b52041d5f0c6b1b5717045707"
+        "faeee62179e4da3e6e8d3c1c461ae30d1ab5c4936cb8aae2931b9ebbbc7a895f"
     ],
     "decision.py": [
         "hia_u8_policy/decision.py",
@@ -89,7 +125,9 @@ TOOLS = {
     "h201": "afca96bab2d53b29d8e272f34425dcd7d0b7a7da9ccd8208fc1ae74bcb72d2a5",
     "platform": "7dc84ddb59c9c7461956937b71e79f6bffb9fe70d35cadc9da452d49a1af2584",
     "choose": "b814dee0153803ca85c6e8a906621f7acb731d0adcd60922e6dd1f0267b7210c",
-    "leaf": "09ef121352cdd023cb5b18b546c9b43be2044d4f506dd93be48b0b9ebd2f3979"
+    "leaf": "09ef121352cdd023cb5b18b546c9b43be2044d4f506dd93be48b0b9ebd2f3979",
+    "cross": "0f8b850ecd6d1196c81427fb9d52ac0703430f0cc2588a1283eff9b3a43949fa",
+    "x64": "4fb89dfac5932fd84c755146b7d88525152dd8ff03dc097b794eb9b50e386491"
 }
 SERVER = "c20847e19f4a9fa65c8a0dab1956dd2c703fda364d5f33a0d30179d3ec1f90e1"
 
@@ -119,7 +157,9 @@ def install(source, destination):
             (b"EXPECTED = {}", b"EXPECTED = " + repr(expected).encode()),
             (b"hia-arm64-standalone", b"hia-u8-checked"),
             (b"import backend as b", b"import checked as b"),
-            (b"name == b.COMPARE:", b"name in (b.COMPARE,b.LEAF_COMPARE):"),
+            (b"if name == b.COMPARE:",
+             b"if name == b.X64_EMIT:\n            item = self.host.emit_x64(args)\n"
+             b"        elif name in (b.COMPARE,b.LEAF_COMPARE):"),
             (b"name == b.BIND:", b"name in (b.BIND,b.LEAF_SELECT):")):
         if stub.count(old) != 1:
             raise ValueError("transport version")

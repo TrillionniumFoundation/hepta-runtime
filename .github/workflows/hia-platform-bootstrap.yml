@@ -14,6 +14,11 @@ on:
       - 'experiments/hia_u8_leaf/**'
       - 'experiments/hia_u8_leaf_proofs/**'
       - 'experiments/hia_u8_policy/**'
+      - 'experiments/hia_u8_policy_proofs/**'
+      - 'experiments/hia_u8_leaf_cross/**'
+      - 'experiments/hia_u8_x64_leaf/**'
+      - 'experiments/hia_u8_x64_proofs/**'
+      - 'experiments/hia_u8_leaf_cross_proofs/**'
       - 'experiments/hia_u8_checked/**'
       - 'experiments/hia_u8_timing/**'
       - 'experiments/hia_u8_apple/**'
@@ -58,6 +63,11 @@ on:
       - 'experiments/hia_u8_leaf/**'
       - 'experiments/hia_u8_leaf_proofs/**'
       - 'experiments/hia_u8_policy/**'
+      - 'experiments/hia_u8_policy_proofs/**'
+      - 'experiments/hia_u8_leaf_cross/**'
+      - 'experiments/hia_u8_x64_leaf/**'
+      - 'experiments/hia_u8_x64_proofs/**'
+      - 'experiments/hia_u8_leaf_cross_proofs/**'
       - 'experiments/hia_u8_checked/**'
       - 'experiments/hia_u8_timing/**'
       - 'experiments/hia_u8_apple/**'
@@ -426,6 +436,11 @@ jobs:
             /experiments/hia_u8_leaf/
             /experiments/hia_u8_leaf_proofs/
             /experiments/hia_u8_policy/
+            /experiments/hia_u8_policy_proofs/
+            /experiments/hia_u8_leaf_cross/
+            /experiments/hia_u8_x64_leaf/
+            /experiments/hia_u8_x64_proofs/
+            /experiments/hia_u8_leaf_cross_proofs/
             /experiments/hia_u8_checked/
             /experiments/hia_u8_timing/
             /experiments/hia_u8_apple/
@@ -540,6 +555,7 @@ jobs:
           timeout 360s python3 -ISB "$U/verify.py" "$W/local kit" | cmp - "$U/results.json"
           C=experiments/hia_u8_checked
           python3 -ISB "$C/install.py" "$W/tools" "$W/checked" | cmp - "$C/kit.json"
+          python3 -ISB experiments/hia_u8_x64_leaf/verify.py "$W/tools/x64"
           P=experiments/hia_u8_policy
           python3 -ISB "$P/verify.py" "$W/checked" | cmp - "$P/report.json"
           P=experiments/hia_u8_portable
