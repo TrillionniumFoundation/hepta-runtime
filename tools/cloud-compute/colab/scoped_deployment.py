@@ -17,6 +17,9 @@ DISPATCH_LABEL = "scoped-science-dispatch-daaea271-v1"
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
 PROFILE = "private-ml-cpu600-as16g-art96m-v1"
+TMP_STORAGE = "private-tmp-v1"
+HOME_STORAGE = "private-home-v1"
+HOME_NAMESPACE = Path(".local/state/hepta-scoped-deployments")
 
 class Refused(ValueError):
     pass
@@ -51,13 +54,45 @@ def absolute(value):
          "ABSOLUTE_CANONICAL_PATH_REQUIRED")
     return Path(value)
 
+def task_location(task_root, *, home=None, request_id=None, storage_profile=None):
+    """Only the original immediate /tmp scope or the effective user's private namespace."""
+    task_root = absolute(str(task_root))
+    home = Path(pwd.getpwuid(os.geteuid()).pw_dir) if home is None else absolute(str(home))
+    namespace = home / HOME_NAMESPACE
+    if task_root.parent == Path("/tmp"):
+        inferred = TMP_STORAGE
+    elif task_root.parent == namespace and NAME.fullmatch(task_root.name):
+        inferred = HOME_STORAGE
+        if request_id is not None:
+            need(task_root.name == request_id, "REQUEST_ROOT_BINDING")
+    else:
+        raise Refused("TASK_ROOT_SCOPE")
+    if storage_profile is not None:
+        need(storage_profile == inferred, "STORAGE_PROFILE_BINDING")
+    return inferred, namespace
+
+def plan_task_root(path):
+    """Find the bounded task directory before reading or trusting any plan bytes."""
+    path = absolute(str(path))
+    namespace = Path(pwd.getpwuid(os.geteuid()).pw_dir) / HOME_NAMESPACE
+    if path.is_relative_to("/tmp") and len(path.parts) >= 4:
+        task_root = Path("/tmp") / path.parts[2]
+    elif path.is_relative_to(namespace) and len(path.relative_to(namespace).parts) >= 2:
+        task_root = namespace / path.relative_to(namespace).parts[0]
+    else:
+        raise Refused("PLAN_TASK_SCOPE")
+    task_location(task_root)
+    return task_root
+
 @contextmanager
 def parent_fd(path, *, private=False, task_root=None):
-    """Walk by descriptors; allow root-owned sticky /tmp only above an owned private task root."""
+    """Descriptor walk; a single sticky /tmp exception, or an exact private home namespace."""
     path = absolute(str(path))
+    storage_profile, namespace = None, None
     if task_root is not None:
         task_root = absolute(str(task_root))
-        need(task_root.parent == Path("/tmp") and path.is_relative_to(task_root), "TASK_ROOT_SCOPE")
+        storage_profile, namespace = task_location(task_root)
+        need(path.is_relative_to(task_root), "TASK_ROOT_SCOPE")
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
     fd = os.open("/", flags)
     walked = Path("/")
@@ -74,8 +109,13 @@ def parent_fd(path, *, private=False, task_root=None):
                       and info.st_uid == 0 and bool(info.st_mode & stat.S_ISVTX))
             need(info.st_uid in (0, os.geteuid()) and (not info.st_mode & 0o022 or shared),
                  "PARENT_OWNER_OR_MODE")
+            if storage_profile == HOME_STORAGE and walked == namespace:
+                need(info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o700,
+                     "HOME_NAMESPACE_NOT_PRIVATE")
             if walked == task_root:
                 need(info.st_uid == os.geteuid() and not info.st_mode & 0o077, "TASK_ROOT_NOT_PRIVATE")
+                if storage_profile == HOME_STORAGE:
+                    need(stat.S_IMODE(info.st_mode) == 0o700, "TASK_ROOT_NOT_PRIVATE")
         if private:
             need(os.fstat(fd).st_uid == os.geteuid(), "PRIVATE_PARENT_OWNER")
         yield fd, path.name
@@ -160,6 +200,7 @@ def load_module(path, expected, name, *, task_root=None):
     return module
 
 PLAN_FIELDS = frozenset({"schema", "host", "host_identity", "home", "task_root", "transaction_id",
+    "storage_profile",
     "coordinator_sha256", "account", "request_id", "provision_key", "scientific_source",
     "scientific_protocol", "private_input_manifest", "artifacts", "resource_profile",
     "candidate_source_root", "candidate_manifest", "candidate_dispatcher",
@@ -201,17 +242,19 @@ def job_rows(dispatcher, state, runner):
 class Deployment:
     def __init__(self, plan, plan_sha256):
         need(type(plan) is dict and set(plan) == PLAN_FIELDS, "PLAN_FIELDS")
-        need(plan["schema"] == "hepta.colab.scoped-deployment.v1", "PLAN_SCHEMA")
+        need(plan["schema"] == "hepta.colab.scoped-deployment.v2", "PLAN_SCHEMA")
         self.plan, self.plan_sha256 = plan, plan_sha256
         self.home = absolute(plan["home"])
         need(self.home == Path(pwd.getpwuid(os.geteuid()).pw_dir), "EFFECTIVE_HOME_MISMATCH")
         need(plan["host_identity"] == {"uid": os.geteuid(), "hostname": os.uname().nodename}, "HOST_IDENTITY_MISMATCH")
         self.task_root = absolute(plan["task_root"])
-        need(self.task_root.parent == Path("/tmp"), "TASK_ROOT_SCOPE")
-        with parent_fd(self.task_root / ".validate", private=True, task_root=self.task_root):
-            pass
         for key in ("host", "transaction_id", "account", "request_id", "provision_key"):
             need(isinstance(plan[key], str) and NAME.fullmatch(plan[key]), "PLAN_ID")
+        need(plan["storage_profile"] in (TMP_STORAGE, HOME_STORAGE), "STORAGE_PROFILE")
+        self.storage_profile, _ = task_location(self.task_root, home=self.home,
+            request_id=plan["request_id"], storage_profile=plan["storage_profile"])
+        with parent_fd(self.task_root / ".validate", private=True, task_root=self.task_root):
+            pass
         need(plan["provision_key"] == "hc-" + sha(plan["request_id"].encode())[:40], "REQUEST_PROVISION_BINDING")
         need(plan["resource_profile"] == PROFILE, "RESOURCE_PROFILE_CHANGED")
         need(isinstance(plan["coordinator_sha256"], str) and HEX.fullmatch(plan["coordinator_sha256"]), "COORDINATOR_PIN")
@@ -455,6 +498,7 @@ class Deployment:
     def emit(self, filename, value):
         value = {"schema": "hepta.colab.scoped-deployment-receipt.v1",
                  "transaction_id": self.plan["transaction_id"], "plan_sha256": self.plan_sha256,
+                 "storage_profile": self.storage_profile,
                  "observed_unix_ns": time.time_ns(), "pid": os.getpid(),
                  "science_executed_by_coordinator": False, **value}
         write_new(self.transaction / filename, canonical(value) + b"\n", task_root=self.task_root)
@@ -600,8 +644,7 @@ def main(argv=None):
     try:
         need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, "ISOLATED_STDLIB_INTERPRETER_REQUIRED")
         path = absolute(args.plan)
-        need(path.is_relative_to("/tmp") and len(path.parts) >= 4, "PLAN_TASK_SCOPE")
-        task_root = Path("/tmp") / path.parts[2]
+        task_root = plan_task_root(path)
         raw, _ = checked(path, private=True, limit=262144, task_root=task_root)
         need(isinstance(args.plan_sha256, str) and HEX.fullmatch(args.plan_sha256)
              and sha(raw) == args.plan_sha256, "PLAN_HASH")
