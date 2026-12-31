@@ -1,24 +1,23 @@
-name: Read original R791 artifacts and Mac cancellation records
+name: Read original Runtime899 installed manager evidence
 
 on:
   push:
-    branches: ['audit/hia-r791-original-artifacts-and-cancellations-a79e-r1']
+    branches: ['audit/hia-r8997-worker-installed-readback-a79e-r1']
 
 permissions:
   contents: read
   actions: read
-  checks: read
+
+concurrency:
+  group: hia-r8997-worker-installed-readback-a79e-r1
+  cancel-in-progress: false
 
 jobs:
   read-originals:
-    name: Read complete original ${{ matrix.key }}
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_attempt == 1
+    name: Read the exact completed installed manager archive
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      max-parallel: 5
-      matrix:
-        key: [common, complete, arm_subjects, arm_evidence, mac_cancellation]
     steps:
       - name: Read only the small external audit carrier
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -30,10 +29,10 @@ jobs:
           set -euo pipefail
           python3 -I -B - <<'PY'
           import ast, hashlib, pathlib
-          root=pathlib.Path("audit/r791-original-readback")
+          root=pathlib.Path("audit/r899-installed-readback")
           required={
-            "READER.py":(18316,"47564779ff508f4fd6ab6f5a5509662a1a4ed698bc6fc52b7444d3f0036ad26d"),
-            "PLAN.json":(8122,"e3e725b8f139becc4a6587e7e4820372ef035acaf1fd9e22e22c57ad8ca22bf4"),
+            "READER.py":(16706,"82edd5f66c0249629087ba897d0524fed7af2ee25b2eed8cb32234d065c6eb9e"),
+            "PLAN.json":(3251,"f149df31799b8cde7b6b3b133dde894bac979c3880879a6f58e43585846b60f9"),
           }
           for name,(size,digest) in required.items():
               raw=(root/name).read_bytes()
@@ -42,22 +41,21 @@ jobs:
                   ast.parse(raw,filename=str(root/name))
           print("PASS_COMPLETE_FROZEN_READER_AST_AND_PLAN_BYTES; zero project execution")
           PY
-      - name: Read original archive or cancellation metadata without executing contents
+      - name: Read the original archive without executing its contents
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          READBACK_KEY: ${{ matrix.key }}
         run: |
           set -euo pipefail
-          python3 -I -B audit/r791-original-readback/READER.py \
-            --plan audit/r791-original-readback/PLAN.json \
-            --key "$READBACK_KEY" \
-            --output "$RUNNER_TEMP/r791-original-$READBACK_KEY"
+          python3 -I -B audit/r899-installed-readback/READER.py \
+            --plan audit/r899-installed-readback/PLAN.json \
+            --key installed \
+            --output "$RUNNER_TEMP/r899-installed-original"
       - name: Preserve complete original ZIP, full manifest, original reports and failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: r791-original-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/r791-original-${{ matrix.key }}
+          name: r899-installed-original-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r899-installed-original
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0
