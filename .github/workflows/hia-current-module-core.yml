@@ -371,10 +371,11 @@ jobs:
         working-directory: hia-source
         run: |
           set -euo pipefail
-          python -I -B tools/run_hia_unittest_gate.py \
-            tests.test_hia_module_compiler_v9_generations \
-            tests.test_hia_module_compiler_v9_generation_installation \
-            tests.test_hia_module_mcp_generational \
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B tools/run_hia_unittest_gate.py \
+              tests.test_hia_module_compiler_v9_generations \
+              tests.test_hia_module_compiler_v9_generation_installation \
+              tests.test_hia_module_mcp_generational \
             2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-controls.log"
 
       - name: Execute all original 19 generation stages and 175 native calls
