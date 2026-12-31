@@ -11,8 +11,12 @@ from certify import certify
 from certify_apple import certify_apple, MAC, IOS
 from certify_windows import certify_windows
 from experiments.hia_u8_apple.check import compare_apple
+from decision import decide
+from certify_leaf import certify_leaf
+from experiments.hia_u8_leaf.check import TARGETS as LEAF_TARGETS, frame, inspect_leaf
 from formats import compare_other, ANDROID, WINDOWS
 
+LEAF_COMPARE, LEAF_SELECT = "hia_u8_leaf_compare", "hia_u8_leaf_select"
 LINUX = base.TARGET
 TARGETS = (LINUX, ANDROID, WINDOWS, MAC, IOS)
 
@@ -27,6 +31,19 @@ def catalog():
             fields["objective"]["enum"] = ["textBytes", "objectBytes", "textBytesWithM5"]
         if item["name"] == BIND:
             item["description"] = "Reassemble and check the selected program with Lean 4.19.0 before readback."
+    for name, parent in ((LEAF_COMPARE, COMPARE), (LEAF_SELECT, BIND)):
+        tool = next(t for t in entries if t["name"] == parent)
+        fields = dict(tool["inputSchema"]["properties"])
+        fields.pop("candidate")
+        fields["target"] = dict(type="string", enum=list(LEAF_TARGETS))
+        fields["objective"] = dict(type="string", enum=["textBytes", "objectBytes"])
+        fields["shape"] = dict(type="string", enum=["affine", "square"])
+        for k in ("multiplier", "offset"):
+            fields[k] = dict(type="integer", minimum=0, maximum=255)
+        description = ("Compare an explicit register plan with the HIA function." if name == LEAF_COMPARE
+                       else "Check equivalence with Lean before staging a register plan.")
+        entries.append(dict(name=name, description=description, inputSchema=dict(
+            type="object", required=list(fields), properties=fields, additionalProperties=False)))
     return entries
 
 
@@ -48,6 +65,13 @@ class Backend(base.Backend):
                              "Only select produces a proof receipt. Timings are historical.",
                              "Object files require a native linker. No deployment or timing."],
                      readback="Each build attempt replaces the previous read generation.")
+        guide["leaf"] = dict(tools=[LEAF_COMPARE, LEAF_SELECT], targets=list(LEAF_TARGETS),
+                             proposal=dict(shape="affine", multiplier=3, offset=0,
+                                           objective="textBytes", minimumSaving=1),
+                             semantics="affine computes multiplier*x+offset. square uses x*x+offset "
+                                       "and requires multiplier=0. Coefficients and results are u8.",
+                             abi="Use a u8 caller. Apple callers zero extend the argument to W0. "
+                                 "Only the low byte of the result is required by the source.")
         return guide
 
     def _platform(self, target, normalized):
@@ -90,6 +114,21 @@ class Backend(base.Backend):
         return self._result(original, dict(action="Baseline", context=self._identity(original)))
 
     def _prove(self, target, builds, decision):
+        if len(builds) == 2 and "plan" in builds[1]["report"]:
+            old, leaf = builds
+            plan = leaf["report"]["plan"]
+            proof = certify_leaf(target, old["source"], old["linux"],
+                                 None if target == LINUX else old["obj"],
+                                 plan, leaf["obj"], lean=self.lean)
+            need(proof["kernelChecked"] is True and proof["target"] == target, "leaf_receipt")
+            need(proof["candidate"]["proposal"] == plan, "leaf_proposal")
+            need(proof["baseline"]["source"] == old["report"]["source"], "leaf_source")
+            for key, part in zip(("baseline", "candidate"), builds):
+                need(all(proof[key][k] == part["report"][k]
+                         for k in ("sha256", "text", "textBytes", "values")), "leaf_identity")
+            record = dict(proof=proof, target=target, objects=[b["report"]["sha256"] for b in builds],
+                          decision=decision, scope="observed leaf replacement under the stated argument ABI")
+            return dict(record, certificate=digest(canonical(record)))
         inputs = []
         for b in builds:
             inputs.extend([b["source"], b["linux"]])
@@ -136,14 +175,28 @@ class Backend(base.Backend):
                                 beatsBothControls=case["beatsBothControls"], samples=case["samples"])
         return dict(recorded=False)
 
+    def _leaf(self, target, args):
+        proposal = {k: args[k] for k in ("shape", "multiplier", "offset")}
+        data = frame(target, proposal)
+        obj = self._run("leaf", data)
+        checked = inspect_leaf(target, obj, proposal)
+        pos, size = checked["text_offset"], checked["text_bytes"]
+        values = checked["values"]
+        report = dict(target=target, plan=proposal, encoding="U8LEAF01", input=digest(data),
+                      textOffset=pos, textBytes=size, text=checked["text_sha256"], objectBytes=len(obj),
+                      sha256=checked["object_sha256"], stackBytes=0, values=digest(values),
+                      requiresExtendedArgument=checked["apple_requires_zero_extended_argument"])
+        return dict(obj=obj, text=obj[pos:pos+size], values=values, report=report)
+
     def _compare(self, args, commit):
         target = args["target"]
         original = self._build(args["source"], target)
         context = self._identity(original)
         need(context == args["context"], "stale_context")
-        candidate = self._build(args["candidate"], target)
+        leaf = "shape" in args
+        candidate = self._leaf(target, args) if leaf else self._build(args["candidate"], target)
         a, b = original["report"], candidate["report"]
-        history = self._history(target, a, b)
+        history = dict(recorded=False) if leaf else self._history(target, a, b)
         goal, limit = args["objective"], args["minimumSaving"]
         metric = "objectBytes" if goal == "objectBytes" else "textBytes"
         saving = a[metric] - b[metric]
@@ -160,9 +213,12 @@ class Backend(base.Backend):
             reason = "timing_threshold"
         else:
             reason = "eligible"
-        passed = reason == "eligible"
+        selection = decide(self._run, target, goal, limit, original, candidate, history)
+        need(selection["reason"] == reason, "policy_disagreement")
+        need(selection["firstDifference"] == (mismatch["x"] if mismatch else None), "counterexample")
+        passed = selection["reason"] == "eligible"
         record = dict(context=context, objective=goal, minimumSaving=limit,
-                      baseline=a, candidate=b, inputsCompared=256, difference=saving,
+                      nativePolicy=selection, baseline=a, candidate=b, inputsCompared=256, difference=saving,
                       equivalent=mismatch is None, counterexample=mismatch, timing=history,
                       recommendation="Candidate" if passed else "Baseline", reason=reason)
         decision = digest(canonical(record))

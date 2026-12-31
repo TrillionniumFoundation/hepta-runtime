@@ -1,0 +1,639 @@
+{
+  "callsPerBlock": 524288,
+  "measuredCalls": 1258291200,
+  "positiveClockDeltaNs": 41,
+  "rangeNs": [
+    242083,
+    4786625
+  ],
+  "results": {
+    "identity": {
+      "allComparisonsPass": false,
+      "beatsBothControls": false,
+      "contexts": {
+        "dependency/holdout": {
+          "nsPerCall": {
+            "cpp": 0.59418,
+            "leaf": 0.6154,
+            "original": 3.63576,
+            "rewrite": 1.48006,
+            "rust": 0.61282
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 2,
+              "medianSavingPct": -4.322,
+              "passed": false,
+              "rangePct": [
+                -33.047,
+                10.532
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 82.211,
+              "passed": true,
+              "rangePct": [
+                79.876,
+                85.768
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 59.297,
+              "passed": true,
+              "rangePct": [
+                40.97,
+                63.288
+              ]
+            },
+            "rust": {
+              "clearWins": 3,
+              "medianSavingPct": -3.064,
+              "passed": false,
+              "rangePct": [
+                -23.882,
+                23.073
+              ]
+            }
+          }
+        },
+        "dependency/screen": {
+          "nsPerCall": {
+            "cpp": 0.55945,
+            "leaf": 0.54292,
+            "original": 3.57958,
+            "rewrite": 1.43544,
+            "rust": 0.6123
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 4,
+              "medianSavingPct": -1.118,
+              "passed": false,
+              "rangePct": [
+                -45.416,
+                29.184
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 83.607,
+              "passed": true,
+              "rangePct": [
+                81.804,
+                88.228
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 60.642,
+              "passed": true,
+              "rangePct": [
+                50.576,
+                68.451
+              ]
+            },
+            "rust": {
+              "clearWins": 5,
+              "medianSavingPct": 6.854,
+              "passed": false,
+              "rangePct": [
+                -12.966,
+                29.771
+              ]
+            }
+          }
+        },
+        "map/holdout": {
+          "nsPerCall": {
+            "cpp": 0.55671,
+            "leaf": 0.61019,
+            "original": 1.34683,
+            "rewrite": 1.44235,
+            "rust": 0.60399
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 2,
+              "medianSavingPct": -4.154,
+              "passed": false,
+              "rangePct": [
+                -28.321,
+                21.106
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 53.851,
+              "passed": true,
+              "rangePct": [
+                49.065,
+                61.35
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 57.534,
+              "passed": true,
+              "rangePct": [
+                52.701,
+                66.775
+              ]
+            },
+            "rust": {
+              "clearWins": 2,
+              "medianSavingPct": 0.084,
+              "passed": false,
+              "rangePct": [
+                -29.055,
+                18.792
+              ]
+            }
+          }
+        },
+        "map/screen": {
+          "nsPerCall": {
+            "cpp": 0.52007,
+            "leaf": 0.57709,
+            "original": 1.3057,
+            "rewrite": 1.45161,
+            "rust": 0.62672
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 3,
+              "medianSavingPct": -1.933,
+              "passed": false,
+              "rangePct": [
+                -30.431,
+                7.435
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 54.084,
+              "passed": true,
+              "rangePct": [
+                42.183,
+                67.901
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 59.675,
+              "passed": true,
+              "rangePct": [
+                51.76,
+                66.722
+              ]
+            },
+            "rust": {
+              "clearWins": 6,
+              "medianSavingPct": 6.89,
+              "passed": false,
+              "rangePct": [
+                -12.319,
+                23.206
+              ]
+            }
+          }
+        }
+      },
+      "failed": [
+        "map/screen/cpp",
+        "map/screen/rust",
+        "map/holdout/cpp",
+        "map/holdout/rust",
+        "dependency/screen/cpp",
+        "dependency/screen/rust",
+        "dependency/holdout/cpp",
+        "dependency/holdout/rust"
+      ],
+      "passesPrior": true,
+      "priorDecision": "original",
+      "speedClaimOverPeers": false,
+      "strictBothHia": "SelectCandidate"
+    },
+    "square": {
+      "allComparisonsPass": false,
+      "beatsBothControls": false,
+      "contexts": {
+        "dependency/holdout": {
+          "nsPerCall": {
+            "cpp": 1.8553,
+            "leaf": 1.81675,
+            "original": 7.09319,
+            "rewrite": 3.90303,
+            "rust": 1.78274
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 3,
+              "medianSavingPct": -1.961,
+              "passed": false,
+              "rangePct": [
+                -10.151,
+                16.952
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 74.89,
+              "passed": true,
+              "rangePct": [
+                69.995,
+                78.182
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 54.849,
+              "passed": true,
+              "rangePct": [
+                48.186,
+                61.187
+              ]
+            },
+            "rust": {
+              "clearWins": 4,
+              "medianSavingPct": 2.511,
+              "passed": false,
+              "rangePct": [
+                -12.555,
+                7.578
+              ]
+            }
+          }
+        },
+        "dependency/screen": {
+          "nsPerCall": {
+            "cpp": 1.7939,
+            "leaf": 1.78464,
+            "original": 7.01769,
+            "rewrite": 4.07529,
+            "rust": 1.76859
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 3,
+              "medianSavingPct": -0.492,
+              "passed": false,
+              "rangePct": [
+                -22.018,
+                15.847
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 75.19,
+              "passed": true,
+              "rangePct": [
+                72.469,
+                76.579
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 57.438,
+              "passed": true,
+              "rangePct": [
+                53.014,
+                61.304
+              ]
+            },
+            "rust": {
+              "clearWins": 3,
+              "medianSavingPct": 0.619,
+              "passed": false,
+              "rangePct": [
+                -10.856,
+                12.266
+              ]
+            }
+          }
+        },
+        "map/holdout": {
+          "nsPerCall": {
+            "cpp": 0.54522,
+            "leaf": 0.60674,
+            "original": 2.15602,
+            "rewrite": 1.03676,
+            "rust": 0.57586
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 1,
+              "medianSavingPct": -14.098,
+              "passed": false,
+              "rangePct": [
+                -52.939,
+                18.467
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 70.896,
+              "passed": true,
+              "rangePct": [
+                63.587,
+                80.347
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 36.889,
+              "passed": true,
+              "rangePct": [
+                16.163,
+                55.208
+              ]
+            },
+            "rust": {
+              "clearWins": 2,
+              "medianSavingPct": -5.197,
+              "passed": false,
+              "rangePct": [
+                -30.652,
+                19.15
+              ]
+            }
+          }
+        },
+        "map/screen": {
+          "nsPerCall": {
+            "cpp": 0.53577,
+            "leaf": 0.58993,
+            "original": 1.95897,
+            "rewrite": 1.0409,
+            "rust": 0.59609
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 2,
+              "medianSavingPct": -11.2,
+              "passed": false,
+              "rangePct": [
+                -42.464,
+                28.792
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 69.346,
+              "passed": true,
+              "rangePct": [
+                67.571,
+                76.177
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 41.268,
+              "passed": true,
+              "rangePct": [
+                23.305,
+                53.664
+              ]
+            },
+            "rust": {
+              "clearWins": 3,
+              "medianSavingPct": -2.906,
+              "passed": false,
+              "rangePct": [
+                -23.773,
+                22.524
+              ]
+            }
+          }
+        }
+      },
+      "failed": [
+        "map/screen/cpp",
+        "map/screen/rust",
+        "map/holdout/cpp",
+        "map/holdout/rust",
+        "dependency/screen/cpp",
+        "dependency/screen/rust",
+        "dependency/holdout/cpp",
+        "dependency/holdout/rust"
+      ],
+      "passesPrior": true,
+      "priorDecision": "rewrite",
+      "speedClaimOverPeers": false,
+      "strictBothHia": "SelectCandidate"
+    },
+    "triple": {
+      "allComparisonsPass": false,
+      "beatsBothControls": false,
+      "contexts": {
+        "dependency/holdout": {
+          "nsPerCall": {
+            "cpp": 1.43409,
+            "leaf": 1.5492,
+            "original": 6.70385,
+            "rewrite": 2.12471,
+            "rust": 1.44816
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 2,
+              "medianSavingPct": -5.764,
+              "passed": false,
+              "rangePct": [
+                -33.426,
+                6.726
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 77.389,
+              "passed": true,
+              "rangePct": [
+                72.905,
+                78.767
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 28.097,
+              "passed": true,
+              "rangePct": [
+                22.594,
+                38.273
+              ]
+            },
+            "rust": {
+              "clearWins": 2,
+              "medianSavingPct": -8.305,
+              "passed": false,
+              "rangePct": [
+                -25.457,
+                12.828
+              ]
+            }
+          }
+        },
+        "dependency/screen": {
+          "nsPerCall": {
+            "cpp": 1.42976,
+            "leaf": 1.4449,
+            "original": 6.60694,
+            "rewrite": 2.17851,
+            "rust": 1.59911
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 3,
+              "medianSavingPct": -2.717,
+              "passed": false,
+              "rangePct": [
+                -41.953,
+                15.167
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 78.072,
+              "passed": true,
+              "rangePct": [
+                70.027,
+                81.576
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 31.68,
+              "passed": true,
+              "rangePct": [
+                6.417,
+                45.448
+              ]
+            },
+            "rust": {
+              "clearWins": 5,
+              "medianSavingPct": 8.81,
+              "passed": false,
+              "rangePct": [
+                -22.783,
+                22.383
+              ]
+            }
+          }
+        },
+        "map/holdout": {
+          "nsPerCall": {
+            "cpp": 0.72873,
+            "leaf": 0.58349,
+            "original": 1.81405,
+            "rewrite": 1.20183,
+            "rust": 0.65883
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 7,
+              "medianSavingPct": 14.79,
+              "passed": true,
+              "rangePct": [
+                -9.677,
+                31.427
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 68.25,
+              "passed": true,
+              "rangePct": [
+                62.273,
+                72.376
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 50.577,
+              "passed": true,
+              "rangePct": [
+                47.01,
+                59.636
+              ]
+            },
+            "rust": {
+              "clearWins": 5,
+              "medianSavingPct": 6.674,
+              "passed": false,
+              "rangePct": [
+                -17.822,
+                38.352
+              ]
+            }
+          }
+        },
+        "map/screen": {
+          "nsPerCall": {
+            "cpp": 0.57399,
+            "leaf": 0.57749,
+            "original": 1.70354,
+            "rewrite": 1.21439,
+            "rust": 0.56608
+          },
+          "versus": {
+            "cpp": {
+              "clearWins": 3,
+              "medianSavingPct": -6.73,
+              "passed": false,
+              "rangePct": [
+                -30.273,
+                12.89
+              ]
+            },
+            "original": {
+              "clearWins": 8,
+              "medianSavingPct": 65.936,
+              "passed": true,
+              "rangePct": [
+                60.345,
+                71.536
+              ]
+            },
+            "rewrite": {
+              "clearWins": 8,
+              "medianSavingPct": 50.497,
+              "passed": true,
+              "rangePct": [
+                41.575,
+                61.161
+              ]
+            },
+            "rust": {
+              "clearWins": 4,
+              "medianSavingPct": -0.419,
+              "passed": false,
+              "rangePct": [
+                -17.389,
+                30.136
+              ]
+            }
+          }
+        }
+      },
+      "failed": [
+        "map/screen/cpp",
+        "map/screen/rust",
+        "map/holdout/rust",
+        "dependency/screen/cpp",
+        "dependency/screen/rust",
+        "dependency/holdout/cpp",
+        "dependency/holdout/rust"
+      ],
+      "passesPrior": true,
+      "priorDecision": "rewrite",
+      "speedClaimOverPeers": false,
+      "strictBothHia": "SelectCandidate"
+    }
+  },
+  "scalarChecks": 3840,
+  "schema": "u8.leaf.timing.v1",
+  "sha256": "75fd9e9d55a8018c5bee53624d16b3d566e65e7159a1e8f7f9714ed937f26c2c",
+  "timedBlocks": 2400,
+  "warmupCalls": 31457280
+}

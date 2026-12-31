@@ -56,7 +56,27 @@ FILES = {
     ],
     "checked.py": [
         "hia_u8_checked/checked.py",
-        "67b452a609fdfcaf45c28bd350cca320a2f113c559e1aae1c9388b837c480ad5"
+        "6bd645f42b26a5dab40de5a682eb84de6743f09b52041d5f0c6b1b5717045707"
+    ],
+    "decision.py": [
+        "hia_u8_policy/decision.py",
+        "03062d9b637b65ec4533b716cfd58e1fcc5875a579fbdd7e8a2ffd1408199209"
+    ],
+    "raw.csv": [
+        "hia_u8_timing/raw.csv",
+        "c63e844c472ae706b3027b003cb91076f2b009f3ca797e24436963f9c775adad"
+    ],
+    "experiments/hia_u8_leaf/check.py": [
+        "hia_u8_leaf/check.py",
+        "06e672e82e64ffac37fab66b345495743c5a5f37aa374c4841fdb1d9f3aaba1e"
+    ],
+    "certify_leaf.py": [
+        "hia_u8_leaf_proofs/certify_leaf.py",
+        "aaf7aa8b22848eabf4b440e94bfbf88e79d1aa1ed13a1d8cf0685d669397fe9d"
+    ],
+    "Leaf.lean.inc": [
+        "hia_u8_leaf_proofs/Leaf.lean.inc",
+        "f2b41a762e01ee1f41168913e63534e202f6f6b1ae8cd0527abb6d983bb490bc"
     ],
     "timing.json": [
         "hia_u8_checked/timing.json",
@@ -67,7 +87,9 @@ TOOLS = {
     "check": "862bd621bee66aa3eab5658ecebd9dcb55217436679419cc45def3a37d4df506",
     "command": "19f184cbc976851e334c823ed6246e936f520d2f868622002031d361801db277",
     "h201": "afca96bab2d53b29d8e272f34425dcd7d0b7a7da9ccd8208fc1ae74bcb72d2a5",
-    "platform": "7dc84ddb59c9c7461956937b71e79f6bffb9fe70d35cadc9da452d49a1af2584"
+    "platform": "7dc84ddb59c9c7461956937b71e79f6bffb9fe70d35cadc9da452d49a1af2584",
+    "choose": "b814dee0153803ca85c6e8a906621f7acb731d0adcd60922e6dd1f0267b7210c",
+    "leaf": "09ef121352cdd023cb5b18b546c9b43be2044d4f506dd93be48b0b9ebd2f3979"
 }
 SERVER = "c20847e19f4a9fa65c8a0dab1956dd2c703fda364d5f33a0d30179d3ec1f90e1"
 
@@ -96,7 +118,9 @@ def install(source, destination):
     for old, replacement in (
             (b"EXPECTED = {}", b"EXPECTED = " + repr(expected).encode()),
             (b"hia-arm64-standalone", b"hia-u8-checked"),
-            (b"import backend as b", b"import checked as b")):
+            (b"import backend as b", b"import checked as b"),
+            (b"name == b.COMPARE:", b"name in (b.COMPARE,b.LEAF_COMPARE):"),
+            (b"name == b.BIND:", b"name in (b.BIND,b.LEAF_SELECT):")):
         if stub.count(old) != 1:
             raise ValueError("transport version")
         stub = stub.replace(old, replacement)

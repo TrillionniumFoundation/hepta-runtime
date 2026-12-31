@@ -30,6 +30,9 @@ on:
       - 'experiments/hia_u8_windows_proofs/**'
       - 'experiments/hia_u8_timing/**'
       - 'experiments/hia_u8_checked/**'
+      - 'experiments/hia_u8_leaf/**'
+      - 'experiments/hia_u8_leaf_proofs/**'
+      - 'experiments/hia_u8_policy/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -70,6 +73,9 @@ on:
       - 'experiments/hia_u8_windows_proofs/**'
       - 'experiments/hia_u8_timing/**'
       - 'experiments/hia_u8_checked/**'
+      - 'experiments/hia_u8_leaf/**'
+      - 'experiments/hia_u8_leaf_proofs/**'
+      - 'experiments/hia_u8_policy/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -124,6 +130,9 @@ jobs:
             /experiments/hia_u8_windows_proofs/
             /experiments/hia_u8_timing/
             /experiments/hia_u8_checked/
+            /experiments/hia_u8_leaf/
+            /experiments/hia_u8_leaf_proofs/
+            /experiments/hia_u8_policy/
             /experiments/hia_lesson_proofs/
             /experiments/hia_x64_flags/
             /experiments/hia_call_targets/
@@ -220,12 +229,13 @@ jobs:
           done
           D=experiments/hia_u8_certify
           python3 -ISB "$D/replay.py" --lean "$L" | cmp - "$D/report.json"
-          for profile in apple windows; do
+          for profile in apple windows leaf; do
             D="experiments/hia_u8_${profile}_proofs"
             python3 -ISB "$D/replay.py" "$L" | cmp - "$D/report.json"
           done
           D=experiments/hia_u8_portable
           python3 -ISB "$D/witness.py" | cmp - "$D/witness.json"
+          python3 -ISB experiments/hia_u8_leaf/review.py
           D=experiments/hia_u8_checked
           python3 -ISB "$D/history.py" | cmp - "$D/timing.json"
   compare:

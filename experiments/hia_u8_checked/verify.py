@@ -60,7 +60,12 @@ def verify(root, lean, unavailable=False):
         raw = get(before)
         check(before["selected"]["values"] == sha256(expected).hexdigest(), "source")
         proposal = dict(args, context=before["context"], **candidate)
-        preview = tool("compare", proposal)
+        leaf = "shape" in proposal
+        prefix = "leaf_" if leaf else ""
+        preview = tool(prefix+"compare", proposal)
+        policy = preview["nativePolicy"]
+        check(policy["reason"] == preview["reason"] and len(policy["reply"]) == 32, "native decision")
+        check(policy["firstDifference"] == (counter["x"] if counter else None), "first difference")
         check(preview["verification"] is None and preview["action"] == "KeepBaseline", "preview")
         check(preview["counterexample"] == counter and preview["reason"] == reason, "comparison")
         check(get(preview) == raw, "premature change")
@@ -69,8 +74,9 @@ def verify(root, lean, unavailable=False):
             tool("select", approval, "certificate_unavailable")
             get(preview, rejection="generation")
             return
-        record = tool("select", approval)
+        record = tool(prefix+"select", approval)
         selected, verified = record["selected"], record["verification"]
+        check(record["nativePolicy"] == policy, "decision replay")
         proof = verified["proof"]
         check(proof["kernelChecked"] is True and proof["lean"] == "4.19.0", "Lean check")
         check(record["decision"] == verified["decision"] == preview["decision"], "decision")
@@ -85,7 +91,11 @@ def verify(root, lean, unavailable=False):
         check(proof["candidate" if accepted else "baseline"]["text"] == sha256(text).hexdigest(), "body")
         check(selected["values"] == before["selected"]["values"], "return")
         check((raw != obj) == accepted, "replacement")
+        if leaf and accepted:
+            check(selected["stackBytes"] == 0 and selected["encoding"] == "U8LEAF01", "leaf")
+            check(proof["returnAgreement"] == ("X0" if args["target"] == targets[0] else "W0"), "ABI")
         summaries.append(dict(target=record["target"], objective=proposal["objective"],
+                              native=policy, leaf=leaf,
                               before=before["selected"]["textBytes"], after=len(text),
                               sha256=selected["sha256"], certificate=verified["certificate"],
                               checkedWords=len(text)//4, decision=record["action"], reason=reason,
@@ -135,6 +145,31 @@ def verify(root, lean, unavailable=False):
             evaluate(args, dict(proposal, candidate=proposal["candidate"].replace("const 3", "const 4")),
                      "different_outputs", triple, dict(x=1, expected=3, observed=4))
             evaluate(args, dict(proposal, minimumSaving=21), "size_threshold", triple)
+            plans = guide["leaf"]
+            check(plans["targets"] == [targets[i] for i in (0, 3, 4)], "leaf targets")
+            linear = plans["proposal"]
+            identity = dict(linear, multiplier=1)
+            squared = dict(linear, shape="square", multiplier=0)
+            for target in plans["targets"]:
+                evaluate(dict(args, target=target), linear, "eligible", triple)
+                evaluate(dict(source=square, target=target), squared, "eligible",
+                         bytes(x*x % 256 for x in range(256)))
+                evaluate(dict(source=sub, target=target), identity, "eligible", bytes(range(256)))
+            poly = program("k:u8 = const 13", "b:u8 = const 231", "v:u8 = int.mul.wrap(k,x)",
+                           "r:u8 = int.add.wrap(v,b)", "ret(r)")
+            evaluate(dict(mac, source=poly), dict(linear, multiplier=13, offset=231, objective="objectBytes"),
+                     "eligible", bytes((13*x + 231) % 256 for x in range(256)))
+            shifted = program("k:u8 = const 9", "s:u8 = int.mul.wrap(x,x)", "r:u8 = int.add.wrap(s,k)", "ret(r)")
+            evaluate(dict(args, source=shifted), dict(squared, offset=9),
+                     "eligible", bytes((x*x + 9) % 256 for x in range(256)))
+            evaluate(args, dict(linear, multiplier=4), "different_outputs",
+                     triple, dict(x=1, expected=3, observed=4))
+            evaluate(mac, dict(linear, minimumSaving=85), "size_threshold", triple)
+            frozen = tool("assemble", mac)
+            bad = dict(mac, context=frozen["context"], **linear)
+            tool("leaf_compare", dict(bad, target=targets[2]), "invalid_target")
+            tool("leaf_compare", dict(bad, shape="square"), "unsupported_or_limit")
+            tool("leaf_compare", dict(bad, offset=256), "invalid_offset")
         child.stdin.close()
         check(child.wait(timeout=10) == 0 and child.stdout.read() == b"", "stdio exit")
     finally:

@@ -5,6 +5,7 @@ import {tmpdir} from "node:os"
 import {join,resolve} from "node:path"
 import {spawnSync} from "node:child_process"
 import {need} from "../hia_portable_platform/elf.mjs"
+import {extraTools} from "../hia_u8_policy/tools.mjs"
 import {lessons} from "./lessons.mjs"
 import {digest,modules,names} from "./complete.mjs"
 
@@ -161,6 +162,7 @@ function replay(dir) {
       need(readFileSync(path).equals(bytes),"export readback "+key)
     }
   }
+  if (toolsOut) extraTools(toolsOut,build,tools)
   return summary
 }
 const work=mkdtempSync(join(resolve(tmpdir()),"hia-roundtrip-"))

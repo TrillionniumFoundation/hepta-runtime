@@ -1,0 +1,36 @@
+{
+  "version": "u8.leaf.1",
+  "previousProtocol": "ae1cd36890f2a4453b8883f1a3667718bd16d21e",
+  "methods": [
+    "original",
+    "rewrite",
+    "cpp",
+    "rust",
+    "leaf"
+  ],
+  "screenAndHoldout": true,
+  "groupsPerPhase": 8,
+  "blocksPerGroup": 25,
+  "callsPerBlock": 524288,
+  "comparison": "Within each group compare per-method medians. Pass a mode in a phase only with median saving >= 5% and at least 7 of 8 clear wins (>=2%, >=1000ns and >=16 minimum positive clock intervals). Require both modes in both phases, no exclusions.",
+  "primary": "Compare leaf with the selection fixed by hia_u8_timing: rewrite for triple and square, original for identity. Report separate, stricter results requiring both previous HIA forms.",
+  "peers": "All modes use byte-identical code for Rust, C++ and HIA leaf. Show raw paired results and gate diagnostics. Never claim an instruction speedup over byte-identical peers.",
+  "files": {
+    "SPEC.md": "84348b5a91b945f14af86be8f852b576abd863cd231a34c70378c382a193c9fc",
+    "agent.py": "631b6d7c886ff86ca5a6591d174936a20175c4c3b942c456da4ebb60f7ef4c8b",
+    "apple.py": "4eed0a6f2cc4496821d199b6890bd73b1216093aa2fd89e798ce2065d21efa76",
+    "build.py": "7e7e13a63a2fd1ade9c9c51cedba782e0bb60f760dfb1bcb68a876ed7f092840",
+    "caller.c": "94dbfaf23eb39d07682be43a9065172dc5753abdb090187d299d4ccefb79b41d",
+    "check.py": "06e672e82e64ffac37fab66b345495743c5a5f37aa374c4841fdb1d9f3aaba1e",
+    "compiler.json": "f6e100d7da3a3321eb34ced03e259614d1777a510c3ca82df376494fd638604c",
+    "derive.py": "c820e0dcef9fa2f80d92db2b3dfe5afcc3a250d716129fd7b0d3e35b3cae1cd1",
+    "grid.json": "60ac76dced15514e52325d43af20064c8757ad28dba1f4f3841fcae4e409cdf3",
+    "grid.py": "6e90e2dd2b88cb426a86d43818aefc3e8e271e00f6b8430aaa728689b74894d0",
+    "leaf.hepta": "c11ae03b54f877e308a3b4ea97daa2dd8933238cf460e8cf23aaf6693352d68f",
+    "links.json": "40ddd787724694123a5e1fe29a3c09d3d35a0a7744ded991178eafd26726a582",
+    "objects.json": "23c69a170bb02611a41d059c68f464de5316164cae10a6e8042cfbae7096d270",
+    "run.py": "71cf7a2924ae4d32b4d3f09374b4d99cccb36742c568ec748d97fdf8db770a22",
+    "tests.json": "1c5557ccca4a4cd50779e6adb9ad97d8c154ffb6853df552b05a29418085cfcb",
+    "verify.py": "0b0923d22bf718745262cf4110a31dfb5abf4760e562fcc0c0a06c1de1bf48f0"
+  }
+}
