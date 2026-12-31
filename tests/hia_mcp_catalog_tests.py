@@ -173,6 +173,297 @@ class Retained61325Tests(unittest.TestCase):
 
 class BuildContractProfileTests(unittest.TestCase):
 
+    MODULE_SELFHOST_DESCRIPTIONS = {
+        "hia_candidate": (
+            " An exclusive operator-pinned module-selfhost-object profile accepts only declared"
+            " module-workspace-json.v1. It runs the original native graph and complete"
+            " interface/Core checks, retaining the original wrapper and full canonical Core."
+            " Tool arguments cannot select either executable."),
+        "hia_verify": (
+            " Module selfhost supports only fresh graph/interface/Core admission, with"
+            " subject.kind=core and no base. No machine-code, equivalence or execution"
+            " proof is offered."),
+        "hia_emit": (
+            " Module selfhost repeats graph/interface/Core admission and compares all issued"
+            " canonical bytes before the original pinned selfhost compiler emits an object."
+            " No inline, direct-emitter or linker fallback occurs. Replay checks original"
+            " bytes without codegen. Source maps are separate from the unimplemented machine"
+            " map; execution, adoption and slots remain unavailable."),
+    }
+
+    def _with_reviewed_module_selfhost(self, original):
+        """Rebuild only the reviewed layer from its complete historical preimage."""
+        actual = copy.deepcopy(original)
+        name = actual["name"]
+        suffix = self.MODULE_SELFHOST_DESCRIPTIONS.get(name)
+        if suffix is None:
+            return actual
+        actual["description"] += suffix
+        if name == "hia_candidate":
+            return actual
+        original_result = original["outputSchema"]["properties"]["result"]
+        self.assertNotIn("module_selfhost_profile", original_result["properties"])
+        result = actual["outputSchema"]["properties"]["result"]
+        result["properties"]["module_selfhost_profile"] = {
+            "const": "hepta.hia.agent.module-selfhost-object.v1"}
+        properties = {
+            "target_triple": {"const": "x86_64-unknown-linux-gnu"},
+            "object_format": {"const": "elf"},
+        }
+        if name == "hia_emit":
+            result["properties"]["codegen_backend"]["enum"].append("hia-selfhost-module")
+            properties.update(codegen_backend={"const": "hia-selfhost-module"},
+                              linker_used={"const": False})
+        else:
+            self.assertEqual(name, "hia_verify")
+            properties.update(
+                subject={"type": "object", "properties": {"kind": {"const": "core"}},
+                         "required": ["kind"], "additionalProperties": False},
+                checks={"maxItems": 1, "items": {"properties": {
+                    "claim": {"const": "core_admission"},
+                    "subject": {"properties": {"kind": {"const": "core"},
+                                "base_program": {"const": None},
+                                "base_core_sha256": {"const": None}}},
+                    "checker": {"properties": {"method": {"const": "core_admission"}}},
+                }}})
+        result["allOf"] = [{
+            "if": {"required": ["module_selfhost_profile"]},
+            "then": {
+                "required": ["module_selfhost_profile", "target_triple", "object_format"],
+                "properties": properties,
+                "not": {"anyOf": [{"required": [field]} for field in (
+                    "hosted_scalar_object_profile", "hosted_scalar_object_owner_profile",
+                    "hosted_scalar_object_proof_profile", "selfhost_delivery_profile",
+                    "typed_scalar_workspace_profile", "complete_pipeline_source_profile")]},
+            },
+            "else": copy.deepcopy(original_result),
+        }]
+        return actual
+
+    def _without_module_selfhost(self, actual):
+        """Require the complete new layer before exposing any historical fields."""
+        original = copy.deepcopy(actual)
+        name = actual["name"]
+        suffix = self.MODULE_SELFHOST_DESCRIPTIONS.get(name)
+        if suffix is None:
+            return original
+        description = actual["description"]
+        self.assertIs(type(description), str)
+        self.assertEqual(description.count(suffix), 1)
+        self.assertTrue(description.endswith(suffix))
+        original["description"] = description[:-len(suffix)]
+        if name in ("hia_verify", "hia_emit"):
+            result = actual["outputSchema"]["properties"]["result"]
+            self.assertIs(type(result), dict)
+            branches = result.get("allOf")
+            self.assertIs(type(branches), list)
+            self.assertEqual(len(branches), 1)
+            branch = branches[0]
+            self.assertIs(type(branch), dict)
+            self.assertIs(type(branch.get("else")), dict)
+            original["outputSchema"]["properties"]["result"] = copy.deepcopy(branch["else"])
+        # Whole typed bytes bind every outer property, exclusion, copied field,
+        # branch order, and the complete else preimage. This is not field deletion.
+        self.assertEqual(canonical(actual),
+                         canonical(self._with_reviewed_module_selfhost(original)))
+        return original
+
+    def _without_module_selfhost_catalog(self, raw):
+        import hashlib
+        value = json.loads(raw)
+        self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(), raw)
+        for name in self.MODULE_SELFHOST_DESCRIPTIONS:
+            self.assertEqual(sum(tool["name"] == name for tool in value["tools"]), 1)
+        value["tools"] = [self._without_module_selfhost(tool) for tool in value["tools"]]
+        restored = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+        # Independent, complete catalog before this layer. Do not update these
+        # historical constants to the current producer's generated bytes.
+        self.assertEqual(len(restored), 460430)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb")
+        return restored
+
+    def test_module_selfhost_inverse_restores_exact_whole_catalog_and_live_registration(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(raw), 565719)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "54fb97b30be7eec5c31762178f4aa8c8fd7a14591882def388f7be22db57f573")
+        current = json.loads(raw)
+        before = canonical(current)
+        restored = self._without_module_selfhost_catalog(raw)
+        previous = json.loads(restored)
+        self.assertEqual(len(current["tools"]), 12)
+        self.assertEqual([tool["name"] for tool in current["tools"]],
+                         [tool["name"] for tool in previous["tools"]])
+        for actual, original in zip(current["tools"], previous["tools"], strict=True):
+            with self.subTest(tool=actual["name"]):
+                self.assertEqual(canonical(self._without_module_selfhost(actual)),
+                                 canonical(original))
+                self.assertEqual(canonical(self._with_reviewed_module_selfhost(original)),
+                                 canonical(actual))
+                if actual["name"] not in self.MODULE_SELFHOST_DESCRIPTIONS:
+                    self.assertEqual(canonical(actual), canonical(original))
+        previous["tools"] = [self._with_reviewed_module_selfhost(tool)
+                             for tool in previous["tools"]]
+        self.assertEqual((json.dumps(previous, ensure_ascii=False, indent=2) + "\n").encode(), raw)
+        self.assertEqual(canonical(current), before)
+        self.assertEqual(catalog_path("default").read_bytes(), raw)
+        actual = registered_tools()
+        self.assertEqual(verify_native({"tools": actual}), actual)
+        with self.assertRaises(ValueError):
+            verify_native(registered_tools_from_catalog(json.loads(restored)))
+
+    def test_module_selfhost_description_inverse_requires_exact_suffix_type_and_extent(self):
+        for name, suffix in self.MODULE_SELFHOST_DESCRIPTIONS.items():
+            original = next(tool for tool in registered_tools() if tool["name"] == name)
+            description = original["description"]
+            for label, changed in (
+                    ("missing", description[:-len(suffix)]),
+                    ("duplicate", description + suffix),
+                    ("misplaced", suffix + description[:-len(suffix)]),
+                    ("trailing", description + " "),
+                    ("changed", description[:-1] + "!"),
+                    ("boolean", True), ("number", 1), ("null", None)):
+                actual = copy.deepcopy(original)
+                actual["description"] = changed
+                before = canonical(actual)
+                with self.subTest(tool=name, mutation=label):
+                    with self.assertRaises(AssertionError):
+                        self._without_module_selfhost(actual)
+                    with self.assertRaisesRegex(ValueError, name):
+                        verify_native([actual if tool["name"] == name else tool
+                                       for tool in registered_tools()])
+                    self.assertEqual(canonical(actual), before)
+
+    def test_module_selfhost_result_inverse_refuses_profile_scope_and_typed_schema_drift(self):
+        for name in ("hia_verify", "hia_emit"):
+            original = next(tool for tool in registered_tools() if tool["name"] == name)
+            common = (
+                "missing_wrapper", "duplicate_wrapper", "extra_branch", "if_selector",
+                "profile", "required", "required_order", "target", "format",
+                "exclusion", "exclusion_order", "exclusion_extra", "outer_false_is_zero",
+                "extra_result", "old_else")
+            specific = (("count_true_is_one", "subject", "subject_false_is_zero",
+                         "claim", "checker", "base") if name == "hia_verify" else
+                        ("backend", "linker_false_is_zero", "extra_backend"))
+            for mutation in (*common, *specific):
+                actual = copy.deepcopy(original)
+                result = actual["outputSchema"]["properties"]["result"]
+                branch = result["allOf"][0]
+                properties = branch["then"]["properties"]
+                if mutation == "missing_wrapper":
+                    result.pop("allOf")
+                elif mutation == "duplicate_wrapper":
+                    result["allOf"].append(copy.deepcopy(branch))
+                elif mutation == "extra_branch":
+                    branch["unreviewed"] = False
+                elif mutation == "if_selector":
+                    branch["if"]["required"] = ["complete_pipeline_source_profile"]
+                elif mutation == "profile":
+                    result["properties"]["module_selfhost_profile"]["const"] += "-other"
+                elif mutation == "required":
+                    branch["then"]["required"].remove("target_triple")
+                elif mutation == "required_order":
+                    branch["then"]["required"].reverse()
+                elif mutation == "target":
+                    properties["target_triple"]["const"] = "aarch64-unknown-linux-gnu"
+                elif mutation == "format":
+                    properties["object_format"]["const"] = "macho"
+                elif mutation == "exclusion":
+                    branch["then"]["not"]["anyOf"].pop()
+                elif mutation == "exclusion_order":
+                    branch["then"]["not"]["anyOf"].reverse()
+                elif mutation == "exclusion_extra":
+                    branch["then"]["not"]["anyOf"].append({"required": ["unreviewed"]})
+                elif mutation == "outer_false_is_zero":
+                    result["additionalProperties"] = 0
+                elif mutation == "extra_result":
+                    result["properties"]["unreviewed"] = {"type": "boolean"}
+                elif mutation == "old_else":
+                    branch["else"]["additionalProperties"] = 0
+                elif mutation == "count_true_is_one":
+                    properties["checks"]["maxItems"] = True
+                elif mutation == "subject":
+                    properties["subject"]["properties"]["kind"]["const"] = "native"
+                elif mutation == "subject_false_is_zero":
+                    properties["subject"]["additionalProperties"] = 0
+                elif mutation == "claim":
+                    properties["checks"]["items"]["properties"]["claim"]["const"] = "behavior_equivalence"
+                elif mutation == "checker":
+                    properties["checks"]["items"]["properties"]["checker"]["properties"][
+                        "method"]["const"] = "independent_scalar_call_core_equivalence"
+                elif mutation == "base":
+                    properties["checks"]["items"]["properties"]["subject"]["properties"][
+                        "base_program"]["const"] = False
+                elif mutation == "backend":
+                    properties["codegen_backend"]["const"] = "hia-direct"
+                elif mutation == "linker_false_is_zero":
+                    properties["linker_used"]["const"] = 0
+                else:
+                    result["properties"]["codegen_backend"]["enum"].append("unreviewed")
+                before = canonical(actual)
+                with self.subTest(tool=name, mutation=mutation):
+                    with self.assertRaises(AssertionError):
+                        self._without_module_selfhost(actual)
+                    with self.assertRaisesRegex(ValueError, name):
+                        verify_native([actual if tool["name"] == name else tool
+                                       for tool in registered_tools()])
+                    self.assertEqual(canonical(actual), before)
+
+    def test_module_selfhost_inverse_cannot_hide_prior_or_unrelated_catalog_drift(self):
+        from hia_mcp_catalog import catalog_path
+        raw = catalog_path("default").read_bytes()
+        original = json.loads(raw)
+        duplicate_key = b'{"schema": ' + json.dumps(original["schema"]).encode() + b", " + raw[1:]
+        for label, malformed in (("format", raw + b"\n"), ("duplicate_key", duplicate_key)):
+            with self.subTest(mutation=label), self.assertRaises(AssertionError):
+                self._without_module_selfhost_catalog(malformed)
+        for mutation in ("other_tool", "prior_description", "input", "annotation",
+                         "old_else_false_is_zero", "old_else_unknown",
+                         "duplicate_tool", "missing_tool", "tool_order"):
+            value = copy.deepcopy(original)
+            emit_index = next(index for index, tool in enumerate(value["tools"])
+                              if tool["name"] == "hia_emit")
+            if mutation == "other_tool":
+                value["tools"][0]["description"] += " unreviewed"
+            elif mutation in ("prior_description", "input", "annotation",
+                              "old_else_false_is_zero", "old_else_unknown"):
+                previous = self._without_module_selfhost(value["tools"][emit_index])
+                if mutation == "prior_description":
+                    previous["description"] += " unreviewed"
+                elif mutation == "input":
+                    previous["inputSchema"]["additionalProperties"] = 0
+                elif mutation == "annotation":
+                    previous["annotations"]["readOnlyHint"] = int(
+                        previous["annotations"]["readOnlyHint"])
+                elif mutation == "old_else_false_is_zero":
+                    previous["outputSchema"]["properties"]["result"]["additionalProperties"] = 0
+                else:
+                    previous["outputSchema"]["properties"]["result"]["properties"][
+                        "unreviewed"] = {"type": "boolean"}
+                # A fully consistent forward layer may not launder a changed
+                # historical branch: the independent whole-catalog pin rejects it.
+                value["tools"][emit_index] = self._with_reviewed_module_selfhost(previous)
+            elif mutation == "duplicate_tool":
+                value["tools"].append(copy.deepcopy(value["tools"][emit_index]))
+            elif mutation == "missing_tool":
+                value["tools"].pop(emit_index)
+            else:
+                value["tools"][0], value["tools"][1] = value["tools"][1], value["tools"][0]
+            malformed = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_module_selfhost_catalog(malformed)
+                # Tool list order is catalog-byte identity, not registration identity.
+                if mutation != "tool_order":
+                    with self.assertRaises(ValueError):
+                        verify_native(registered_tools_from_catalog(value))
+                self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(),
+                                 malformed)
+        self.assertEqual(catalog_path("default").read_bytes(), raw)
+
     def _without_current_resource_migration(self, actual):
         """Remove only the exact appended v8-to-v9 resource migration branch."""
         actual = copy.deepcopy(actual)
@@ -210,6 +501,7 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def _without_current_resource_migration_catalog(self, raw):
         import hashlib
+        raw = self._without_module_selfhost_catalog(raw)
         value = json.loads(raw)
         self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(), raw)
         self.assertEqual(sum(tool["name"] == "hia_candidate"
@@ -226,17 +518,18 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_resource_migration_inverse_restores_the_exact_whole_catalog(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        raw = catalog_path("default").read_bytes()
+        live_raw = catalog_path("default").read_bytes()
+        raw = self._without_module_selfhost_catalog(live_raw)
         self.assertEqual(len(raw), 460430)
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb")
         document = json.loads(raw)
         before = canonical(document)
-        restored = self._without_current_resource_migration_catalog(raw)
+        restored = self._without_current_resource_migration_catalog(live_raw)
         previous = json.loads(restored)
         self.assertEqual(len(raw) - len(restored), 1682)
         self.assertEqual(canonical(document), before)
-        self.assertEqual(catalog_path("default").read_bytes(), raw)
+        self.assertEqual(catalog_path("default").read_bytes(), live_raw)
         self.assertEqual([tool["name"] for tool in document["tools"]],
                          [tool["name"] for tool in previous["tools"]])
         self.assertEqual(len(document["tools"]), 12)
@@ -248,8 +541,11 @@ class BuildContractProfileTests(unittest.TestCase):
                     self.assertEqual(canonical(current), canonical(prior))
         actual = registered_tools()
         self.assertEqual(verify_native({"tools": actual}), actual)
+        live_without_resource_migration = copy.deepcopy(previous)
+        live_without_resource_migration["tools"] = [self._with_reviewed_module_selfhost(tool)
+                                                    for tool in previous["tools"]]
         with self.assertRaisesRegex(ValueError, "hia_candidate inputSchema"):
-            verify_native(registered_tools_from_catalog(previous))
+            verify_native(registered_tools_from_catalog(live_without_resource_migration))
 
     def test_resource_migration_inverse_refuses_branch_order_type_and_extent_drift(self):
         from hia_mcp_catalog import catalog_path
@@ -417,8 +713,9 @@ class BuildContractProfileTests(unittest.TestCase):
         actual = registered_tools()
         self.assertEqual(verify_native({"tools": actual}), actual)
         live_without_word64 = json.loads(live_raw)
-        live_without_word64["tools"] = [self._without_current_word64_validation(tool)
-                                        for tool in live_without_word64["tools"]]
+        live_without_word64["tools"] = [self._with_reviewed_module_selfhost(
+            self._without_current_word64_validation(self._without_module_selfhost(tool)))
+            for tool in live_without_word64["tools"]]
         with self.assertRaisesRegex(ValueError, "hia_verify"):
             verify_native(registered_tools_from_catalog(live_without_word64))
 
@@ -429,7 +726,7 @@ class BuildContractProfileTests(unittest.TestCase):
         original_bytes = canonical(original)
         for branch_index in range(3):
             for mutation in ("missing", "duplicate", "misplaced", "wrong_method", "wrong_type"):
-                actual = copy.deepcopy(original)
+                actual = self._without_module_selfhost(original)
                 result = actual["outputSchema"]["properties"]["result"]
                 for _ in range(branch_index):
                     result = result["allOf"][0]["else"]
@@ -451,7 +748,8 @@ class BuildContractProfileTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         self._without_current_word64_validation(actual)
                     self.assertEqual(canonical(actual), before)
-                    tools = [actual if tool["name"] == "hia_verify" else tool
+                    tools = [self._with_reviewed_module_selfhost(actual)
+                             if tool["name"] == "hia_verify" else tool
                              for tool in registered_tools()]
                     with self.assertRaisesRegex(ValueError, "hia_verify"):
                         verify_native({"tools": tools})
@@ -502,12 +800,15 @@ class BuildContractProfileTests(unittest.TestCase):
                                          if tool["name"] == "hia_candidate")
                 live_candidate["inputSchema"]["properties"]["change"]["oneOf"].append(
                     copy.deepcopy(current_candidate["inputSchema"]["properties"]["change"]["oneOf"][-1]))
+                live_value["tools"] = [self._with_reviewed_module_selfhost(tool)
+                                       for tool in live_value["tools"]]
                 with self.assertRaises(ValueError):
                     verify_native(registered_tools_from_catalog(live_value))
                 self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(),
                                  raw)
 
     def _without_current_migration(self, actual):
+        actual = self._without_module_selfhost(actual)
         return self._without_prior_migration(self._without_current_resource_migration(actual))
 
     def _without_prior_migration(self, actual):
@@ -775,9 +1076,9 @@ class BuildContractProfileTests(unittest.TestCase):
                     verify_native({"tools": rows})
 
     def _without_current_candidate_description(self, actual):
-        # Restore the reviewed word64, migration and observation layers before retained deltas.
-        actual = self._without_current_word64_validation(actual)
+        # Expose the reviewed pre-module result before its three historical word64 enums.
         actual = self._without_current_migration(actual)
+        actual = self._without_current_word64_validation(actual)
         actual = self._without_current_observation_key(actual)
         if actual["name"] == "hia_candidate":
             self.assertEqual(actual["description"], "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.")
@@ -851,7 +1152,8 @@ class BuildContractProfileTests(unittest.TestCase):
             for branch_index in range(3):
                 for mutation in ("missing", "wrong_version", "wrong_type", "duplicate"):
                     actual = registered_tools()
-                    tool = next(tool for tool in actual if tool["name"] == name)
+                    tool = self._without_module_selfhost(
+                        next(tool for tool in actual if tool["name"] == name))
                     result = tool["outputSchema"]["properties"]["result"]
                     branches = (result, result["allOf"][0]["else"],
                                 result["allOf"][0]["else"]["allOf"][0]["else"])
@@ -866,6 +1168,8 @@ class BuildContractProfileTests(unittest.TestCase):
                     else:
                         profiles.append(profiles[-1])
                     with self.subTest(tool=name, branch=branch_index, mutation=mutation):
+                        actual = [self._with_reviewed_module_selfhost(tool)
+                                  if row["name"] == name else row for row in actual]
                         with self.assertRaisesRegex(ValueError, name):
                             verify_native({"tools": actual})
 

@@ -180,13 +180,52 @@ class KernelDenialIndexTests(unittest.TestCase):
                 event[name] = changed; stream(root, case, p.canonical(event)); value = denial.index(root, case)
                 self.assertEqual(value["status"], "UNAVAILABLE"); self.assert_no_authority(value)
 
-    def test_receive_time_outside_original_child_window_does_not_match(self):
-        for received in ("20999998", "21001002"):
+    def test_receive_time_outside_original_failure_window_does_not_match(self):
+        for received in ("20999998", "21100001"):
             with self.subTest(received=received), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary).resolve(); case, event = fixture(root)
                 event["__MONOTONIC_TIMESTAMP"] = received; stream(root, case, p.canonical(event))
                 value = denial.index(root, case)
                 self.assertEqual((value["status"], value["matched_event_count"]), ("NO_UNIQUE_MATCH", 0))
+
+    def test_delayed_receive_after_child_return_remains_only_a_reported_denial(self):
+        for received in ("21001002", "21001106", "21100000"):
+            with self.subTest(received=received), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve(); case, event = fixture(root)
+                event["__MONOTONIC_TIMESTAMP"] = received
+                stream(root, case, p.canonical(event))
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                value = denial.index(root, case)
+                self.assertEqual((value["status"], value["matched_event_count"]),
+                                 ("MATCHING_REPORTED_DENIAL", 1))
+                self.assertEqual(value["journal_receive_window"], {
+                    "lower_monotonic_us": 21000000, "upper_monotonic_us": 21100000,
+                    "lower_origin": "original_child_preexec",
+                    "upper_origin": "original_first_failure_capped_by_launch_deadline",
+                    "syscall_time_or_birth_identity_proved": False})
+                self.assert_no_authority(value)
+                self.assertEqual({path.name: path.read_bytes() for path in root.iterdir()}, before)
+
+    def test_delayed_receive_never_extends_the_original_launch_deadline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve(); case, event = fixture(root)
+            case["kernel_audit_window"]["at_first_failure"]["monotonic_before_ns"] = 30_000_000_000
+            case["kernel_audit_window"]["after_original_cleanup"]["monotonic_before_ns"] = 31_000_000_000
+            event["__MONOTONIC_TIMESTAMP"] = "29000001"
+            stream(root, case, p.canonical(event)); value = denial.index(root, case)
+            self.assertEqual((value["status"], value["matched_event_count"]), ("NO_UNIQUE_MATCH", 0))
+            self.assertEqual(value["journal_receive_window"]["upper_monotonic_us"], 29000000)
+            self.assert_no_authority(value)
+
+    def test_failure_observation_clocks_require_exact_nonnegative_integers(self):
+        for clock in ("at_first_failure", "after_original_cleanup"):
+            for bad in (True, 21100000000.0, -1, "21100000000"):
+                with self.subTest(clock=clock, bad=bad), tempfile.TemporaryDirectory() as temporary:
+                    root = Path(temporary).resolve(); case, event = fixture(root)
+                    case["kernel_audit_window"][clock]["monotonic_before_ns"] = bad
+                    save_case(root, case); value = denial.index(root, case)
+                    self.assertEqual(value["status"], "UNAVAILABLE")
+                    self.assert_no_authority(value)
 
     def test_source_timestamp_cannot_substitute_for_receive_time(self):
         with tempfile.TemporaryDirectory() as temporary:

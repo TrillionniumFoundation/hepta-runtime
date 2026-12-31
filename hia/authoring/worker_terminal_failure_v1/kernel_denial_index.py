@@ -150,6 +150,11 @@ def index(root, case):
         require(len(uids) == 4 and all(re.fullmatch(r"[0-9]+", value) for value in uids), "child UID fields differ")
         started, finished, observed, deadline = (record["started_monotonic"], record["finished_monotonic"],
                                                diagnostic["observed_monotonic"], diagnostic["original_deadline_monotonic"])
+        first_failure_ns = window["at_first_failure"]["monotonic_before_ns"]
+        cleanup_ns = window["after_original_cleanup"]["monotonic_before_ns"]
+        require(type(first_failure_ns) is int and type(cleanup_ns) is int
+                and 0 <= first_failure_ns <= cleanup_ns,
+                "original integer failure observation clocks required")
         require(all(type(value) in (int, float) and math.isfinite(value)
                     for value in (started, finished, observed, deadline))
                 and 0 <= started <= finished <= observed < deadline
@@ -166,6 +171,18 @@ def index(root, case):
         retained(root, streams["stderr"], "kernel-audit.stderr.bin", 16 << 10)
         lines, matches = raw.splitlines(), []
         require(len(lines) <= RECORD_LIMIT, "journal record limit reached")
+        # Journal delivery can follow the failed Popen return. Bound the receive
+        # observation by the independently retained first failure and the
+        # original launch deadline; this is never the syscall event time.
+        receive_lower = math.floor(started * 1e6)
+        receive_upper = min(first_failure_ns // 1000, math.floor(deadline * 1e6))
+        result["journal_receive_window"] = {
+            "lower_monotonic_us": receive_lower,
+            "upper_monotonic_us": receive_upper,
+            "lower_origin": "original_child_preexec",
+            "upper_origin": "original_first_failure_capped_by_launch_deadline",
+            "syscall_time_or_birth_identity_proved": False,
+        }
         wanted = {"apparmor": "DENIED", "operation": "exec", "class": "file", "error": "-13",
             "profile": profile, "name": diagnostic["target"], "pid": str(record["pid"]),
             "fsuid": uids[3], "ouid": str(image["uid"]), "requested_mask": "x", "denied_mask": "x"}
@@ -178,7 +195,7 @@ def index(root, case):
                 continue
             receive = event.get("__MONOTONIC_TIMESTAMP")
             require(type(receive) is str and re.fullmatch(r"[0-9]{1,20}", receive), "journal receive time unavailable")
-            if not math.floor(started * 1e6) <= int(receive) <= math.ceil(observed * 1e6):
+            if not receive_lower <= int(receive) <= receive_upper:
                 continue
             matches.append({"line": line_number, "line_sha256": digest(line), "message": event["MESSAGE"],
                             "fields": fields, "journal_receive_monotonic_us": int(receive)})

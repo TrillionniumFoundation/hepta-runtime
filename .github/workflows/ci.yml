@@ -49,7 +49,7 @@ concurrency:
 jobs:
   runtime-merge-source-binding:
     name: Freeze immutable prospective merge source
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')) && (github.event_name == 'pull_request')
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -93,7 +93,7 @@ jobs:
 
   runtime-pending-native-v2-merge-ci:
     name: HIA full-string pending native prospective-merge candidate
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')) && (github.event_name == 'pull_request')
+    if: github.event_name == 'pull_request'
     needs: runtime-merge-source-binding
     uses: ./.github/workflows/hia-pending-native-v2.yml
     with:
@@ -112,7 +112,7 @@ jobs:
 
   runtime-pending-native-merge-ci:
     name: HIA pending native prospective-merge candidate
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')) && (github.event_name == 'pull_request')
+    if: github.event_name == 'pull_request'
     needs: runtime-merge-source-binding
     uses: ./.github/workflows/hia-pending-native.yml
     with:
@@ -449,7 +449,7 @@ jobs:
 
   runtime-merge-ci:
     name: Rust prospective-merge validation
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')) && (github.event_name == 'pull_request')
+    if: github.event_name == 'pull_request'
     needs: runtime-merge-source-binding
     runs-on: ubuntu-24.04
     # Budget both feature-mode test builds and the release link without dropping checks.
