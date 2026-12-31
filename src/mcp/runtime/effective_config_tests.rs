@@ -50,6 +50,23 @@ fn result(config: &RuntimeConfig) -> Value {
 	serde_json::from_str(&render_effective_config(Ok(config)).unwrap()).unwrap()
 }
 
+fn configuration_without_compiled_hia_contract(summary: &Value) -> String {
+	// Remove only the exactly admitted public contract before applying the
+	// original configuration-only bans on digests and private metadata.
+	let mut configuration_only = summary.clone();
+	let public_contract = configuration_only["hia_worker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("compiled_tool_contract")
+		.unwrap();
+	assert!(safe_compiled_hia_tool_contract(&public_contract));
+	assert_eq!(
+		public_contract["catalog_sha256"],
+		crate::mcp::hia_contract::catalog_sha256()
+	);
+	serde_json::to_string(&configuration_only).unwrap()
+}
+
 fn hia_config() -> RuntimeConfig {
 	let mut config = config();
 	let host = config.hosts.get_mut("primary").unwrap();
@@ -289,6 +306,7 @@ fn effective_config_module_profiles_are_distinct_without_worker_or_installation_
 		assert!(safe_effective_config_summary(&summary, &summary));
 		assert!(!safe_effective_config_summary(&summary, &ordinary));
 		assert!(!safe_effective_config_summary(&ordinary, &summary));
+		let configuration_encoded = configuration_without_compiled_hia_contract(&summary);
 		for forbidden in [
 			"SECRET_",
 			"sha256",
@@ -296,7 +314,19 @@ fn effective_config_module_profiles_are_distinct_without_worker_or_installation_
 			"lineage",
 			"python_executable",
 		] {
-			assert!(!encoded.contains(forbidden), "{forbidden}");
+			assert!(!configuration_encoded.contains(forbidden), "{forbidden}");
+		}
+		let profile = configured.hia_worker.as_ref().unwrap();
+		for digest in [
+			Some(profile.worker_sha256.as_str()),
+			Some(profile.backend_sha256.as_str()),
+			profile.selfhost_compiler_sha256.as_deref(),
+			profile.selfhost_module_native_helpers_sha256.as_deref(),
+		]
+		.into_iter()
+		.flatten()
+		{
+			assert!(!encoded.contains(digest));
 		}
 	}
 }
@@ -426,18 +456,7 @@ fn effective_config_hia_reports_configuration_without_probing_installation() {
 	// The sole newly public digest is bound to the compiled catalog above.
 	// Keep the original configuration-only redaction assertions intact, and
 	// still refuse private Worker/backend pins across the complete response.
-	let mut configuration_only = summary.clone();
-	let public_contract = configuration_only["hia_worker"]
-		.as_object_mut()
-		.unwrap()
-		.remove("compiled_tool_contract")
-		.unwrap();
-	assert!(safe_compiled_hia_tool_contract(&public_contract));
-	assert_eq!(
-		public_contract["catalog_sha256"],
-		crate::mcp::hia_contract::catalog_sha256()
-	);
-	let configuration_encoded = serde_json::to_string(&configuration_only).unwrap();
+	let configuration_encoded = configuration_without_compiled_hia_contract(&summary);
 	for forbidden in [
 		"SECRET_",
 		"sha256",
@@ -1131,6 +1150,7 @@ fn effective_config_scalar_call_execution_reports_selection_without_installation
 	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
 	assert_eq!(summary["target_probe_performed"], false);
 	assert!(safe_effective_config_summary(&summary, &summary));
+	let configuration_encoded = configuration_without_compiled_hia_contract(&summary);
 	for forbidden in [
 		"SECRET_",
 		"sha256",
@@ -1139,7 +1159,11 @@ fn effective_config_scalar_call_execution_reports_selection_without_installation
 		"state_root",
 		"artifact_roots",
 	] {
-		assert!(!encoded.contains(forbidden), "{forbidden}");
+		assert!(!configuration_encoded.contains(forbidden), "{forbidden}");
+	}
+	let profile = config.hia_worker.as_ref().unwrap();
+	for private_digest in [&profile.worker_sha256, &profile.backend_sha256] {
+		assert!(!encoded.contains(private_digest.as_str()));
 	}
 	let mut changed = summary.clone();
 	changed["hia_worker"]["selected_profiles"]["scalar_call_execution"] = Value::Null;
