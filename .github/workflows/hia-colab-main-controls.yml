@@ -1,0 +1,79 @@
+name: Observe original Colab main 91 controls and pinned SDK 12 controls
+
+on:
+  push:
+    branches: ['audit/hia-runtime-main-colab91-sdk12-a79e-r1']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-runtime-main-colab91-sdk12-a79e-r1
+  cancel-in-progress: false
+
+jobs:
+  original-controls:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read the isolated component carrier
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: transport
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Read the exact unqualified Runtime merge source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 85fe369f64e58ad43c609cccf44d20cb593e31c7
+          path: ordinary-runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select the explicit interpreter for this component
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+      - name: Parse and verify every frozen controller and source input
+        run: |
+          set -euo pipefail
+          python -I -B - <<'PY'
+          import ast, hashlib, json, pathlib
+          root=pathlib.Path("transport/audit/colab-main-controls")
+          for name,size,sha in (
+              ("RUN.py",26274,"025ce4617ed59a562b17690eff7fa96af2824fdfb104f0422286003b446f7700"),
+              ("OWNER.py",21476,"415fc329ce3feae64dc6d3dc10aa1863a992d7b6ac1e83bc0df6a4fbaf72ceea"),
+              ("PLAN.json",16931,"b17db4ae862d7867351cfb81515016ffcdb5cf288c549f4c5b4642515c7ab69d"),
+          ):
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha, name
+              if name.endswith(".py"): ast.parse(raw,filename=str(root/name))
+          plan=json.loads((root/"PLAN.json").read_bytes())
+          source=pathlib.Path("ordinary-runtime/tools/cloud-compute/colab")
+          assert sorted(p.name for p in source.iterdir())==sorted(plan["files"])
+          for name,pin in plan["files"].items():
+              raw=(source/name).read_bytes()
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],name
+              if name.endswith(".py"): ast.parse(raw,filename=str(source/name))
+          print("PASS_EXACT_COMPONENT_SOURCE_AND_AST; zero tests executed in this step")
+          PY
+      - name: Prepare exact SDK and run the unchanged original 91 and 12 controls
+        run: |
+          set -euo pipefail
+          python -I -B transport/audit/colab-main-controls/RUN.py \
+            --plan "$GITHUB_WORKSPACE/transport/audit/colab-main-controls/PLAN.json" \
+            --owner "$GITHUB_WORKSPACE/transport/audit/colab-main-controls/OWNER.py" \
+            --source-root "$GITHUB_WORKSPACE/ordinary-runtime" \
+            --output "$RUNNER_TEMP/hia-colab-main-original-controls" \
+            --work "$HOME/hia-colab-main-controls-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve original reports, all streams, source and tool custody
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-colab-main-original-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-colab-main-original-controls
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
