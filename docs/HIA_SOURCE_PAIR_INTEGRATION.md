@@ -1,8 +1,9 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`17a779bd834e64f50acdef296e2813e9d23daea1`. This exact source contains the default 451,950-byte catalog
+source-pair wrapper, and the scalar-call driver select the exact `hepta_source_sha`
+from [the source-pair manifest](../config/hia-source-pair.json) in their selected
+Runtime commit. This source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
