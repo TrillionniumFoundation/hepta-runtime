@@ -923,7 +923,8 @@ class OfficialSDKProvider:
     def execute(self, job, code_wrapper, output_hook):
         from colab_cli.runtime import ColabRuntime
         import jupyter_kernel_client as sdk
-        from fixed_kernel_connection import connect_existing_kernel
+        from fixed_kernel_connection import (connect_existing_kernel,
+            initialize_pinned_sdk_wire_session)
 
         # Retain the pinned SDK's class selection, but never call its start():
         # GET 404 clears the fixed model and start() then POSTs a new kernel.
@@ -940,7 +941,8 @@ class OfficialSDKProvider:
             expected_kernel_id=self.profile.kernel_id,
             expected_session_id=self.profile.session_id,
             client_factory=factory, token_keyword=token_keyword,
-            subprotocol=sdk.JupyterSubprotocol.DEFAULT, emit=output_hook)
+            subprotocol=sdk.JupyterSubprotocol.DEFAULT, emit=output_hook,
+            initialize_new_session=initialize_pinned_sdk_wire_session)
         return self.runtime.execute_code(code_wrapper, allow_stdin=False,
             output_hook=output_hook, timeout=job["wall_seconds"] + 90)
 

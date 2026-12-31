@@ -870,6 +870,20 @@ fn check_with_catalog(
 		return Ok(());
 	}
 	let rule = schema.as_object().context("invalid embedded HIA schema")?;
+	check_object_with_catalog(catalog, rule, value, path, depth)
+}
+
+// Catalog roots are already immutable objects; borrow them without cloning their tree.
+fn check_object_with_catalog(
+	catalog: &Catalog,
+	rule: &JsonObject,
+	value: &Value,
+	path: &str,
+	depth: usize,
+) -> Result<()> {
+	if depth > 64 {
+		bail!("HIA schema validation depth exceeded");
+	}
 	if let Some(kind) = rule.get("type") {
 		let valid = kind.as_str().is_some_and(|kind| matches_type(value, kind))
 			|| kind.as_array().is_some_and(|kinds| {
@@ -1053,13 +1067,7 @@ fn validate_input_with_catalog(catalog: &Catalog, tool: &str, arguments: &Value)
 		return Ok(());
 	}
 	let schema = catalog.tools.get(tool).context("unregistered HIA tool")?;
-	check_with_catalog(
-		catalog,
-		&Value::Object(schema.input.as_ref().clone()),
-		arguments,
-		"arguments",
-		0,
-	)?;
+	check_object_with_catalog(catalog, schema.input.as_ref(), arguments, "arguments", 0)?;
 	// JSON escaping can expand a legal 65,536-character capture beyond 256 KiB.
 	// The provider separately bounds the complete bound worker envelope.
 	if serde_json::to_vec(arguments)?.len() > MAX_WORKER_BYTES {
@@ -1079,13 +1087,7 @@ fn validate_output_with_catalog(catalog: &Catalog, tool: &str, result: &Value) -
 		tool
 	};
 	let schema = catalog.tools.get(name).context("unregistered HIA result")?;
-	check_with_catalog(
-		catalog,
-		&Value::Object(schema.output.as_ref().clone()),
-		result,
-		"response",
-		0,
-	)?;
+	check_object_with_catalog(catalog, schema.output.as_ref(), result, "response", 0)?;
 	if name == "hia_slot_status" && result["status"] == "completed" {
 		// JSON Schema numeric comparisons use f64, which rounds the u64 upper
 		// edge. The snapshot count must still be one exact unsigned integer.
@@ -1140,6 +1142,10 @@ mod complete_pipeline_contract_tests;
 #[cfg(all(test, not(hia_c703_native_contract)))]
 #[path = "hia_scalar_equivalence_contract_tests.rs"]
 mod scalar_equivalence_contract_tests;
+
+#[cfg(test)]
+#[path = "hia_contract_borrow_tests.rs"]
+mod borrow_tests;
 
 #[cfg(test)]
 #[path = "hia_contract_b23_retained_tests.rs"]

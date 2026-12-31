@@ -17,37 +17,55 @@ This is single-file atomic CAS with cooperating lifecycle locks and repeated
 source/identity gates. It is not a filesystem-wide atomic transaction against
 arbitrary concurrent same-UID/root writers.
 
-## Qualified source
+## Qualified source and limits of the result
 
-scoped_deployment.py: 36,610 bytes,
-SHA256 243bb6ce6b77856e88d4740d4ad3a6ad704622f2406a7f266073bfb8eb2b9588.
+The current coordinator is 38,726 bytes, SHA256
+5abb80160d62f6bc490e8f1e4f9133bf8227e24e20aebcf016dcc847ba0b8c0a.
+The test source is 25,086 bytes, SHA256
+37de58063aec4f579f9de5d4d6d4da6c78f3c2f5d06e42cc47aa6a6116c38a32.
 
-test_scoped_deployment.py: 18,913 bytes,
-SHA256 5bdc531349391c0387d432e3e80d31e3afab5978f0266ecef3e06742fb2eb97e.
+All 69 cases passed once in a local Linux unprivileged user namespace, using
+these exact sources. The kernel mapped the invoking unprivileged UID to UID 0
+inside that fixture; root-directory ownership was checked normally, without
+changing or mocking the production check. The run used one CPU, nice 15,
+CPU limits 10/12 seconds, 256 MiB address space, a 4 MiB file bound, 64 open
+files, no core dumps, and a 30-second alarm. Measured wall time including
+module loading was 0.185201916 seconds; the unittest runner reported 0.056
+seconds. There were no failures, errors or skips. The earlier 12-case local
+parser subset and its separate 0.017824583-second cost remain recorded.
 
-All 49 tests passed on ROG. File descriptor walks, ownership/modes, xattrs,
-hard-link/symlink refusal, exclusive file creation, and flock competition
-used actual local files/kernel locks. Native commit and lifecycle scenarios
-were controlled fixtures. The run made zero provider/science/native-CAS calls.
-It did not activate a version or establish live Colab readiness.
+The private test home was created only for that run and its four empty
+directories were removed afterward. Descriptor walks, permission checks,
+xattrs, hard-link/symlink refusal, exclusive creation and flock competition
+used actual local files and kernel behavior. Commit and lifecycle scenarios
+are fixtures; the eight isolated-home filesystem cases substitute only pwd's
+home identity. The namespace qualification does not verify the real target
+host, deployed sources, account state, native H delivery or Colab readiness.
+It performed zero provider calls, zero science executions and zero native
+shim CAS operations. Publication does not install or activate the release.
 
-The executor container has a non-root-owned root directory. Its filesystem
-tests were refused by the strict root-directory check; that failure is retained.
-The check was not relaxed. The full suite then passed on the actual host.
+### Retained baseline evidence
 
-Separate qualification inputs are the original 18 closures/280 Python files,
-all pinned normal router files, the full 34-file candidate, 37 scoped routing
-cases against the real captured registry, 17 provider/helper cases, seven
-runner metadata cases, and 12 actual installed-SDK denied-network cases.
-The SDK qualification does not demonstrate a live successful scientific run.
+The earlier source 243bb6ce6b77856e88d4740d4ad3a6ad704622f2406a7f266073bfb8eb2b9588
+and test source 5bdc531349391c0387d432e3e80d31e3afab5978f0266ecef3e06742fb2eb97e
+passed 49 cases on ROG. That result remains evidence for the earlier version,
+not a substitute for target-host admission of this revision. The un-namespaced
+executor root is owned by an unprivileged UID and was correctly refused by
+the root-owner gate. No ownership guard was weakened to obtain either result.
+
+Separate qualification inputs remain the original 18 closures/280 Python
+files, all pinned normal router files, the full 34-file candidate, 37 scoped
+routing cases against the captured registry, 17 provider/helper cases, seven
+runner metadata cases, and 12 installed-SDK denied-network cases. They do not
+demonstrate a live successful scientific run.
 
 ## Frozen private plan
 
-The exact closed schema is hepta.colab.scoped-deployment.v1. The caller pins
+The new explicit storage schema is hepta.colab.scoped-deployment.v2. The caller pins
 the entire plan by SHA256. It includes:
 
 - Actual configured host, UID, hostname and effective home.
-- A private owned immediate task directory under /tmp.
+- An explicit storage_profile: private-tmp-v1 permits one private owned immediate task directory under /tmp; private-home-v1 permits only the effective home plus .local/state/hepta-scoped-deployments/<request_id>. The home namespace and task directory must both be owned by the effective user with exact mode 0700. The task name must equal the request ID.
 - New account, request ID, its normal hc- provision key, artifact names and
   unchanged private-ml-cpu600-as16g-art96m-v1 resource profile.
 - A substantive new scientific source, protocol, private input manifest and
@@ -185,3 +203,15 @@ inputs/manifests, raw operational receipts, and the installed historical
 private source snapshot. Keep those in the private artifact store. Do not
 replace the complete CPU600 extension with the smaller maintained public
 runner. No original UNKNOWN scientific result is closed by this deployment.
+
+## Home storage profile revision
+
+The earlier 49-case result and source hashes above describe the retained v2 baseline. They are not a result for this revision. This revision is limited to an explicit storage schema and path admission: source scoped_deployment.py is 38,726 bytes, SHA256 5abb80160d62f6bc490e8f1e4f9133bf8227e24e20aebcf016dcc847ba0b8c0a; test_scoped_deployment.py is 25,086 bytes, SHA256 37de58063aec4f579f9de5d4d6d4da6c78f3c2f5d06e42cc47aa6a6116c38a32. The complete 69-case local namespace result is recorded in SCOPED_DEPLOYMENT_TEST_RESULT.json, with its environment and limits. Actual target-host admission remains separate.
+
+The two allowed storage profiles are explicit and cannot be used to relabel each other. Every path is canonical, every ancestor is walked through an O_NOFOLLOW directory descriptor, and the original root-owner and writable-ancestor restrictions remain. The sole sticky-directory exception remains root-owned /tmp. A home plan is read only beneath the exact effective-user namespace; its task root then must agree with the hashed plan and request ID. Version 1 plans are preserved as historical inputs and are not silently migrated by this revision.
+
+Only scientific input manifest paths change when selecting a different storage profile. Scientific source, protocol, input bytes, account, request, provision key, resource profile, protected requests, retained closures, lifecycle locks and native active-shim CAS retain their existing checks. Storage relocation is not an authorization to retire or replay prior UNKNOWN work.
+
+The reviewed native binary writer creates its lock and .hepta-write temporary file descriptor-relative to the target parent and publishes in that directory. Its exception wrapper prints exception type and message without a traceback; a bare Errno 122 receipt therefore cannot identify an exact failed syscall. A mount with usrquota and global statvfs free space does not itself report the user's quota. A successful native write and full source/hash verification in the new location are required before relying on it for deployment. The reviewed repository source identity must not be represented as an independently verified deployed helper build.
+
+For qualification on the home filesystem, set HEPTA_DEPLOYMENT_TEST_STORAGE=private-home-v1 only in the bounded test process. The test fixture expects the authorized private namespace to exist and does not relax the production guards. The 20 added cases cover explicit schema/profile binding, exact namespace and request-root binding, and real directory/file permission, symlink and hardlink behavior. The isolated home filesystem fixture substitutes only pwd's home mapping; commit and lifecycle scenarios remain fixtures. This is zero provider execution, zero science execution, and zero native shim CAS.
