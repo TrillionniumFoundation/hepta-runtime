@@ -71,10 +71,23 @@ def _selection(args):
 
 def _run(argv, timeout):
     """Bound time and output; own the complete local observation process group."""
+    _require(signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL,
+             "process ownership requires the default SIGCHLD disposition")
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, start_new_session=True, bufsize=0)
     captured = {"stdout": bytearray(), "stderr": bytearray()}
     deadline = time.monotonic() + timeout
+    primary_error = None
+
+    def cleanup_note(primary, operation, failure):
+        detail = (operation, type(failure).__name__, str(failure))
+        primary.recovery_cleanup_errors = (
+            *getattr(primary, "recovery_cleanup_errors", ()), detail)
+        add_note = getattr(primary, "add_note", None)
+        if add_note is not None:
+            add_note("independent recovery cleanup " + operation + ": "
+                     + detail[1] + ": " + detail[2])
+
     try:
         with selectors.DefaultSelector() as selector:
             for name, stream in (("stdout", child.stdout), ("stderr", child.stderr)):
@@ -93,21 +106,39 @@ def _run(argv, timeout):
                     _require(len(captured[key.data]) <= 65536,
                              "observation exceeds its 64 KiB stream limit")
         child.wait(timeout=max(.001, deadline - time.monotonic()))
-        output, error = (captured[name].decode("utf-8") for name in ("stdout", "stderr"))
-        _require(child.returncode == 0,
-                 f"{Path(argv[0]).name} exited {child.returncode}: {error.strip()[:2048]}")
-        return output
-    except BaseException:
-        try:
-            os.killpg(child.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        child.wait(timeout=3)
+    except BaseException as primary:
+        primary_error = primary
+        # Popen.wait records returncode when it reaps the child. A reaped PID
+        # no longer identifies an owned process group and must not be signalled.
+        if child.returncode is None:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except BaseException as failure:
+                cleanup_note(primary, "killpg", failure)
+            try:
+                child.wait(timeout=3)
+            except BaseException as failure:
+                cleanup_note(primary, "wait", failure)
         raise
     finally:
-        child.stdout.close()
-        child.stderr.close()
-
+        close_error = None
+        for name, stream in (("stdout", child.stdout), ("stderr", child.stderr)):
+            try:
+                stream.close()
+            except BaseException as failure:
+                pending = primary_error if primary_error is not None else close_error
+                if pending is None:
+                    close_error = failure
+                else:
+                    cleanup_note(pending, name + ".close", failure)
+        if primary_error is None and close_error is not None:
+            raise close_error
+    output, error = (captured[name].decode("utf-8") for name in ("stdout", "stderr"))
+    _require(child.returncode == 0,
+             f"{Path(argv[0]).name} exited {child.returncode}: {error.strip()[:2048]}")
+    return output
 
 def _properties(raw):
     rows = {}

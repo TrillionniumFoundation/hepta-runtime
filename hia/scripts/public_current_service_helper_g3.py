@@ -201,6 +201,24 @@ def module_from(root, name):
     return module, relation
 
 
+def child_environment(compiler):
+    """Keep ambient state except this admitted parent's two owned output scopes."""
+    from public_current_member_compiler import CurrentPublicCompiler
+    require(type(compiler) is CurrentPublicCompiler and compiler._v2 is True,
+            "an admitted current G3 compiler is required for helper child scope")
+    compiler._recheck()
+    require(compiler.area == compiler._core.area
+            and compiler.area.resolve(strict=True) == compiler.area,
+            "current helper parent output scope differs")
+    environment = dict(os.environ)
+    for key in ("HIA_COMPILER_MODULE_V4_OUTPUT", "HIA_COMPILER_MODULE_V5_OUTPUT"):
+        require(environment.get(key) == str(compiler.area),
+                "current helper parent output selection differs: " + key)
+        del environment[key]
+    compiler._recheck()
+    return environment
+
+
 def options(compiler):
     result = ["--hepta", str(compiler.hepta), "--cold", str(compiler._core.cold),
               "--compiler-profile", compiler._core.profile_path.relative_to(compiler.runtime).as_posix()]
@@ -330,9 +348,11 @@ def build_current_service_helper(root, compiler, folder, *, helper_image_profile
               "--inputs", str(inputs), *options(compiler)]
     if helper_image_profile is not None:
         common += ["--helper-image-profile", helper_image_profile]
-    processes = [execute(area, "actor", common + ["--stage", "actor", "--output", str(area / "actor")], root, 600)]
+    processes = [execute(area, "actor", common + ["--stage", "actor", "--output", str(area / "actor")], root, 600,
+                         env=child_environment(compiler))]
     processes.append(execute(area, "helper", common + ["--stage", "helper",
-        "--actor", str(area / "actor"), "--output", str(area / "helper")], root, 600))
+        "--actor", str(area / "actor"), "--output", str(area / "helper")], root, 600,
+        env=child_environment(compiler)))
     stages = {name: json.loads(read(area / (name + ".current-stage.json"))) for name in ("actor", "helper")}
     admissions = {}
     for name, count in (("actor", 5), ("helper", 3)):

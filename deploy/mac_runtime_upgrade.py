@@ -29,10 +29,11 @@ import types
 PINS = {
     "mac_private_config_observer": "880796bbe566b94201af9347614ce3370ee39d599bdf1ddf70944880276e5414",
     "mcp_tool_contract": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
+    "mac_runtime_upgrade_policy": "4e256422862fe3ce18d60c9c62813f1b206a8699915741c1e8fb8ac123d39656",
+    "hia_worker_source_evidence": "2160ac9fbb31a56cb9e3badc21d1d60ce98e95a200efc776fc53ae66f5af8846",
     "mac_default_hia_policy": "fef65eea9363d78adbf959e1ee0382639399fd6d5eaf3b524ff0968122a5c03c",
     "mac_default_hia_source_observer": "6bbabbfd2f1fd8bb5ee5734dcda6e3996105192726a556703d3faa62f85cb738",
     "mac_default_hia_probe": "d92a15894836a1e6cc9aa9741869b3f3ba451dc4ce55eb9dbc8e7b5dd065c168",
-    "mac_runtime_upgrade_policy": "84d12ecb4e687f204739dadf33ed501d630b2ede6eb54fbe0d74eeded73f17ce",
 }
 HERE = Path(__file__).resolve().parent
 SCHEMA = "hepta.mac.runtime-upgrade.plan.v1"
@@ -72,10 +73,11 @@ def module(name, injected=None):
 
 P = module("mac_private_config_observer")
 C = module("mcp_tool_contract")
+E = module("hia_worker_source_evidence")
 D = module("mac_default_hia_policy", {"P": P, "C": C})
 DEFAULT_SOURCE_OBSERVER = module("mac_default_hia_source_observer")
 DEFAULT_PROBE = module("mac_default_hia_probe")
-Q = module("mac_runtime_upgrade_policy", {"P": P, "C": C, "D": D})
+Q = module("mac_runtime_upgrade_policy", {"P": P, "C": C, "D": D, "E": E})
 D.Q = Q
 
 def identity():

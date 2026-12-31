@@ -1190,7 +1190,7 @@ fn invalid_anchor_or_private_shard_mode_cannot_be_rebound() {
 	assert!(root.path().join("held-layout-anchor").is_file());
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[test]
 fn audit_root_traverses_search_only_ancestors_and_refuses_nonsearchable_or_unsafe_leaf() {
 	let _guard = store_lock().unwrap();
@@ -1217,4 +1217,69 @@ fn audit_root_traverses_search_only_ancestors_and_refuses_nonsearchable_or_unsaf
 	let alias = temporary.path().join("state-alias");
 	std::os::unix::fs::symlink(&root, &alias).unwrap();
 	assert!(audit_root(&alias).is_err());
+}
+
+#[test]
+fn initial_archive_intent_refuses_duplicate_publication_without_rebinding() {
+	let _guard = store_lock().unwrap();
+	let (root, archive) = fixture();
+	let intent = InitIntent {
+		format: 12,
+		root: identity(&archive.root().metadata().unwrap()),
+		legacy: identity(&archive.legacy().metadata().unwrap()),
+		archive: None,
+		shards: Vec::new(),
+	};
+	persist_intent(archive.root(), &intent, true).unwrap();
+	let path = root.path().join(SHARD_INTENT);
+	let raw = std::fs::read(&path).unwrap();
+	let held = File::open(&path).unwrap();
+	let before = file_stamp(&held.metadata().unwrap());
+	let error = persist_intent(archive.root(), &intent, true).unwrap_err();
+	assert_eq!(
+		error
+			.downcast_ref::<std::io::Error>()
+			.unwrap()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(std::fs::read(&path).unwrap(), raw);
+	assert_eq!(file_stamp(&std::fs::metadata(&path).unwrap()), before);
+	assert_eq!(
+		serde_json::to_value(read_intent(archive.root()).unwrap().unwrap()).unwrap(),
+		serde_json::to_value(&intent).unwrap()
+	);
+	assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| entry
+		.unwrap()
+		.file_name()
+		.to_string_lossy()
+		.starts_with(".archive-v12-init-")));
+}
+
+#[test]
+fn completed_archive_layout_anchor_refuses_duplicate_publication_without_rebinding() {
+	let _guard = store_lock().unwrap();
+	let (root, archive) = fixture();
+	archive.initialize_shards().unwrap();
+	let layout = archive.0.layout.get().unwrap();
+	let path = root.path().join(SHARD_ANCHOR);
+	let raw = std::fs::read(&path).unwrap();
+	let held = File::open(&path).unwrap();
+	let before = file_stamp(&held.metadata().unwrap());
+	let error = publish_anchor(archive.root(), &layout.anchor).unwrap_err();
+	assert_eq!(
+		error
+			.downcast_ref::<std::io::Error>()
+			.unwrap()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(std::fs::read(&path).unwrap(), raw);
+	assert_eq!(file_stamp(&std::fs::metadata(&path).unwrap()), before);
+	archive.fence_at(archive.root()).unwrap();
+	assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| entry
+		.unwrap()
+		.file_name()
+		.to_string_lossy()
+		.starts_with(".archive-v12-anchor-")));
 }

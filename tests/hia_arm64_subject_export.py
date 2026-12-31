@@ -19,10 +19,13 @@ import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
+import pwd
 import re
+import shlex
 import stat
 import subprocess
 import sys
+import tempfile
 from threading import Lock
 import time
 import traceback
@@ -32,10 +35,44 @@ DRIVER = "tests/hia_arm64_subject_export.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 HEPTA_SOURCES = frozenset({
+    "67bd311e8a30f0a5979d03a438b740931a8f4c10",
     "e271a4c6190bb50e8fc072303a56ba2090f61fbc",
     "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
     "6062ee0fff7d8d53db0021c006360c89d2f9debc",
     "2d69147fba56a459417a461ac4fb9e2bdcd40bf3",
+    "e3ff51605c1bb3cdfce11f734d9b73096b1fa20b",
+    "efbeb39027b18b8ac28270306b69e5f94f89b881",
+    "f066ca67032d79335116abbe2d049a420a5e37f8",
+    "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+    "33b52a51611db690e2693d859ec829313391d093",
+    "8ca044b89c74940a01f1d90cbb596bc2f302e01b",
+    "4d0d1523979203aec9e073302ca46d5bcdb7c10b",
+    "6d57bde0b8b8346b124e2650b9cf210205c973f1",
+    "d7618dafbc7d1b4e132bc8c53f0c44967fd70195",
+    "1c85f6154f774ded300f8bdedad584b4d26944ae",
+    "7f157455a5de6775fee9a9decb638f284bc83958",
+    "a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c",
+    "4b1ab3c564d0c381e039f569f9769f1a9d11a879",
+    "82624c4070a947982595e49b49d1a428675f6dd0",
+    "cd85c33a962808363a094ab2e7e6b353e2db8b6d",
+    "03cb33b5ed079fc55fe0238a878557bfc2c5793f",
+    "b0a7ad3ff2c01f1f68e4b03461c470bca355343b",
+    "c55348220e0195db2ba6c14cf171e3a92dbe392d",
+    "d94d3978bdfc7f20b91c9731b7a57807fd0179bd",
+    "c38d04c806e0992004935bbf7930d866e59a5a29",
+    "bab5c68ac9f0a9028af9514db814b8c990714523",
+    "28fbeefbeabd0f382b783385af986b789f27f6eb",
+    "a33006713421152ae794f4421c713bb267a38c68",
+    "85274f6b439d49bb266f4c334a414f9146f9eaf9",
+    "2c709ca06a1bacae6aaf836644401a57364edd10",
+    "a6376a4835bfa6d41e945288f666940a3f11bdb7",
+    "b190976c89de8ff552c8b501d6d7f032986f2e23",
+    "acf6643bf5a0ee1e8c29ef5d41f56341f8983228",
+    "050e9f98ee0e1e2bc7b305c6271bbffcd920a1d8",
+    "9738df89098e57a3a5833ec0d72509064bab4322",
+    "0c6f2f9e990d9eeb09ce63ac1ad6bcbb2e24cdeb",
+    "d2501bc2e0ae7948bd628da2cdd15a4f3c147dc6",
+    "0dacf6c7e94c02b4bec7085b8bb893ea6aa9870b",
 })
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
@@ -50,6 +87,7 @@ CONTEXT_WALL_MS = 60000
 WORKER_WALL_SECONDS = 120
 WORKER_MEMORY_BYTES = 1073741824
 LANES = 3
+OBSERVATION_POOL = "bounded-job-pool"
 MAX_FILE = 8 << 20
 PIN_FIELDS = {"worker_sha256", "backend_sha256", "catalog_sha256"}
 REQUEST_FIELDS = {"schema", "tool", "arguments", "profile_sha256", "catalog_sha256", "request_sha256"}
@@ -111,7 +149,7 @@ def read_original(path, *, limit=MAX_FILE, empty=False, single_link=True):
     try:
         require(stamp(os.fstat(descriptor)) == stamp(before), "original changed before read")
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
-            raw = stream.read(limit + 1)
+            raw = stream.read(before.st_size + 1)
         require(len(raw) == before.st_size and stamp(os.fstat(descriptor)) == stamp(before)
                 and stamp(path.lstat()) == stamp(before), "original changed during read")
     finally:
@@ -133,6 +171,64 @@ def create_file(path, raw):
         stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
+
+
+class ProducerProgress:
+    """Bounded phase observations survive an original-owner timeout.
+
+    Records contain only closed phase names, fixed fixture identifiers and
+    elapsed time. They never carry requests, configuration, results or authority.
+    """
+
+    MAX_EVENTS = 128
+    MAX_BYTES = 64 << 10
+    STAGES = frozenset({
+        "target_started", "source_verified", "owners_verified", "lane_started",
+        "discovery_complete", "fixture_started", "context_created", "source_uploaded",
+        "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
+        "business_workers_retained", "fixture_complete", "lane_complete",
+        "terminal_inventory_started", "terminal_inventory_complete",
+        "complete_source_check_started", "complete_source_check_complete",
+        "import_source_check_started", "import_source_check_complete",
+        "original_inputs_check_started", "original_inputs_check_complete",
+        "source_rechecked", "target_complete",
+    })
+
+    def __init__(self, path, target):
+        require(target in ("arm64-apple-macos13", "aarch64-linux-android"),
+                "closed progress target required")
+        self.path, self.target = path, target
+        self.started = time.monotonic_ns()
+        self.events = self.bytes = 0
+        self.lock = Lock()
+        create_file(path, b"")
+
+    def record(self, stage, *, lane=None, fixture=None):
+        require(type(stage) is str and stage in self.STAGES
+                and (lane is None or type(lane) is int and 0 <= lane < LANES)
+                and (fixture is None or type(fixture) is str
+                     and re.fullmatch("[A-Za-z_][A-Za-z0-9_]{0,63}", fixture)),
+                "closed progress phase, lane and fixture identifiers required")
+        with self.lock:
+            require(self.events < self.MAX_EVENTS, "producer progress event bound exceeded")
+            row = {"schema": "hepta.runtime.arm64-producer-progress.v1",
+                   "target": self.target, "stage": stage, "sequence": self.events + 1,
+                   "elapsed_ns": str(time.monotonic_ns() - self.started)}
+            if lane is not None:
+                row["lane"] = lane
+            if fixture is not None:
+                row["fixture"] = fixture
+            raw = wire(row)
+            require(self.bytes + len(raw) <= self.MAX_BYTES, "producer progress byte bound exceeded")
+            descriptor = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+            with os.fdopen(descriptor, "ab", buffering=0) as stream:
+                info = os.fstat(stream.fileno())
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+                        and info.st_nlink == 1 and info.st_size == self.bytes,
+                        "producer progress file changed")
+                require(stream.write(raw) == len(raw), "producer progress write incomplete")
+            self.events += 1
+            self.bytes += len(raw)
 
 
 def put_bundle(root, name, raw):
@@ -239,8 +335,8 @@ def inspect_preparation(support, path, expected_sha256):
 
 
 def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh_target, pins,
-                          selection, operator_fields, python):
-    return {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
+                          selection, operator_fields, python, ssh_config_file=None):
+    config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
         "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh_target, "platform": "linux",
             "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
             "allow_job_network": True, "allow_detached_fallback": False,
@@ -252,6 +348,332 @@ def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh
             "artifact_roots": [str(inputs)], **pins, **operator_fields,
             "hosted_scalar_object_profile": selection["profile"],
             "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES}}
+    if ssh_config_file is not None:
+        config["hosts"]["loopback"]["ssh_config_file"] = str(ssh_config_file)
+    return config
+
+
+class ExistingSSHConfig:
+    """Capture the existing Runtime private-SSH contract before any SSH probe.
+
+    The operator supplies one existing configuration directory. This selector
+    never creates authentication, learns a host key, starts a daemon or changes
+    ambient SSH files. Its closed policy is the one already accepted by
+    src/mcp/runtime/ssh_private_config.rs.
+    """
+
+    LIMIT = 16 << 10
+    FIXED = {
+        "host": "*", "hostname": "127.0.0.1", "identitiesonly": "yes",
+        "identityagent": "none", "batchmode": "yes", "stricthostkeychecking": "yes",
+        "globalknownhostsfile": "/dev/null", "updatehostkeys": "no", "checkhostip": "no",
+        "controlmaster": "no", "controlpath": "none", "canonicalizehostname": "no",
+        "permitlocalcommand": "no", "remotecommand": "none", "forwardagent": "no",
+        "forwardx11": "no", "addkeystoagent": "no", "tunnel": "no",
+        "passwordauthentication": "no", "kbdinteractiveauthentication": "no",
+        "connecttimeout": "8", "requesttty": "no", "clearallforwardings": "yes",
+    }
+
+    @staticmethod
+    def physical(value):
+        return tuple(getattr(value, name) for name in (
+            "st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+            "st_size", "st_mtime_ns", "st_ctime_ns"))
+
+    @classmethod
+    def file(cls, path):
+        before = path.lstat()
+        require(stat.S_IMODE(before.st_mode) == 0o600,
+                "explicit SSH input must have mode 0600")
+        raw = read_original(path, limit=cls.LIMIT)
+        require(cls.physical(before) == cls.physical(path.lstat()),
+                "explicit SSH input changed during capture")
+        return raw, {"path": str(path), "bytes": len(raw), "sha256": digest(raw),
+                     "physical": list(cls.physical(before))}
+
+    @staticmethod
+    def directory(path):
+        require(path.is_absolute() and path.resolve(strict=True) == path,
+                "explicit SSH directory must be canonical")
+        item = path.lstat()
+        require(stat.S_ISDIR(item.st_mode) and item.st_uid == os.geteuid()
+                and stat.S_IMODE(item.st_mode) == 0o700,
+                "explicit SSH directory must be private and owned")
+        return {"path": str(path), "physical": list(ExistingSSHConfig.physical(item))}
+
+    def __init__(self, path, target):
+        self.path = Path(path)
+        require(self.path.is_absolute() and self.path.resolve(strict=True) == self.path,
+                "explicit SSH config must be a canonical absolute path")
+        self.parent = self.directory(self.path.parent)
+        raw, config = self.file(self.path)
+        fields = {}
+        for line in raw.decode("utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            require(not any(ord(char) < 32 and char != "\t" or ord(char) in (96, 127)
+                            or char in "'\"\\%$=#" for char in line),
+                    "unsupported explicit SSH config syntax")
+            pair = line.split()
+            require(len(pair) == 2, "explicit SSH config requires one fixed value")
+            name, value = pair[0].lower(), pair[1]
+            require(name not in fields and (fields or (name, value) == ("host", "*")),
+                    "explicit SSH config requires one initial Host scope and no duplicates")
+            fields[name] = value
+        require(set(fields) == set(self.FIXED) | {"user", "port", "identityfile", "userknownhostsfile"}
+                and all(fields[name] == value for name, value in self.FIXED.items()),
+                "unsupported explicit SSH fixed policy")
+        user, port = fields["user"], fields["port"]
+        require(user == pwd.getpwuid(os.geteuid()).pw_name and user != "root"
+                and re.fullmatch(r"[A-Za-z0-9_-]+", user)
+                and re.fullmatch(r"[1-9][0-9]{0,4}", port)
+                and 1023 < int(port) <= 65535
+                and target == "ssh://" + user + "@127.0.0.1:" + port,
+                "explicit SSH config must select the current canonical high-port endpoint")
+        identity, known = (Path(fields[name]) for name in ("identityfile", "userknownhostsfile"))
+        require(len({identity, known, self.path}) == 3
+                and all(path.is_absolute() and path.parent == self.path.parent
+                        and path.resolve(strict=True) == path for path in (identity, known)),
+                "explicit SSH inputs must be distinct canonical files in one private directory")
+        identity_bytes, identity_row = self.file(identity)
+        del identity_bytes
+        hosts, known_row = self.file(known)
+        host_fields = hosts.decode("utf-8").split()
+        require(len(host_fields) == 3 and host_fields[0] == "[127.0.0.1]:" + port
+                and host_fields[1] == "ssh-ed25519"
+                and re.fullmatch(r"[A-Za-z0-9+/=]+", host_fields[2]),
+                "explicit SSH known-hosts must bind exactly the selected Ed25519 endpoint")
+        self.target = target
+        self.files = (config, identity_row, known_row)
+        self.check()
+
+    def check(self):
+        require(self.directory(self.path.parent) == self.parent,
+                "explicit SSH input directory changed")
+        for original in self.files:
+            raw, current = self.file(Path(original["path"]))
+            del raw
+            require(current == original, "explicit SSH input changed after selection")
+        require(self.directory(self.path.parent) == self.parent,
+                "explicit SSH input directory changed")
+
+    def evidence(self):
+        self.check()
+        return {"schema": "hepta.audit.existing-dev-explicit-ssh-inputs.v1",
+                "target": self.target, "config": str(self.path),
+                "directory": deepcopy(self.parent), "files": deepcopy(list(self.files)),
+                "authentication_created": False, "system_configuration_changed": False}
+
+
+def existing_dev_ssh(support, private, output, environment, *, target, ssh_config_file=None):
+    """Add only the explicitly selected -F input to the original observer."""
+    if ssh_config_file is None:
+        return support.ExistingDevSSH(private, output, environment, target=target)
+    inputs = ExistingSSHConfig(ssh_config_file, target)
+
+    class ConfiguredExistingDevSSH(support.ExistingDevSSH):
+        def argv(self, *, describe=False):
+            inputs.check()
+            original = super().argv(describe=describe)
+            require(original[0] == "/usr/bin/ssh",
+                    "explicit SSH selection requires the original system client")
+            return [original[0], "-F", str(inputs.path), *original[1:]]
+
+        def check_selection(self, *, observe_policy=True):
+            inputs.check()
+            super().check_selection(observe_policy=observe_policy)
+            inputs.check()
+
+    selected = ConfiguredExistingDevSSH(private, output, environment, target=target)
+    selected.ssh_config_file, selected.ssh_config_inputs = inputs.path, inputs
+    return selected
+
+
+def selected_existing_ssh_config(args):
+    value = args.existing_dev_ssh_config_file
+    require(value is None or (args.environment_profile == EXISTING_DEV_ENVIRONMENT
+                             and args.observation_transport == "direct"),
+            "explicit SSH config requires existing-dev direct transport")
+    return value
+
+
+def observation_file(path):
+    raw = read_original(path, limit=65536)
+    return {"path": str(path), "bytes": len(raw), "sha256": digest(raw),
+            "stamp": list(stamp(Path(path).lstat()))}
+
+
+def observation_directory(path):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "observation directory must be canonical")
+    item = path.lstat()
+    require(stat.S_ISDIR(item.st_mode) and item.st_uid == os.geteuid()
+            and stat.S_IMODE(item.st_mode) == 0o700,
+            "observation directory must be private and owned")
+    return {"path": str(path), "dev": item.st_dev, "ino": item.st_ino,
+            "uid": item.st_uid, "mode": item.st_mode}
+
+
+def observation_agent(path):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "observation agent must be the original socket")
+    item = path.lstat()
+    require(stat.S_ISSOCK(item.st_mode) and item.st_uid == os.geteuid()
+            and item.st_nlink == 1 and stat.S_IMODE(item.st_mode) == 0o600,
+            "observation agent must be private and owned")
+    return {"path": str(path), "stamp": list(stamp(item))}
+
+
+def observation_program(path):
+    # The Runtime independently checks the fixed program, each path component,
+    # and the two permitted system symlinks on every pooled observation.
+    require(path in ("/usr/bin/ssh", "/usr/bin/false", "/bin/sh"), "fixed observation program required")
+    with open(path, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == 0 and not before.st_mode & 0o022
+                and before.st_mode & 0o111, "trusted observation system program required")
+        raw = stream.read((32 << 20) + 1)
+        require(0 < len(raw) == before.st_size <= 32 << 20
+                and stamp(os.fstat(stream.fileno())) == stamp(before)
+                and stamp(os.stat(path)) == stamp(before), "observation system program changed")
+    return digest(raw)
+
+
+def observation_config(alias, port, known):
+    user = pwd.getpwuid(os.geteuid()).pw_name
+    require(type(port) is int and 0 < port < 65536
+            and re.fullmatch(r"hia-arm-[0-9a-f]{16}", alias) is not None
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", user) is not None,
+            "closed same-user loopback observation target required")
+    return ("\n".join(["Host " + alias, " HostName 127.0.0.1", " Port " + str(port),
+        " User " + user, " BatchMode yes", " ForwardAgent no", " StrictHostKeyChecking yes",
+        " UserKnownHostsFile " + str(known), " GlobalKnownHostsFile /dev/null",
+        " ConnectTimeout 8", " ControlMaster no"]) + "\n").encode()
+
+
+def observation_wrapper(config):
+    return ("#!/bin/sh\nexec /usr/bin/ssh -F " + shlex.quote(str(config)) + ' "$@"\n').encode()
+
+
+def observation_known_host(source_key, port):
+    raw = read_original(source_key, limit=16384)
+    parts = raw.decode("ascii").split()
+    require(len(raw.splitlines()) == 1 and len(parts) in (2, 3)
+            and parts[0] == "ssh-ed25519" and re.fullmatch(r"[A-Za-z0-9+/=]+", parts[1]),
+            "original disposable public host key required")
+    return ("[127.0.0.1]:" + str(port) + " " + " ".join(parts[:2]) + "\n").encode()
+
+
+def prepare_observation_transport(ssh, private, mode, *, socket_root=None):
+    require(mode in ("direct", OBSERVATION_POOL), "closed observation transport required")
+    if mode == "direct":
+        return None
+    require(getattr(ssh, "known", None) is not None and hasattr(ssh, "port"),
+            "bounded job pool requires this run's owned disposable SSH fixture")
+    user = pwd.getpwuid(os.geteuid()).pw_name
+    require(ssh.target == "ssh://" + user + "@127.0.0.1:" + str(ssh.port),
+            "observation pool must keep the original disposable endpoint")
+    root = private / "observation-pool"
+    root.mkdir(mode=0o700)
+    binary = root / "bin"
+    binary.mkdir(mode=0o700)
+    for path in (root, binary):
+        require(not any(ch.isspace() or ch in "%~$`'\"\\" for ch in str(path)),
+                "unsupported private observation path")
+    source_key = ssh.private / "host_key.pub"
+    known_raw = observation_known_host(source_key, ssh.port)
+    require(known_raw in read_original(ssh.known, limit=65536).splitlines(keepends=True),
+            "original authenticated disposable host key changed")
+    agent = observation_agent(Path(ssh.env["SSH_AUTH_SOCK"]))
+    require(Path(agent["path"]).is_relative_to(ssh.private),
+            "observation pool cannot select another agent")
+    socket_root = Path(socket_root) if socket_root is not None else Path("/run/user") / str(os.geteuid())
+    observation_directory(socket_root)
+    alias = "hia-arm-" + os.urandom(8).hex()
+    config, known, profile, wrapper = (root / "ssh-config", root / "known-hosts", root / "profile.json", binary / "ssh")
+    create_file(known, known_raw)
+    create_file(config, observation_config(alias, ssh.port, known))
+    specification = {"schema": "hepta-observation-ssh-pool/v1", "allow_bounded_cached_authentication": True,
+        "ssh_config": str(config), "ssh_config_sha256": digest(read_original(config)),
+        "known_hosts": str(known), "known_hosts_sha256": digest(known_raw),
+        "ssh_sha256": observation_program("/usr/bin/ssh"),
+        "false_sha256": observation_program("/usr/bin/false"), "shell_sha256": observation_program("/bin/sh"),
+        "agent_socket": agent["path"]}
+    socket_parent = Path(tempfile.mkdtemp(prefix="hia-arm-", dir=socket_root))
+    parent = observation_directory(socket_parent)
+    try:
+        specification["socket_parent"] = str(socket_parent)
+        create_file(profile, wire(specification))
+        create_file(wrapper, observation_wrapper(config))
+        wrapper.chmod(0o700)
+        return {"schema": "hepta.runtime.arm64-job-observation-transport.v1", "mode": OBSERVATION_POOL,
+            "original_ssh_target": ssh.target, "ssh_target": alias, "port": ssh.port,
+            "profile": str(profile), "wrapper_directory": str(binary),
+            "files": [observation_file(path) for path in (profile, config, known, wrapper)],
+            "source_host_key": observation_file(source_key), "agent": agent, "socket_parent": parent}
+    except BaseException:
+        if observation_directory(socket_parent) == parent and not list(socket_parent.iterdir()):
+            socket_parent.rmdir()
+        raise
+
+
+def check_observation_transport(value, environment, ssh_target):
+    require(type(value) is dict and set(value) == {"schema", "mode", "original_ssh_target", "ssh_target", "port",
+        "profile", "wrapper_directory", "files", "source_host_key", "agent", "socket_parent"}
+        and value["schema"] == "hepta.runtime.arm64-job-observation-transport.v1"
+        and value["mode"] == OBSERVATION_POOL and ssh_target == value["ssh_target"],
+        "closed original observation transport required")
+    profile = Path(value["profile"])
+    root, binary = profile.parent, Path(value["wrapper_directory"])
+    require(binary == root / "bin" and profile.name == "profile.json", "observation transport layout changed")
+    expected_paths = [profile, root / "ssh-config", root / "known-hosts", binary / "ssh"]
+    require(type(value["files"]) is list and len(value["files"]) == len(expected_paths),
+            "complete original observation inputs required")
+    for path, expected in zip(expected_paths, value["files"]):
+        require(observation_file(path) == expected, "original observation input changed")
+    require(observation_file(Path(value["source_host_key"]["path"])) == value["source_host_key"]
+            and observation_agent(Path(value["agent"]["path"])) == value["agent"]
+            and environment.get("SSH_AUTH_SOCK") == value["agent"]["path"]
+            and observation_directory(Path(value["socket_parent"]["path"])) == value["socket_parent"],
+            "original observation agent, host key or socket owner changed")
+    user = pwd.getpwuid(os.geteuid()).pw_name
+    require(value["original_ssh_target"] == "ssh://" + user + "@127.0.0.1:" + str(value["port"]),
+            "original observation endpoint changed")
+    require(read_original(root / "ssh-config") == observation_config(ssh_target, value["port"], root / "known-hosts")
+            and read_original(binary / "ssh") == observation_wrapper(root / "ssh-config")
+            and read_original(root / "known-hosts") == observation_known_host(
+                Path(value["source_host_key"]["path"]), value["port"]),
+            "observation alias or fixed direct wrapper changed")
+    spec = document(read_original(profile))
+    expected = {"schema": "hepta-observation-ssh-pool/v1", "allow_bounded_cached_authentication": True,
+        "ssh_config": str(root / "ssh-config"), "ssh_config_sha256": digest(read_original(root / "ssh-config")),
+        "known_hosts": str(root / "known-hosts"), "known_hosts_sha256": digest(read_original(root / "known-hosts")),
+        "ssh_sha256": observation_program("/usr/bin/ssh"), "false_sha256": observation_program("/usr/bin/false"),
+        "shell_sha256": observation_program("/bin/sh"), "agent_socket": value["agent"]["path"],
+        "socket_parent": value["socket_parent"]["path"]}
+    require(spec == expected, "original bounded job-observation profile changed")
+    return ["--runtime-observation-pool-profile", str(profile)], {
+        **environment, "PATH": str(binary) + os.pathsep + environment["PATH"]}
+
+
+def close_observation_transport(value, environment):
+    check_observation_transport(value, environment, value["ssh_target"])
+    parent = Path(value["socket_parent"]["path"])
+    require(not list(parent.iterdir()), "original observation socket parent is not empty after Runtime shutdown")
+    require(observation_directory(parent) == value["socket_parent"], "observation socket parent replaced before cleanup")
+    parent.rmdir()
+
+
+def runtime_invocation(runtime, output, config_path, config, environment, observation=None):
+    arguments = [str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)]
+    if observation is not None:
+        extra, environment = check_observation_transport(observation, environment,
+            config["hosts"]["loopback"]["ssh_target"])
+        arguments.extend(extra)
+    return arguments, environment
 
 
 def controller_lane_configuration(config, index):
@@ -262,6 +684,42 @@ def controller_lane_configuration(config, index):
     # remain the original target's. Recovery reopens this same configuration.
     lane["state_dir"] = str(Path(config["state_dir"]) / ("lane-%d" % index))
     return lane
+
+
+class DiscoveryGate:
+    """Initialize the shared store once, without sharing a lane's responses."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.ready = False
+        self.failed = False
+
+    def session(self, factory, client, *, prefix):
+        with self.lock:
+            require(not self.failed, "original first discovery session failed; no replacement initialization")
+            if not self.ready:
+                try:
+                    session = factory(client, prefix=prefix)
+                except BaseException:
+                    self.failed = True
+                    raise
+                self.ready = True
+                return session
+        # Every later lane still makes its own describe and manifest-read
+        # requests, with all original Worker source and profile checks.
+        return factory(client, prefix=prefix)
+
+
+class FixtureQueue:
+    """Claim each original fixture once; complete its chain in one lane."""
+
+    def __init__(self, fixtures):
+        self.fixtures = iter(fixtures)
+        self.lock = Lock()
+
+    def take(self):
+        with self.lock:
+            return next(self.fixtures, None)
 
 
 def validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw):
@@ -428,9 +886,191 @@ def fixture_workload(fixture):
         for row in fixture["cases"]], "warmup_iterations": 0, "repetitions": 1}
 
 
+def producer_deadline(request):
+    """Read an explicit parent deadline; legacy requests gain no fresh clock."""
+    if "qualification_deadline_monotonic_ns" not in request:
+        return None
+    value = request["qualification_deadline_monotonic_ns"]
+    require(type(value) is str and re.fullmatch(r"[1-9][0-9]{0,19}", value),
+            "original producer deadline must be canonical decimal nanoseconds")
+    deadline = int(value)
+    require(0 < deadline - time.monotonic_ns() <= QUALIFICATION_SECONDS * 1000000000,
+            "original producer deadline is expired or exceeds its original budget")
+    return deadline
+
+
+class OriginalOperationObserver:
+    """Recover one bound response through readonly process tools, without replay."""
+
+    def __init__(self, transport, profile, deadline_ns, journal, *,
+                 clock=None, wall_clock=None):
+        self.clock = time.monotonic_ns if clock is None else clock
+        self.wall_clock = time.time_ns if wall_clock is None else wall_clock
+        require(type(deadline_ns) is int
+                and 0 < deadline_ns - self.clock() <= QUALIFICATION_SECONDS * 1000000000,
+                "original producer observation deadline is invalid")
+        self.transport = transport
+        self.profile = deepcopy(profile)
+        self.deadline_ns = deadline_ns
+        self.journal = journal
+        self.records = []
+        self.context = None
+        self.context_deadline_ns = None
+
+    def bind_context(self, budget):
+        """Subtract the server's observed context age before choosing a wait."""
+        started = self.clock()
+        now = self.wall_clock()
+        require(type(budget) is dict and budget.get("budget_ms") == CONTEXT_WALL_MS
+                and type(budget.get("context")) is dict,
+                "original explicit context budget is required")
+        created = int(budget["context_created_unix_ns"])
+        require(int(budget["context_dispatch_unix_ns"]) <= created
+                <= int(budget["context_observed_unix_ns"]) <= now,
+                "original context creation clock changed")
+        remaining = CONTEXT_WALL_MS * 1000000 - (now - created)
+        require(remaining > 0, "original context observation deadline expired")
+        deadline = min(self.deadline_ns, started + remaining)
+        if self.context == budget["context"]:
+            deadline = min(deadline, self.context_deadline_ns)
+        self.context = deepcopy(budget["context"])
+        self.context_deadline_ns = deadline
+
+    def _deadline(self, arguments):
+        deadline = self.deadline_ns
+        if "context" in arguments:
+            require(self.context is not None and arguments["context"] == self.context,
+                    "observation cannot change the original bound context")
+            deadline = min(deadline, self.context_deadline_ns)
+        require(self.clock() < deadline, "original observation deadline expired")
+        return deadline
+
+    def _record(self, event):
+        retained = deepcopy(event)
+        self.records.append(retained)
+        self.journal(deepcopy(retained))
+
+    @staticmethod
+    def _json_result(result):
+        require(type(result) is dict and result.get("isError") is not True,
+                "readonly original-operation tool rejected the observation")
+        candidates = []
+        if type(result.get("structuredContent")) is dict:
+            candidates.append(result["structuredContent"])
+        for item in result.get("content", []):
+            if type(item) is dict and item.get("type") == "text":
+                try:
+                    value = document(item["text"].encode("utf-8"))
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    continue
+                if type(value) is dict:
+                    candidates.append(value)
+        require(bool(candidates) and all(value == candidates[0] for value in candidates),
+                "readonly original-operation tool returned no unambiguous JSON result")
+        return candidates[0]
+
+    def _rpc(self, tool, arguments, deadline):
+        require(self.clock() < deadline, "original observation deadline expired")
+        self._record({"phase": "intent", "tool": tool, "arguments": arguments,
+                      "deadline_monotonic_ns": str(deadline)})
+        try:
+            raw = self.transport.rpc("tools/call", {"name": tool, "arguments": deepcopy(arguments)},
+                                     deadline=deadline / 1000000000)
+        except BaseException as error:
+            self._record({"phase": "error", "tool": tool, "error_type": type(error).__name__,
+                          "error": str(error)})
+            raise
+        self._record({"phase": "response", "tool": tool, "response": raw})
+        require(self.clock() < deadline, "original observation deadline expired")
+        return self._json_result(raw)
+
+    @staticmethod
+    def _successful_status(status, operation):
+        require(type(status) is dict and status.get("job_id") == operation["job_id"]
+                and type(status.get("launch_nonce")) is str
+                and re.fullmatch(r"[0-9a-f]{32}", status["launch_nonce"])
+                and status.get("state") == "succeeded"
+                and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                and status.get("cancelled") is False and status.get("timed_out") is False
+                and all(status.get(key) is True for key in (
+                    "output_complete", "output_durable", "terminal_publication_confirmed"))
+                and type(status.get("log_synced")) is dict
+                and set(status["log_synced"]) == {"stdout", "stderr"}
+                and all(value is True for value in status["log_synced"].values())
+                and type(status.get("log_truncated")) is dict
+                and set(status["log_truncated"]) == {"stdout", "stderr"}
+                and all(value is False for value in status["log_truncated"].values())
+                and status.get("log_errors") == {"stdout": None, "stderr": None},
+                "original Worker lacks a complete successful authoritative terminal")
+        return status["launch_nonce"]
+
+    def __call__(self, tool, arguments):
+        request = deepcopy(arguments)
+        deadline = self._deadline(request)
+        original_timeout = self.transport.timeout
+        try:
+            self.transport.timeout = min(original_timeout, (deadline - self.clock()) / 1000000000)
+            require(self.transport.timeout > 0, "original observation deadline expired")
+            response = self.transport.call(tool, deepcopy(request))
+        finally:
+            self.transport.timeout = original_timeout
+        require(self.clock() < deadline, "original observation deadline expired")
+        error = response.get("error") if type(response) is dict else None
+        if not (type(error) is dict and response.get("status") == "unknown"
+                and error.get("code") == "HIA_OBSERVATION_UNAVAILABLE"
+                and error.get("phase") == "runtime_observation"
+                and error.get("retry_action") == "observe_original"
+                and type(request.get("request_key")) is str and request["request_key"]):
+            return response
+        self._record({"phase": "original_unknown", "tool": tool, "arguments": request,
+                      "response": response, "deadline_monotonic_ns": str(deadline)})
+
+        operation = response.get("operation")
+        body = {"schema": "hia-agent-worker-request-v1", "tool": tool, "arguments": request,
+                "profile_sha256": digest(encoded(self.profile)),
+                "catalog_sha256": self.profile["catalog_sha256"]}
+        request_sha256 = digest(encoded(body))
+        require(response.get("contract_version") == "hepta.hia.agent-native.v1"
+                and response.get("request_id") == "hia_" + request_sha256
+                and type(operation) is dict and operation.get("host") == "loopback"
+                and operation.get("request_sha256") == request_sha256
+                and type(operation.get("job_id")) is str
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", operation["job_id"]),
+                "unknown response changed the original request or Worker identity")
+        require((deadline - self.clock()) // 1000000000 >= 1,
+                "original observation has less than one second remaining")
+        status = self._rpc("process_status",
+                           {"host": operation["host"], "job_id": operation["job_id"]}, deadline)
+        nonce = self._successful_status(status, operation)
+        remaining_seconds = (deadline - self.clock()) // 1000000000
+        require(remaining_seconds >= 1, "original observation has less than one second remaining")
+        original = {key: operation[key] for key in ("host", "job_id", "request_sha256")}
+        original["launch_nonce"] = nonce
+        observed = self._rpc("process_observe_hia",
+            {"tool": tool, "arguments": request, "original": original,
+             "timeout_seconds": min(30, remaining_seconds)}, deadline)
+        require(type(observed) is dict
+                and set(observed) == {"schema", "observation_only", "tool", "original", "status", "response"}
+                and observed["schema"] == "hepta.hia.original-observation.v1"
+                and observed["observation_only"] is True
+                and observed["tool"] == tool and observed["original"] == original
+                and type(observed["response"]) is dict
+                and observed["response"].get("contract_version") == response["contract_version"]
+                and observed["status"] == observed["response"].get("status"),
+                "readonly observation changed the original bound response")
+        detached = deepcopy(observed["response"])
+        self._record({"phase": "original_observed", "tool": tool, "arguments": request,
+                      "original": original, "response": observed["response"],
+                      "deadline_monotonic_ns": str(deadline)})
+        require(self.clock() < deadline, "original observation deadline expired")
+        return detached
+
+
+
 def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
-                    bundle, output, journal):
+                    bundle, output, journal, *, progress, lane_index, operation_observer=None):
     name = fixture["name"]
+    progress.record("fixture_started", lane=lane_index, fixture=name)
     directory = output / name
     directory.mkdir(mode=0o700)
     raw_core = fixture_bytes[name + ".core.json"]
@@ -440,12 +1080,17 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     frozen, budget = support.freeze_observed_context(session, fixture_workload(fixture),
         state_root=config["hia_worker"]["state_root"], label=name,
         objective=objective, budget={"max_total_wall_ms": CONTEXT_WALL_MS})
+    if operation_observer is not None:
+        operation_observer.bind_context(budget)
+    progress.record("context_created", lane=lane_index, fixture=name)
     source = session.artifact(raw_core.decode("utf-8"))
     require(source["sha256"] == digest(raw_core), "ordinary artifact upload changed exact fixture bytes")
+    progress.record("source_uploaded", lane=lane_index, fixture=name)
     imported = session.client.result("hia_candidate", session.arguments(change={
         "kind": "import", "format": "core-json", "source": source}))
     import_call = deepcopy(session.client.records[-1])
     candidate = imported["candidate"]
+    progress.record("candidate_imported", lane=lane_index, fixture=name)
     admitted = session.verify(candidate)
     admission_call = deepcopy(session.client.records[-1])
     require(admitted.get("hosted_scalar_object_owner_profile") == PROFILE
@@ -456,11 +1101,13 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             and admitted["checks"][0]["claim"] == "core_admission"
             and admitted["checks"][0]["status"] == "proved",
             "actual Core admission failed or selected a machine-proof claim")
+    progress.record("core_admitted", lane=lane_index, fixture=name)
     emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
     emission_call = deepcopy(session.client.records[-1])
     budget["emission_observed_unix_ns"] = str(time.time_ns())
     require(int(budget["emission_observed_unix_ns"]) - int(budget["context_created_unix_ns"])
             <= CONTEXT_WALL_MS * 1000000, "original fixture context budget expired before object publication")
+    progress.record("object_emitted", lane=lane_index, fixture=name)
     # Finish the original mutating requests before readback; readback still has
     # to finish inside the original per-target process-owner qualification.
     require(session.read(source) == raw_core, "original raw source readback differs from the exact fixture")
@@ -469,6 +1116,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     receipt = session.read(emitted["build_receipt"])
     obj = session.read(emitted["native_artifact"])
     verification = session.read(admitted["verification_receipt"])
+    progress.record("readback_complete", lane=lane_index, fixture=name)
     create_file(directory / "verification-receipt.json", verification)
     create_file(directory / "context-budget.json", wire(budget))
     create_file(directory / "original-business-calls.json", wire([import_call, admission_call, emission_call]))
@@ -480,6 +1128,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
         support, transport, config, emission_call, pins, directory, journal, "emit-worker")
     require(len({row["owner_id"] for row in (import_binding, admission_binding, emit_binding)}) == 3,
             "three distinct original business requests lost their own workers")
+    progress.record("business_workers_retained", lane=lane_index, fixture=name)
     prefix = "targets/" + selection["label"] + "/" + name + "/"
     row = {"name": name, "target": selection["target"],
         "raw_core": existing_ref(bundle, "fixtures/" + name + ".core.json", raw_core),
@@ -494,6 +1143,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             ("worker_request", "emit-request.json", emit_stdin),
             ("worker_report", "emit-report.json", emit_stdout)):
         row[key] = put_bundle(bundle, prefix + filename, raw)
+    progress.record("fixture_complete", lane=lane_index, fixture=name)
     return row, {"name": name, "context": frozen["context"], "source": source,
         "candidate": candidate, "import": import_binding, "core_admission": admission_binding,
         "emit": emit_binding, "verification_receipt_sha256": digest(verification),
@@ -562,6 +1212,51 @@ def retain_terminal_inventory(support, open_transport, lanes, pins, output):
             "all_original_worker_terminals_confirmed": True}
 
 
+def recheck_target_inputs(support, request, *, inventory, source_identity, source_map,
+                          sources, imports, config_raw, lanes, cold_raw, prepared, progress):
+    """Read every original final input after terminal recovery, with three readers.
+
+    The three groups share no transport, request counter, owner or mutable
+    result. Each still performs its original reads and comparisons. No previous
+    observation replaces a fresh read, including the repeated Runtime import
+    inventory inside source_identity and the separate explicit inventory.
+    """
+    require(inventory.get("all_original_worker_terminals_confirmed") is True,
+            "original worker terminals must be confirmed before final source checks")
+    runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
+
+    def complete_source():
+        progress.record("complete_source_check_started")
+        after_identity, after_map = full_source_manifest(hepta, sources["hepta"]["commit"])
+        require(after_identity == source_identity and after_map == source_map,
+                "original complete Core source changed during target production")
+        progress.record("complete_source_check_complete")
+
+    def import_sources():
+        progress.record("import_source_check_started")
+        require(support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
+                and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports,
+                "original Runtime source or import inventory changed during target production")
+        progress.record("import_source_check_complete")
+
+    def original_inputs():
+        progress.record("original_inputs_check_started")
+        require(runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
+                and read_original(Path(request["config_path"])) == config_raw
+                and all(read_original(lane["config_path"]) == lane["config_raw"] for lane in lanes)
+                and read_original(Path(request["cold_report"])) == cold_raw
+                and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
+                "original binary, configuration or six-owner inputs changed during target production")
+        progress.record("original_inputs_check_complete")
+
+    # All readers start after the original terminal inventory. Waiting for all
+    # futures retains every fresh fence before any success record is written.
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        futures = [executor.submit(check) for check in (complete_source, import_sources, original_inputs)]
+        for future in futures:
+            future.result()
+
+
 def produce_target(argv):
     parser = argparse.ArgumentParser(description="Internal original-owner target producer; does not publish subjects")
     parser.add_argument("--request", type=Path, required=True)
@@ -571,15 +1266,21 @@ def produce_target(argv):
     request_raw = read_original(args.request)
     require(digest(request_raw) == args.request_sha256, "original target request changed")
     request = document(request_raw)
-    require(type(request) is dict and set(request) == {"schema", "runtime", "runtime_source", "hepta",
+    request_fields = {"schema", "runtime", "runtime_source", "hepta",
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
+    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns"}
+    require(type(request) is dict and request_fields <= set(request) <= request_fields | request_optional
+        and ("observation_transport" not in request or type(request["observation_transport"]) is dict)
         and request["schema"] == REQUEST_SCHEMA,
         "closed current-source target request required")
+    deadline_ns = producer_deadline(request)
     hepta_source = selected_hepta_source(request["sources"]["hepta"]["commit"])
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
+    progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
+    progress.record("target_started")
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
     sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
@@ -600,9 +1301,13 @@ def produce_target(argv):
             and digest(wire(source_map)) == request["source_manifest_sha256"]
             and read_original(bundle / "source-manifest.json") == wire(source_map),
             "complete producer source manifest differs from the original target request")
+    progress.record("source_verified")
     config_raw = read_original(Path(request["config_path"]))
     require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
     config = document(config_raw)
+    observation = request.get("observation_transport")
+    if observation is not None:
+        check_observation_transport(observation, environment, config["hosts"]["loopback"]["ssh_target"])
     pins, selection = request["installation"], request["selection"]
     prepared = inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"])
     compiler, cold_raw, cold_binding = support.admit_cold_compiler(hepta, Path(request["cold_report"]))
@@ -621,12 +1326,14 @@ def produce_target(argv):
             and "native_helpers_manifest" not in config["hia_worker"]
             and "native_helpers_sha256" not in config["hia_worker"],
             "target must select exactly the six original Core-only host owners")
+    progress.record("owners_verified")
     require(not list((Path(config["state_dir"]) / "jobs").glob("*.json")),
             "target producer requires a new controller namespace, never a retry of an unknown run")
     workload, fixture_bytes = fixtures(), fixture_files()
     require(len(workload) == 11 and sum(len(row["cases"]) for row in workload) == 868
             and len(fixture_bytes) == 22, "unchanged eleven-program portable fixture required")
-    discovery_lock = Lock()
+    discovery = DiscoveryGate()
+    pending_fixtures = FixtureQueue(workload)
     lanes = []
     for index in range(LANES):
         lane_output = output / ("lane-%d" % index)
@@ -643,35 +1350,49 @@ def produce_target(argv):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
                 "original lane Runtime configuration changed before opening or recovery")
-        return MCPStdio([str(runtime), "mcp", "--path", str(output),
-                         "--runtime-config", str(selected["config_path"])],
-                        cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
+        arguments, selected_environment = runtime_invocation(runtime, output, selected["config_path"],
+            selected["config"], environment, observation)
+        return MCPStdio(arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
+        progress.record("lane_started", lane=index)
         rows, bindings = [], []
         selected = lanes[index]
         lane_output, lane_config = selected["output"], selected["config"]
-        client = transport = None
+        client = transport = observer = None
         report = {"status": "STARTED", "lane": index, "target": selection["target"],
             "controller_state_dir": lane_config["state_dir"],
             "runtime_config_path": str(selected["config_path"]),
             "runtime_config_sha256": digest(selected["config_raw"])}
         try:
-            with (lane_output / "calls.jsonl").open("xb") as journal:
+            with ((lane_output / "calls.jsonl").open("xb") as journal,
+                  (lane_output / "original-observations.jsonl").open("xb") as observation_journal):
                 transport = open_transport(index)
                 listing = transport.list_tools()
                 verify_native(listing)
-                client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                if deadline_ns is not None:
+                    require(any(tool.get("name") == "process_observe_hia" for tool in listing),
+                            "current producer requires the explicit original-operation observer")
+                    observer = OriginalOperationObserver(transport, lane_config["hia_worker"], deadline_ns,
+                        lambda event: support.record(observation_journal, event))
+                client = ToolClient(transport.call if observer is None else observer,
+                    catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                     journal=lambda event: support.record(journal, event))
-                # The identical read-only discovery keys are observed serially;
-                # the independent fixture mutations and readbacks run in parallel.
-                with discovery_lock:
-                    session = Session(client, prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
-                    validate_discovery(session, pins, selection)
+                # First Session construction initializes the shared SQLite and
+                # immutable profile store. Subsequent independent discoveries
+                # do not need to wait for the first lane's four profile reads.
+                session = discovery.session(Session, client,
+                    prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
+                validate_discovery(session, pins, selection)
+                progress.record("discovery_complete", lane=index)
                 report["tools_list"] = listing
-                for fixture in workload[index::LANES]:
+                while True:
+                    fixture = pending_fixtures.take()
+                    if fixture is None:
+                        break
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
-                        fixture, fixture_bytes, bundle, lane_output, journal)
+                        fixture, fixture_bytes, bundle, lane_output, journal,
+                        progress=progress, lane_index=index, operation_observer=observer)
                     rows.append(row)
                     bindings.append(binding)
                 report["status"] = "CAPTURED"
@@ -679,7 +1400,9 @@ def produce_target(argv):
             report.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
             raise
         finally:
-            report.update(subjects=rows, original_business_workers=bindings)
+            report.update(subjects=rows, original_business_workers=bindings,
+                original_observations=[] if observer is None else observer.records,
+                qualification_deadline_monotonic_ns=None if deadline_ns is None else str(deadline_ns))
             if client is not None:
                 report["calls"] = client.records
             if transport is not None:
@@ -691,6 +1414,7 @@ def produce_target(argv):
                     report["status"] = "HOLD"
             create_file(lane_output / "capture.json", wire(report))
         require(report["status"] == "CAPTURED", "producer Runtime did not close successfully")
+        progress.record("lane_complete", lane=index)
         return rows, bindings, client.records
 
     # Separate streams, controller ownership and request-key namespaces, with
@@ -703,17 +1427,15 @@ def produce_target(argv):
             "original target did not produce exactly the eleven portable fixtures")
     for selected, group in zip(lanes, groups):
         selected["calls"] = group[2]
+    progress.record("terminal_inventory_started")
     inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
-    after_identity, after_map = full_source_manifest(hepta, hepta_source)
-    require(after_identity == source_identity and after_map == source_map
-            and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
-            and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
-            and runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
-            and read_original(Path(request["config_path"])) == config_raw
-            and all(read_original(lane["config_path"]) == lane["config_raw"] for lane in lanes)
-            and read_original(Path(request["cold_report"])) == cold_raw
-            and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
-            "original source, binary, configuration or six-owner inputs changed during target production")
+    progress.record("terminal_inventory_complete")
+    recheck_target_inputs(support, request, inventory=inventory, source_identity=source_identity,
+        source_map=source_map, sources=sources, imports=imports, config_raw=config_raw,
+        lanes=lanes, cold_raw=cold_raw, prepared=prepared, progress=progress)
+    if observation is not None:
+        check_observation_transport(observation, environment, config["hosts"]["loopback"]["ssh_target"])
+    progress.record("source_rechecked")
     report = {"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
         "request_sha256": digest(request_raw), "sources": sources, "qualification_sources": qualification_sources,
         "source_manifest_sha256": request["source_manifest_sha256"], "installation": pins,
@@ -724,6 +1446,7 @@ def produce_target(argv):
         "target_native_calls": 0, "machine_proof_selected": False, "subjects_published": False}
     raw_report = wire(report)
     create_file(output / "capture.json", raw_report)
+    progress.record("target_complete")
     sys.stdout.buffer.write(wire({"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
                                  "report_sha256": digest(raw_report)}))
     sys.stdout.buffer.flush()
@@ -740,7 +1463,10 @@ def argument_parser():
     parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-ssh-config-file", type=Path,
+                        help="existing private Runtime SSH configuration; only existing-dev direct transport")
     parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--observation-transport", choices=("direct", OBSERVATION_POOL), default="direct")
     return parser
 
 
@@ -749,6 +1475,8 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
     """Publish one anchor only after its original owned command actually succeeds."""
     from tools.hia_selfhost_process_owner import run_owned
     output = Path(request["output"])
+    request = {**request, "qualification_deadline_monotonic_ns": str(
+        time.monotonic_ns() + QUALIFICATION_SECONDS * 1000000000)}
     request_raw = wire(request)
     create_file(request_path, request_raw)
     command = [sys.executable, "-I", "-B", str(Path(request["runtime_source"]) / DRIVER),
@@ -820,6 +1548,7 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
 
 def main(argv=None):
     args = argument_parser().parse_args(argv)
+    ssh_config_file = selected_existing_ssh_config(args)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "exporter requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 producer required")
     hepta_source = selected_hepta_source(args.expected_hepta_source)
@@ -830,6 +1559,8 @@ def main(argv=None):
                                                 for key in ("runtime", "runtime_source", "hepta", "cold_report"))
     support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
     workspace = common.environment_workspace(args, os.environ)
+    require(args.observation_transport == "direct" or args.environment_profile == GITHUB_ENVIRONMENT,
+            "bounded job-observation pool requires the explicitly selected disposable SSH environment")
     environment = common.preserved_environment(os.environ)
     os.umask(0o077)
     output = args.output.resolve()
@@ -857,7 +1588,7 @@ def main(argv=None):
             "existing_common_gates_replaced": False, "native_worker_release_qualified": False,
             "production_deployed": False, "retained_bundle_is_execution_authority": False}}
     started = time.monotonic_ns()
-    ssh = None
+    ssh = observation = None
 
     def save():
         report["elapsed_ns"] = str(time.monotonic_ns() - started)
@@ -912,10 +1643,17 @@ def main(argv=None):
         for name, raw in fixture_files().items():
             put_bundle(bundle, "fixtures/" + name, raw)
         if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
-            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+            ssh = existing_dev_ssh(support, private, output, environment,
+                target=args.existing_dev_ssh_target, ssh_config_file=ssh_config_file)
         else:
             ssh = support.DisposableSSH(private, output, environment)
         ssh.start()
+        if ssh_config_file is not None:
+            report["existing_dev_ssh_configuration"] = ssh.ssh_config_inputs.evidence()
+        observation = prepare_observation_transport(ssh, private, args.observation_transport)
+        report["selected_job_observation_transport"] = args.observation_transport
+        if observation is not None:
+            report["observation_transport"] = observation
         save()
         rows, anchors, backend_pins = [], [], set()
         for selection in support.HOSTED_ARM64_OBJECTS:
@@ -939,8 +1677,10 @@ def main(argv=None):
                     "actual target installation does not match the complete source and distinct selected backend")
             backend_pins.add(pins["backend_sha256"])
             config = runtime_configuration(hepta=hepta, runtime_source=runtime_source, output=output,
-                private=target_private, inputs=inputs, ssh_target=ssh.target, pins=pins, selection=selection,
-                operator_fields=support.native_json_core_arm64_owner_operator_fields(preparation), python=sys.executable)
+                private=target_private, inputs=inputs,
+                ssh_target=ssh.target if observation is None else observation["ssh_target"], pins=pins, selection=selection,
+                operator_fields=support.native_json_core_arm64_owner_operator_fields(preparation), python=sys.executable,
+                ssh_config_file=ssh_config_file)
             config_path = target_output / "runtime-config.json"
             config_raw = wire(config)
             create_file(config_path, config_raw)
@@ -952,6 +1692,8 @@ def main(argv=None):
                 "preparation_path": str(preparation_path), "preparation_sha256": preparation_sha,
                 "selection": selection, "installation": pins, "cold_report": str(cold_report),
                 "cold_report_sha256": digest(cold_raw)}
+            if observation is not None:
+                request["observation_transport"] = observation
             selected_rows, anchor, observed = run_target(support, request, requests / (selection["label"] + ".json"),
                 hepta=hepta, environment=ssh.env, source_identity=source_identity,
                 source_manifest_sha256=digest(source_raw), bundle=bundle)
@@ -969,6 +1711,10 @@ def main(argv=None):
                 and read_original(cold_report) == cold_raw
                 and inspect_preparation(support, preparation_path, preparation_sha) == preparation,
                 "original source, Runtime, cold compiler or owner components changed before publication")
+        if observation is not None:
+            close_observation_transport(observation, ssh.env)
+            observation = None
+            report["original_observation_socket_parent_removed_after_empty_check"] = True
         cleanup_errors = ssh.close()
         ssh = None
         require(not cleanup_errors, "original SSH selection changed: " + "; ".join(cleanup_errors))
@@ -999,6 +1745,14 @@ def main(argv=None):
                       error={"type": type(exc).__name__, "message": str(exc)})
         traceback.print_exc()
     finally:
+        if observation is not None and ssh is not None:
+            try:
+                close_observation_transport(observation, ssh.env)
+                observation = None
+                report["original_observation_socket_parent_removed_after_empty_check"] = True
+            except BaseException as exc:
+                report.update(status="HOLD", subjects_published=False,
+                              observation_cleanup_error="original observation owner cleanup: " + str(exc))
         if ssh is not None:
             try:
                 errors = ssh.close()

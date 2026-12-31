@@ -21,6 +21,12 @@ COMPILER_SHA="515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
 SOURCE_SHA="a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
 IMAGE_SHA="65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d"
 PROFILE="same-boot-native-terminal-development-v1"
+INSTALLED_GATEWAY_PROFILE="same-boot-system-manager-installed-gateway-development-v1"
+COMPILER_PROFILES={
+    PROFILE:COMPILER_SHA,
+    "same-boot-native-terminal-development-v2":
+        "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96",
+}
 
 def require(ok,message):
     if not ok:raise ValueError("original terminal image: "+message)
@@ -138,7 +144,8 @@ class Buffer:
 
 class Image:
     """Sealed development image; no production or cold compiler admission."""
-    def __init__(self, row, inputs):
+    def __init__(self, row, inputs, compiler_sha=COMPILER_SHA):
+        require(compiler_sha in COMPILER_PROFILES.values(), "unsupported fixed compiler image")
         source = inputs.read(row['source'])
         image = inputs.read(row['image'])
         receipt_path = Path(row['compile_receipt'])
@@ -146,7 +153,7 @@ class Image:
         assert hashlib.sha256(source).hexdigest() == row['source_sha256'] == receipt['input_sha256']
         assert hashlib.sha256(image).hexdigest() == row['image_sha256'] == receipt['produced_sha256']
         assert receipt['status'] == 'returned' and receipt['abi_status'] == 0
-        assert receipt['artifact_sha256'] == receipt['image_sha256'] == COMPILER_SHA
+        assert receipt['artifact_sha256'] == receipt['image_sha256'] == compiler_sha
         assert receipt['core_u32'] == receipt['result_u64'] == receipt['produced_bytes'] == len(image)
         assert receipt['source_unchanged'] is True and receipt['forbidden_compiler_modules_loaded'] == []
         assert receipt['limits']['output_capacity'] == receipt['limits']['workspace_bytes'] == 1 << 20
@@ -212,21 +219,27 @@ class Native:
             require(type(capture) is dict and set(capture)=={"selection","manifest_json"},
                 "closed captured selection required")
             selected=capture["selection"]
-            require(set(selected)=={"profile","manifest","manifest_sha256"} and selected["profile"]==PROFILE,
+            require(set(selected)=={"profile","manifest","manifest_sha256"}
+                and type(selected["profile"]) is str and selected["profile"] in COMPILER_PROFILES,
                 "unsupported operator selection")
+            compiler_sha=COMPILER_PROFILES[selected["profile"]]
             raw=self.inputs.read(selected["manifest"])
             require(raw==capture["manifest_json"].encode() and sha(raw)==selected["manifest_sha256"],
                 "complete original operator manifest changed")
             manifest=decode(raw)
             fields={"schema","profile","compiler_sha256","policy_source","policy_image",
                 "compiler_input","compiler_output","compiler_receipt","cold_qualified","whole_stack_closure"}
+            installed = selected["profile"] == INSTALLED_GATEWAY_PROFILE
+            if installed:fields.add("manager_installation")
             require(type(manifest) is dict and set(manifest)==fields and canonical(manifest)==raw
                 and manifest["schema"]=="hepta.hia.worker-terminal-native-manifest.v1"
-                and manifest["profile"]==PROFILE and manifest["compiler_sha256"]==COMPILER_SHA
+                and manifest["profile"]==selected["profile"] and manifest["compiler_sha256"]==compiler_sha
                 and manifest["cold_qualified"] is False and manifest["whole_stack_closure"] is False,
                 "manifest does not select the bounded development profile")
             paths={selected["manifest"]}
-            for key in ("policy_source","policy_image","compiler_input","compiler_output","compiler_receipt"):
+            members=("policy_source","policy_image","compiler_input","compiler_output","compiler_receipt")
+            if installed:members+=("manager_installation",)
+            for key in members:
                 row=manifest[key]
                 require(type(row) is dict and set(row)=={"path","sha256"} and row["path"] not in paths,
                     "immutable manifest member overlaps")
@@ -240,7 +253,7 @@ class Native:
                 "compile_input":manifest["compiler_input"]["path"],
                 "compile_output":manifest["compiler_output"]["path"]}
             self.pin=SOURCE_SHA
-            self.image=Image(self.row,self.inputs)
+            self.image=Image(self.row,self.inputs,compiler_sha)
             self.inputs.recheck()
         except BaseException:
             self.close()

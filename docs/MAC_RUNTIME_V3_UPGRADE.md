@@ -84,6 +84,25 @@ A new narrow pass never relabels an earlier broader discovery failure, and an
 unknown original request is retained without replay. The new candidate still
 needs full v3 discovery and a genuine configuration receipt.
 
+## Retaining the ordinary predecessor observer
+
+The candidate may add `hia_legacy_observation` only when its complete ten-field
+profile equals the Worker profile in the actual before configuration. The
+selector has exactly `schema`, `profile` and `profile_sha256`; its fixed schema
+and retained `61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8`
+catalog select the Runtime's ordinary predecessor observation path. The full
+canonical profile digest, original resource bounds, canonical paths and Linux
+host binding must pass. A self-consistent alternate profile or a claimed
+historical receipt cannot replace the actual before profile.
+
+An existing observer must remain unchanged. Removing or rebinding it is refused.
+The controller state directory and all host settings, including SSH destination,
+native namespace, execution mode and permissions, remain part of the unchanged
+non-HIA configuration. This selector grants no new process, lease, repair or
+source-file access. The Runtime still requires a matching original native job
+record before returning its original result. Observing a few retained jobs does
+not establish complete populated-state or rollback compatibility.
+
 ## Maintenance admission and recovery owner
 
 Before any effect, the helper checks independently reviewed maintenance

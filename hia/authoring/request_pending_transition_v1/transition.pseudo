@@ -1,0 +1,96 @@
+# Private typed transition policy for one original pending metadata record.
+# The surrounding snapshot owner retains deadline, lock, table and content custody.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if length(s)<32 or load(s,8)!=1:
+        return INVALID
+    magic=load(s,0)
+    if magic==COUNT_REQUEST:
+        if length(s)!=32:
+            return INVALID
+        return changed_count(s,o)
+    if magic!=TRANSITION_REQUEST or length(s)!=576 or load(s,16)>1 or load(s,24)!=0:
+        return INVALID
+    if valid_record(s,64)==0:
+        return INVALID
+    present=load(s,16)
+    if present!=0:
+        if valid_record(s,320)==0:
+            return INVALID
+    else:
+        at=320
+        while at<576:
+            if byte(s,at)!=0:
+                return INVALID
+            at=at+1
+    if equal(s,32,64,32)==0:
+        return reply(o,1,0,0)
+    if present==0:
+        reply(o,0,2,0)
+        put(o,24+load(s,200)*8,1)
+        put(o,48,1)
+        return 64
+    same=equal(s,64,320,176)
+    if same!=0 and equal(s,240,496,80)!=0:
+        return reply(o,0,0,0)
+    if equal(s,96,352,104)==0 or equal(s,208,464,16)==0:
+        return reply(o,2,0,0)
+    old_state=load(s,456)
+    new_state=load(s,200)
+    if old_state!=0 and new_state==0:
+        return reply(o,0,1,0)
+    if old_state!=0 and same==0:
+        return reply(o,3,0,0)
+    reply(o,0,3,0)
+    put(o,24+old_state*8,MAXIMUM)
+    at=24+new_state*8
+    put(o,at,get(o,at)+1)
+    return 64
+
+def changed_count(s:readbuf,o:mutbuf) -> u32:
+    prior=load(s,16)
+    change=load(s,24)
+    if change<SIGN:
+        if prior>MAXIMUM-change:
+            return reply(o,4,0,0)
+        return reply(o,0,4,prior+change)
+    amount=0-change
+    if prior<amount:
+        return reply(o,4,0,0)
+    return reply(o,0,4,prior-amount)
+
+def valid_record(s:readbuf,at:u64) -> u64:
+    size=load(s,at+64)
+    if size==0 or size>64 or load(s,at+136)>2 or load(s,at+160)>1:
+        return 0
+    if load(s,at+160)==0 and load(s,at+168)!=0:
+        return 0
+    if load(s,at+192)>4294967295 or load(s,at+200)>4294967295:
+        return 0
+    i=0
+    while i<64:
+        value=byte(s,at+72+i)
+        if i<size:
+            if value!=95 and (value<97 or value>122):
+                return 0
+        elif value!=0:
+            return 0
+        i=i+1
+    return 1
+
+def equal(s:readbuf,left:u64,right:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        if byte(s,left+at)!=byte(s,right+at):
+            return 0
+        at=at+1
+    return 1
+
+def reply(o:mutbuf,status:u64,action:u64,value:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,action)
+    put(o,56,value)
+    return 64

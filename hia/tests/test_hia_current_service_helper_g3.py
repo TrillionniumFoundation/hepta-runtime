@@ -3,6 +3,7 @@
 import ast
 import copy
 import json
+import os
 from pathlib import Path
 import sys
 import shutil
@@ -156,6 +157,83 @@ class G3HelperControls(unittest.TestCase):
         self.assertEqual(options['--g3-generations'], str(f.owner._core.generations))
         self.assertEqual(options['--expected-runtime-commit'], f.owner.runtime_tuple['commit'])
 
+    def test_child_processes_release_only_the_admitted_parent_output_scopes(self):
+        f = self.fixture()
+        f.owner.area = f.owner._core.area = f.outer
+        selections = ('HIA_COMPILER_MODULE_V4_OUTPUT', 'HIA_COMPILER_MODULE_V5_OUTPUT')
+        ambient = {**{key: str(f.outer) for key in selections},
+                   'PATH': os.environ.get('PATH', ''),
+                   'HIA_COMPILER_OTHER_OUTPUT': '/unrelated/selection',
+                   'HIA_HELPER_CONTROL': 'preserved'}
+        child = ('import json, os, sys; keys = ' + repr(selections) + '; '
+                 'before = {key: os.environ.get(key) for key in keys}; '
+                 'os.environ.update({key: sys.argv[1] for key in keys}); '
+                 'print(json.dumps({"before": before, "after": {key: os.environ[key] for key in keys}, '
+                 '"other": os.environ["HIA_COMPILER_OTHER_OUTPUT"], '
+                 '"control": os.environ["HIA_HELPER_CONTROL"]}))')
+        f.owner._recheck.reset_mock()
+        with mock.patch.dict(os.environ, ambient, clear=True):
+            for stage in ('actor', 'helper'):
+                with self.subTest(stage=stage):
+                    environment = helper.child_environment(f.owner)
+                    self.assertEqual(environment, {key: value for key, value in ambient.items()
+                                                   if key not in selections})
+                    area = f.area / (stage + '-compiler')
+                    result = dispatch.execute(f.area, stage,
+                        [sys.executable, '-I', '-B', '-c', child, str(area)], f.area, 600,
+                        env=environment)
+                    observed = json.loads((f.area / (stage + '.stdout')).read_bytes())
+                    self.assertEqual(observed, {'before': dict.fromkeys(selections),
+                        'after': dict.fromkeys(selections, str(area)),
+                        'other': ambient['HIA_COMPILER_OTHER_OUTPUT'],
+                        'control': ambient['HIA_HELPER_CONTROL']})
+                    self.assertEqual(result['returncode'], 0)
+                    self.assertEqual(result['timeout_seconds'], 600)
+                    self.assertIs(result['timed_out'], False)
+                    self.assertEqual(dict(os.environ), ambient)
+        self.assertEqual(f.owner._recheck.call_count, 4)
+
+    def test_child_environment_refuses_foreign_or_missing_parent_selections(self):
+        f = self.fixture()
+        f.owner.area = f.owner._core.area = f.outer
+        selections = ('HIA_COMPILER_MODULE_V4_OUTPUT', 'HIA_COMPILER_MODULE_V5_OUTPUT')
+        for key in selections:
+            for value in (None, '', str(f.construction), str(f.outer) + '/'):
+                with self.subTest(key=key, value=value):
+                    environment = dict.fromkeys(selections, str(f.outer))
+                    if value is None:
+                        del environment[key]
+                    else:
+                        environment[key] = value
+                    with mock.patch.dict(os.environ, environment, clear=True):
+                        with self.assertRaisesRegex(ValueError, 'parent output selection differs'):
+                            helper.child_environment(f.owner)
+                        self.assertEqual(dict(os.environ), environment)
+
+    def test_child_environment_rechecks_parent_area_and_admission(self):
+        f = self.fixture()
+        f.owner.area = f.owner._core.area = f.outer
+        environment = dict.fromkeys(
+            ('HIA_COMPILER_MODULE_V4_OUTPUT', 'HIA_COMPILER_MODULE_V5_OUTPUT'), str(f.outer))
+        with mock.patch.dict(os.environ, environment, clear=True):
+            f.owner._core.area = f.construction
+            with self.assertRaisesRegex(ValueError, 'parent output scope differs'):
+                helper.child_environment(f.owner)
+            f.owner._core.area = f.outer
+            alias = f.root / 'parent-alias'
+            alias.symlink_to(f.outer, target_is_directory=True)
+            f.owner.area = f.owner._core.area = alias
+            with self.assertRaisesRegex(ValueError, 'parent output scope differs'):
+                helper.child_environment(f.owner)
+            f.owner.area = f.owner._core.area = f.outer
+            for failures in ([ValueError('parent custody changed')],
+                             [None, ValueError('parent custody changed')]):
+                with self.subTest(recheck=len(failures)):
+                    f.owner._recheck.side_effect = failures
+                    with self.assertRaisesRegex(ValueError, 'parent custody changed'):
+                        helper.child_environment(f.owner)
+                    self.assertEqual(dict(os.environ), environment)
+
     def test_cached_adapter_and_driver_substitutes_are_not_executed(self):
         f = self.fixture()
         fake = types.SimpleNamespace(load_profile=mock.Mock(side_effect=AssertionError('cache executed')))
@@ -193,6 +271,15 @@ class G3HelperControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'admitted G3 compiler'):
             dispatch.selected_service_helper(ROOT, owner)
         owner._recheck.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'admitted current G3 compiler'):
+            helper.child_environment(owner)
+        owner._recheck.assert_not_called()
+        f = self.fixture()
+        f.owner._v2 = False
+        f.owner._recheck.reset_mock()
+        with self.assertRaisesRegex(ValueError, 'admitted current G3 compiler'):
+            helper.child_environment(f.owner)
+        f.owner._recheck.assert_not_called()
 
     def test_full_lineage_changes_change_immutable_identity(self):
         f = self.fixture()

@@ -22,11 +22,26 @@ import unittest
 
 ARCHIVE_SHA = "65bfc0b02f7cdd9d0ca7774d3c474566132179b14713f64e7b72742b678a41f5"
 LEGACY_START_SHA = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec"
-CURRENT_START_SHA = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
-CLOSURE_SHA = "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c"
+CURRENT_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
+CLOSURE_SHA = "5dab2fadc1183f55ee1156faf89618cf0c20575bb331e6bca40c115d26901bed"
 PREVIOUS_START_SHA = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
 PREVIOUS_CLOSURE_SHA = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
 PREVIOUS_HELPER_SHA = "60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
+RETAINED_START_SHA = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
+RETAINED_CLOSURE_SHA = "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c"
+RETAINED_HELPER_SHA = "16f9f5dc69829c936d11643c0a9cf7dc7c75b48d1e3a304d935f793d674a0b67"
+PRE_DIAGNOSTIC_START_SHA = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
+PRE_DIAGNOSTIC_CLOSURE_SHA = "136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67"
+PRE_DIAGNOSTIC_HELPER_SHA = "e3e8d59204a61eefe0ba58bbbcd853ee5a8208ebcb3f50f00535da29933eb8fc"
+SINGLE_COMPILER_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
+SINGLE_COMPILER_CLOSURE_SHA = "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5"
+SINGLE_COMPILER_HELPER_SHA = "4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86"
+PRE_INSTALLED_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
+PRE_INSTALLED_CLOSURE_SHA = "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc"
+PRE_INSTALLED_HELPER_SHA = "d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
+PRE_COMPATIBILITY_START_SHA = CURRENT_START_SHA
+PRE_COMPATIBILITY_CLOSURE_SHA = "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5"
+PRE_COMPATIBILITY_HELPER_SHA = "262facb9f27121bfa38191e258f0440a0e5fa804dd288b868da2e22267300166"
 PROFILE = {
     "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
     "qualified_current_start_helper_sha256": CURRENT_START_SHA,
@@ -35,6 +50,20 @@ PROFILE = {
 }
 PREVIOUS_PROFILE = dict(PROFILE, qualified_current_start_helper_sha256=PREVIOUS_START_SHA,
                         qualified_current_start_closure_sha256=PREVIOUS_CLOSURE_SHA)
+RETAINED_PROFILE = dict(PROFILE, qualified_current_start_helper_sha256=RETAINED_START_SHA,
+                        qualified_current_start_closure_sha256=RETAINED_CLOSURE_SHA)
+PRE_DIAGNOSTIC_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=PRE_DIAGNOSTIC_START_SHA,
+    qualified_current_start_closure_sha256=PRE_DIAGNOSTIC_CLOSURE_SHA)
+SINGLE_COMPILER_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=SINGLE_COMPILER_START_SHA,
+    qualified_current_start_closure_sha256=SINGLE_COMPILER_CLOSURE_SHA)
+PRE_INSTALLED_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=PRE_INSTALLED_START_SHA,
+    qualified_current_start_closure_sha256=PRE_INSTALLED_CLOSURE_SHA)
+PRE_COMPATIBILITY_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=PRE_COMPATIBILITY_START_SHA,
+    qualified_current_start_closure_sha256=PRE_COMPATIBILITY_CLOSURE_SHA)
 INPUTS = {
     "inputs/installed/source/src/mcp/runtime/jobs.rs":
         "be63d9bb9aabd49229ec36cf1b97fa302369322edb85128ff750145f90e89440",
@@ -81,6 +110,32 @@ def run_suite(label, case, result_class, reports):
                     output, diagnostic = child.communicate(timeout=1)
                     self.stream.writeln("original child stdout=" + repr(output))
                     self.stream.writeln("original child stderr=" + repr(diagnostic))
+                else:
+                    # This remains our unreaped direct child. Retain bounded
+                    # progress facts before the original fixture cleanup; no
+                    # signal, wait, retry or test deadline is introduced.
+                    for name in ("stat", "wchan", "syscall"):
+                        try:
+                            fd = os.open("/proc/" + str(child.pid) + "/" + name,
+                                os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK)
+                            try:
+                                raw = os.read(fd, 4097)
+                            finally:
+                                os.close(fd)
+                            self.stream.writeln("original child " + name + "="
+                                + repr(raw[:4096]) + " complete=" + str(len(raw) <= 4096))
+                        except OSError as error:
+                            self.stream.writeln("original child " + name
+                                + " unavailable errno=" + repr(error.errno))
+                    for name in ("request.json", "runner.py", "launch.json", "owner-intent.json"):
+                        path = fixture.job / name
+                        try:
+                            info = path.stat(follow_symlinks=False)
+                            self.stream.writeln("original staged " + name + " bytes="
+                                + str(info.st_size) + " inode=" + str(info.st_ino))
+                        except OSError as error:
+                            self.stream.writeln("original staged " + name
+                                + " unavailable errno=" + repr(error.errno))
 
     stream = io.StringIO()
     begin = time.monotonic()
@@ -96,6 +151,279 @@ def run_suite(label, case, result_class, reports):
               "log_sha256": sha(stream.getvalue().encode())}
     reports.append(report)
     return report
+
+
+BASELINE_FAILURE_OBSERVER = r"""import base64, hashlib, json, os, pathlib, stat, subprocess, sys, time, types, unittest
+
+EXPECTED_TEST_SHA = "a6c9355669db6d55ab8678bdb4f96f37d445f1b83709815504a98f906c6167fd"
+PREFIX = b"RETIREMENT_BASELINE_CHILD_DIAGNOSTICS "
+MAX_STREAM = 65536
+MAX_TOTAL = 131072
+MAX_CHILDREN = 64
+MISSING = object()
+
+
+class FailureObserver:
+    def __init__(self, source_path):
+        self.source_path = str(source_path)
+        self.records = []
+        self.failures = []
+        self.errors = []
+        self.children = {}
+        self.restores = []
+        self.remaining = MAX_TOTAL
+        self.hooks = []
+        self.emitted = False
+
+    def error(self, operation, error):
+        try:
+            if len(self.errors) < 32:
+                try:
+                    message = repr(error)[:2048]
+                except Exception:
+                    message = type(error).__name__
+                self.errors.append({"operation": operation, "error": message})
+        except Exception:
+            pass
+
+    def stream(self, value, complete):
+        if value is None:
+            return {"kind": "none", "complete": False, "retained_bytes": 0}
+        kind = "text-return-value" if isinstance(value, str) else "bytes-return-value"
+        if not isinstance(value, (str, bytes)):
+            return {"kind": type(value).__name__, "complete": False,
+                    "unavailable": "unexpected communicate result"}
+        count = len(value)
+        bounded = value[:MAX_STREAM]
+        raw = bounded.encode("utf-8", "surrogatepass") if isinstance(value, str) else bounded
+        entirely_encoded = count <= MAX_STREAM
+        total_bytes = len(raw) if entirely_encoded else (count if isinstance(value, bytes) else None)
+        retained = raw[:min(MAX_STREAM, self.remaining)]
+        self.remaining -= len(retained)
+        full = entirely_encoded and len(retained) == len(raw)
+        return {"kind": kind, "units": count, "total_bytes": total_bytes,
+                "encoding": "utf-8-surrogatepass" if isinstance(value, str) else "bytes",
+                "sha256": hashlib.sha256(raw).hexdigest() if full else None,
+                "data_base64": base64.b64encode(retained).decode("ascii"),
+                "retained_bytes": len(retained), "complete": bool(complete and full),
+                "truncated": not full}
+
+    def paths(self, fixture, error):
+        result = {}
+        root = getattr(fixture, "root", None)
+        if not isinstance(root, pathlib.Path) or not root.is_absolute():
+            return {"unavailable": "fixture root unavailable"}
+        for name in ("root", "ready", "release", "job"):
+            path = getattr(fixture, name, None)
+            if not isinstance(path, pathlib.Path) or not path.is_relative_to(root):
+                result[name] = {"unavailable": "path outside original fixture"}
+                continue
+            text = str(path)
+            if len(text) > 1024:
+                result[name] = {"unavailable": "path exceeds diagnostic bound"}
+                continue
+            row = {"path": text}
+            try:
+                value = path.lstat()
+                row["exists"] = True
+                row["stat"] = {key: getattr(value, key) for key in
+                               ("st_dev", "st_ino", "st_mode", "st_nlink",
+                                "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")}
+            except OSError as exc:
+                row.update(exists=None, errno=exc.errno)
+            result[name] = row
+        trace = error[2]
+        while trace is not None:
+            frame = trace.tb_frame
+            if frame.f_code.co_filename == self.source_path and frame.f_code.co_name == "wait_file":
+                path = frame.f_locals.get("path")
+                timeout = frame.f_locals.get("timeout")
+                if isinstance(path, pathlib.Path) and path.is_relative_to(root) and len(str(path)) <= 1024:
+                    result["failed_barrier"] = {"path": str(path),
+                         "original_timeout": timeout if type(timeout) in (int, float) else None}
+            trace = trace.tb_next
+        return result
+
+    def retain_child(self, child, test_name, cleanup_code):
+        identity = id(child)
+        if identity in self.children:
+            return
+        if len(self.children) >= MAX_CHILDREN:
+            self.error("child", RuntimeError("diagnostic child bound reached"))
+            return
+        if not isinstance(child, subprocess.Popen):
+            self.error("child", TypeError("not an original Popen child"))
+            return
+        record = {"test": test_name, "pid": child.pid,
+                  "returncode_at_failure_cached": child.returncode,
+                  "liveness_at_failure": "not independently observed",
+                  "sampled_monotonic_ns": time.monotonic_ns(),
+                  "communicate_calls": 0, "cleanup_observed": False}
+        self.children[identity] = child
+        self.records.append(record)
+        original = child.communicate
+        previous = vars(child).get("communicate", MISSING)
+        self.restores.append((child, previous))
+        def retained_communicate(*args, **kwargs):
+            if sys._getframe(1).f_code is not cleanup_code or record["communicate_calls"]:
+                return original(*args, **kwargs)
+            record["communicate_calls"] += 1
+            record["returncode_before_original_communicate"] = child.returncode
+            # This is solely the original caller's invocation, with its original
+            # arguments and deadline. The observer never waits or sends a signal.
+            try:
+                value = original(*args, **kwargs)
+            except BaseException as exc:
+                try:
+                    record.update(cleanup_observed=True, returncode=child.returncode,
+                                  communicate_exception=type(exc).__name__,
+                                  exception=str(exc)[:2048], complete=False)
+                    if isinstance(exc, subprocess.TimeoutExpired):
+                        record["stdout"] = self.stream(exc.output, False)
+                        record["stderr"] = self.stream(exc.stderr, False)
+                except Exception as observe_error:
+                    self.error("communicate exception observation", observe_error)
+                raise
+            try:
+                record.update(cleanup_observed=True, returncode=child.returncode)
+                record["stdout"] = self.stream(value[0], True)
+                record["stderr"] = self.stream(value[1], True)
+                record["complete"] = (type(child.returncode) is int
+                                      and record["stdout"]["complete"]
+                                      and record["stderr"]["complete"])
+            except Exception as exc:
+                self.error("communicate result observation", exc)
+            return value
+        child.communicate = retained_communicate
+
+    def capture(self, test, error, kind):
+        fixture = getattr(test, "f", None)
+        if len(self.failures) >= 32:
+            self.error("failure", RuntimeError("diagnostic failure bound reached"))
+            return
+        name = test.id()[:1024]
+        row = {"test": name, "kind": kind, "exception": str(error[1])[:2048],
+               "paths": self.paths(fixture, error)}
+        self.failures.append(row)
+        if fixture is None:
+            row["children_unavailable"] = True
+            return
+        cleanup = getattr(fixture, "cleanup", None)
+        cleanup_code = getattr(getattr(cleanup, "__func__", None), "__code__", None)
+        if cleanup_code is None or cleanup_code.co_filename != self.source_path:
+            row["cleanup_unavailable"] = True
+            return
+        for child in getattr(fixture, "children", ()):
+            self.retain_child(child, name, cleanup_code)
+
+    def install(self):
+        for name in ("addFailure", "addError"):
+            original = getattr(unittest.TextTestResult, name)
+            self.hooks.append((name, original))
+            def observed(result, test, *args, _original=original, _name=name):
+                value = _original(result, test, *args)
+                error = args[-1]
+                if error is not None:
+                    try:
+                        self.capture(test, error, _name)
+                    except Exception as exc:
+                        self.error("failure observation", exc)
+                return value
+            setattr(unittest.TextTestResult, name, observed)
+
+    def restore(self):
+        for name, original in reversed(self.hooks):
+            setattr(unittest.TextTestResult, name, original)
+        self.hooks.clear()
+        for child, previous in reversed(self.restores):
+            if previous is MISSING:
+                delattr(child, "communicate")
+            else:
+                child.communicate = previous
+        self.restores.clear()
+
+    def emit(self):
+        if not self.failures and not self.errors:
+            return
+        try:
+            value = {"schema": "hepta.retirement-baseline-failure-diagnostics.v1",
+                     "scope": "original failure only; no extra wait, signal or retry",
+                     "source_sha256": EXPECTED_TEST_SHA, "source_path": self.source_path,
+                     "failures": self.failures, "children": self.records, "errors": self.errors,
+                     "all_streams_complete": bool(self.records) and all(
+                         row.get("complete") is True for row in self.records)}
+            raw = json.dumps(value, sort_keys=True, ensure_ascii=True).encode()
+            if len(raw) > 1 << 20:
+                raw = json.dumps({"schema": value["schema"], "complete": False,
+                                  "unavailable": "diagnostic serialization bound exceeded"}).encode()
+            data = PREFIX + raw + b"\n"
+            offset = 0
+            while offset < len(data):
+                count = os.write(2, data[offset:])
+                if count <= 0:
+                    raise OSError("diagnostic write made no progress")
+                offset += count
+            self.emitted = True
+        except Exception as exc:
+            # Diagnostic output failure never replaces the original test result.
+            self.error("diagnostic output", exc)
+
+
+def main():
+    path = pathlib.Path(sys.argv[1])
+    assert path.is_absolute() and path.resolve(strict=True) == path
+    before = path.lstat()
+    assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size < 1 << 20
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    def identity(value): return tuple(getattr(value, key) for key in fields)
+    try:
+        assert identity(os.fstat(fd)) == identity(before)
+        parts = []
+        remaining = before.st_size + 1
+        while remaining:
+            block = os.read(fd, min(65536, remaining))
+            if not block:
+                break
+            parts.append(block)
+            remaining -= len(block)
+        raw = b"".join(parts)
+        assert len(raw) == before.st_size
+        assert identity(os.fstat(fd)) == identity(path.lstat()) == identity(before)
+    finally:
+        os.close(fd)
+    assert hashlib.sha256(raw).hexdigest() == EXPECTED_TEST_SHA
+    observer = FailureObserver(path)
+    module = types.ModuleType("__main__")
+    module.__file__ = str(path)
+    module.__package__ = None
+    module.__spec__ = None
+    module.__cached__ = None
+    old_main = sys.modules["__main__"]
+    old_argv = sys.argv
+    old_path = sys.path[:]
+    sys.argv = [str(path)]
+    sys.path[0] = str(path.parent)
+    sys.modules["__main__"] = module
+    observer.install()
+    try:
+        # Execute the verified frozen bytes, including their original __main__.
+        exec(compile(raw, str(path), "exec"), module.__dict__)
+    finally:
+        try:
+            observer.restore()
+        except Exception as exc:
+            observer.error("restore", exc)
+        sys.modules["__main__"] = old_main
+        sys.argv = old_argv
+        sys.path[:] = old_path
+        observer.emit()
+
+
+if __name__ == "__main__":
+    main()
+"""
 
 
 def main():
@@ -115,6 +443,16 @@ def main():
     assert sha(sources["start"].encode()) == CURRENT_START_SHA
     previous_helper = payload["previous_qualified_v2_helper"]
     assert sha(previous_helper.encode()) == PREVIOUS_HELPER_SHA
+    retained_helper = payload["retained_qualified_v2_helper"]
+    assert sha(retained_helper.encode()) == RETAINED_HELPER_SHA
+    pre_diagnostic_helper = payload["pre_diagnostic_qualified_v2_helper"]
+    assert sha(pre_diagnostic_helper.encode()) == PRE_DIAGNOSTIC_HELPER_SHA
+    single_compiler_helper = payload["single_compiler_qualified_v2_helper"]
+    assert sha(single_compiler_helper.encode()) == SINGLE_COMPILER_HELPER_SHA
+    pre_installed_helper = payload["pre_installed_qualified_v2_helper"]
+    assert sha(pre_installed_helper.encode()) == PRE_INSTALLED_HELPER_SHA
+    pre_compatibility_helper = payload["pre_compatibility_qualified_v2_helper"]
+    assert sha(pre_compatibility_helper.encode()) == PRE_COMPATIBILITY_HELPER_SHA
     reports = []
     with tempfile.TemporaryDirectory(prefix="hepta-retirement-qualification-") as temporary:
         # macOS's default /var TMPDIR is a symlink. The original build also
@@ -141,7 +479,8 @@ def main():
         # Its report/log are the new run's original files, never a synthetic
         # replacement assembled from the candidate helper's results.
         original_run = subprocess.run(
-            [sys.executable, str(root / "inputs/test_retirement_v2.py")],
+            [sys.executable, "-c", BASELINE_FAILURE_OBSERVER,
+             str(root / "inputs/test_retirement_v2.py")],
             cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, timeout=90)
         original_report = json.loads((root / "inputs/OFFLINE_RETIREMENT_V2.json").read_bytes())
@@ -295,14 +634,123 @@ def main():
                 self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
 
             def test_current_management_refuses_new_previous_v2_and_mixed_consumer_tuples(self):
-                variants = [dict(self.query, **PREVIOUS_PROFILE)]
+                variants = [dict(self.query, **PREVIOUS_PROFILE),
+                            dict(self.query, **RETAINED_PROFILE),
+                            dict(self.query, **PRE_DIAGNOSTIC_PROFILE),
+                            dict(self.query, **dict(RETAINED_PROFILE,
+                                qualified_current_start_helper_sha256=PREVIOUS_START_SHA))]
                 for key in ("qualified_current_start_helper_sha256",
                             "qualified_current_start_closure_sha256"):
                     variants.append(dict(self.query, **{key: PREVIOUS_PROFILE[key]}))
+                    variants.append(dict(self.query, **{key: PRE_DIAGNOSTIC_PROFILE[key]}))
                 for query in variants:
                     with self.subTest(query=query):
                         self.refused(self.retire(query))
                         self.assertFalse(self.f.job.exists())
+
+            def test_retained_transport_v2_keeps_original_bytes_identity_and_consumer_tuple(self):
+                retained_query = dict(self.query, **RETAINED_PROFILE)
+                code = baseline.PRIVATE + "\n" + retained_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, retained_query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                identity = (path.stat().st_dev, path.stat().st_ino)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in RETAINED_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in RETAINED_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.late_start(), before)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_pre_diagnostic_v2_keeps_original_bytes_identity_and_consumer_tuple(self):
+                original_query = dict(self.query, **PRE_DIAGNOSTIC_PROFILE)
+                code = baseline.PRIVATE + "\n" + pre_diagnostic_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, original_query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                identity = (path.stat().st_dev, path.stat().st_ino)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in PRE_DIAGNOSTIC_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in PRE_DIAGNOSTIC_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.late_start(), before)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_single_compiler_v2_requires_existing_fence_and_keeps_exact_identity(self):
+                original_query = dict(self.query, **SINGLE_COMPILER_PROFILE)
+                self.refused(self.retire(original_query))
+                self.assertFalse(self.f.job.exists())
+                code = baseline.PRIVATE + "\n" + single_compiler_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, original_query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                identity = (path.stat().st_dev, path.stat().st_ino)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in SINGLE_COMPILER_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in SINGLE_COMPILER_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.late_start(), before)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_pre_installed_v2_requires_existing_fence_and_keeps_exact_identity(self):
+                original_query = dict(self.query, **PRE_INSTALLED_PROFILE)
+                self.refused(self.retire(original_query))
+                self.assertFalse(self.f.job.exists())
+                code = baseline.PRIVATE + "\n" + pre_installed_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, original_query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                identity = (path.stat().st_dev, path.stat().st_ino)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in PRE_INSTALLED_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in PRE_INSTALLED_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.late_start(), before)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
 
             def test_current_compiled_terminal_setup_has_no_workload_effect_before_fence(self):
                 self.good(self.retire())
@@ -346,6 +794,45 @@ sys.addaudithook(retirement_no_workload_effect)
                     with self.subTest(field=field):
                         query = dict(self.query)
                         query[field] = LEGACY_START_SHA
+                        self.refused(self.retire(query))
+                        self.assertFalse(self.f.job.exists())
+
+            def test_pre_compatibility_fence_keeps_exact_original_bytes_and_identity(self):
+                query = dict(self.query, **PRE_COMPATIBILITY_PROFILE)
+                code = baseline.PRIVATE + "\n" + pre_compatibility_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+                          "st_size", "st_mtime_ns", "st_ctime_ns")
+                identity = tuple(getattr(path.stat(), key) for key in fields)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in PRE_COMPATIBILITY_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in PRE_COMPATIBILITY_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(tuple(getattr(path.stat(), key) for key in fields), identity)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_pre_compatibility_tuple_cannot_create_a_new_or_mixed_fence(self):
+                variants = [dict(self.query, **PRE_COMPATIBILITY_PROFILE)]
+                for key, replacement in (
+                        ("qualified_current_start_helper_sha256", PREVIOUS_START_SHA),
+                        ("qualified_current_start_closure_sha256", "f" * 64),
+                        ("qualified_legacy_start_helper_sha256", CURRENT_START_SHA)):
+                    variants.append(dict(self.query, **dict(PRE_COMPATIBILITY_PROFILE,
+                                                             **{key: replacement})))
+                for query in variants:
+                    with self.subTest(query=query):
                         self.refused(self.retire(query))
                         self.assertFalse(self.f.job.exists())
 

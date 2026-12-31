@@ -302,19 +302,13 @@ async fn empty_argv_readiness_does_not_retry_any_proc_errno() {
 		libc::EIO,
 	] {
 		let samples = Cell::new(0);
-		let result = waiting(
-			&owned,
-			&anchor,
-			&exact,
-			Instant::now() + Duration::from_secs(5),
-			&cancel,
-			&stop,
-		)
-		.run_with(|_| {
-			samples.set(samples.get() + 1);
-			Err(std::io::Error::from_raw_os_error(errno).into())
-		})
-		.await;
+		let deadline = Instant::now() + Duration::from_millis(30);
+		let result = waiting(&owned, &anchor, &exact, deadline, &cancel, &stop)
+			.run_with(|_| {
+				samples.set(samples.get() + 1);
+				Err(std::io::Error::from_raw_os_error(errno).into())
+			})
+			.await;
 		assert_eq!(
 			result
 				.err()
@@ -325,6 +319,12 @@ async fn empty_argv_readiness_does_not_retry_any_proc_errno() {
 			Some(errno)
 		);
 		assert_eq!(samples.get(), 1);
+		assert!(Instant::now() >= deadline);
+		assert!(!owned.terminal().await.unwrap());
+		assert!(owned.child.lock().await.stdin.is_some());
+		assert_eq!(activity.active(), 1);
+		assert!(owned.identity.get().is_none());
+		assert!(!owned.approved.load(Ordering::Acquire));
 	}
 	dispose(owned, activity).await;
 }
@@ -495,4 +495,207 @@ async fn empty_argv_readiness_rejects_a_mismatch_even_when_the_same_child_exits(
 	assert!(owned.identity.get().is_none());
 	assert!(!owned.approved.load(Ordering::Acquire));
 	dispose(owned, activity).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn identity_read_failure_after_original_exit_finishes_without_live_approval() {
+	let (owned, exact, activity) = fixture().await;
+	let anchor = empty(&exact);
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let samples = Cell::new(0);
+	let result = waiting(
+		&owned,
+		&anchor,
+		&exact,
+		Instant::now() + Duration::from_secs(10),
+		&cancel,
+		&stop,
+	)
+	.run_with(|pid| {
+		assert_eq!(pid, owned.pid);
+		assert!(owned.child.try_lock().is_err());
+		samples.set(samples.get() + 1);
+		let fd = owned.pidfd.as_ref().unwrap().as_raw_fd();
+		assert_eq!(
+			unsafe {
+				libc::syscall(
+					libc::SYS_pidfd_send_signal,
+					fd,
+					libc::SIGKILL,
+					std::ptr::null::<libc::siginfo_t>(),
+					0,
+				)
+			},
+			0
+		);
+		await_exited_without_reaping(&owned);
+		Err(std::io::Error::from_raw_os_error(libc::ENOENT).into())
+	})
+	.await;
+	let identity_stored = owned.identity.get().is_some();
+	let approved = owned.approved.load(Ordering::Acquire);
+	dispose(owned, activity).await;
+	let ready = result.expect("the exact owned terminal child needs no live process identity");
+	assert!(ready.terminal);
+	assert!(ready.identity.is_none());
+	assert_eq!(samples.get(), 1);
+	assert!(!identity_stored);
+	assert!(!approved);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn identity_read_failure_waits_for_the_original_child_without_resampling() {
+	let (owned, exact, activity) = fixture().await;
+	let anchor = empty(&exact);
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let (release, released) = tokio::sync::oneshot::channel();
+	let mut release = Some(release);
+	let original = owned.clone();
+	let exited = tokio::spawn(async move {
+		released.await.unwrap();
+		tokio::task::yield_now().await;
+		let fd = original.pidfd.as_ref().unwrap().as_raw_fd();
+		assert_eq!(
+			unsafe {
+				libc::syscall(
+					libc::SYS_pidfd_send_signal,
+					fd,
+					libc::SIGKILL,
+					std::ptr::null::<libc::siginfo_t>(),
+					0,
+				)
+			},
+			0
+		);
+		await_exited_without_reaping(&original);
+	});
+	let samples = Cell::new(0);
+	let result = waiting(
+		&owned,
+		&anchor,
+		&exact,
+		Instant::now() + Duration::from_secs(10),
+		&cancel,
+		&stop,
+	)
+	.run_with(|pid| {
+		assert_eq!(pid, owned.pid);
+		assert!(owned.child.try_lock().is_err());
+		samples.set(samples.get() + 1);
+		release.take().unwrap().send(()).unwrap();
+		Err(std::io::Error::from_raw_os_error(libc::ENOENT).into())
+	})
+	.await;
+	exited.await.unwrap();
+	let identity_stored = owned.identity.get().is_some();
+	let approved = owned.approved.load(Ordering::Acquire);
+	dispose(owned, activity).await;
+	let ready = result.expect("only the original child's actual exit resolves unreadable identity");
+	assert!(ready.terminal);
+	assert!(ready.identity.is_none());
+	assert_eq!(samples.get(), 1);
+	assert!(!identity_stored);
+	assert!(!approved);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn unreadable_live_original_child_keeps_pipes_and_custody_at_deadline() {
+	let (owned, _, activity) = fixture().await;
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let deadline = Instant::now() + Duration::from_millis(30);
+	let result = wait_terminal_after_identity_loss(&owned, deadline, &cancel, &stop).await;
+	let still_live = !owned.terminal().await.unwrap();
+	let stdin_retained = owned.child.lock().await.stdin.is_some();
+	let active = activity.active();
+	let identity_stored = owned.identity.get().is_some();
+	let approved = owned.approved.load(Ordering::Acquire);
+	dispose(owned, activity).await;
+	assert!(result.is_err());
+	assert!(still_live);
+	assert!(stdin_retained);
+	assert_eq!(active, 1);
+	assert!(!identity_stored);
+	assert!(!approved);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn terminal_only_wait_rejects_missing_original_handles_without_touching_pipes() {
+	let (mut owned, _, activity) = fixture().await;
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let saved = Arc::get_mut(&mut owned).unwrap().pidfd.take();
+	let no_fd = wait_terminal_after_identity_loss(
+		&owned,
+		Instant::now() + Duration::from_secs(5),
+		&cancel,
+		&stop,
+	)
+	.await;
+	Arc::get_mut(&mut owned).unwrap().pidfd = saved;
+	let pid = owned.pid;
+	Arc::get_mut(&mut owned).unwrap().pid = 0;
+	let no_pid = wait_terminal_after_identity_loss(
+		&owned,
+		Instant::now() + Duration::from_secs(5),
+		&cancel,
+		&stop,
+	)
+	.await;
+	Arc::get_mut(&mut owned).unwrap().pid = pid;
+	let still_live = !owned.terminal().await.unwrap();
+	let stdin_retained = owned.child.lock().await.stdin.is_some();
+	let active = activity.active();
+	let identity_stored = owned.identity.get().is_some();
+	let approved = owned.approved.load(Ordering::Acquire);
+	dispose(owned, activity).await;
+	assert!(no_fd.is_err());
+	assert!(no_pid.is_err());
+	assert!(still_live);
+	assert!(stdin_retained);
+	assert_eq!(active, 1);
+	assert!(!identity_stored);
+	assert!(!approved);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn terminal_only_wait_keeps_original_cancellation_while_child_lock_is_held() {
+	let (owned, _, activity) = fixture().await;
+	let mut refused = Vec::new();
+	for pool_stop in [false, true] {
+		let cancel = CancellationToken::new();
+		let stop = CancellationToken::new();
+		let child = owned.child.lock().await;
+		let mut pending = Box::pin(wait_terminal_after_identity_loss(
+			&owned,
+			Instant::now() + Duration::from_secs(5),
+			&cancel,
+			&stop,
+		));
+		std::future::poll_fn(|context| {
+			assert!(pending.as_mut().poll(context).is_pending());
+			std::task::Poll::Ready(())
+		})
+		.await;
+		if pool_stop {
+			stop.cancel();
+		} else {
+			cancel.cancel();
+		}
+		refused.push(pending.await.is_err());
+		assert!(child.stdin.is_some());
+		drop(child);
+	}
+	let still_live = !owned.terminal().await.unwrap();
+	let active = activity.active();
+	let identity_stored = owned.identity.get().is_some();
+	let approved = owned.approved.load(Ordering::Acquire);
+	dispose(owned, activity).await;
+	assert_eq!(refused, vec![true, true]);
+	assert!(still_live);
+	assert_eq!(active, 1);
+	assert!(!identity_stored);
+	assert!(!approved);
 }

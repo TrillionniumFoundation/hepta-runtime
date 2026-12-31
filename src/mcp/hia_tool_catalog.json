@@ -2182,7 +2182,7 @@
     },
     {
       "name": "hia_candidate",
-      "description": "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.",
+      "description": "Create an isolated candidate by importing source, explicitly migrating through a declared hosted adapter, or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. Migration binds the exact original source artifact, adapter, legacy profile and target canonical Core version. It retains the original adapter relation separately from admission and proves no behavioral equivalence. Selected native or producer modes reject migration without fallback. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2327,6 +2327,226 @@
                   "base_program",
                   "patch_schema",
                   "patch"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "upgrade_core_to_v6"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v6"
+                  },
+                  "legacy_profile": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "closed-ssa-integer-byte-resources-bulk-64-v2"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "upgrade_core_to_v7"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v7"
+                  },
+                  "legacy_profile": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "closed-ssa-integer-byte-resources-bulk-64-v2"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "import_legacy_composite_v2"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v6"
+                  },
+                  "legacy_profile": {
+                    "type": "null"
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "upgrade_core_v8_to_v9"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v9"
+                  },
+                  "legacy_profile": {
+                    "type": "null"
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
                 ],
                 "additionalProperties": false
               }
@@ -4469,6 +4689,7 @@
                             "complete_native_rederivation",
                             "independent_safe_core_machine_validation",
                             "independent_scalar_call_supplied_elf_validation",
+                            "independent_borrowed_word64_supplied_elf_validation",
                             "independent_scalar_call_core_equivalence",
                             "independent_selfhost_scalar_shared_validation",
                             "independent_selfhost_scalar_leaf_validation",
@@ -4783,7 +5004,8 @@
                 "enum": [
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                 ]
               },
               "typed_scalar_workspace_profile": {
@@ -5959,6 +6181,7 @@
                                   "complete_native_rederivation",
                                   "independent_safe_core_machine_validation",
                                   "independent_scalar_call_supplied_elf_validation",
+                                  "independent_borrowed_word64_supplied_elf_validation",
                                   "independent_scalar_call_core_equivalence",
                                   "independent_selfhost_scalar_shared_validation",
                                   "independent_selfhost_scalar_leaf_validation",
@@ -6273,7 +6496,8 @@
                       "enum": [
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                       ]
                     },
                     "typed_scalar_workspace_profile": {
@@ -7441,6 +7665,7 @@
                                         "complete_native_rederivation",
                                         "independent_safe_core_machine_validation",
                                         "independent_scalar_call_supplied_elf_validation",
+                                        "independent_borrowed_word64_supplied_elf_validation",
                                         "independent_scalar_call_core_equivalence",
                                         "independent_selfhost_scalar_shared_validation",
                                         "independent_selfhost_scalar_leaf_validation",
@@ -7753,7 +7978,8 @@
                             "enum": [
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                             ]
                           }
                         },
@@ -8794,7 +9020,8 @@
                 "enum": [
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                 ]
               },
               "target_triple": {
@@ -9045,7 +9272,8 @@
                       "enum": [
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                       ]
                     },
                     "target_triple": {
@@ -9287,7 +9515,8 @@
                             "enum": [
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                             ]
                           },
                           "target_triple": {

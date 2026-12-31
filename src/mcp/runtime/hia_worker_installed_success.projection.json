@@ -1,0 +1,92 @@
+{
+  "schema": "hepta.hia.legacy-installed-success-source-projection.v1",
+  "profile": "same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1",
+  "manager_scope": "system-manager-installed-gateway-legacy-success-v1",
+  "installation_profile": "same-boot-system-manager-installed-gateway-development-v1",
+  "start": {
+    "source_bytes": 53371,
+    "source_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
+    "output_bytes": 53371,
+    "output_sha256": "9938e38427fa10014608e8b8a86e07931f6748ef4a946f94f27b1731567b09fd",
+    "patches": [
+      {
+        "before": "if req.get(\"hia_worker_terminal\") is not None and leader_drain_error is None and rc != 0:\n",
+        "after": "if req.get(\"hia_worker_terminal\") is not None and leader_drain_error is None and rc == 0:\n"
+      },
+      {
+        "before": "if req.get(\"hia_worker_terminal\") is not None and \"hia_terminal\" in terminal and rc != 0:\n",
+        "after": "if req.get(\"hia_worker_terminal\") is not None and \"hia_terminal\" in terminal and rc == 0:\n"
+      }
+    ]
+  },
+  "sources": {
+    "manager": {
+      "source_bytes": 65053,
+      "source_sha256": "b33d6205793ac01daf17968e24d05417468538e98eff2cd73ef8568894443ff2",
+      "output_bytes": 65080,
+      "output_sha256": "220879e875379532014a6afe9d4c2e24c725b16664e6972addca6a0f7a0cfed5",
+      "patches": [
+        {
+          "before": "INSTALLED_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_PROFILE = \"same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1\"\nINSTALLATION_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\""
+        },
+        {
+          "before": "INSTALLED_SCOPE = \"system-manager-installed-gateway-v1\"",
+          "after": "INSTALLED_SCOPE = \"system-manager-installed-gateway-legacy-success-v1\""
+        },
+        {
+          "before": "PROFILE_SCOPES={'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1': 'system-manager-owned-parent-success-sudo-n-v1'}",
+          "after": "PROFILE_SCOPES={INSTALLED_PROFILE: INSTALLED_SCOPE}"
+        },
+        {
+          "before": "and config[\"profile\"] == INSTALLED_PROFILE and config[\"state_root\"]",
+          "after": "and config[\"profile\"] == INSTALLATION_PROFILE and config[\"state_root\"]"
+        },
+        {
+          "before": "START_SHA256='befcd7774b5a8d8fcb6e930f950a617451cf88c6bf8d60507a4426b533ac78e8'",
+          "after": "START_SHA256='9938e38427fa10014608e8b8a86e07931f6748ef4a946f94f27b1731567b09fd'"
+        }
+      ]
+    },
+    "native": {
+      "source_bytes": 13031,
+      "source_sha256": "b54c54c03ef1c9a57f9f0ca8d8f12acf3353f47340ce85ef8ee89507b534799b",
+      "output_bytes": 13053,
+      "output_sha256": "56a75b0e8a39b932b67cd45ecc2bba5f685e069a8fe39545279e078f2eadaf9e",
+      "patches": [
+        {
+          "before": "PROFILE='same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1'",
+          "after": "PROFILE='same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1'"
+        },
+        {
+          "before": "INSTALLED_GATEWAY_PROFILE=\"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_GATEWAY_PROFILE=\"same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1\""
+        },
+        {
+          "before": "COMPILER_PROFILES={'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1': 'b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96'}",
+          "after": "COMPILER_PROFILES={'same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1': 'b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96'}"
+        }
+      ]
+    },
+    "custody": {
+      "source_bytes": 62302,
+      "source_sha256": "5f72bf58c12a17b2bd10b4c768dc84d0e619a13203f8a015d21770da8e051be0",
+      "output_bytes": 61002,
+      "output_sha256": "e5453f399b354f58ef2e205bd92eeeaf4a84d090b8664c2b22142eb1d0b764da",
+      "patches": [
+        {
+          "before": "_SUCCESS_PROFILE = 'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1'",
+          "after": "_SUCCESS_PROFILE = 'same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1'"
+        },
+        {
+          "before": "    require(manager.SUDO_PROFILE == _SUCCESS_PROFILE\n        and manager.PROFILE_SCOPES == {_SUCCESS_PROFILE: manager.SUDO_SCOPE}\n        and manager.SUDO_SCOPE == 'system-manager-owned-parent-success-sudo-n-v1'",
+          "after": "    require(manager.INSTALLED_PROFILE == _SUCCESS_PROFILE\n        and manager.PROFILE_SCOPES == {_SUCCESS_PROFILE: manager.INSTALLED_SCOPE}\n        and manager.INSTALLED_SCOPE == 'system-manager-installed-gateway-legacy-success-v1'\n        and manager.INSTALLATION_PROFILE == 'same-boot-system-manager-installed-gateway-development-v1'"
+        },
+        {
+          "before": "# Copyright 2026 Muvon Un Limited\n# Copyright 2026 TrillionniumFoundation\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Explicit v2 journal selection over the original keeper's unchanged policy.\n\nAppend after hia_worker_terminal_custody.py and before the manager extension.\nThis section retains the explicit v2 journal dependency closure; the\nsurrounding success bundle supplies its independent custody wire.\n\"\"\"\n_native_read_original_setup=setup\n_NativeReadOriginalKeeper=Keeper\n_NATIVE_READ_MODULES=('hepta.hia_loaded_source', 'hepta.hia_native_admission_io', 'hepta.hia_json_preflight_native', 'hepta.hia_installed_release_ledger_protocol', 'hepta.hia_installed_release_ledger_native', 'hepta.hia_installed_release_journal', 'hepta.hia_native_read_release_subject', 'hepta.hia_native_read_release_journal', 'hepta.hia_native_read_release_helper_ops')\n\ndef setup(sources):\n    _native_read_original_setup(sources)\n    require(core.REQUEST_SCHEMA==\"hepta.hia.worker-release-terminal-request.v2\"\n        and core.RESULT_SCHEMA==\"hepta.hia.worker-release-terminal-result.v2\"\n        and core.PROOF_SCHEMA==\"hepta.hia.worker-release-terminal-proof.v2\"\n        and core.HELPER_CONFIG_SCHEMA==\"hepta.hia.installed-release-ledger-helper-config.v2\"\n        and core.JOURNAL_MODULE==\"hepta.hia_native_read_release_journal\"\n        and core.JOURNAL_CLASS==\"NativeReadReleaseJournal\"\n        and tuple(core.MODULES)==_NATIVE_READ_MODULES,\n        \"native Read keeper requires its original explicit v2 dependency closure\")\n\nclass Keeper(_NativeReadOriginalKeeper):\n    @contextmanager\n    def journal(self):\n        with core.captured_sources(self.old,self.b,self.job.deadline) as (config,subject,image,modules,guard):\n            lp=modules[\"hepta.hia_installed_release_ledger_protocol\"]\n            policy=modules[\"hepta.hia_installed_release_ledger_native\"].NativeInstalledReleaseLedger(\n                image,config[\"policy_image\"][\"sha256\"],config[\"policy_source\"][\"sha256\"])\n            cls=modules[\"hepta.hia_native_read_release_journal\"].NativeReadReleaseJournal\n            with cls(config[\"journal_root\"],subject,config[\"authority_sha256\"],policy,create=False,\n                     **core._journal_domain_arguments(config,subject)) as journal:\n                guard()\n                yield config,journal,lp,guard\n                guard()\n                self.check()\n\n",
+          "after": "# Explicit Legacy journal selection for the new installed-success profile.\n# The original v1 capture, module inventory and journal constructor stay intact.\n_legacy_success_original_setup = setup\n_LEGACY_MODULES = ('hepta.hia_loaded_source', 'hepta.hia_native_admission_io',\n    'hepta.hia_json_preflight_native', 'hepta.hia_installed_release_ledger_protocol',\n    'hepta.hia_installed_release_ledger_native', 'hepta.hia_installed_release_journal',\n    'hepta.hia_installed_release_helper_ops')\n\n\ndef setup(sources):\n    _legacy_success_original_setup(sources)\n    require(core.REQUEST_SCHEMA == \"hepta.hia.worker-release-terminal-request.v1\"\n        and core.RESULT_SCHEMA == \"hepta.hia.worker-release-terminal-result.v1\"\n        and core.PROOF_SCHEMA == \"hepta.hia.worker-release-terminal-proof.v1\"\n        and tuple(core.MODULES) == _LEGACY_MODULES,\n        \"Legacy success keeper requires its original explicit v1 dependency closure\")\n\n"
+        }
+      ]
+    }
+  }
+}

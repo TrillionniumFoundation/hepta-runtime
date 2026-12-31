@@ -223,5 +223,124 @@ class PublicationStateTests(unittest.TestCase):
             ledger.validate_environment(self.root, value)
 
 
+    def append_revision(self, raw):
+        self.document.write_bytes(raw)
+        subject = self.commit("synthetic explicitly selected documentary revision")
+        self.record["schema"] = evidence.REVISION_SCHEMA
+        self.record.setdefault("revisions", []).append({
+            "publication": subject, "paths": ["docs/observation.json"]})
+        self.write_record()
+        return subject
+
+    def test_revision_keeps_original_binding_and_nonzero_replay_gate(self):
+        self.assertEqual(evidence.audit(self.root)["schema"], "hepta.runtime.public-evidence-state.v1")
+        subject = self.append_revision(b'{"observed_path":"/home/REDACTED_OPERATOR/new","note":"reviewed"}\n')
+        result = evidence.audit(self.root)
+        self.assertEqual(result["derivative_count"], 1)
+        self.assertEqual(result["schema"], "hepta.runtime.public-evidence-state.v2")
+        self.assertEqual(result["revised_derivative_count"], 1)
+        self.assertEqual(result["revisions"], self.record["revisions"])
+        for key in ("qualification_imported", "native_or_mcp_qualified", "production_activated"):
+            self.assertIs(result[key], False)
+        original = subprocess.run(
+            ["git", "-C", str(self.root), "show", self.source["commit"] + ":docs/observation.json"],
+            check=True, capture_output=True).stdout
+        state = evidence.check_retained_documentary_input(self.root, "docs/observation.json", original)
+        self.assertEqual(state["source_commit"], self.source["commit"])
+        self.assertEqual(state["publication_commit"], subject["commit"])
+        self.assertIs(state["original_execution_replayed"], False)
+        self.assertIs(state["qualification_imported"], False)
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "retained original differs"):
+            evidence.check_retained_documentary_input(
+                self.root, "docs/observation.json", self.document.read_bytes())
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(evidence.main(
+                ["--root", str(self.root), "--require-original-replay"]), 2)
+        self.assertEqual(json.loads(output.getvalue())["status"], "ORIGINAL_EVIDENCE_REQUIRED")
+
+    def test_revision_does_not_authorize_later_head_bytes(self):
+        self.append_revision(b'{"reviewed":"first"}\n')
+        self.document.write_bytes(b'{"unreviewed":"later"}\n')
+        self.commit("later source head without a selected documentary revision")
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "current public derivative differs"):
+            evidence.audit(self.root)
+
+    def test_revision_cannot_select_notice_or_unlisted_subject(self):
+        self.append_revision(b'{"reviewed":"first"}\n')
+        for name in (self.notice, "docs/unlisted.json"):
+            with self.subTest(path=name):
+                self.record["revisions"][0]["paths"] = [name]
+                self.write_record()
+                with self.assertRaisesRegex(evidence.EvidenceStateError, "original public derivative"):
+                    evidence.audit(self.root)
+
+    def test_revision_requires_exact_commit_tree_and_new_subject(self):
+        self.append_revision(b'{"reviewed":"first"}\n')
+        subject = deepcopy(self.record["revisions"][0]["publication"])
+        self.record["revisions"][0]["publication"]["tree"] = self.source["tree"]
+        self.write_record()
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "commit/tree binding differs"):
+            evidence.audit(self.root)
+        self.record["revisions"][0]["publication"] = deepcopy(self.publication)
+        self.write_record()
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "invalid documentary revision subject"):
+            evidence.audit(self.root)
+        self.record["revisions"][0]["publication"] = subject
+
+    def test_revision_cannot_restore_private_original_bytes(self):
+        original = subprocess.run(
+            ["git", "-C", str(self.root), "show", self.source["commit"] + ":docs/observation.json"],
+            check=True, capture_output=True).stdout
+        self.append_revision(original)
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "does not select new public bytes"):
+            evidence.audit(self.root)
+
+    def test_revision_cannot_change_selected_file_mode(self):
+        self.document.chmod(0o755)
+        self.append_revision(b'{"reviewed":"mode drift"}\n')
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "changes derivative kind"):
+            evidence.audit(self.root)
+
+    def test_ordered_revisions_bind_only_the_explicit_final_bytes(self):
+        self.append_revision(b'{"reviewed":"first"}\n')
+        latest = self.append_revision(b'{"reviewed":"second"}\n')
+        result = evidence.audit(self.root)
+        self.assertEqual(result["revised_derivative_count"], 1)
+        self.assertEqual(evidence.original_input_state(
+            self.root, "docs/observation.json")["publication_commit"], latest["commit"])
+        self.record["revisions"].pop()
+        self.write_record()
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "current public derivative differs"):
+            evidence.audit(self.root)
+
+    def test_revision_inventory_refuses_duplicates_unknown_fields_and_noop(self):
+        self.append_revision(b'{"reviewed":"first"}\n')
+        row = deepcopy(self.record["revisions"][0])
+        self.record["revisions"][0]["paths"] *= 2
+        self.write_record()
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "invalid documentary revision paths"):
+            evidence.audit(self.root)
+        self.record["revisions"][0] = dict(row, qualification_imported=True)
+        self.write_record()
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "invalid documentary revision fields"):
+            evidence.audit(self.root)
+        self.record["revisions"][0] = row
+        self.write_record()
+        self.append_revision(self.document.read_bytes())
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "does not select new public bytes"):
+            evidence.audit(self.root)
+
+    def test_required_commit_inputs_include_revisions_without_importing_results(self):
+        subject = self.append_revision(b'{"reviewed":"first"}\n')
+        expected = [self.source["commit"], self.publication["commit"], subject["commit"]]
+        self.assertEqual(evidence.required_commits(evidence.read_record(self.root)), expected)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(evidence.main(["--root", str(self.root), "--required-commits"]), 0)
+        self.assertEqual(output.getvalue().splitlines(), expected)
+        self.assertNotIn("PASS", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,9 +9,11 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import stat
 import struct
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -28,6 +30,162 @@ PREPARED_SPEC.loader.exec_module(prepared)
 
 def ref(raw, label="data-fixture"):
     return {"id": label, "sha256": integration.digest(raw), "uri": "hia://artifacts/" + label}
+
+
+class CompletePrivateSSHControls(unittest.TestCase):
+    @staticmethod
+    def arguments(root, **changes):
+        return SimpleNamespace(**{
+            "environment_profile": "private-local-ssh-v1",
+            "allow_private_local_sshd": True, "private_local_root": root,
+            "allow_disposable_sshd": False, "existing_dev_root": None,
+            "existing_dev_ssh_target": None, **changes})
+
+    def test_private_entry_needs_its_own_explicit_permission_and_no_mixed_profiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            args = self.arguments(root)
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            environment = {"PATH": "/usr/bin:/bin"}
+            with patch.object(integration.os, "getuid", return_value=1000), \
+                    patch.object(Path, "stat", return_value=owner):
+                self.assertEqual(integration.environment_workspace(args, environment), root)
+                for changes in ({"allow_private_local_sshd": False},
+                        {"allow_disposable_sshd": True}, {"existing_dev_root": root},
+                        {"existing_dev_ssh_target": "ssh://fixture@127.0.0.1:22"}):
+                    with self.subTest(changes=changes), self.assertRaisesRegex(
+                            RuntimeError, "private local SSH requires"):
+                        integration.environment_workspace(self.arguments(root, **changes), {
+                            "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"})
+            self.assertEqual(environment, {"PATH": "/usr/bin:/bin"})
+
+    def test_unselected_private_fields_cannot_enter_existing_or_hosted_routes(self):
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                       "RUNNER_TEMP": "/tmp"}
+        for profile in (integration.GITHUB_ENVIRONMENT, integration.EXISTING_DEV_ENVIRONMENT):
+            for changes in ({"allow_private_local_sshd": True, "private_local_root": None},
+                            {"allow_private_local_sshd": False, "private_local_root": Path("/tmp")}):
+                selected = self.arguments(None, environment_profile=profile, **changes)
+                with self.subTest(profile=profile, changes=changes), self.assertRaisesRegex(
+                        RuntimeError, "private local fields require"):
+                    integration.environment_workspace(selected, environment)
+
+    def test_private_root_rejects_foreign_owner_root_identity_writers_and_aliases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            args = self.arguments(root)
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            with patch.object(integration.os, "getuid", return_value=1000) as uid, \
+                    patch.object(Path, "stat", return_value=owner):
+                for label in ("root", "foreign", "group-write", "world-write"):
+                    uid.return_value, owner.st_uid, owner.st_mode = 1000, 1000, stat.S_IFDIR | 0o700
+                    if label == "root":
+                        uid.return_value = 0
+                    elif label == "foreign":
+                        owner.st_uid = 999
+                    else:
+                        owner.st_mode |= 0o020 if label == "group-write" else 0o002
+                    with self.subTest(label=label), self.assertRaisesRegex(
+                            RuntimeError, "current non-root user"):
+                        integration.environment_workspace(args, {})
+            linked = root / "linked"
+            linked.symlink_to(root)
+            for selected in (None, Path("relative"), linked):
+                with self.subTest(root=selected), self.assertRaisesRegex(
+                        RuntimeError, "canonical directory"):
+                    integration.environment_workspace(self.arguments(selected), {})
+
+    def test_private_profile_rejects_inherited_overrides_without_clearing_them(self):
+        selected = self.arguments(Path("/unreached-root"))
+        for name in ("HEPTA_HIA_AGENT_WORKER", "HEPTA_HIA_CONTROL_MANIFEST", "HIA_TRANSPORT_SELECTED"):
+            for value in ("", "/unselected"):
+                environment = {name: value}
+                with self.subTest(name=name, value=value), self.assertRaisesRegex(
+                        RuntimeError, "inherited producer overrides"):
+                    integration.environment_workspace(selected, environment)
+                self.assertEqual(environment, {name: value})
+
+    def test_public_private_options_reach_the_explicit_workspace_guard(self):
+        argv = ["--runtime", "/inert/runtime", "--runtime-source", "/inert/source",
+            "--hepta", "/inert/core", "--cold-report", "/inert/cold", "--output", "/inert/output",
+            "--expected-runtime-source", "1" * 40, "--expected-hepta-source", "2" * 40,
+            "--environment-profile", "private-local-ssh-v1", "--allow-private-local-sshd",
+            "--private-local-root", "/inert/private"]
+        fake_sys = SimpleNamespace(**vars(integration.sys))
+        fake_sys.flags, fake_sys.dont_write_bytecode = SimpleNamespace(isolated=1), True
+        with patch.object(integration, "sys", fake_sys), \
+                patch.object(integration, "environment_workspace",
+                    side_effect=RuntimeError("workspace guard reached")) as guard:
+            with self.assertRaisesRegex(RuntimeError, "workspace guard reached"):
+                integration.main(argv)
+        args, environment = guard.call_args.args
+        self.assertEqual(args.environment_profile, "private-local-ssh-v1")
+        self.assertIs(args.allow_private_local_sshd, True)
+        self.assertEqual(args.private_local_root, Path("/inert/private"))
+        self.assertIs(environment, os.environ)
+
+    def test_private_owner_is_selected_and_closed_after_start_or_cold_refusal(self):
+        for failure in ("start", "cold"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                runtime = root / "inert-runtime"
+                runtime.write_bytes(b"inert source-control fixture, never executed")
+                output = root / "output"
+                calls = []
+
+                class PrivateOwner:
+                    def start(self):
+                        calls.append("start")
+                        if failure == "start":
+                            raise RuntimeError("retained private start refusal")
+
+                    def close(self):
+                        calls.append("close")
+                        return []
+
+                owner = PrivateOwner()
+
+                def select(args, **kwargs):
+                    self.assertEqual(args.environment_profile, "private-local-ssh-v1")
+                    self.assertEqual(kwargs["runtime_source"], root)
+                    self.assertEqual(kwargs["private"], root / "output.private")
+                    self.assertEqual(kwargs["output"], output)
+                    calls.append("select")
+                    return owner
+
+                def cold(*args):
+                    calls.append("cold")
+                    raise RuntimeError("retained cold refusal")
+
+                support = SimpleNamespace(environment_ssh=select,
+                    source_identity=lambda *args: {"data_fixture_only": True},
+                    prepare_source_imports=lambda *args: [], admit_cold_compiler=cold)
+                fake_sys = SimpleNamespace(**vars(integration.sys))
+                fake_sys.flags, fake_sys.dont_write_bytecode = SimpleNamespace(isolated=1), True
+                fake_sys.path = list(integration.sys.path)
+                fake_sys.platform = "linux"
+                argv = ["--runtime", str(runtime), "--runtime-source", str(root),
+                    "--hepta", str(root), "--cold-report", str(root / "cold"), "--output", str(output),
+                    "--expected-runtime-source", "1" * 40, "--expected-hepta-source", "2" * 40,
+                    "--environment-profile", "private-local-ssh-v1", "--allow-private-local-sshd",
+                    "--private-local-root", str(root)]
+                old_umask = os.umask(0o077)
+                try:
+                    with patch.object(integration, "sys", fake_sys), \
+                            patch.object(integration.os, "uname", return_value=SimpleNamespace(machine="x86_64")), \
+                            patch.object(integration, "environment_workspace", return_value=root), \
+                            patch.object(integration, "preserved_environment", return_value={}), \
+                            patch.object(integration, "load_reviewed_support", return_value=support):
+                        self.assertEqual(integration.main(argv), 1)
+                finally:
+                    os.umask(old_umask)
+                self.assertEqual(calls, ["select", "start", *([] if failure == "start" else ["cold"]), "close"])
+                report = json.loads((output / "report.json").read_bytes())
+                self.assertEqual(report["status"], "HOLD")
+                self.assertEqual(report["cleanup_errors"], [])
+                self.assertEqual(report["error"]["message"], "retained private start refusal"
+                    if failure == "start" else "retained cold refusal")
+                self.assertIs(report["scope"]["generated_object_executed"], False)
 
 
 class SourceBoundaryTests(unittest.TestCase):

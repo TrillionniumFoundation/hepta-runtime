@@ -1566,3 +1566,191 @@ fn validation_cache_eviction_preserves_old_unknown_identity_and_accepts_new_keys
 	assert_eq!(graph_snapshot(first_root.path(), &first), before);
 	assert_eq!(outcome_at(first_root.path(), &first, None).unwrap(), None);
 }
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_private_root() -> tempfile::TempDir {
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+	root
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_search_only_ancestor_control(
+	open: fn(&Path) -> anyhow::Result<File>,
+	private: fn(&File) -> anyhow::Result<()>,
+) {
+	use std::os::fd::AsRawFd;
+	use std::os::unix::fs::MetadataExt;
+	assert_ne!(
+		unsafe { libc::geteuid() },
+		0,
+		"permission control requires an ordinary user"
+	);
+	let root = android_private_root();
+	let ancestor = root.path().join("search-only");
+	let leaf = ancestor.join("private");
+	fs::create_dir(&ancestor).unwrap();
+	fs::create_dir(&leaf).unwrap();
+	fs::set_permissions(&leaf, fs::Permissions::from_mode(0o700)).unwrap();
+	let original = leaf.metadata().unwrap();
+	let alias = root.path().join("alias");
+	symlink(&ancestor, &alias).unwrap();
+	fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o100)).unwrap();
+	let observed = (|| -> anyhow::Result<()> {
+		let refusal = File::open(&ancestor)
+			.err()
+			.ok_or_else(|| anyhow::anyhow!("ancestor unexpectedly readable"))?;
+		anyhow::ensure!(refusal.raw_os_error() == Some(libc::EACCES));
+		let directory = open(&leaf)?;
+		private(&directory)?;
+		let actual = directory.metadata()?;
+		anyhow::ensure!((actual.dev(), actual.ino()) == (original.dev(), original.ino()));
+		let flags = unsafe { libc::fcntl(directory.as_raw_fd(), libc::F_GETFL) };
+		anyhow::ensure!(
+			flags >= 0 && flags & libc::O_PATH == 0 && flags & libc::O_ACCMODE == libc::O_RDONLY
+		);
+		directory.sync_all()?;
+		anyhow::ensure!(open(&alias.join("private")).is_err());
+		anyhow::ensure!(open(Path::new("relative/private")).is_err());
+		let parent_traversal = PathBuf::from(format!(
+			"{}/search-only/../search-only/private",
+			root.path().display()
+		));
+		anyhow::ensure!(open(&parent_traversal).is_err());
+		fs::set_permissions(&leaf, fs::Permissions::from_mode(0o100))?;
+		anyhow::ensure!(
+			open(&leaf).is_err(),
+			"final directory read permission remains required"
+		);
+		Ok(())
+	})();
+	let restored_leaf = fs::set_permissions(&leaf, fs::Permissions::from_mode(0o700));
+	let restored_ancestor = fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o700));
+	restored_leaf.unwrap();
+	restored_ancestor.unwrap();
+	observed.unwrap();
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_noreplace_publication_control() {
+	use std::ffi::CString;
+	use std::os::unix::fs::MetadataExt;
+	let root = android_private_root();
+	let directory = File::open(root.path()).unwrap();
+	let pending = root.path().join("pending");
+	let occupied = root.path().join("occupied");
+	let bytes = b"complete original private publication";
+	for (path, raw) in [
+		(&pending, bytes.as_slice()),
+		(&occupied, b"original destination".as_slice()),
+	] {
+		let mut file = OpenOptions::new()
+			.write(true)
+			.create_new(true)
+			.mode(0o600)
+			.open(path)
+			.unwrap();
+		std::io::Write::write_all(&mut file, raw).unwrap();
+		file.sync_all().unwrap();
+	}
+	let held = File::open(&pending).unwrap();
+	let original = held.metadata().unwrap();
+	let destination_before = occupied.metadata().unwrap();
+	let from = CString::new("pending").unwrap();
+	let to = CString::new("occupied").unwrap();
+	assert_eq!(
+		rename_without_replacement(&directory, &from, &to)
+			.unwrap_err()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(fs::read(&occupied).unwrap(), b"original destination");
+	assert_eq!(occupied.metadata().unwrap().ino(), destination_before.ino());
+	assert_eq!(held.metadata().unwrap().ino(), original.ino());
+	let fresh = CString::new("published").unwrap();
+	rename_without_replacement(&directory, &from, &fresh).unwrap();
+	directory.sync_all().unwrap();
+	assert!(!pending.exists());
+	let published = root.path().join("published");
+	let metadata = published.metadata().unwrap();
+	assert_eq!(
+		(metadata.dev(), metadata.ino()),
+		(original.dev(), original.ino())
+	);
+	assert_eq!(metadata.mode() & 0o7777, 0o600);
+	assert_eq!(metadata.nlink(), 1);
+	assert_eq!(held.metadata().unwrap().ino(), metadata.ino());
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+	let mut descriptor_bytes = Vec::new();
+	std::io::Read::read_to_end(&mut held.try_clone().unwrap(), &mut descriptor_bytes).unwrap();
+	assert_eq!(descriptor_bytes, bytes);
+	let link = root.path().join("linked");
+	symlink(&occupied, &link).unwrap();
+	assert_eq!(
+		rename_without_replacement(&directory, &fresh, &CString::new("linked").unwrap())
+			.unwrap_err()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert!(fs::symlink_metadata(&link)
+		.unwrap()
+		.file_type()
+		.is_symlink());
+	assert_eq!(fs::read(&occupied).unwrap(), b"original destination");
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+	assert_ne!(unsafe { libc::geteuid() }, 0);
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o500)).unwrap();
+	let refused = rename_without_replacement(&directory, &fresh, &CString::new("denied").unwrap());
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+	assert_eq!(refused.unwrap_err().raw_os_error(), Some(libc::EACCES));
+	assert!(published.exists() && !root.path().join("denied").exists());
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_async_root_preserves_search_only_ancestors_and_readable_final_directory() {
+	android_search_only_ancestor_control(android_root_handle, private_dir);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_async_noreplace_preserves_inode_mode_and_existing_destination() {
+	android_noreplace_publication_control();
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_async_fresh_publish_is_create_only_and_cleans_only_staging() {
+	use std::os::unix::fs::MetadataExt;
+	let root = android_private_root();
+	let directory = File::open(root.path()).unwrap();
+	let value = json!({"complete": "original", "number": 17});
+	publish(&directory, "entry.json", &value).unwrap();
+	let path = root.path().join("entry.json");
+	let before = path.metadata().unwrap();
+	assert_eq!(before.mode() & 0o7777, 0o600);
+	assert_eq!(before.nlink(), 1);
+	let raw = fs::read(&path).unwrap();
+	assert_eq!(raw, serde_json::to_vec(&value).unwrap());
+	let loaded: serde_json::Value = read_json(&directory, "entry.json").unwrap();
+	assert_eq!(loaded, value);
+	assert!(publish(&directory, "entry.json", &json!({"complete": "different"})).is_err());
+	assert_eq!(fs::read(&path).unwrap(), raw);
+	assert_eq!(path.metadata().unwrap().ino(), before.ino());
+	assert!(publish(&directory, "oversize.json", &"x".repeat(MAX_RECORD_BYTES)).is_err());
+	assert!(!root.path().join("oversize.json").exists());
+	assert!(publish(&directory, "invalid\0name", &value).is_err());
+	symlink(&path, root.path().join("linked.json")).unwrap();
+	assert!(publish(&directory, "linked.json", &value).is_err());
+	assert!(fs::symlink_metadata(root.path().join("linked.json"))
+		.unwrap()
+		.file_type()
+		.is_symlink());
+	assert_eq!(fs::read(&path).unwrap(), raw);
+	assert!(fs::read_dir(root.path()).unwrap().all(|entry| !entry
+		.unwrap()
+		.file_name()
+		.to_string_lossy()
+		.starts_with(".publish-")));
+}

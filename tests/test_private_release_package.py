@@ -28,7 +28,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "deploy"), str(ROOT / "scripts")]
-import release_package as package
+import release_package_v2 as package
 import build_private_release as builder
 
 
@@ -43,6 +43,29 @@ def load_script(path, name):
     return module
 
 
+
+def captured_client_adapter(module, client):
+    original = module._release_package.load_http_client
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if not callable(actual) or not callable(getattr(actual, "call", None)):
+            raise AssertionError("selected captured HTTP Client interface missing")
+        return client
+    return patch.object(module._release_package, "load_http_client", side_effect=selected)
+
+
+def captured_recovery_adapter(module, reference):
+    original = module._release_package.load_operator_recovery
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if actual.SCHEMA != reference.SCHEMA:
+            raise AssertionError("selected recovery source interface differs")
+        for name in ("_run", "_system_service", "_controller_identity", "_roundtrip"):
+            setattr(actual, name, getattr(reference, name))
+        return actual
+    return patch.object(module._release_package, "load_operator_recovery", side_effect=selected)
+
+
 class PrivateReleasePackageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -52,6 +75,8 @@ class PrivateReleasePackageTests(unittest.TestCase):
         cls.source.mkdir()
         paths = {os.fsdecode(raw) for raw in git(ROOT, "ls-files", "-z", "--", "deploy").split(b"\0") if raw}
         paths.update(package.REQUIRED - {"bin/hepta-runtime", "bin/hepta-runtime-jobctl"})
+        paths.update(package.MODULE_SOURCE_PAYLOAD)
+        paths.update(getattr(package, "REVIEWED_PROGRAM_SOURCE_PAYLOAD", ()))
         paths.add("scripts/build_private_release.py")
         paths.add("Cargo.lock")
         for relative in sorted(paths):
@@ -521,7 +546,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.binary.write_bytes(b"changed")
         args = self.operator_arguments("install-operator-user.py") + ["--check-only"]
         with patch.object(sys, "argv", args), patch.object(module, "run") as run:
-            with self.assertRaises(package.ReleaseRefused):
+            with self.assertRaises(module._release_package.ReleaseRefused):
                 module.main()
         run.assert_not_called()
 
@@ -612,9 +637,10 @@ class PrivateReleasePackageTests(unittest.TestCase):
              patch.object(recovery, "_system_service", return_value=service), \
              patch.object(recovery, "_controller_identity", return_value=controller), \
              patch.object(recovery, "_roundtrip", return_value={"completed": True, "fixture": True}) as roundtrip, \
-             patch.object(module, "Client", Client), contextlib.redirect_stdout(io.StringIO()):
+             captured_recovery_adapter(module, recovery), \
+             captured_client_adapter(module, Client), contextlib.redirect_stdout(io.StringIO()):
             if mutate_before_final_use:
-                with self.assertRaises(package.ReleaseRefused):
+                with self.assertRaises(module._release_package.ReleaseRefused):
                     module.main()
             elif recovery_refused_after:
                 with self.assertRaisesRegex(RuntimeError, "HEPTA_EXPECTED_ROLLBACK_DRILL"):
@@ -677,7 +703,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run") as run:
-            with self.assertRaisesRegex(RuntimeError, "matrix source differs"):
+            with self.assertRaisesRegex(RuntimeError, "real-host matrix source differs from the selected package declaration"):
                 module.main()
         run.assert_not_called()
 
@@ -768,10 +794,10 @@ class PrivateReleasePackageTests(unittest.TestCase):
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run", run), patch.object(module.socket, "socket", return_value=Socket()), \
              patch.dict(sys.modules, {"runtime_http_acceptance": runtime_http_acceptance}), \
-             patch.object(runtime_http_acceptance, "Client", Client), \
+             captured_client_adapter(module, Client), \
              patch.object(module.subprocess, "run", cleanup), contextlib.redirect_stdout(io.StringIO()):
             if tamper_after_start:
-                with self.assertRaises(package.ReleaseRefused):
+                with self.assertRaises(module._release_package.ReleaseRefused):
                     module.main()
             else:
                 module.main()
@@ -988,6 +1014,186 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.assertNotIn("source_revision", report)
         self.assertFalse((home / ".config/hepta-runtime-operator/manifest.json").exists())
 
+
+
+    def reviewed_program_members(self):
+        module = load_script(ROOT / "src/mcp/runtime/hia_reviewed_program_host.py",
+                             "_package_reviewed_program_source_shape")
+        return set(module.SOURCE_PATHS) | {"tests/hia_reviewed_program_integration.py"}
+
+    def test_reviewed_program_complete_archive_runs_without_source_checkout(self):
+        expected = self.reviewed_program_members()
+        manifest = json.loads(self.manifest.read_bytes())
+        self.assertTrue(hasattr(package, "REVIEWED_PROGRAM_SOURCE_PAYLOAD"),
+                        "reviewed program package closure is not declared")
+        self.assertEqual(set(package.REVIEWED_PROGRAM_SOURCE_PAYLOAD), expected)
+        self.assertLessEqual(expected, set(manifest["files"]))
+        if "operator_client" in manifest:
+            contract = manifest["operator_client"]["reviewed_program"]
+            self.assertEqual(set(contract["runtime_members"]), expected)
+            self.assertFalse(contract["package_admission_authorizes_execution"])
+            self.assertFalse(contract["default_memfd_qualified"])
+            self.assertTrue(contract["producer_admission_requires_normal_sources"])
+            self.assertTrue(contract["execution_requires_root_owned_operator_and_fsverity_installation"])
+        before = package.inventory(self.bundle)
+        self.assertFalse((self.bundle / ".git").exists())
+        code = r"""
+import ast,contextlib,json,sys,time,types
+from pathlib import Path
+root=Path(sys.argv[1])
+entry=root/"deploy/worker-connected-verity/reviewed_program.py"
+module=types.ModuleType("_installed_reviewed_program_cli");module.__file__=str(entry)
+exec(compile(entry.read_bytes(),str(entry),"exec",dont_inherit=True),module.__dict__)
+resource,host=module.current_modules()
+deadline=time.monotonic()+10
+with contextlib.ExitStack() as held:
+    sources={name:held.enter_context(host.capture(str(root/name),
+        host.pin((root/name).read_bytes()),deadline)) for name in host.SOURCE_PATHS}
+    for name in ("START_CODE","PRIVATE_DIRECTORY_CODE","STATUS_CODE"):
+        ast.parse(host.extract(sources["src/mcp/runtime/jobs.rs"].decode(),name))
+    for name,raw in sources.items():
+        if name.endswith(".py"):ast.parse(raw)
+print(json.dumps({"sources":sorted(sources),"root":str(module.ROOT),
+    "native_executions":0,"service_changes":0},sort_keys=True))
+"""
+        completed = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(self.bundle)],
+            cwd=self.work, env={**os.environ, "PATH": "/no-external-commands"},
+            capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+        result = json.loads(completed.stdout)
+        self.assertEqual(set(result["sources"]), expected - {"tests/hia_reviewed_program_integration.py"})
+        self.assertEqual(result["root"], str(self.bundle))
+        self.assertEqual((result["native_executions"], result["service_changes"]), (0, 0))
+        for entry in ("deploy/worker-connected-verity/reviewed_program.py",
+                      "tests/hia_reviewed_program_integration.py"):
+            completed = subprocess.run([sys.executable, "-I", "-B", str(self.bundle / entry), "--help"],
+                cwd=self.work, env={**os.environ, "PATH": "/no-external-commands"},
+                capture_output=True, timeout=30)
+            self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+        self.assertEqual(before, package.inventory(self.bundle))
+        self.verify()
+
+    def test_reviewed_program_partial_manifest_group_is_refused(self):
+        original = self.manifest.read_bytes()
+        for relative in sorted(self.reviewed_program_members()):
+            with self.subTest(relative=relative):
+                path = self.bundle / relative
+                self.assertTrue(path.is_file(), "actual archive omitted " + relative)
+                raw, mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+                path.unlink()
+                self.rewrite_manifest(lambda value: value["files"].pop(relative))
+                try:
+                    with self.assertRaises(ValueError):
+                        self.verify()
+                finally:
+                    path.write_bytes(raw); path.chmod(mode)
+                    self.manifest.write_bytes(original)
+                    self.expected = package.digest(original)
+
+    def test_reviewed_program_changed_source_bytes_are_refused(self):
+        for relative in sorted(self.reviewed_program_members()):
+            with self.subTest(relative=relative):
+                path = self.bundle / relative
+                self.assertTrue(path.is_file(), "actual archive omitted " + relative)
+                raw = path.read_bytes()
+                path.write_bytes(raw + b"\n")
+                try:
+                    with self.assertRaises(ValueError):
+                        self.verify()
+                finally:
+                    path.write_bytes(raw)
+
+    def test_legacy_v2_without_reviewed_program_group_remains_admitted(self):
+        selected = self.reviewed_program_members()
+        self.assertLessEqual(selected, set(json.loads(self.manifest.read_bytes())["files"]))
+        for name in sorted(selected):
+            (self.bundle / name).unlink()
+        self.rewrite_manifest(lambda value: [value["files"].pop(name) for name in sorted(selected)])
+        for directory in sorted((p for p in self.bundle.rglob("*") if p.is_dir()),
+                                key=lambda p: len(p.parts), reverse=True):
+            if not any(directory.iterdir()):
+                directory.rmdir()
+        self.assertFalse((self.bundle / ".git").exists())
+        result = self.verify()
+        self.assertFalse(result["native_or_mcp_qualified"])
+        self.assertFalse(result["production_activated"])
+
+
+    def test_ubuntu_platform_entry_and_matrix_are_shipped_from_one_description(self):
+        expected = set(package.PLATFORM_SOURCE_PAYLOAD)
+        self.assertLessEqual(expected, set(json.loads(self.manifest.read_bytes())["files"]))
+        module = load_script(self.bundle / package.PLATFORM_ENTRY, "_installed_ubuntu_platform")
+        self.assertEqual(expected, set(module.PLATFORM["platform_payload"]))
+        self.assertEqual(package.platform_source_contract(
+            (self.bundle / package.PLATFORM_ENTRY).read_bytes()), module.PLATFORM)
+        before = package.inventory(self.bundle)
+        completed = subprocess.run(
+            [sys.executable, "-I", "-B", str(self.bundle / package.PLATFORM_ENTRY),
+             "describe", "--profile", module.PLATFORM["profile"]],
+            cwd=self.work, env={**os.environ, "PATH": "/no-external-commands"},
+            capture_output=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+        description = json.loads(completed.stdout)
+        self.assertEqual(description["platform"], module.PLATFORM)
+        self.assertFalse(description["platform"]["configuration_qualifies_worker"])
+        self.assertFalse(description["platform"]["configuration_qualifies_release_binary_consumer"])
+        self.assertEqual(before, package.inventory(self.bundle))
+        self.verify()
+
+    def test_ubuntu_platform_missing_entry_or_dependency_is_refused(self):
+        original = self.manifest.read_bytes()
+        for relative in package.PLATFORM_SOURCE_PAYLOAD:
+            with self.subTest(relative=relative):
+                path = self.bundle / relative
+                raw, mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+                path.unlink()
+                self.rewrite_manifest(lambda value: value["files"].pop(relative))
+                try:
+                    with self.assertRaises(ValueError):
+                        self.verify()
+                finally:
+                    path.write_bytes(raw); path.chmod(mode)
+                    self.manifest.write_bytes(original)
+                    self.expected = package.digest(original)
+
+
+    def test_current_hosted_adapter_is_shipped_with_explicit_hosted_contract(self):
+        expected = set(package.CURRENT_HOSTED_SOURCE_PAYLOAD)
+        self.assertEqual(expected, {"deploy/worker-current-hosted.py"})
+        self.assertLessEqual(expected, set(json.loads(self.manifest.read_bytes())["files"]))
+        raw = (self.bundle / package.CURRENT_HOSTED_ENTRY).read_bytes()
+        value = package.current_hosted_source_contract(raw)
+        self.assertEqual(value["PROFILE"], "linux-current-hosted-python-worker-v1")
+        self.assertFalse(value["SCOPE"]["native_hiaset01"])
+        self.assertFalse(value["SCOPE"]["installed_typed_mcp_qualified"])
+        before = package.inventory(self.bundle)
+        completed = subprocess.run(
+            [sys.executable, "-I", "-B", str(self.bundle / package.CURRENT_HOSTED_ENTRY),
+             "describe", "--profile", value["PROFILE"]],
+            cwd=self.work, env={**os.environ, "PATH": "/no-external-commands"},
+            capture_output=True, timeout=20)
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+        self.assertEqual(json.loads(completed.stdout)["scope"], value["SCOPE"])
+        self.assertEqual(before, package.inventory(self.bundle))
+        self.verify()
+
+    def test_current_hosted_adapter_cannot_be_omitted_or_claim_native_receipt(self):
+        relative = package.CURRENT_HOSTED_ENTRY
+        original = self.manifest.read_bytes()
+        path = self.bundle / relative
+        raw, mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+        path.unlink()
+        self.rewrite_manifest(lambda value: value["files"].pop(relative))
+        try:
+            with self.assertRaises(ValueError):
+                self.verify()
+        finally:
+            path.write_bytes(raw); path.chmod(mode)
+            self.manifest.write_bytes(original)
+            self.expected = package.digest(original)
+        with self.assertRaises(ValueError):
+            package.current_hosted_source_contract(
+                raw.replace(b'"native_receipt": False', b'"native_receipt": True'))
 
 if __name__ == "__main__":
     unittest.main()

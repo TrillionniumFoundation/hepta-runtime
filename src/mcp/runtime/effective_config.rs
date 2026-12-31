@@ -8,9 +8,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
+use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, ScalarCallExecutionProfile, TypedScalarWorkspaceProfile,
+	HostedScalarObjectProofProfile, ModuleSourceCapabilities, ScalarCallExecutionProfile,
+	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -35,7 +37,37 @@ struct EffectiveConfigSummary<'a> {
 	hosts: Vec<HostSummary<'a>>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	hia_worker: Option<HiaWorkerSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	hia_native_read: Option<HiaNativeReadSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	android_scalar: Option<AndroidScalarSummary>,
 	limits: SummaryLimits,
+}
+
+#[derive(Serialize)]
+struct AndroidScalarSummary {
+	profile: &'static str,
+	mode: &'static str,
+	scope: &'static str,
+	default_hia_contract_changed: bool,
+	device_execution_qualified: bool,
+	restart_business_retry: bool,
+}
+
+#[derive(Serialize)]
+struct HiaNativeReadSummary<'a> {
+	scope: &'static str,
+	host: &'a str,
+	implementation: &'static str,
+	subject_schema: &'static str,
+	tools: [&'static str; 1],
+	artifact_resource_read: bool,
+	request_bytes: u64,
+	native_process_seconds: u64,
+	worker_probe_performed: bool,
+	installed_identity_verified: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
 }
 
 #[derive(Serialize)]
@@ -46,6 +78,68 @@ struct HiaWorkerSummary<'a> {
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	module_profiles: Option<ModuleSourceCapabilities>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	ordinary_execution: Option<HiaOrdinaryExecutionSummary>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
+}
+
+/// The explicit source view is discovery only. It neither probes a target nor
+/// grants a current-process lease or Linux containment on a Mac host.
+#[derive(Serialize)]
+struct HiaOrdinaryExecutionSummary {
+	execution_mode: &'static str,
+	tools: &'static [&'static str],
+	source_availability_only: bool,
+	linux_cgroup_limits: bool,
+	detached_descendant_containment: bool,
+	native_execution_qualified: bool,
+}
+
+/// Configuration requirements only. No target, installation or authority is
+/// probed by this summary, and no configured selection qualifies execution.
+#[derive(Serialize)]
+struct HiaTerminalDeploymentSummary {
+	scope: &'static str,
+	profile: TerminalProfile,
+	manager_scope: Option<ManagerScope>,
+	required_platform: Platform,
+	required_architecture: &'static str,
+	required_execution_mode: ExecutionMode,
+	immutable_worker_release_required: bool,
+	original_release_ledger_required: bool,
+	same_boot_only: bool,
+	installed_gateway_required: bool,
+	job_observation_pool_compatible: bool,
+	lsm_execution_permission_required: bool,
+	target_prerequisites_observed: bool,
+	sealed_execution_qualified: bool,
+	whole_business_worker_qualified: bool,
+}
+
+impl HiaTerminalDeploymentSummary {
+	fn new(profile: TerminalProfile) -> Self {
+		let manager_scope = profile.manager_scope();
+		Self {
+			scope: "configured_terminal_requirements_only",
+			profile,
+			manager_scope,
+			required_platform: Platform::Linux,
+			required_architecture: "x86_64",
+			required_execution_mode: ExecutionMode::Operator,
+			immutable_worker_release_required: true,
+			original_release_ledger_required: true,
+			same_boot_only: true,
+			installed_gateway_required: profile.requires_installed_gateway(),
+			job_observation_pool_compatible: manager_scope.is_none(),
+			lsm_execution_permission_required: true,
+			target_prerequisites_observed: false,
+			sealed_execution_qualified: false,
+			whole_business_worker_qualified: false,
+		}
+	}
 }
 
 #[derive(Serialize)]
@@ -53,6 +147,7 @@ struct HiaProfileSummary {
 	worker_release: bool,
 	native_helpers: bool,
 	selfhost_compiler: bool,
+	selfhost_module: Option<SelfhostModuleProfile>,
 	selfhost_delivery: bool,
 	selfhost_execution: bool,
 	scalar_call_execution: Option<ScalarCallExecutionProfile>,
@@ -144,7 +239,9 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 	let hia_worker = config.hia_worker.as_ref().map(|profile| HiaWorkerSummary {
 		scope: "configured_profile_only",
 		host: &profile.host,
-		registered_contract: if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		registered_contract: if let Some(mode) = profile.execution_mode {
+			mode.as_str()
+		} else if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
 			"c703-native-v1"
 		} else {
 			"default"
@@ -155,6 +252,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			worker_release: profile.worker_release_manifest.is_some(),
 			native_helpers: profile.native_helpers_manifest.is_some(),
 			selfhost_compiler: profile.selfhost_compiler_manifest.is_some(),
+			selfhost_module: profile.selfhost_module_profile,
 			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
 			selfhost_execution: profile.selfhost_execution_profile.is_some(),
 			scalar_call_execution: profile.scalar_call_execution_profile,
@@ -164,7 +262,44 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
 		},
+		module_profiles: profile
+			.execution_mode
+			.is_none()
+			.then(SelfhostModuleProfile::source_capabilities),
+		ordinary_execution: profile
+			.execution_mode
+			.map(|mode| HiaOrdinaryExecutionSummary {
+				execution_mode: mode.as_str(),
+				tools: crate::mcp::hia_contract::MACOS_SCALAR_TOOLS,
+				source_availability_only: true,
+				linux_cgroup_limits: false,
+				detached_descendant_containment: false,
+				native_execution_qualified: false,
+			}),
+		terminal_deployment: config
+			.hia_worker_terminal
+			.as_ref()
+			.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
 	});
+	let hia_native_read = config
+		.hia_native_read
+		.as_ref()
+		.map(|profile| HiaNativeReadSummary {
+			scope: "configured_profile_only",
+			host: &profile.host,
+			implementation: "native-hia-read",
+			subject_schema: "hepta.hia.worker-release-subject.v2",
+			tools: ["hia_read"],
+			artifact_resource_read: true,
+			request_bytes: profile.limits.request_bytes,
+			native_process_seconds: profile.limits.native_process_seconds,
+			worker_probe_performed: false,
+			installed_identity_verified: false,
+			terminal_deployment: config
+				.hia_worker_terminal
+				.as_ref()
+				.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
+		});
 	// This DTO is an allowlist. Serializing RuntimeConfig and removing selected
 	// keys would expose new configuration fields by default. No digest is offered:
 	// even a hash of hidden policy can become an oracle for low-entropy secrets.
@@ -181,6 +316,15 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		},
 		hosts,
 		hia_worker,
+		hia_native_read,
+		android_scalar: config.android_scalar.as_ref().map(|selection| AndroidScalarSummary {
+			profile: super::android_scalar_runtime::PROFILE,
+			mode: selection.mode.as_str(),
+			scope: "configured_finite_device_adapter_only",
+			default_hia_contract_changed: false,
+			device_execution_qualified: false,
+			restart_business_retry: false,
+		}),
 		limits: SummaryLimits {
 			concurrent_execution: "unbounded_by_runtime",
 			maximum_summary_host_entries: MAX_HOST_ENTRIES,
@@ -219,3 +363,7 @@ pub fn effective_config(_params: EffectiveConfigParams) -> Result<String> {
 #[cfg(test)]
 #[path = "effective_config_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "effective_config_macos_tests.rs"]
+mod macos_tests;

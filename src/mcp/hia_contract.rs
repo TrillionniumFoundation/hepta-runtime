@@ -54,8 +54,56 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_slot_status",
 ];
 
+pub(super) const MACOS_SCALAR_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_scalar_slot",
+];
+const MACOS_SCALAR_CATALOG_BYTES: &[u8] =
+	include_bytes!("hia_tool_catalog_macos_arm64_scalar_v1.json");
+
+pub(super) const LINUX_OWNED_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+	"hia_slot_status",
+	"hia_owned_slot",
+	"hia_owned_observe",
+];
+const LINUX_OWNED_CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_linux_owned_v1.json");
+
+pub(super) fn linux_owned_declaration() -> &'static Value {
+	static SOURCE: OnceLock<Value> = OnceLock::new();
+	&SOURCE.get_or_init(|| {
+		serde_json::from_slice(LINUX_OWNED_CATALOG_BYTES)
+			.expect("embedded ordinary Linux owned catalog JSON")
+	})["execution_declaration"]
+}
+
+pub(super) fn registered_tool(name: &str) -> bool {
+	TOOLS.contains(&name) || MACOS_SCALAR_TOOLS.contains(&name) || LINUX_OWNED_TOOLS.contains(&name)
+}
+
+pub(super) fn macos_scalar_declaration() -> &'static Value {
+	static SOURCE: OnceLock<Value> = OnceLock::new();
+	&SOURCE.get_or_init(|| {
+		serde_json::from_slice(MACOS_SCALAR_CATALOG_BYTES)
+			.expect("embedded ordinary Mac catalog JSON")
+	})["execution_declaration"]
+}
+
 struct ToolSchemas {
 	description: String,
+	annotations: Value,
 	input: Arc<JsonObject>,
 	output: Arc<JsonObject>,
 }
@@ -84,6 +132,7 @@ fn parse_catalog_with_tools(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 				.expect("unsupported embedded HIA schema vocabulary");
 		}
 		let schemas = ToolSchemas {
+			annotations: tool["annotations"].clone(),
 			description: tool["description"]
 				.as_str()
 				.expect("HIA tool description")
@@ -119,7 +168,6 @@ fn catalog() -> &'static Catalog {
 	CATALOG.get_or_init(|| parse_catalog(CATALOG_BYTES))
 }
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
 pub(super) const RETAINED_61325_SHA256: &str =
 	"61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8";
 #[cfg(not(hia_c703_native_contract))]
@@ -156,10 +204,10 @@ pub(super) const RETAINED_EBE_SHA256: &str =
 const RETAINED_EBE_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ebe_v1.json");
 
 #[cfg(any(test, not(hia_c703_native_contract)))]
-pub(super) const RETAINED_6B680_SHA256: &str =
+pub(super) const RETAINED_6B68_SHA256: &str =
 	"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18";
 #[cfg(not(hia_c703_native_contract))]
-const RETAINED_6B680_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6b680_v1.json");
+const RETAINED_6B68_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6b68_v1.json");
 
 #[cfg(any(test, not(hia_c703_native_contract)))]
 pub(super) const RETAINED_28673_SHA256: &str =
@@ -173,9 +221,35 @@ pub(super) const RETAINED_82F8_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_82F8_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_82f8_v1.json");
 
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_E2F_SHA256: &str =
+	"e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_E2F_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_e2f_v1.json");
+
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_B23_SHA256: &str =
+	"b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_B23_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_b23_v1.json");
+
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_676_SHA256: &str =
+	"6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_676_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_676_v1.json");
+
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_12D_SHA256: &str =
+	"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_12D_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_12d_v1.json");
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
+	MacosScalar,
+	LinuxOwned,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained61325,
 	#[cfg(not(hia_c703_native_contract))]
@@ -189,15 +263,24 @@ enum ContractKind {
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEbe,
 	#[cfg(not(hia_c703_native_contract))]
-	Retained6b680,
+	Retained6b68,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained28673,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained82f8,
+	#[cfg(not(hia_c703_native_contract))]
+	RetainedE2f,
+	#[cfg(not(hia_c703_native_contract))]
+	RetainedB23,
+	#[cfg(not(hia_c703_native_contract))]
+	Retained676,
+	#[cfg(not(hia_c703_native_contract))]
+	Retained12d,
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
-/// A historical view is used only after reading an existing complete OwnerLock.
+/// Historical views require a complete retained owner or a separately pinned
+/// predecessor profile; observation still requires the original native binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ContractView {
 	kind: ContractKind,
@@ -210,15 +293,51 @@ impl ContractView {
 		}
 	}
 
+	pub(crate) fn macos_scalar() -> Self {
+		Self {
+			kind: ContractKind::MacosScalar,
+		}
+	}
+
+	pub(crate) fn linux_owned() -> Self {
+		Self {
+			kind: ContractKind::LinuxOwned,
+		}
+	}
+
+	pub(crate) fn is_linux_owned(self) -> bool {
+		self.kind == ContractKind::LinuxOwned
+	}
+
+	pub(crate) fn is_macos_scalar(self) -> bool {
+		self.kind == ContractKind::MacosScalar
+	}
+
+	pub(crate) fn contains_tool(self, name: &str) -> bool {
+		self.catalog().tools.contains_key(name)
+	}
+
+	/// Apply every selected HIA definition field; the default view is unchanged.
+	pub(super) fn project_tool(self, tool: &mut rmcp::model::Tool) -> Result<()> {
+		if !self.is_macos_scalar() && !self.is_linux_owned() {
+			return Ok(());
+		}
+		let schema = self
+			.catalog()
+			.tools
+			.get(tool.name.as_ref())
+			.context("tool is outside the selected ordinary execution catalog")?;
+		tool.title = Some(tool.name.replace('_', " ").to_uppercase());
+		tool.description = Some(schema.description.clone().into());
+		tool.input_schema = Arc::clone(&schema.input);
+		tool.output_schema = Some(Arc::clone(&schema.output));
+		tool.annotations = Some(serde_json::from_value(schema.annotations.clone())?);
+		Ok(())
+	}
+
 	pub(crate) fn for_retained_owner(digest: &str) -> Result<Self> {
 		if digest == catalog_sha256() {
 			return Ok(Self::current());
-		}
-		#[cfg(not(hia_c703_native_contract))]
-		if digest == RETAINED_61325_SHA256 {
-			return Ok(Self {
-				kind: ContractKind::Retained61325,
-			});
 		}
 		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_EF881_SHA256 {
@@ -251,9 +370,9 @@ impl ContractView {
 			});
 		}
 		#[cfg(not(hia_c703_native_contract))]
-		if digest == RETAINED_6B680_SHA256 {
+		if digest == RETAINED_6B68_SHA256 {
 			return Ok(Self {
-				kind: ContractKind::Retained6b680,
+				kind: ContractKind::Retained6b68,
 			});
 		}
 		#[cfg(not(hia_c703_native_contract))]
@@ -268,7 +387,44 @@ impl ContractView {
 				kind: ContractKind::Retained82f8,
 			});
 		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_E2F_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedE2f,
+			});
+		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_B23_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedB23,
+			});
+		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_676_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained676,
+			});
+		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_12D_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained12d,
+			});
+		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
+	}
+
+	/// The installed eleven-tool predecessor had ordinary native jobs, not
+	/// complete release owners. This view is unavailable to FrozenOwner parsing.
+	pub(crate) fn for_legacy_observation(digest: &str) -> Result<Self> {
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_61325_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained61325,
+			});
+		}
+		let _ = digest;
+		bail!("ordinary HIA predecessor is not a reviewed observation contract");
 	}
 
 	pub(crate) fn is_current(self) -> bool {
@@ -280,6 +436,7 @@ impl ContractView {
 	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => true,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEcba => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -287,13 +444,14 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5 => true,
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::RetainedEbe => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained6b680 => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained82f8 => true,
+			ContractKind::RetainedEbe
+			| ContractKind::Retained6b68
+			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
+			| ContractKind::RetainedB23
+			| ContractKind::Retained676
+			| ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 | ContractKind::RetainedEf881 => false,
 		}
@@ -315,12 +473,17 @@ impl ContractView {
 	pub(crate) fn permits_complete_pipeline_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained4a5 | ContractKind::RetainedEbe => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained6b680 | ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained82f8 => true,
+			ContractKind::Retained4a5
+			| ContractKind::RetainedEbe
+			| ContractKind::Retained6b68
+			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
+			| ContractKind::RetainedB23
+			| ContractKind::Retained676
+			| ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -329,12 +492,16 @@ impl ContractView {
 	pub(crate) fn permits_scalar_call_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe
-			| ContractKind::Retained6b680
-			| ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained82f8 => true,
+			| ContractKind::Retained6b68
+			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
+			| ContractKind::RetainedB23
+			| ContractKind::Retained676
+			| ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -345,8 +512,9 @@ impl ContractView {
 	pub(crate) fn permits_module_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained82f8 => true,
+			ContractKind::Retained82f8 | ContractKind::RetainedE2f | ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -355,6 +523,8 @@ impl ContractView {
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
+			ContractKind::MacosScalar => sha256(MACOS_SCALAR_CATALOG_BYTES),
+			ContractKind::LinuxOwned => sha256(LINUX_OWNED_CATALOG_BYTES),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 => RETAINED_61325_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
@@ -368,17 +538,37 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained6b680 => RETAINED_6B680_SHA256.to_owned(),
+			ContractKind::Retained6b68 => RETAINED_6B68_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained28673 => RETAINED_28673_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained82f8 => RETAINED_82F8_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedE2f => RETAINED_E2F_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedB23 => RETAINED_B23_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained676 => RETAINED_676_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained12d => RETAINED_12D_SHA256.to_owned(),
 		}
 	}
 
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
+			ContractKind::LinuxOwned => {
+				static LINUX: OnceLock<Catalog> = OnceLock::new();
+				LINUX.get_or_init(|| {
+					parse_catalog_with_tools(LINUX_OWNED_CATALOG_BYTES, LINUX_OWNED_TOOLS)
+				})
+			}
+			ContractKind::MacosScalar => {
+				static MACOS: OnceLock<Catalog> = OnceLock::new();
+				MACOS.get_or_init(|| {
+					parse_catalog_with_tools(MACOS_SCALAR_CATALOG_BYTES, MACOS_SCALAR_TOOLS)
+				})
+			}
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
@@ -434,12 +624,12 @@ impl ContractView {
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained6b680 => {
+			ContractKind::Retained6b68 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
-					assert_eq!(RETAINED_6B680_BYTES.len(), 451039);
-					assert_eq!(sha256(RETAINED_6B680_BYTES), RETAINED_6B680_SHA256);
-					parse_catalog_with_tools(RETAINED_6B680_BYTES, TOOLS)
+					assert_eq!(RETAINED_6B68_BYTES.len(), 451039);
+					assert_eq!(sha256(RETAINED_6B68_BYTES), RETAINED_6B68_SHA256);
+					parse_catalog_with_tools(RETAINED_6B68_BYTES, TOOLS)
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]
@@ -458,6 +648,42 @@ impl ContractView {
 					assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
 					assert_eq!(sha256(RETAINED_82F8_BYTES), RETAINED_82F8_SHA256);
 					parse_catalog_with_tools(RETAINED_82F8_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedE2f => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_E2F_BYTES.len(), 451950);
+					assert_eq!(sha256(RETAINED_E2F_BYTES), RETAINED_E2F_SHA256);
+					parse_catalog_with_tools(RETAINED_E2F_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedB23 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_B23_BYTES.len(), 451356);
+					assert_eq!(sha256(RETAINED_B23_BYTES), RETAINED_B23_SHA256);
+					parse_catalog_with_tools(RETAINED_B23_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained676 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_676_BYTES.len(), 451842);
+					assert_eq!(sha256(RETAINED_676_BYTES), RETAINED_676_SHA256);
+					parse_catalog_with_tools(RETAINED_676_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained12d => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_12D_BYTES.len(), 451805);
+					assert_eq!(sha256(RETAINED_12D_BYTES), RETAINED_12D_SHA256);
+					parse_catalog_with_tools(RETAINED_12D_BYTES, TOOLS)
 				})
 			}
 		}
@@ -486,6 +712,60 @@ pub(super) fn catalog_sha256() -> String {
 /// The real router uses the same build-selected contract as its schema validators.
 pub(super) fn description(name: &str) -> String {
 	catalog()
+		.tools
+		.get(name)
+		.map(|tool| tool.description.clone())
+		.unwrap_or_default()
+}
+
+pub(super) fn macos_scalar_input_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.input))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn macos_scalar_output_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.output))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn macos_scalar_description(name: &str) -> String {
+	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| tool.description.clone())
+		.unwrap_or_default()
+}
+
+pub(super) fn linux_owned_input_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::linux_owned()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.input))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn linux_owned_output_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::linux_owned()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.output))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn linux_owned_description(name: &str) -> String {
+	ContractView::linux_owned()
+		.catalog()
 		.tools
 		.get(name)
 		.map(|tool| tool.description.clone())
@@ -860,3 +1140,15 @@ mod complete_pipeline_contract_tests;
 #[cfg(all(test, not(hia_c703_native_contract)))]
 #[path = "hia_scalar_equivalence_contract_tests.rs"]
 mod scalar_equivalence_contract_tests;
+
+#[cfg(test)]
+#[path = "hia_contract_b23_retained_tests.rs"]
+mod b23_retained_tests;
+
+#[cfg(test)]
+#[path = "hia_contract_676_retained_tests.rs"]
+mod retained_676_tests;
+
+#[cfg(test)]
+#[path = "hia_current_catalog_tests.rs"]
+pub(super) mod current_catalog_tests;

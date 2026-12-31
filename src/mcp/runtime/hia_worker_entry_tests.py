@@ -178,6 +178,28 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
             self.assertEqual(result.returncode,0,result.stderr.decode(errors="replace"))
         finally:os.close(image)
+    def test_child_diagnostic_descriptors_are_closed_by_original_exec(self):
+        # A transport-only Python ELF verifies the descriptor boundary. It is
+        # neither an admitted selected Worker nor a production qualification.
+        image=scope["_hr_seal"](pathlib.Path("/proc/self/exe").resolve(strict=True).read_bytes())
+        selected=scope["HiaCapturedWorkerEntry"](image,os.dup(image),None,
+            "a"*64,"b"*64,"c"*64,time.monotonic()+10)
+        try:
+            selected.prepare_launch_diagnostic()
+            closed=(image,selected._launch_read,selected._launch_write)
+            self.assertTrue(all(type(fd) is int for fd in closed))
+            code=("import os,errno\nfor n in "+repr(closed)+":\n"
+                " try: os.fstat(n)\n except OSError as e: assert e.errno == errno.EBADF\n"
+                " else: raise AssertionError('private diagnostic descriptor escaped exec')\n"
+                "os.fstat("+str(selected.anchor)+")\n")
+            def before_exec():
+                close_image_on_exec(image)
+                selected.capture_child_launch_diagnostic()
+            result=subprocess.run(["python3","-B","-c",code],
+                executable=selected.executable,pass_fds=selected.inherited,
+                preexec_fn=before_exec,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+            self.assertEqual(result.returncode,0,result.stderr.decode(errors="replace"))
+        finally:selected.close()
     def test_complete_inventory_rejects_symlinks_and_special_objects(self):
         with tempfile.TemporaryDirectory(prefix="hia-entry-") as directory:
             path=pathlib.Path(directory);child=path/"nested";child.mkdir(mode=0o700)
@@ -231,7 +253,8 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                         selected=types.SimpleNamespace(deadline=10.0,subject_sha256="1"*64,
                             entry_sha256="2"*64,image=image,stdin=input_image,
                             stdin_sha256=scope["_hr_sha"](b"original stdin\n"),
-                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor))
+                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor),
+                            prepare_launch_diagnostic=lambda:None,capture_child_launch_diagnostic=lambda:None)
                         def atomic(name,value):
                             output=path/name
                             with output.open("wb") as stream:
@@ -328,7 +351,8 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                         selected=types.SimpleNamespace(deadline=time.monotonic()+10,
                             subject_sha256="1"*64,entry_sha256="2"*64,image=image,
                             stdin=input_image,stdin_sha256=scope["_hr_sha"](original),
-                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor))
+                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor),
+                            prepare_launch_diagnostic=lambda:None,capture_child_launch_diagnostic=lambda:None)
                         def capture(request,environment,original_stdin):
                             self.assertIs(original_stdin,handle)
                             self.assertEqual(scope["_hr_original_stdin"](

@@ -447,6 +447,28 @@ async fn a_scratch_heredoc_and_a_piped_read_run() {
 	);
 	let call =
 		crate::mcp::McpToolCall::test_call("shell", serde_json::json!({ "command": command }));
-	let out = execute_shell_command(&call, None).await.expect("runs");
-	assert!(out.text.contains("hello"), "{}", out.text);
+	let (completed_tx, completed_rx) = tokio::sync::oneshot::channel();
+	let notify: BackgroundNotify = Box::new(move |uri| {
+		let _ = completed_tx.send(uri);
+	});
+	let out = execute_shell_command(&call, Some(notify))
+		.await
+		.expect("runs");
+	let output = if let Some(uri) = out.resource_uri {
+		// Promotion preserves the child; retain the scratch files until it exits.
+		let completed_uri = tokio::time::timeout(Duration::from_secs(5), completed_rx)
+			.await
+			.expect("the original child must finish")
+			.expect("background completion notification");
+		assert_eq!(completed_uri, uri);
+		let id = super::super::background::job_id_from_uri(&uri).expect("job id");
+		let view = super::super::background::read(id).expect("completed background job");
+		assert_eq!(view.status, super::super::background::JobStatus::Exited(0));
+		assert!(!view.truncated);
+		view.output
+	} else {
+		out.text
+	};
+	assert_eq!(output.trim_end(), "hello");
+	assert_eq!(tokio::fs::read(&file).await.unwrap(), b"hello\n");
 }

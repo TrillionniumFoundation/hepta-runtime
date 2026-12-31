@@ -4,6 +4,13 @@
 //! Hepta Runtime: explicit multi-host execution, durable jobs, PTY sessions,
 //! policy enforcement, and read-only host inspection.
 
+#[cfg(any(target_os = "android", all(test, unix)))]
+mod android_file_backend;
+#[cfg(target_os = "linux")]
+pub mod android_scalar;
+#[cfg(all(test, target_os = "linux"))]
+mod android_scalar_effect_test_support;
+pub mod android_scalar_runtime;
 pub mod binary;
 pub mod caller_scope;
 pub mod checkpoint;
@@ -14,11 +21,20 @@ pub mod documents;
 pub mod effect_owner_fence;
 pub mod effective_config;
 pub mod execution;
+mod file_lock;
 pub mod health;
+pub(crate) mod hia_native_read_installed_success;
+pub(crate) mod hia_native_read_release;
+pub(crate) mod hia_native_read_sources;
+pub(crate) mod hia_native_read_success_contract;
+pub(crate) mod hia_release_binding;
 pub(crate) mod hia_release_ledger;
 pub(crate) mod hia_release_owner;
+pub(crate) mod hia_release_selection;
 pub(crate) mod hia_release_terminal;
 pub(crate) mod hia_release_terminal_profile;
+pub(crate) mod hia_worker_installed_success;
+pub(crate) mod hia_worker_installed_terminal;
 pub mod inspect;
 pub mod jobs;
 pub mod multi_read;
@@ -81,6 +97,7 @@ pub async fn shutdown_request_scoped() {
 	);
 	#[cfg(not(target_os = "macos"))]
 	tokio::join!(request_async::shutdown(), operation_async::shutdown());
+	android_scalar_runtime::shutdown().await;
 	crate::mcp::fs::shell::kill_all_shell_children();
 	pty::close_all_ptys().await;
 }

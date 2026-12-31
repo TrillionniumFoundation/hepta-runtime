@@ -173,6 +173,36 @@ class EngineOwnerTests(unittest.TestCase):
         self.assertEqual(status["exit_code"], -9)
         self.assert_removed(status)
 
+    def test_status_does_not_treat_an_unreaped_supervisor_as_running(self):
+        import ast
+        import pathlib
+
+        source = ast.parse(CODE["STATUS_CODE"])
+        definition = next(node for node in source.body
+                          if isinstance(node, ast.FunctionDef) and node.name == "process_identity")
+        namespace = {"pathlib": pathlib, "sys": sys, "subprocess": subprocess}
+        exec(compile(ast.Module(body=[definition], type_ignores=[]),
+                     "<production STATUS_CODE.process_identity>", "exec"), namespace)
+        identity = namespace["process_identity"]
+        current = Path(f"/proc/{os.getpid()}/stat").read_text().rsplit(") ", 1)[1].split()
+        self.assertEqual(identity(os.getpid()), {
+            "kind": "proc_start_ticks",
+            "value": Path("/proc/sys/kernel/random/boot_id").read_text().strip() + ":" + current[19],
+        })
+        child = subprocess.Popen([sys.executable, "-c", "pass"],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+        try:
+            observed = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)
+            self.assertEqual(observed.si_pid, child.pid)
+            state = Path(f"/proc/{child.pid}/stat").read_text().rsplit(") ", 1)[1].split()[0]
+            self.assertEqual(state, "Z")
+            self.assertIsNone(identity(child.pid))
+            self.assertEqual(os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT).si_pid,
+                             child.pid)
+        finally:
+            child.wait(timeout=5)
+
     def test_owner_loss_stays_unknown_and_never_deletes_scratch_on_status(self):
         self.start()
         fd = next(fd for name, fd in self.owned_fds if name == "started.json")

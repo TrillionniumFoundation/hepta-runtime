@@ -148,6 +148,14 @@ pub(super) enum JobObservation<'a> {
 		request_digest: &'a str,
 		wait_seconds: u64,
 	},
+	/// Internal same-request HIA reconciliation only. Its fixed one-second
+	/// remote wait fits inside the original zero-wait transport's ten seconds.
+	PythonHiaRequestStatus {
+		job_id: &'a str,
+		job_dir: &'a str,
+		unit: &'a str,
+		request_digest: &'a str,
+	},
 	PythonRead {
 		job_id: &'a str,
 		job_dir: &'a str,
@@ -270,6 +278,12 @@ fn prepare_observation(value: JobObservation<'_>) -> Result<(String, Vec<u8>, Du
 			unit,
 			request_digest,
 			..
+		}
+		| JobObservation::PythonHiaRequestStatus {
+			job_id,
+			job_dir,
+			unit,
+			request_digest,
 		} => &[job_id, job_dir, unit, request_digest],
 		JobObservation::PythonRead {
 			job_id,
@@ -301,6 +315,17 @@ fn prepare_observation(value: JobObservation<'_>) -> Result<(String, Vec<u8>, Du
 			Some(ObservationScript::Status),
 			json!({"job_id":job_id,"job_dir":job_dir,"request_digest":request_digest,"unit":unit,"wait_seconds":wait_seconds.min(30)}),
 			Duration::from_secs(wait_seconds.min(30) + 10),
+			false,
+		),
+		JobObservation::PythonHiaRequestStatus {
+			job_id,
+			job_dir,
+			unit,
+			request_digest,
+		} => (
+			Some(ObservationScript::Status),
+			json!({"job_id":job_id,"job_dir":job_dir,"request_digest":request_digest,"unit":unit,"wait_seconds":1}),
+			Duration::from_secs(10),
 			false,
 		),
 		JobObservation::PythonRead {

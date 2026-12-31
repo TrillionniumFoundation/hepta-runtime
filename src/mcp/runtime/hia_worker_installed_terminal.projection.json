@@ -1,0 +1,205 @@
+{
+  "schema": "hepta.hia.legacy-installed-terminal-source-projection.v1",
+  "profile": "same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1",
+  "manager_scope": "system-manager-installed-gateway-legacy-terminal-v1",
+  "installation_profile": "same-boot-system-manager-installed-gateway-development-v1",
+  "policy_source_sha256": "412c77c1042e38b24fed38027cfcbd3c97a000287d27ea37cd1341063c9df7c7",
+  "policy_image_sha256": "3fbd5a7b06feda068656a1015ff69f458c8c3d0b661e8dc815923d9bfda5e24b",
+  "start": {
+    "source_bytes": 53371,
+    "source_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
+    "output_bytes": 53347,
+    "output_sha256": "3873f73de457fef78ad467a429952455fde16f229cd950105a23320499042173",
+    "patches": [
+      {
+        "before": "if req.get(\"hia_worker_terminal\") is not None and leader_drain_error is None and rc != 0:",
+        "after": "if req.get(\"hia_worker_terminal\") is not None and leader_drain_error is None:",
+        "count": 1
+      },
+      {
+        "before": "if req.get(\"hia_worker_terminal\") is not None and \"hia_terminal\" in terminal and rc != 0:",
+        "after": "if req.get(\"hia_worker_terminal\") is not None and \"hia_terminal\" in terminal:",
+        "count": 1
+      }
+    ]
+  },
+  "sources": {
+    "protocol": {
+      "source_bytes": 18478,
+      "source_sha256": "20f18fe40a498df63e2581f737c7bbc37055d67c60bbbcc78bd8c4f2569db251",
+      "output_bytes": 18478,
+      "output_sha256": "e6404603b2cb1fb01ce74633b6edd2fe52407be6918a7215aff41a383b656c65",
+      "patches": [
+        {
+          "before": "REQUEST_MAGIC=b\"HHTFRQ01\"",
+          "after": "REQUEST_MAGIC=b\"HHTURQ01\"",
+          "count": 1
+        },
+        {
+          "before": "RESULT_MAGIC=b\"HHTFRS01\"",
+          "after": "RESULT_MAGIC=b\"HHTURS01\"",
+          "count": 1
+        }
+      ]
+    },
+    "manager": {
+      "source_bytes": 64979,
+      "source_sha256": "04313d660194e016b5185995c339ebd978af6093fd7c29529a6a201c7926eb13",
+      "output_bytes": 65062,
+      "output_sha256": "32e2cbf4ba768e279c8cbd29c17dd23183a989c465900ec569b0adcca2a347af",
+      "patches": [
+        {
+          "before": "INSTALLED_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_PROFILE = \"same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1\"\nINSTALLATION_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\"",
+          "count": 1
+        },
+        {
+          "before": "INSTALLED_SCOPE = \"system-manager-installed-gateway-v1\"",
+          "after": "INSTALLED_SCOPE = \"system-manager-installed-gateway-legacy-terminal-v1\"",
+          "count": 1
+        },
+        {
+          "before": "PROFILE_SCOPES = {PROFILE: SCOPE, SUDO_PROFILE: SUDO_SCOPE, INSTALLED_PROFILE: INSTALLED_SCOPE}",
+          "after": "PROFILE_SCOPES = {INSTALLED_PROFILE: INSTALLED_SCOPE}",
+          "count": 1
+        },
+        {
+          "before": "START_SHA256 = \"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2\"",
+          "after": "START_SHA256 = \"3873f73de457fef78ad467a429952455fde16f229cd950105a23320499042173\"",
+          "count": 1
+        },
+        {
+          "before": "and config[\"profile\"] == INSTALLED_PROFILE and config[\"state_root\"]",
+          "after": "and config[\"profile\"] == INSTALLATION_PROFILE and config[\"state_root\"]",
+          "count": 1
+        }
+      ]
+    },
+    "native": {
+      "source_bytes": 12986,
+      "source_sha256": "4fb64b1c487c91d8e4082db9ce06f08f4a563703a2e09d60e0d495057de9511e",
+      "output_bytes": 12926,
+      "output_sha256": "01f8ce5be8727f62f028ddb5154af99a947a20456ae2db0d788954a1d8755e67",
+      "patches": [
+        {
+          "before": "COMPILER_SHA=\"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a\"",
+          "after": "COMPILER_SHA=\"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96\"",
+          "count": 1
+        },
+        {
+          "before": "SOURCE_SHA=\"a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08\"",
+          "after": "SOURCE_SHA=\"412c77c1042e38b24fed38027cfcbd3c97a000287d27ea37cd1341063c9df7c7\"",
+          "count": 1
+        },
+        {
+          "before": "IMAGE_SHA=\"65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d\"",
+          "after": "IMAGE_SHA=\"3fbd5a7b06feda068656a1015ff69f458c8c3d0b661e8dc815923d9bfda5e24b\"",
+          "count": 1
+        },
+        {
+          "before": "PROFILE=\"same-boot-native-terminal-development-v1\"",
+          "after": "PROFILE=\"same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1\"",
+          "count": 1
+        },
+        {
+          "before": "INSTALLED_GATEWAY_PROFILE=\"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_GATEWAY_PROFILE=\"same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1\"",
+          "count": 1
+        },
+        {
+          "before": "COMPILER_PROFILES={\n    PROFILE:COMPILER_SHA,\n    \"same-boot-native-terminal-development-v2\":\n        \"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96\",\n}",
+          "after": "COMPILER_PROFILES={PROFILE:COMPILER_SHA}",
+          "count": 1
+        },
+        {
+          "before": "\"hepta.hia.worker-terminal-native-manifest.v1\"",
+          "after": "\"hepta.hia.worker-terminal-outcome-native-manifest.v1\"",
+          "count": 1
+        }
+      ]
+    },
+    "custody": {
+      "source_bytes": 59946,
+      "source_sha256": "07a2fe4e7bea92906cc233f4b4364ee7cf2fb077b60f48abf627b9772d02f1f0",
+      "output_bytes": 60990,
+      "output_sha256": "6f0255398f532638bfd6daecb2ef382c22875e083aea190723e1c79ce8755943",
+      "patches": [
+        {
+          "before": "\"hepta.hia.worker-terminal-custody-request.v1\"",
+          "after": "\"hepta.hia.worker-terminal-outcome-custody-request.v1\"",
+          "count": 1
+        },
+        {
+          "before": "\"hepta.hia.worker-terminal-custody-proof.v1\"",
+          "after": "\"hepta.hia.worker-terminal-outcome-custody-proof.v1\"",
+          "count": 1
+        },
+        {
+          "before": "\"hepta.hia.worker-terminal-custody-result.v1\"",
+          "after": "\"hepta.hia.worker-terminal-outcome-custody-result.v1\"",
+          "count": 1
+        },
+        {
+          "before": "\"worker-terminal-custody.json\"",
+          "after": "\"worker-terminal-outcome-custody.json\"",
+          "count": 1
+        },
+        {
+          "before": "\"worker-terminal-custody-proof.json\"",
+          "after": "\"worker-terminal-outcome-custody-proof.json\"",
+          "count": 1
+        },
+        {
+          "before": "\"worker-terminal-custody.lock\"",
+          "after": "\"worker-terminal-outcome-custody.lock\"",
+          "count": 1
+        },
+        {
+          "before": "\"worker-terminal-retain.bin\"",
+          "after": "\"worker-terminal-outcome-retain.bin\"",
+          "count": 1
+        },
+        {
+          "before": "\"hepta.hia.worker-terminal-original-keeper.v1\"",
+          "after": "\"hepta.hia.worker-terminal-outcome-original-keeper.v1\"",
+          "count": 3
+        },
+        {
+          "before": "b\"hepta.hia.worker-terminal-custody-binding.v1\\0\"",
+          "after": "b\"hepta.hia.worker-terminal-outcome-custody-binding.v1\\0\"",
+          "count": 1
+        },
+        {
+          "before": "return \"hepta-terminal-\"+sha(",
+          "after": "return \"hepta-terminal-outcome-\"+sha(",
+          "count": 1
+        },
+        {
+          "before": "value[\"outcome\"] in (1,2,3)",
+          "after": "value[\"outcome\"] in (1,2,3,4)",
+          "count": 1
+        },
+        {
+          "before": "b\"R\"",
+          "after": "b\"U\"",
+          "count": 3
+        },
+        {
+          "before": "_INSTALLED_MANAGER_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "_INSTALLED_MANAGER_PROFILE = \"same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1\"",
+          "count": 1
+        },
+        {
+          "before": "    # Same exact HIA source/image and B2 compiler. Only transport selection\n    # changes; no new HIA instruction, policy result or kernel fact is invented.\n    native.COMPILER_PROFILES[_MANAGER_PROFILE] = native.COMPILER_PROFILES[\n        \"same-boot-native-terminal-development-v2\"]\n    native.COMPILER_PROFILES[_SUDO_MANAGER_PROFILE] = native.COMPILER_PROFILES[\n        \"same-boot-native-terminal-development-v2\"]\n    native.COMPILER_PROFILES[_INSTALLED_MANAGER_PROFILE] = native.COMPILER_PROFILES[\n        \"same-boot-native-terminal-development-v2\"]\n    native.PROFILE = _MANAGER_PROFILE",
+          "after": "    require(manager.PROFILE_SCOPES == {_INSTALLED_MANAGER_PROFILE: manager.INSTALLED_SCOPE}\n        and manager.INSTALLED_SCOPE == \"system-manager-installed-gateway-legacy-terminal-v1\"\n        and manager.INSTALLATION_PROFILE == \"same-boot-system-manager-installed-gateway-development-v1\",\n        \"fixed installed terminal manager domain differs\")\n    require(core.REQUEST_SCHEMA == \"hepta.hia.worker-release-terminal-request.v1\"\n        and core.RESULT_SCHEMA == \"hepta.hia.worker-release-terminal-result.v1\"\n        and core.PROOF_SCHEMA == \"hepta.hia.worker-release-terminal-proof.v1\"\n        and tuple(core.MODULES) == (\"hepta.hia_loaded_source\", \"hepta.hia_native_admission_io\",\n            \"hepta.hia_json_preflight_native\", \"hepta.hia_installed_release_ledger_protocol\",\n            \"hepta.hia_installed_release_ledger_native\", \"hepta.hia_installed_release_journal\",\n            \"hepta.hia_installed_release_helper_ops\"),\n        \"installed terminal keeper requires its original Legacy journal closure\")\n    # This independently compiled HIA policy consumes the original outcome.\n    require(native.PROFILE == _INSTALLED_MANAGER_PROFILE\n        and native.INSTALLED_GATEWAY_PROFILE == _INSTALLED_MANAGER_PROFILE\n        and native.COMPILER_PROFILES == {_INSTALLED_MANAGER_PROFILE: native.COMPILER_SHA}\n        and native.COMPILER_SHA == \"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96\"\n        and p.REQUEST_MAGIC == b\"HHTURQ01\" and p.RESULT_MAGIC == b\"HHTURS01\",\n        \"fixed installed terminal policy and wire domains differ\")",
+          "count": 1
+        },
+        {
+          "before": "require(selected in (_MANAGER_PROFILE, _SUDO_MANAGER_PROFILE, _INSTALLED_MANAGER_PROFILE),",
+          "after": "require(selected == _INSTALLED_MANAGER_PROFILE,",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

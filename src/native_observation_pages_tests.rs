@@ -148,6 +148,184 @@ async fn empty_terminal_streams_still_require_a_bound_empty_page() {
 }
 
 #[tokio::test]
+async fn interrupted_terminal_page_retries_once_with_exact_original_offsets() {
+	for kind in [
+		std::io::ErrorKind::Interrupted,
+		std::io::ErrorKind::ConnectionReset,
+		std::io::ErrorKind::ConnectionAborted,
+		std::io::ErrorKind::BrokenPipe,
+		std::io::ErrorKind::UnexpectedEof,
+		std::io::ErrorKind::WouldBlock,
+	] {
+		let requests = Mutex::new(Vec::new());
+		let result = collect("host", "original-job", 8, 0, 8, |params| {
+			let mut requests = requests.lock().unwrap();
+			requests.push(serde_json::to_value(&params).unwrap());
+			let first = requests.len() == 1;
+			async move {
+				if first {
+					return Err(std::io::Error::new(kind, "private transport detail").into());
+				}
+				Ok(fixture_page(&params, b"original", &[]).to_string())
+			}
+		})
+		.await
+		.unwrap();
+		assert_eq!(result.stdout, b"original");
+		assert_eq!(
+			(result.page_reads, result.read_attempts, result.read_windows),
+			(1, 2, 1)
+		);
+		let requests = requests.lock().unwrap();
+		assert_eq!(requests.len(), 2);
+		assert_eq!(requests[0], requests[1]);
+	}
+}
+
+#[tokio::test]
+async fn repeated_connection_failure_is_bounded_and_retains_both_attempts() {
+	let calls = AtomicUsize::new(0);
+	let error = collect("host", "job", 8, 0, 8, |_| {
+		calls.fetch_add(1, Ordering::SeqCst);
+		async {
+			Err(std::io::Error::new(std::io::ErrorKind::ConnectionReset, "private reset").into())
+		}
+	})
+	.await
+	.err()
+	.unwrap();
+	let failure = error.downcast_ref::<super::Failure>().unwrap();
+	assert_eq!(calls.load(Ordering::SeqCst), 2);
+	assert_eq!(
+		(failure.page_reads_attempted, failure.validated_page_reads),
+		(2, 0)
+	);
+	assert_eq!(failure.pages.len(), 2);
+	assert!(!failure.to_string().contains("private reset"));
+}
+
+#[tokio::test]
+async fn interrupted_window_retains_eight_attempts_and_never_starts_next_window() {
+	let requests = Mutex::new(Vec::new());
+	let error = collect(
+		"host",
+		"job",
+		PAGE_BYTES * 5,
+		0,
+		PAGE_BYTES as usize * 5,
+		|params| {
+			requests.lock().unwrap().push(params.stdout_offset.unwrap());
+			async {
+				tokio::task::yield_now().await;
+				Err(
+					std::io::Error::new(std::io::ErrorKind::ConnectionReset, "private reset")
+						.into(),
+				)
+			}
+		},
+	)
+	.await
+	.err()
+	.unwrap();
+	let failure = error.downcast_ref::<super::Failure>().unwrap();
+	assert_eq!(
+		(
+			failure.page_reads_attempted,
+			failure.validated_page_reads,
+			failure.read_windows
+		),
+		(8, 0, 1)
+	);
+	assert_eq!(failure.pages.len(), PAGE_WINDOW * 2);
+	let mut offsets = requests.lock().unwrap().clone();
+	offsets.sort();
+	assert_eq!(
+		offsets,
+		vec![
+			0,
+			0,
+			PAGE_BYTES,
+			PAGE_BYTES,
+			PAGE_BYTES * 2,
+			PAGE_BYTES * 2,
+			PAGE_BYTES * 3,
+			PAGE_BYTES * 3
+		]
+	);
+}
+
+#[tokio::test]
+async fn deadline_authorization_and_untyped_errors_are_not_retried() {
+	for kind in [
+		std::io::ErrorKind::TimedOut,
+		std::io::ErrorKind::PermissionDenied,
+		std::io::ErrorKind::InvalidData,
+		std::io::ErrorKind::NotFound,
+	] {
+		let calls = AtomicUsize::new(0);
+		let result = collect("host", "job", 8, 0, 8, |_| {
+			calls.fetch_add(1, Ordering::SeqCst);
+			async move { Err(std::io::Error::new(kind, "Connection reset by peer").into()) }
+		})
+		.await;
+		assert!(result.is_err());
+		assert_eq!(calls.load(Ordering::SeqCst), 1);
+	}
+	let calls = AtomicUsize::new(0);
+	let result = collect("host", "job", 8, 0, 8, |_| {
+		calls.fetch_add(1, Ordering::SeqCst);
+		async { anyhow::bail!("Connection reset by peer") }
+	})
+	.await;
+	assert!(result.is_err());
+	assert_eq!(calls.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn wrapped_nontransient_io_never_becomes_connection_retry() {
+	for (outer, inner) in [
+		(
+			std::io::ErrorKind::TimedOut,
+			std::io::ErrorKind::ConnectionReset,
+		),
+		(
+			std::io::ErrorKind::PermissionDenied,
+			std::io::ErrorKind::ConnectionReset,
+		),
+		(
+			std::io::ErrorKind::ConnectionReset,
+			std::io::ErrorKind::PermissionDenied,
+		),
+		(
+			std::io::ErrorKind::ConnectionReset,
+			std::io::ErrorKind::TimedOut,
+		),
+		(
+			std::io::ErrorKind::ConnectionReset,
+			std::io::ErrorKind::InvalidData,
+		),
+		(
+			std::io::ErrorKind::InvalidData,
+			std::io::ErrorKind::ConnectionReset,
+		),
+	] {
+		let calls = AtomicUsize::new(0);
+		let result = collect("host", "job", 8, 0, 8, |_| {
+			calls.fetch_add(1, Ordering::SeqCst);
+			async move {
+				Err(
+					std::io::Error::new(outer, std::io::Error::new(inner, "private nested error"))
+						.into(),
+				)
+			}
+		})
+		.await;
+		assert!(result.is_err());
+		assert_eq!(calls.load(Ordering::SeqCst), 1);
+	}
+}
+
+#[tokio::test]
 async fn corrupted_identity_length_cursor_and_bytes_are_rejected_without_retry() {
 	for corruption in ["job", "size", "cursor", "bytes", "eof", "short"] {
 		let calls = AtomicUsize::new(0);

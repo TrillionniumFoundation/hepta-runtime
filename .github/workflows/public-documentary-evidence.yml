@@ -40,11 +40,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Read the two fixed publication subjects
+      - name: Read the fixed publication and revision subjects
         run: |
+          set -euo pipefail
+          python3 -B scripts/public_evidence_state.py --required-commits \
+            > "$RUNNER_TEMP/public-evidence-commits.txt"
+          mapfile -t subjects < "$RUNNER_TEMP/public-evidence-commits.txt"
           git fetch --no-tags --depth=1 https://github.com/TrillionniumFoundation/hepta-runtime.git \
-            2f35060acd31b9b3822a9a13297a219a4e910801 \
-            d47af0debb9c5dc3d07f334aa21ee8c9697b5f41
+            "${subjects[@]}"
       - name: Check documentary state and original-evidence refusal
         run: |
           set -euo pipefail

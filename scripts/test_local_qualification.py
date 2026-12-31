@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import json
 import os
 import signal
+from contextlib import redirect_stdout
 from pathlib import Path
 import subprocess
 import sys
@@ -261,6 +264,59 @@ class LocalQualificationTests(unittest.TestCase):
         )
         # The SHA-addressed commit object still binds its actual source HEAD.
         assert_github_merge_parentage(self.root, source, merge)
+
+    def test_ci_source_binding_retains_stale_event_and_actual_immutable_base(self):
+        from runtime_ci_source_binding import source_binding
+        source, merge, actual_base = self.make_diverged_merge_pair()
+        event_base = self.command("git", "rev-parse", actual_base + "^1").stdout.decode().strip()
+        record = source_binding(self.root, merge, source, event_base)
+        self.assertEqual(record["source_sha"], merge)
+        self.assertEqual(record["head_sha"], source)
+        self.assertEqual(record["base_sha"], actual_base)
+        self.assertEqual(record["event_base_sha"], event_base)
+        self.assertFalse(record["event_base_matches_merge_parent"])
+        self.assertFalse(record["native_tests_qualified"])
+        self.assertEqual(record["tree_sha"], self.command("git", "rev-parse", "HEAD^{tree}").stdout.decode().strip())
+        current = source_binding(self.root, merge, source, actual_base)
+        self.assertTrue(current["event_base_matches_merge_parent"])
+
+    def test_ci_source_binding_rejects_wrong_checkout_head_shape_and_replacements(self):
+        from runtime_ci_source_binding import source_binding
+        source, merge, actual_base = self.make_diverged_merge_pair()
+        for args in ((merge, actual_base, actual_base), (source, source, actual_base),
+                     (merge, source, "main"), (merge, source, "A" * 40)):
+            with self.subTest(args=args), self.assertRaises(QualificationError):
+                source_binding(self.root, *args)
+        self.command("git", "update-ref", "refs/replace/" + merge, source)
+        with self.assertRaisesRegex(QualificationError, "replacement"):
+            source_binding(self.root, merge, source, actual_base)
+
+    def test_ci_source_binding_uses_raw_parents_despite_graft_metadata(self):
+        from runtime_ci_source_binding import source_binding
+        source, merge, actual_base = self.make_diverged_merge_pair()
+        (self.root / ".git" / "info" / "grafts").write_text(
+            merge + " " + source + " " + actual_base + "\n")
+        record = source_binding(self.root, merge, source, actual_base)
+        self.assertEqual((record["base_sha"], record["head_sha"]), (actual_base, source))
+
+    def test_ci_source_binding_cli_publishes_original_record_and_exact_outputs_once(self):
+        from runtime_ci_source_binding import main
+        source, merge, actual_base = self.make_diverged_merge_pair()
+        output = self.root / "binding.json"
+        gha = self.root / "github-output"
+        args = ["--repo", str(self.root), "--source-sha", merge, "--head-sha", source,
+                "--event-base-sha", actual_base, "--output", str(output), "--github-output", str(gha)]
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            self.assertEqual(main(args), 0)
+        record = json.loads(output.read_text())
+        self.assertEqual(json.loads(printed.getvalue()), record)
+        self.assertEqual(dict(line.split("=", 1) for line in gha.read_text().splitlines()),
+            {key: record[key] for key in ("source_sha", "head_sha", "base_sha", "tree_sha")})
+        saved = gha.read_bytes()
+        with self.assertRaises(FileExistsError), redirect_stdout(io.StringIO()):
+            main(args)
+        self.assertEqual(gha.read_bytes(), saved)
 
 
     @unittest.skipUnless(os.name == "posix", "POSIX process-group termination required")

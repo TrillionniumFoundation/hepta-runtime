@@ -2,9 +2,9 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Check public documentary derivatives without replaying original execution.
 
-The publication record selects two immutable Git trees. Their changed blobs
-identify the published derivatives; current files must still have those exact
-bytes and modes. Neither historical PASS fields nor old embedded output digests
+The initial publication selects two immutable Git trees. Explicit ordered
+revisions may select new bytes for named derivatives from further immutable
+Git subjects. Current files must match the final selected bytes and modes. Neither historical PASS fields nor old embedded output digests
 are imported as current execution evidence. Original receipt consumers remain
 strict and must use the original bytes from their existing private custodian.
 """
@@ -24,6 +24,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RECORD = "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json"
 SCHEMA = "hepta.runtime.public-evidence-provenance.v1"
+REVISION_SCHEMA = "hepta.runtime.public-evidence-provenance.v2"
 MAX_FILE_BYTES = 64 * 1024 * 1024
 DOCUMENTARY_ROOTS = ("docs/", "experiments/", "hia/qualification/", "qualification/", "research/")
 
@@ -97,8 +98,12 @@ def read_record(root, record=RECORD):
     value = json.loads(raw, object_pairs_hook=unique_object, parse_constant=invalid_constant)
     expected = {"schema", "repository", "source", "publication", "derivative_count",
                 "notice_paths", "scope", "original_execution_replay", "qualification_imported"}
-    require(type(value) is dict and set(value) == expected
-            and value["schema"] == SCHEMA
+    require(type(value) is dict, "invalid documentary publication record")
+    revised = value.get("schema") == REVISION_SCHEMA
+    if revised:
+        expected.add("revisions")
+    require(set(value) == expected
+            and value["schema"] in (SCHEMA, REVISION_SCHEMA)
             and value["repository"] == "TrillionniumFoundation/hepta-runtime"
             and value["scope"] == "public_documentary_derivatives_only"
             and value["original_execution_replay"] == "UNAVAILABLE_FROM_DERIVATIVES"
@@ -117,7 +122,38 @@ def read_record(root, record=RECORD):
     require(type(notices) is list and len(notices) == len(set(notices))
             and all(type(name) is str and name.startswith("docs/") for name in notices),
             "invalid publication notices")
+    if revised:
+        revisions = value["revisions"]
+        require(type(revisions) is list and 1 <= len(revisions) <= 64,
+                "invalid documentary revision inventory")
+        subjects = {value["source"]["commit"], value["publication"]["commit"]}
+        for revision in revisions:
+            require(type(revision) is dict and set(revision) == {"publication", "paths"},
+                    "invalid documentary revision fields")
+            subject = revision["publication"]
+            require(type(subject) is dict and set(subject) == {"commit", "tree"}
+                    and all(type(subject[key]) is str
+                            and re.fullmatch(r"[0-9a-f]{40}", subject[key])
+                            for key in ("commit", "tree"))
+                    and subject["commit"] not in subjects,
+                    "invalid documentary revision subject")
+            subjects.add(subject["commit"])
+            paths = revision["paths"]
+            require(type(paths) is list and 1 <= len(paths) <= value["derivative_count"]
+                    and all(type(name) is str for name in paths)
+                    and len(paths) == len(set(paths)),
+                    "invalid documentary revision paths")
+            for name in paths:
+                physical_path(root, name)
+                require(name.startswith(DOCUMENTARY_ROOTS),
+                        "revision selects a non-documentary path")
     return value
+
+
+def required_commits(publication):
+    """List exact fetch inputs; this does not validate documentary content."""
+    return [publication["source"]["commit"], publication["publication"]["commit"],
+            *[row["publication"]["commit"] for row in publication.get("revisions", [])]]
 
 
 def selected_tree(root, subject):
@@ -153,6 +189,17 @@ def publication_entries(root, record=RECORD):
                 and before[0] == after[0] and before[0] in ("100644", "100755")
                 and before[1] == after[1] == "blob" and before[2] != after[2],
                 "publication changes an undeclared source kind: " + name)
+    for revision in publication.get("revisions", []):
+        revised_tree = selected_tree(root, revision["publication"])
+        for name in revision["paths"]:
+            require(name in changed, "revision must select an original public derivative: " + name)
+            original, previous = changed[name]
+            selected = revised_tree.get(name)
+            require(selected is not None and selected[0] == previous[0]
+                    and selected[1] == "blob"
+                    and selected[2] not in (original[2], previous[2]),
+                    "revision changes derivative kind or does not select new public bytes: " + name)
+            changed[name] = (original, selected)
     return root, publication, changed, {name: published[name] for name in added}
 
 
@@ -173,9 +220,13 @@ def original_input_state(root, name, record=RECORD):
         return None
     before, after = changed[name]
     check_current(root, name, after)
+    subject = publication["publication"]
+    for revision in publication.get("revisions", []):
+        if name in revision["paths"]:
+            subject = revision["publication"]
     return {"state": "PUBLIC_DERIVATIVE_REQUIRES_ORIGINAL", "path": name,
             "source_commit": publication["source"]["commit"], "source_blob": before[2],
-            "publication_commit": publication["publication"]["commit"],
+            "publication_commit": subject["commit"],
             "publication_blob": after[2], "original_execution_replayed": False,
             "qualification_imported": False}
 
@@ -197,7 +248,7 @@ def audit(root, record=RECORD):
     total = sum(check_current(root, name, after) for name, (_before, after) in sorted(changed.items()))
     for name, selected in sorted(notices.items()):
         check_current(root, name, selected)
-    return {"schema": "hepta.runtime.public-evidence-state.v1",
+    result = {"schema": "hepta.runtime.public-evidence-state.v1",
             "status": "PUBLIC_DERIVATIVES_VERIFIED", "scope": publication["scope"],
             "source": publication["source"], "publication": publication["publication"],
             "derivative_count": len(changed), "derivative_bytes": total,
@@ -205,15 +256,27 @@ def audit(root, record=RECORD):
             "original_execution_replay": "UNAVAILABLE_FROM_DERIVATIVES",
             "qualification_imported": False, "native_or_mcp_qualified": False,
             "production_activated": False}
+    if "revisions" in publication:
+        result["schema"] = "hepta.runtime.public-evidence-state.v2"
+        result["revisions"] = publication["revisions"]
+        result["revised_derivative_count"] = len({
+            name for revision in publication["revisions"] for name in revision["paths"]})
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--record", default=RECORD)
-    parser.add_argument("--require-original-replay", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--require-original-replay", action="store_true")
+    mode.add_argument("--required-commits", action="store_true",
+                      help="print exact fetch inputs without checking or replaying evidence")
     args = parser.parse_args(argv)
     try:
+        if args.required_commits:
+            print("\n".join(required_commits(read_record(args.root, args.record))))
+            return 0
         result = audit(args.root, args.record)
         if args.require_original_replay:
             result["status"] = "ORIGINAL_EVIDENCE_REQUIRED"

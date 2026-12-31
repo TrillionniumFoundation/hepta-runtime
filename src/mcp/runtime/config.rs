@@ -127,9 +127,26 @@ pub struct RuntimeConfig {
 	/// Pinned HIA installation and private operator artifact namespace; absent disables HIA.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
+	/// Explicit native Read installation; mutually exclusive with the legacy Worker.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_native_read: Option<crate::mcp::hia_native_read_contract::NativeReadProfile>,
+	/// Exact predecessor inputs for observing already admitted HIA jobs only.
+	/// This is separate from the current Worker profile and request identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_legacy_observation: Option<crate::mcp::hia_provider::LegacyObservationProfile>,
 	/// Optional original-custody development profile for newly selected Workers.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker_terminal: Option<super::hia_release_terminal_profile::OperatorProfile>,
+	/// Explicit administrator-installed immutable image; absent keeps the original route.
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "super::hia_release_selection::verity::optional_operator_non_null"
+	)]
+	pub hia_worker_connected_verity: Option<super::hia_release_selection::verity::OperatorImage>,
+	/// Explicit finite Android device adapter, owned by this resident controller.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub android_scalar: Option<super::android_scalar_runtime::AndroidScalarProfile>,
 }
 
 // The installed value has no mutable accessor or interior-mutable policy fields.
@@ -304,8 +321,16 @@ impl RuntimeConfig {
 		crate::mcp::weight_config::validate_profiles(self)?;
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
+		super::hia_native_read_release::validate_config(self)?;
+		crate::mcp::hia_provider::validate_legacy_observation(self)?;
 		if let Some(profile) = &self.hia_worker_terminal {
 			profile.validate(self)?;
+		}
+		if let Some(profile) = &self.hia_worker_connected_verity {
+			profile.validate(self)?;
+		}
+		if let Some(profile) = &self.android_scalar {
+			profile.validate()?;
 		}
 		Ok(())
 	}
@@ -375,7 +400,7 @@ fn claim_controller_state_dir(state_dir: &Path) -> Result<ControllerLocks> {
 		}
 		#[cfg(not(unix))]
 		let _ = legacy;
-		owner.try_lock().map_err(|error| {
+		super::file_lock::try_lock_exclusive(&owner).map_err(|error| {
 			anyhow!(
 				"controller state directory {} is already owned or cannot be locked: {error}",
 				state_dir.display()
@@ -530,13 +555,18 @@ fn init_runtime_at(
 	for name in ["jobs", "audit"] {
 		let dir = config.state_dir.join(name);
 		std::fs::create_dir_all(&dir)?;
-		if !std::fs::symlink_metadata(&dir)?.file_type().is_dir() {
+		let metadata = std::fs::symlink_metadata(&dir)?;
+		if !metadata.file_type().is_dir() {
 			bail!("controller state subdirectory {name} must not be a symlink");
 		}
 		#[cfg(unix)]
 		{
-			use std::os::unix::fs::PermissionsExt;
-			std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+			use std::os::unix::fs::{MetadataExt, PermissionsExt};
+			// Reopening an already private owned store must not change its identity.
+			// Other owners still take the original chmod/error path.
+			if metadata.mode() & 0o7777 != 0o700 || metadata.uid() != unsafe { libc::geteuid() } {
+				std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+			}
 		}
 	}
 	let mut installed = InstalledRuntimeConfig::new(config);

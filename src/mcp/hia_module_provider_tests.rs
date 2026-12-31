@@ -5,13 +5,8 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
-	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
-];
+const MODULE_PROFILES: [SelfhostModuleProfile; SelfhostModuleProfile::ALL.len()] =
+	SelfhostModuleProfile::ALL;
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 	match selection {
@@ -149,7 +144,10 @@ fn c703_contract_never_admits_current_module_selections() {
 		if hia_contract::C703_CONTRACT_SELECTED {
 			assert!(selected.validate().is_err());
 		} else {
-			selected.validate().unwrap();
+			assert_eq!(
+				selected.validate().is_ok(),
+				selection.current_source_unavailability().is_none()
+			);
 		}
 	}
 }
@@ -614,5 +612,71 @@ fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 			let rejected = json!({"status":"rejected", "error":{"code":"E_HIA_MODULE_V9_PROFILE"}});
 			validate_result_bindings(tool, &json!({}), &rejected, profile).unwrap();
 		}
+	}
+}
+
+#[test]
+fn current_m3_source_profiles_keep_manifest_and_c703_refusals() {
+	for selection in [
+		SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+		SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+		SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	] {
+		let mut config = module_config(selection);
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert!(config.validate().is_err());
+		} else {
+			config.validate().unwrap();
+			assert!(selection.current_source_unavailability().is_none());
+		}
+		config
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_compiler_manifest = None;
+		let error = validate_module_selection(&config, config.hia_worker.as_ref().unwrap())
+			.unwrap_err()
+			.to_string();
+		assert!(
+			error.contains(if hia_contract::C703_CONTRACT_SELECTED {
+				"c703-native-v1"
+			} else {
+				"both administrator manifest pins"
+			}),
+			"{error}"
+		);
+		assert!(prepare_request(
+			&config,
+			"hia_artifact",
+			json!({"kind":"capture","path":"/source-declaration-is-not-execution/must-not-observe"}),
+			Path::new("/controller"),
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn module_source_capability_registry_has_exact_support_without_qualification() {
+	let capabilities = serde_json::to_value(SelfhostModuleProfile::source_capabilities()).unwrap();
+	let capabilities = capabilities.as_array().unwrap();
+	assert_eq!(capabilities.len(), MODULE_PROFILES.len());
+	for (selection, value) in MODULE_PROFILES.into_iter().zip(capabilities) {
+		assert_eq!(value["profile"], selection.as_str());
+		assert_eq!(
+			value["available_in_current_source_pair"],
+			selection.current_source_unavailability().is_none()
+		);
+		assert_eq!(
+			value["unavailable_reason"],
+			serde_json::to_value(selection.current_source_unavailability()).unwrap()
+		);
+		assert_eq!(value["installed_identity_verified"], false);
+		assert_eq!(value["target_probe_performed"], false);
+	}
+	for selection in MODULE_PROFILES {
+		assert_eq!(
+			selection.current_source_unavailability().is_none(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
 	}
 }

@@ -24,6 +24,12 @@ use hepta_runtime::mcp;
 use cli::{Cli, Commands};
 
 fn main() -> Result<()> {
+	#[cfg(target_os = "linux")]
+	if let Some(result) = mcp::runtime::android_scalar_runtime::command_keeper_entry(
+		&std::env::args_os().skip(1).collect::<Vec<_>>(),
+	) {
+		return result;
+	}
 	let cli = Cli::parse();
 	#[cfg(target_os = "macos")]
 	if matches!(&cli.command, Commands::LocalReadWorker) {
@@ -89,6 +95,18 @@ async fn run(cli: Cli) -> Result<()> {
 					mcp::runtime::request_audit::enable_group_commit()?;
 				}
 			}
+
+			// This guard remains alive through every success/error exit of this server.
+			// Unqualified operator selection fails before any Android business request.
+			let android_guard = if runtime_enabled {
+				let selection = mcp::runtime::runtime_config()?.android_scalar.clone();
+				tokio::task::spawn_blocking(move || {
+					mcp::runtime::android_scalar_runtime::initialize_selected(selection.as_ref())
+				})
+				.await??
+			} else {
+				None
+			};
 
 			// Resolve working directory
 			let working_directory = if let Some(p) = path {
@@ -156,9 +174,26 @@ async fn run(cli: Cli) -> Result<()> {
 			};
 			let (direct_cleanup, observation_cleanup) =
 				tokio::join!(direct_cleanup, observation_cleanup);
-			direct_cleanup?;
-			observation_cleanup?;
-			transport?;
+			let android_cleanup = match android_guard {
+				Some(guard) => guard.close(),
+				None => Ok(()),
+			};
+			let original_result = (|| -> anyhow::Result<()> {
+				direct_cleanup?;
+				observation_cleanup?;
+				transport?;
+				Ok(())
+			})();
+			match (original_result, android_cleanup) {
+				(Err(primary), Err(cleanup)) => {
+					return Err(
+						primary.context(format!("Android owner cleanup also failed: {cleanup:#}"))
+					)
+				}
+				(Err(primary), Ok(())) => return Err(primary),
+				(Ok(()), Err(cleanup)) => return Err(cleanup),
+				(Ok(()), Ok(())) => {}
+			}
 		}
 		#[cfg(target_os = "macos")]
 		Commands::LocalReadWorker => {

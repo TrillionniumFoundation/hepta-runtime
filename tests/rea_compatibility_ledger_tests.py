@@ -417,5 +417,159 @@ class LedgerIntegrityTests(unittest.TestCase):
                 ledger.check_mapping(root, inputs, mapping, environment, stored)
 
 
+class RedactedDiscoveryPublicationTests(unittest.TestCase):
+    def environment(self):
+        return ledger.read_json(ROOT / ledger.ENVIRONMENT_PATH)
+
+    def test_reviewed_publication_keeps_original_stdout_separate_from_payload(self):
+        environment = self.environment()
+        self.assertIs(ledger.validate_environment(ROOT, environment), environment)
+        publication = environment["publication"]
+        self.assertEqual(environment["schema"], ledger.REDACTED_ENVIRONMENT_SCHEMA)
+        self.assertEqual(len(publication["redactions"]), 19)
+        self.assertEqual(len(publication["observations"]), 7)
+        self.assertEqual(sum(row["original_stdout_sha256"] != row["published_payload_sha256"]
+                             for row in publication["observations"]), 5)
+        self.assertIsNone(publication["selected_path_observation"]["original_stdout_sha256"])
+        self.assertEqual(publication["authority"], {
+            "scope": "HISTORICAL_DISCOVERY_ONLY",
+            "original_stdout_reverified": False,
+            "original_jobs_replayed": False,
+            "current_environment_authority": False,
+            "provider_qualification": "NOT_ESTABLISHED",
+            "native_qualification": "NOT_ESTABLISHED",
+        })
+
+    def test_redacted_payload_cannot_masquerade_as_original_stdout_v1(self):
+        environment = self.environment()
+        environment.pop("publication")
+        environment["schema"] = "hepta.rea.compatibility-environment.v1"
+        with self.assertRaisesRegex(ledger.LedgerError, "stdout identity mismatch"):
+            ledger.validate_environment(ROOT, environment)
+
+    def test_publication_metadata_is_closed_and_type_sensitive(self):
+        original = self.environment()
+        for change in ("missing", "extra", "version", "source", "boolean", "authority"):
+            environment = deepcopy(original)
+            publication = environment["publication"]
+            if change == "missing":
+                del publication["selected_path_observation"]
+            elif change == "extra":
+                publication["unreviewed"] = True
+            elif change == "version":
+                publication["schema"] = "unreviewed.v3"
+            elif change == "source":
+                publication["original_environment"]["sha256"] = "0" * 64
+            elif change == "boolean":
+                publication["authority"]["original_jobs_replayed"] = 0
+            else:
+                publication["authority"]["current_environment_authority"] = True
+            with self.subTest(change=change), self.assertRaisesRegex(
+                    ledger.LedgerError, "unreviewed redacted discovery publication"):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_redaction_set_cannot_add_drop_duplicate_or_retarget_a_leaf(self):
+        original = self.environment()
+        for change in ("drop", "duplicate", "unknown", "replacement"):
+            environment = deepcopy(original)
+            redactions = environment["publication"]["redactions"]
+            if change == "drop":
+                redactions.pop()
+            elif change == "duplicate":
+                redactions.append(deepcopy(redactions[0]))
+            elif change == "unknown":
+                redactions[0]["path"] = "/scope"
+            else:
+                redactions[0]["published_value"] += "/unreviewed"
+            with self.subTest(change=change), self.assertRaisesRegex(
+                    ledger.LedgerError, "unreviewed redacted discovery publication"):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_every_redacted_leaf_is_bound_including_selected_paths(self):
+        original = self.environment()
+        for replacement in original["publication"]["redactions"]:
+            environment = deepcopy(original)
+            parent = environment
+            parts = replacement["path"].split("/")[1:]
+            for part in parts[:-1]:
+                parent = parent[int(part)] if type(parent) is list else parent[part]
+            parent[parts[-1]] += "/unreviewed"
+            expected = ("published selected-path payload identity mismatch"
+                        if parts[0] == "selected_path_observation"
+                        else "published discovery payload identity mismatch")
+            with self.subTest(path=replacement["path"]), self.assertRaisesRegex(
+                    ledger.LedgerError, expected):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_original_stdout_and_job_references_cannot_be_replaced(self):
+        original = self.environment()
+        for change in ("stdout", "job", "selected-job"):
+            environment = deepcopy(original)
+            if change == "stdout":
+                environment["observations"][0]["stdout_sha256"] = (
+                    environment["publication"]["observations"][0]["published_payload_sha256"])
+            elif change == "job":
+                environment["observations"][0]["job_id"] += "-new"
+            else:
+                environment["selected_path_observation"]["job_id"] += "-new"
+            expected = ("original selected-path record reference changed"
+                        if change == "selected-job" else "original discovery stdout reference changed")
+            with self.subTest(change=change), self.assertRaisesRegex(ledger.LedgerError, expected):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_extra_semantic_changes_are_rejected_even_with_self_updated_pins(self):
+        original = self.environment()
+        for self_updated in (False, True):
+            environment = deepcopy(original)
+            environment["corpus_sources"][0]["unreviewed"] = True
+            if self_updated:
+                payload = dict(environment)
+                del payload["publication"]
+                payload["schema"] = "hepta.rea.compatibility-environment.v1"
+                environment["publication"]["published_environment"]["payload_sha256"] = (
+                    ledger.digest_json(payload))
+            expected = ("unreviewed redacted discovery publication" if self_updated
+                        else "published environment payload identity mismatch")
+            with self.subTest(self_updated=self_updated), self.assertRaisesRegex(
+                    ledger.LedgerError, expected):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_publication_does_not_promote_discovery_or_components(self):
+        original = self.environment()
+        for change in ("discovery", "component"):
+            environment = deepcopy(original)
+            if change == "discovery":
+                environment["observations"][0]["observation"]["qualification"] = "PASS"
+                expected = "discovery cannot qualify a provider"
+            else:
+                next(iter(environment["components"].values()))["qualification"] = "PASS"
+                expected = "dependency cannot declare parity"
+            with self.subTest(change=change), self.assertRaisesRegex(ledger.LedgerError, expected):
+                ledger.validate_environment(ROOT, environment)
+
+    def test_publication_keeps_probe_source_binding_and_host_completeness(self):
+        environment = self.environment()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            probe = root / environment["probe"]["path"]
+            probe.parent.mkdir(parents=True)
+            probe.write_bytes(b"unreviewed probe")
+            with self.assertRaisesRegex(ledger.LedgerError, "probe source changed"):
+                ledger.validate_environment(root, environment)
+        environment["observations"].pop()
+        with self.assertRaisesRegex(ledger.LedgerError, "redacted discovery host set changed"):
+            ledger.validate_environment(ROOT, environment)
+
+    def test_v1_offline_fixture_retains_original_stdout_validation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, environment, _ = LedgerIntegrityTests().offline_fixture(root)
+            self.assertIs(ledger.validate_environment(root, environment), environment)
+            environment["observations"][0]["stdout_sha256"] = "0" * 64
+            with self.assertRaisesRegex(ledger.LedgerError, "stdout identity mismatch"):
+                ledger.validate_environment(root, environment)
+
+
+
 if __name__ == "__main__":
     unittest.main()

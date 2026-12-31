@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+import types
 import tempfile
 import urllib.error
 import urllib.request
@@ -26,12 +27,14 @@ _SOURCE_CACHE = tempfile.TemporaryDirectory(prefix='hepta-operator-source-import
 atexit.register(_SOURCE_CACHE.cleanup)
 sys.pycache_prefix = _SOURCE_CACHE.name
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'deploy'))
-from release_package import add_selection_arguments, select_for_installer, recheck_selection
+# Consume the selected source bytes, never an adjacent or cached .pyc module.
+_release_package = types.ModuleType("_operator_release_package")
+_release_package.__file__ = str(ROOT / "deploy/release_package.py")
+exec(compile((ROOT / "deploy/release_package.py").read_bytes(),
+             _release_package.__file__, "exec", dont_inherit=True),
+     _release_package.__dict__)
 SERVICE = 'hepta-runtime-operator.service'
 URL = 'http://127.0.0.1:8790/mcp'
-sys.path.insert(0, str(ROOT / 'tests'))
-from runtime_http_acceptance import Client
 
 
 def run(args):
@@ -193,7 +196,7 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--sudo-smoke', action='store_true')
     ap.add_argument('--exercise-rollback', action='store_true', help='After starting a qualified candidate, inject a validation failure and verify restoration of the original release')
-    add_selection_arguments(ap)
+    _release_package.add_selection_arguments(ap)
     # Parse the complete namespace once before executing the recovery payload.
     # Its owner retains profile, service and SSH alias validation after selection.
     ap.add_argument('--recovery-profile', metavar='PROFILE',
@@ -203,9 +206,10 @@ def main():
     ap.add_argument('--recovery-peer-ssh-alias', metavar='ALIAS')
     ap.add_argument('--recovery-return-ssh-alias', metavar='ALIAS')
     a = ap.parse_args()
-    release_selection = select_for_installer(a, ROOT)
+    release_selection = _release_package.select_for_installer(a, ROOT)
+    Client = _release_package.load_http_client(ROOT, release_selection)
     global recovery
-    import operator_recovery as recovery
+    recovery = _release_package.load_operator_recovery(ROOT, release_selection)
     if a.recovery_profile is None:
         a.recovery_profile = recovery.DC_PROFILE
     if not __debug__:
@@ -296,7 +300,7 @@ def main():
             atomic(pathlib.Path(a.out), json.dumps(report, indent=2) + '\n')
         persist_probe_report()
         try:
-            recheck_selection(release_selection)
+            _release_package.recheck_selection(release_selection)
             atomic(unit, before.replace('"' + old_path + '"', '"' + str(installed) + '"'))
             run(['systemd-analyze', '--user', 'verify', str(unit)])
             run(['systemctl', '--user', 'daemon-reload'])
@@ -361,7 +365,7 @@ def main():
             if recovery_before['selection']['profile'] == recovery.DC_PROFILE:
                 report.update({'desktop_commander_pid_after': recovery_after['service']['pid'],
                                'desktop_commander_changed': False})
-            recheck_selection(release_selection)
+            _release_package.recheck_selection(release_selection)
             deployment_revision = (release_selection['source_commit'] if release_selection is not None
                                    else run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']))
             new_manifest = {**manifest, **report, 'binary_source_revision': matrix['source_revision'],

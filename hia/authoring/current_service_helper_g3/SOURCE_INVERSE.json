@@ -35,8 +35,8 @@
     },
     "hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py": {
       "current": {
-        "bytes": 18163,
-        "sha256": "a793bb65bf6d8cf4417e69ca52036743381a5a0ebd7b0f39df02125ddaf83086"
+        "bytes": 18266,
+        "sha256": "53dd8f87eb867a0c634ff84c8091a943dddf5c32699902173b2bfe313973d4e8"
       },
       "edits": [
         {
@@ -86,6 +86,10 @@
         {
           "after": "    for name in (\"runtime-commit\", \"runtime-tree\", \"hepta-commit\", \"hepta-tree\"):\n        parser.add_argument(\"--expected-\" + name, required=True)\n    parser.add_argument(\"--compiler-profile\", required=True)\n    parser.add_argument(\"--g3-baseline\", type=Path, required=True)\n    parser.add_argument(\"--g3-generations\", type=Path, required=True)\n    parser.add_argument(\"--producer-commit\", required=True)\n    parser.add_argument(\"--reference-baseline\", type=Path)\n    parser.add_argument(\"--reference-baseline-sha256\")\n",
           "before": "    for name in (\"runtime-commit\", \"runtime-tree\", \"hepta-commit\", \"hepta-tree\"):\n        parser.add_argument(\"--expected-\" + name, required=True)\n    parser.add_argument(\"--compiler-profile\", required=True)\n    parser.add_argument(\"--producer-commit\", required=True)\n    parser.add_argument(\"--reference-baseline\", type=Path)\n    parser.add_argument(\"--reference-baseline-sha256\")\n"
+        },
+        {
+          "after": "                  \"--runtime\", str(root), \"--producer-commit\", args.producer_commit,\n                  \"--inputs\", str(inputs), *helper.options(build)]\n        from public_hia_service_build import execute\n        processes = [execute(output, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(output / \"actor\")], root, 600,\n                             env=helper.child_environment(build))]\n        processes.append(execute(output, \"helper\", common + [\"--stage\", \"helper\", \"--actor\", str(output / \"actor\"),\n            \"--output\", str(output / \"helper\")], root, 600, env=helper.child_environment(build)))\n        stages = {name: json.loads(helper.read(output / (name + \".candidate-stage.json\"))) for name in (\"actor\", \"helper\")}\n        compiler_identity = images.compiler_identity(build)\n        admissions = {}\n",
+          "before": "                  \"--runtime\", str(root), \"--producer-commit\", args.producer_commit,\n                  \"--inputs\", str(inputs), *helper.options(build)]\n        from public_hia_service_build import execute\n        processes = [execute(output, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(output / \"actor\")], root, 600)]\n        processes.append(execute(output, \"helper\", common + [\"--stage\", \"helper\", \"--actor\", str(output / \"actor\"),\n            \"--output\", str(output / \"helper\")], root, 600))\n        stages = {name: json.loads(helper.read(output / (name + \".candidate-stage.json\"))) for name in (\"actor\", \"helper\")}\n        compiler_identity = images.compiler_identity(build)\n        admissions = {}\n"
         }
       ],
       "original": {
@@ -99,8 +103,8 @@
     },
     "hia/scripts/public_current_service_helper_g3.py": {
       "current": {
-        "bytes": 23061,
-        "sha256": "af720eb2fc99b74d0fbc88f03fcf246ba101611bd312b78b7ebdc22beb12f432"
+        "bytes": 24036,
+        "sha256": "7586d9ffad0917031bd9e84be3dfeb3042ac7bd6160883da12fc89da8edbaf86"
       },
       "edits": [
         {
@@ -158,6 +162,14 @@
         {
           "after": "            expected_runtime_commit=args.expected_runtime_commit,\n            expected_runtime_tree=args.expected_runtime_tree,\n            expected_hepta_commit=args.expected_hepta_commit,\n            expected_hepta_tree=args.expected_hepta_tree,\n            g3_baseline=args.g3_baseline, g3_generations=args.g3_generations)\n        _, report = build_current_service_helper(root, compiler, output,\n                                               helper_image_profile=args.helper_image_profile)\n    print(json.dumps({\"status\": report[\"status\"], \"whole_public_graph_current\": False}), flush=True)\n",
           "before": "            expected_runtime_commit=args.expected_runtime_commit,\n            expected_runtime_tree=args.expected_runtime_tree,\n            expected_hepta_commit=args.expected_hepta_commit,\n            expected_hepta_tree=args.expected_hepta_tree)\n        _, report = build_current_service_helper(root, compiler, output,\n                                               helper_image_profile=args.helper_image_profile)\n    print(json.dumps({\"status\": report[\"status\"], \"whole_public_graph_current\": False}), flush=True)\n"
+        },
+        {
+          "after": "    return module, relation\n\n\ndef child_environment(compiler):\n    \"\"\"Keep ambient state except this admitted parent's two owned output scopes.\"\"\"\n    from public_current_member_compiler import CurrentPublicCompiler\n    require(type(compiler) is CurrentPublicCompiler and compiler._v2 is True,\n            \"an admitted current G3 compiler is required for helper child scope\")\n    compiler._recheck()\n    require(compiler.area == compiler._core.area\n            and compiler.area.resolve(strict=True) == compiler.area,\n            \"current helper parent output scope differs\")\n    environment = dict(os.environ)\n    for key in (\"HIA_COMPILER_MODULE_V4_OUTPUT\", \"HIA_COMPILER_MODULE_V5_OUTPUT\"):\n        require(environment.get(key) == str(compiler.area),\n                \"current helper parent output selection differs: \" + key)\n        del environment[key]\n    compiler._recheck()\n    return environment\n\n\ndef options(compiler):\n    result = [\"--hepta\", str(compiler.hepta), \"--cold\", str(compiler._core.cold),\n              \"--compiler-profile\", compiler._core.profile_path.relative_to(compiler.runtime).as_posix()]\n",
+          "before": "    return module, relation\n\n\ndef options(compiler):\n    result = [\"--hepta\", str(compiler.hepta), \"--cold\", str(compiler._core.cold),\n              \"--compiler-profile\", compiler._core.profile_path.relative_to(compiler.runtime).as_posix()]\n"
+        },
+        {
+          "after": "              \"--inputs\", str(inputs), *options(compiler)]\n    if helper_image_profile is not None:\n        common += [\"--helper-image-profile\", helper_image_profile]\n    processes = [execute(area, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(area / \"actor\")], root, 600,\n                         env=child_environment(compiler))]\n    processes.append(execute(area, \"helper\", common + [\"--stage\", \"helper\",\n        \"--actor\", str(area / \"actor\"), \"--output\", str(area / \"helper\")], root, 600,\n        env=child_environment(compiler)))\n    stages = {name: json.loads(read(area / (name + \".current-stage.json\"))) for name in (\"actor\", \"helper\")}\n    admissions = {}\n    for name, count in ((\"actor\", 5), (\"helper\", 3)):\n",
+          "before": "              \"--inputs\", str(inputs), *options(compiler)]\n    if helper_image_profile is not None:\n        common += [\"--helper-image-profile\", helper_image_profile]\n    processes = [execute(area, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(area / \"actor\")], root, 600)]\n    processes.append(execute(area, \"helper\", common + [\"--stage\", \"helper\",\n        \"--actor\", str(area / \"actor\"), \"--output\", str(area / \"helper\")], root, 600))\n    stages = {name: json.loads(read(area / (name + \".current-stage.json\"))) for name in (\"actor\", \"helper\")}\n    admissions = {}\n    for name, count in ((\"actor\", 5), (\"helper\", 3)):\n"
         }
       ],
       "original": {
@@ -207,8 +219,8 @@
     },
     "hia/scripts/public_hia_service_build.py": {
       "current": {
-        "bytes": 18483,
-        "sha256": "add849530b61ef72fffd074130278f5e98c551a8580ac8f26205686005528624"
+        "bytes": 18505,
+        "sha256": "d00604bee6d0e7147a60aa93ebed20862e9c0022cae7f183b8d28b6ab92377f7"
       },
       "edits": [
         {
@@ -226,6 +238,10 @@
         {
           "after": "            and service_report.get(\"executable\") == identity(service.read_bytes()),\n            \"fresh embedded HIA service image differs\")\n    if service_helper_image_profile is not None:\n        helper_owner = selected_service_helper(root, build)\n        helper, helper_report = helper_owner.build_current_service_helper(root, build, folder,\n            helper_image_profile=service_helper_image_profile)\n        current_owner = getattr(build, \"_v2\", False)\n        if current_owner:\n            custody = helper_owner.bound_module(build, helper_owner.CURRENT_CUSTODY)\n            custody.check_compiler_fields(build, helper_report)\n        require(helper_report[\"status\"] == \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\"\n                and helper_report[\"fresh_module_compiles\"] == 8\n                and helper_report[\"runtime_hia_image_instances\"] == 8\n                and helper_report[\"all_eight_images_use_current_compiler\"] is True\n                and helper_report[\"all_original_native_qualification_bodies_executed\"] is True\n                and helper_report[\"compiler_dependency\"] == build.identity\n                and (current_owner or helper_report[\"compiler_image_sha256\"] == build.compiler_sha256)\n                and helper_report[\"runtime_source\"] == build.runtime_tuple\n                and helper_report[\"executable\"] == identity(helper.read_bytes()),\n                \"current service helper construction or compiler ownership differs\")\n",
           "before": "            and service_report.get(\"executable\") == identity(service.read_bytes()),\n            \"fresh embedded HIA service image differs\")\n    if service_helper_image_profile is not None:\n        from public_current_service_helper import build_current_service_helper\n        helper, helper_report = build_current_service_helper(root, build, folder,\n            helper_image_profile=service_helper_image_profile)\n        require(helper_report[\"status\"] == \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\"\n                and helper_report[\"fresh_module_compiles\"] == 8\n                and helper_report[\"runtime_hia_image_instances\"] == 8\n                and helper_report[\"all_eight_images_use_current_compiler\"] is True\n                and helper_report[\"all_original_native_qualification_bodies_executed\"] is True\n                and helper_report[\"compiler_dependency\"] == build.identity\n                and helper_report[\"compiler_image_sha256\"] == build.compiler_sha256\n                and helper_report[\"runtime_source\"] == build.runtime_tuple\n                and helper_report[\"executable\"] == identity(helper.read_bytes()),\n                \"current service helper construction or compiler ownership differs\")\n"
+        },
+        {
+          "after": "    return current.decode()\n\n\ndef execute(folder, label, command, cwd, timeout, *, env=None):\n    before = time.monotonic()\n    timed_out = False\n    with (folder / (label + \".stdout\")).open(\"xb\") as stdout, \\\n            (folder / (label + \".stderr\")).open(\"xb\") as stderr:\n        try:\n            result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL,\n                                    stdout=stdout, stderr=stderr, timeout=timeout, env=env)\n            code = result.returncode\n        except subprocess.TimeoutExpired:\n            code, timed_out = None, True\n",
+          "before": "    return current.decode()\n\n\ndef execute(folder, label, command, cwd, timeout):\n    before = time.monotonic()\n    timed_out = False\n    with (folder / (label + \".stdout\")).open(\"xb\") as stdout, \\\n            (folder / (label + \".stderr\")).open(\"xb\") as stderr:\n        try:\n            result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL,\n                                    stdout=stdout, stderr=stderr, timeout=timeout)\n            code = result.returncode\n        except subprocess.TimeoutExpired:\n            code, timed_out = None, True\n"
         }
       ],
       "original": {

@@ -186,6 +186,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
+		"hia_owned_slot",
 		"request_start",
 		"request_cancel",
 		"operation_start",
@@ -204,6 +206,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"search_start",
 		"search_stop",
 		"process_start",
+		"process_android_scalar_call",
 		"process_cancel",
 		"process_retire_unobserved",
 		"document_write",
@@ -279,6 +282,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
+		"hia_owned_slot",
 	]
 	.into_iter()
 	.collect();
@@ -362,6 +367,12 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
+		} else if name == "process_android_scalar_call" {
+			assert_android_scalar_dispatch_gate(
+				server_source,
+				include_str!("android_scalar_runtime.rs"),
+				include_str!("android_scalar_runtime_linux.rs"),
+			);
 		} else if cohort_native.contains(name) {
 			assert!(
 				body.contains("weight_artifact::cohort::"),
@@ -416,7 +427,25 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	// Preserve all 54 existing new-effect routes. Each explicit platform route
+	// is independently required and checked against its actual owner dispatcher.
+	assert_eq!(
+		actual
+			.difference(&retained)
+			.filter(|name| ![
+				"hia_scalar_slot",
+				"process_android_scalar_call",
+				"hia_owned_slot"
+			]
+			.contains(&**name))
+			.count(),
+		54
+	);
+	assert!(actual.contains("hia_scalar_slot"));
+	assert!(actual.contains("hia_owned_slot"));
+	assert!(!actual.contains("hia_owned_observe"));
+	assert!(actual.contains("process_android_scalar_call"));
+	assert!(!actual.contains("process_android_scalar_observe"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -459,6 +488,555 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 
 // Both terminal outcomes remain observations of the original selected owner.
 // Historical contracts must never gain the private consumer's authority.
+// Follow generic forwarding into the original v1 authority and policy.
+// A same-named method in another implementation cannot satisfy this audit.
+fn owner_fence_impl_body<'a>(source: &'a str, implementation: &str) -> &'a str {
+	let header = format!("impl {implementation} {{");
+	assert_eq!(source.matches(&header).count(), 1);
+	let start = source.find(&header).unwrap() + header.len() - 1;
+	owner_fence_tool_body(source, start)
+}
+
+fn assert_android_scalar_dispatch_gate(server: &str, frontend: &str, resident: &str) {
+	for (tool, function) in [
+		("process_android_scalar_call(", "call"),
+		("process_android_scalar_observe(", "observe"),
+	] {
+		let body = compact_owner_body(server, tool);
+		let binding =
+			"letscope=self.owner_binding.resolve(&context,self.search_owner.as_ref().as_deref())";
+		let dispatch = format!(
+			"letresult=runtime::android_scalar_runtime::{function}(params,scope.owner(),context.ct.clone()).await;"
+		);
+		assert_eq!(body.matches(binding).count(), 1);
+		assert_eq!(body.matches(&dispatch).count(), 1);
+		let bound = body.find(binding).unwrap();
+		let called = body.find(&dispatch).unwrap();
+		assert!(bound < called);
+		assert_eq!(
+			&body[bound..called],
+			[binding, ".map_err(|_|{ErrorData::internal_error(\"Androidoperatorauthorityunavailable\",None)})?;"].concat()
+		);
+		assert_eq!(body.matches("letscope=").count(), 1);
+		assert_eq!(body.matches("runtime::android_scalar_runtime::").count(), 1);
+		assert!(body.contains("result.and_then(|response|response.finish_mcp(hia_contract::wire))"));
+		assert!(body.contains("\"retry_action\":\"observe_original\""));
+	}
+	assert_eq!(
+		compact_owner_body(frontend, "call("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"letrequest=serde_json::json!({\"action\":\"call_once\",\"call\":{",
+			"\"request_key\":params.request_key,\"installation_sha256\":params.installation_sha256,",
+			"\"arguments\":params.arguments,\"timeout_ms\":params.timeout_ms}});",
+			"dispatch(request,timeout,scope,cancelled,false).await}"
+		)
+	);
+	assert_eq!(
+		compact_owner_body(frontend, "observe("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"dispatch(serde_json::json!({\"action\":\"observe_original\",\"original\":params.original}),",
+			"timeout,scope,cancelled,true,).await}"
+		)
+	);
+	let frontend_dispatch = compact_owner_body(frontend, "dispatch(");
+	assert_eq!(
+		frontend_dispatch.matches(
+			"linux::dispatch(raw,scope.to_owned(),deadline,cancelled.clone(),observation_only,).await?"
+		).count(),
+		1
+	);
+	let dispatch = compact_owner_body(resident, "dispatch(");
+	assert_eq!(
+		dispatch,
+		concat!(
+			"{letresident=RESIDENT.get().context(\"Androidresidentisnotexplicitlyadmitted\")?;",
+			"resident.request(raw,scope,deadline,cancelled,observation_only).await}"
+		)
+	);
+	let request = compact_owner_body(owner_fence_impl_body(resident, "Resident"), "request(");
+	let gate = request
+		.find("letadmission=ifobservation_only{None}else{")
+		.unwrap();
+	let admit = request
+		.find("permit=effect_owner_fence::admit_new_effect()=>permit?,")
+		.unwrap();
+	let queue = request
+		.find("self.sender.try_send(Work{admission,raw,scope,deadline,reply,state,})")
+		.unwrap();
+	assert!(gate < admit && admit < queue);
+	assert_eq!(
+		request
+			.matches("effect_owner_fence::admit_new_effect()")
+			.count(),
+		1
+	);
+	assert!(request[gate..queue].contains("Some(Arc::new(permit))"));
+	assert!(request[gate..queue].contains("cancelled.cancelled()"));
+	assert!(request[gate..queue].contains("tokio::time::sleep_until(deadline.into())"));
+	assert!(!request[gate..queue].contains("deadline="));
+}
+
+#[test]
+fn android_scalar_dispatch_source_gate_rejects_owner_or_admission_bypass() {
+	let server = include_str!("../server.rs");
+	let frontend = include_str!("android_scalar_runtime.rs");
+	let resident = include_str!("android_scalar_runtime_linux.rs");
+	assert_android_scalar_dispatch_gate(server, frontend, resident);
+	let changed = server.replace("scope.owner()", "\"replaced-owner\"");
+	assert_ne!(changed, server);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(&changed, frontend, resident)
+	})
+	.is_err());
+	let changed = frontend.replace(
+		"dispatch(request, timeout, scope, cancelled, false).await",
+		"dispatch(request, timeout, scope, cancelled, true).await",
+	);
+	assert_ne!(changed, frontend);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, &changed, resident)
+	})
+	.is_err());
+	let changed = resident.replace(
+		"effect_owner_fence::admit_new_effect()",
+		"caller_selected_admission()",
+	);
+	assert_ne!(changed, resident);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, frontend, &changed)
+	})
+	.is_err());
+}
+
+fn assert_original_hia_legacy_binding_gate(binding_source: &str) {
+	let legacy = owner_fence_impl_body(binding_source, "OriginalReleaseOwner for FrozenOwner");
+	for (function, body) in [
+		("version(", "{ReleaseVersion::LegacyV1}"),
+		("validate_current(", "{self.validate()}"),
+		("owner_key(", "{&self.owner_key}"),
+		("job_id(", "{&self.job_id}"),
+		("authority(", "{&self.authority}"),
+		("params(", "{&self.prepared.params}"),
+		("terminal(", "{self.terminal.as_ref()}"),
+		(
+			"observe_current_authority(",
+			"{self.observe(&self.tool,&self.transport_arguments,config)}",
+		),
+	] {
+		assert_eq!(compact_owner_body(legacy, function), body, "{function}");
+	}
+	assert_eq!(
+		compact_owner_body(legacy, "validate_observation_policy("),
+		concat!(
+			"{letmutoriginal=config.clone();",
+			"original.hia_worker=Some(self.prepared.profile.clone());",
+			"original.hia_native_read=None;",
+			"self.ledger.validate_admission_policy(&original)?;",
+			"ifterminal{self.terminal.as_ref().context(\"originalterminalselectionisabsent\")?",
+			".validate_admission_policy(&original,&self.prepared.profile,&self.ledger)?;}",
+			"Ok(())}"
+		),
+		"v1 bookkeeping must validate the original ledger and selected terminal policy",
+	);
+}
+
+fn assert_original_hia_terminal_owner_gate(
+	jobs_source: &str,
+	binding_source: &str,
+	ledger_source: &str,
+) {
+	assert_original_hia_legacy_binding_gate(binding_source);
+	let terminal = compact_owner_body(
+		jobs_source,
+		"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+	);
+	let authority = terminal
+		.find("owner.observe_current_authority(config)?;")
+		.unwrap();
+	let route = terminal
+		.find("letroute=super::hia_release_terminal_profile::terminal_route(")
+		.unwrap();
+	assert!(terminal.contains(concat!(
+		"terminal_route(owner.version(),",
+		"owner.terminal().map(|terminal|terminal.selection.profile),prospective_failure,)?;",
+		"letneeds_custody=route!=super::hia_release_terminal_profile::TerminalRoute::Normal;",
+		"owner.validate_observation_policy(config,needs_custody)?;"
+	)));
+	let policy = terminal
+		.find("owner.validate_observation_policy(config,needs_custody)?;")
+		.unwrap();
+	let custody = terminal.find("run_start_io((guard,lock),move||{").unwrap();
+	let owner_bytes = terminal
+		.find("letowner_sha256=held.retained_original_sha256(&owner)?;")
+		.unwrap();
+	let original_record = terminal
+		.find("find_idempotent(&owner.authority().host,owner.owner_key())?")
+		.unwrap();
+	let normal = terminal
+		.find("super::hia_release_terminal::invoke(")
+		.unwrap();
+	let selected = terminal
+		.find("super::hia_release_terminal_profile::invoke(")
+		.unwrap();
+	assert!(authority < route && route < policy && policy < custody);
+	assert!(custody < owner_bytes && owner_bytes < original_record);
+	assert!(original_record < selected && original_record < normal);
+	for invocation in [
+		"super::hia_release_terminal::invoke(",
+		"super::hia_release_terminal_profile::invoke(",
+	] {
+		assert_eq!(terminal.matches(invocation).count(), 1);
+	}
+	assert!(terminal
+		.contains("ifneeds_custody{handle.block_on(super::hia_release_terminal_profile::invoke("));
+	assert!(terminal.contains(
+		"letparams=owner.params();letdigest=request_digest(params)?;check_binding(&record)?;"
+	));
+	for binding in [
+		"record.id!=owner.job_id()",
+		"record.host!=owner.authority().host",
+		"record.ssh_target!=owner.authority().ssh_target",
+		"record.execution_mode!=owner.authority().execution_mode",
+		"record.system_jobctl",
+		"record.manager_scope!=owner.manager_scope()",
+		"record.idempotency_key.as_deref()!=Some(owner.owner_key())",
+		"!matches_request(&record,&digest)?",
+		"record.executable!=params.executable",
+		"record.args!=params.args",
+	] {
+		assert!(
+			terminal.contains(binding),
+			"original native binding absent: {binding}"
+		);
+	}
+	assert!(terminal.contains("ifheld.retained_original_sha256(&owner)?!=owner_sha256"));
+	assert!(!terminal.contains("observe_retained("));
+	let lease = compact_owner_body(ledger_source, "request(");
+	assert!(lease.starts_with("{owner.validate_current()?;"));
+	assert!(!lease.contains("validate_retained("));
+	assert!(!lease.contains("validate_original("));
+}
+
+fn assert_original_hia_missing_lease_gate(
+	provider_source: &str,
+	jobs_source: &str,
+	binding_source: &str,
+) {
+	assert_original_hia_legacy_binding_gate(binding_source);
+	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let missing = frozen.find("Ok(None)=>{").unwrap();
+	let read = frozen[missing..]
+		.find("jobs::observe_hia_release_ledger(")
+		.unwrap();
+	let current = frozen[missing..].find("ifcontract.is_current(){").unwrap();
+	assert!(
+		current < read,
+		"retained catalogues cannot obtain a current lease reader"
+	);
+	let response = compact_owner_body(provider_source, "original_job_unavailable(");
+	assert!(response.contains("pending_with_contract("));
+	assert!(response.contains("HIA_ORIGINAL_JOB_UNAVAILABLE"));
+	let jobs = compact_owner_body(
+		jobs_source,
+		"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+	);
+	let authority = jobs
+		.find("owner.observe_current_authority(config)?;")
+		.unwrap();
+	let policy = jobs
+		.find("owner.validate_observation_policy(config,false)?;")
+		.unwrap();
+	let custody = jobs.find("run_start_io((guard,lock),move||{").unwrap();
+	assert!(authority < policy && policy < custody);
+	assert!(jobs.contains("held.retained_original_sha256(&owner)"));
+	assert!(jobs.contains("find_idempotent(&owner.authority().host,owner.owner_key())?.is_some()"));
+	assert!(
+		jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline,)")
+			|| jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline)")
+	);
+	for source in [&jobs, &response] {
+		for effect in [
+			"persist_first_owner(",
+			"bind_first_owner(",
+			"bind_and_persist_native_lease(",
+			"save_record(",
+			"start_job(",
+			"start_selected_release(",
+			"start_native_read_release(",
+			"launch_record(",
+			"launch_record_with_entry(",
+			"consume_hia_release_terminal(",
+			"hia_worker_release::select(",
+		] {
+			assert!(
+				!source.contains(effect),
+				"missing-job observation acquired {effect}"
+			);
+		}
+	}
+}
+
+fn assert_original_hia_selected_entry_gate(jobs_source: &str, selection_source: &str) {
+	assert_eq!(
+		compact_owner_body(jobs_source, "start_hia_release("),
+		"{start_selected_release(params,Arc::new(SelectedAdmission::Legacy(selected))).await}",
+	);
+	let selected = compact_owner_body(jobs_source, "start_selected_release(");
+	let params = selected
+		.find("ifserde_json::to_value(&params)?!=serde_json::to_value(selected.params())?{")
+		.unwrap();
+	let authority = selected
+		.find("selected.validate_authority(runtime_config()?)?;")
+		.unwrap();
+	let entry = selected
+		.find("start_job_with_policy(params,false,|_|Ok(()),Some(selected)).await")
+		.unwrap();
+	assert!(params < authority && authority < entry);
+	assert_eq!(selected.matches("start_job_with_policy(").count(), 1);
+	let implementation = owner_fence_impl_body(selection_source, "SelectedAdmission");
+	assert_eq!(
+		compact_owner_body(implementation, "params("),
+		"{matchself{Self::Legacy(owner)=>&owner.prepared.params,Self::NativeRead(owner)=>&owner.prepared.params,}}",
+	);
+	let authority = compact_owner_body(implementation, "validate_authority(");
+	let original = authority
+		.find("Self::Legacy(owner)=>(&owner.authority,Authority::capture(config)?),")
+		.unwrap();
+	let compare = authority.find("ifactual!=&expected{").unwrap();
+	assert!(original < compare);
+}
+
+#[test]
+fn hia_generic_owner_source_gate_rejects_lost_original_authority_policy_and_lease() {
+	let provider = include_str!("../hia_provider.rs");
+	let jobs = include_str!("jobs.rs");
+	let binding = include_str!("hia_release_binding.rs");
+	let ledger = include_str!("hia_release_ledger.rs");
+	assert_original_hia_terminal_owner_gate(jobs, binding, ledger);
+	assert_original_hia_missing_lease_gate(provider, jobs, binding);
+	for (reason, selected, function, before, after) in [
+		(
+			"current terminal authority",
+			1,
+			"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+			"owner.observe_current_authority(config)?;",
+			"",
+		),
+		(
+			"terminal profile validation",
+			1,
+			"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+			"owner.validate_observation_policy(config, needs_custody)?;",
+			"owner.validate_observation_policy(config, false)?;",
+		),
+		(
+			"original terminal owner bytes",
+			1,
+			"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+			"held.retained_original_sha256(&owner)?",
+			"\"replacement\".to_owned()",
+		),
+		(
+			"original native job",
+			1,
+			"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+			"record.id != owner.job_id()",
+			"false",
+		),
+		(
+			"selected consumer branch",
+			1,
+			"consume_hia_release_terminal<O: OriginalReleaseOwner>(",
+			"if needs_custody {",
+			"if false {",
+		),
+		(
+			"current lease authority",
+			1,
+			"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+			"owner.observe_current_authority(config)?;",
+			"",
+		),
+		(
+			"original lease policy",
+			1,
+			"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+			"owner.validate_observation_policy(config, false)?;",
+			"",
+		),
+		(
+			"original lease owner bytes",
+			1,
+			"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+			"held.retained_original_sha256(&owner)",
+			"Ok(\"replacement\".to_owned())",
+		),
+		(
+			"missing original job",
+			1,
+			"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+			"find_idempotent(&owner.authority().host, owner.owner_key())?.is_some()",
+			"false",
+		),
+		(
+			"no missing-job launch",
+			1,
+			"observe_hia_release_ledger<O: OriginalReleaseOwner>(",
+			"let seconds = owner.helper_timeout_seconds();",
+			"start_job(replacement); let seconds = owner.helper_timeout_seconds();",
+		),
+		(
+			"current v1 observation",
+			2,
+			"observe_current_authority(",
+			"self.observe(&self.tool, &self.transport_arguments, config)",
+			"self.observe_retained(&self.tool, &self.transport_arguments, config).map(|_| ())",
+		),
+		(
+			"frozen v1 profile",
+			2,
+			"validate_observation_policy(",
+			"original.hia_worker = Some(self.prepared.profile.clone());",
+			"",
+		),
+		(
+			"v1 native profile exclusion",
+			2,
+			"validate_observation_policy(",
+			"original.hia_native_read = None;",
+			"",
+		),
+		(
+			"v1 original ledger policy",
+			2,
+			"validate_observation_policy(",
+			"self.ledger.validate_admission_policy(&original)?;",
+			"",
+		),
+		(
+			"v1 selected terminal policy",
+			2,
+			"validate_observation_policy(",
+			".validate_admission_policy(&original, &self.prepared.profile, &self.ledger)?;",
+			";",
+		),
+		(
+			"current lease request",
+			3,
+			"request(",
+			"owner.validate_current()?;",
+			"owner.validate_original()?;",
+		),
+	] {
+		let mut sources = [
+			provider.to_owned(),
+			jobs.to_owned(),
+			binding.to_owned(),
+			ledger.to_owned(),
+		];
+		let scope = if selected == 2 {
+			owner_fence_impl_body(&sources[selected], "OriginalReleaseOwner for FrozenOwner")
+		} else {
+			&sources[selected]
+		};
+		let body = owner_fence_named_body(scope, function);
+		let expected = if reason == "original terminal owner bytes" {
+			2
+		} else {
+			1
+		};
+		assert_eq!(body.matches(before).count(), expected, "{reason}");
+		let replacement = body.replacen(before, after, 1);
+		sources[selected] = sources[selected].replacen(body, &replacement, 1);
+		assert!(
+			std::panic::catch_unwind(|| {
+				assert_original_hia_terminal_owner_gate(&sources[1], &sources[2], &sources[3]);
+				assert_original_hia_missing_lease_gate(&sources[0], &sources[1], &sources[2]);
+			})
+			.is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
+#[test]
+fn hia_shared_selected_entry_source_gate_rejects_replaced_authority_or_relaunch() {
+	let jobs = include_str!("jobs.rs");
+	let selection = include_str!("hia_release_selection.rs");
+	assert_original_hia_selected_entry_gate(jobs, selection);
+	for (reason, selected, function, before, after) in [
+		(
+			"legacy version selection",
+			0,
+			"start_hia_release(",
+			"SelectedAdmission::Legacy(selected)",
+			"SelectedAdmission::NativeRead(selected)",
+		),
+		(
+			"original process request",
+			0,
+			"start_selected_release(",
+			"serde_json::to_value(selected.params())?",
+			"serde_json::to_value(&params)?",
+		),
+		(
+			"original configured authority",
+			0,
+			"start_selected_release(",
+			"selected.validate_authority(runtime_config()?)?;",
+			"",
+		),
+		(
+			"no reconciliation launch",
+			0,
+			"start_selected_release(",
+			"start_job_with_policy(params, false,",
+			"start_job_with_policy(params, true,",
+		),
+		(
+			"retained admission",
+			0,
+			"start_selected_release(",
+			"Some(selected)",
+			"None",
+		),
+		(
+			"legacy physical authority",
+			1,
+			"validate_authority(",
+			"Self::Legacy(owner) => (&owner.authority, Authority::capture(config)?),",
+			"Self::Legacy(owner) => (&owner.authority, owner.authority.clone()),",
+		),
+		(
+			"authority comparison",
+			1,
+			"validate_authority(",
+			"if actual != &expected {",
+			"if false {",
+		),
+	] {
+		let mut sources = [jobs.to_owned(), selection.to_owned()];
+		let scope = if selected == 1 {
+			owner_fence_impl_body(&sources[selected], "SelectedAdmission")
+		} else {
+			&sources[selected]
+		};
+		let body = owner_fence_named_body(scope, function);
+		assert_eq!(body.matches(before).count(), 1, "{reason}");
+		let replacement = body.replacen(before, after, 1);
+		sources[selected] = sources[selected].replacen(body, &replacement, 1);
+		assert!(
+			std::panic::catch_unwind(|| {
+				assert_original_hia_selected_entry_gate(&sources[0], &sources[1]);
+			})
+			.is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
 fn assert_original_hia_terminal_gate(provider_source: &str) -> usize {
 	let frozen = compact_owner_body(provider_source, "observe_frozen(");
 	let selected_failure = frozen
@@ -526,21 +1104,416 @@ fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consum
 	}
 }
 
+// The output owner may reuse only the original observation from this provider
+// call. It still receives the complete request and validates its final lookup.
+fn assert_original_hia_output_observation_gate(provider_source: &str) {
+	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	let retained_contract = observation
+		.find("prepared.require_observation_contract(contract)?;")
+		.expect("output observation must retain its closed contract");
+	let retained_operation = observation
+		.find("letoriginal_operation=operation(&prepared,&raw)?;")
+		.expect("operation identity must come from the same original observation");
+	let retained_output = observation
+		.find(concat!(
+			"crate::native::observe_terminal_output_after_observation(",
+			"&prepared.params,MAX_WORKER_BYTES,&raw,).await"
+		))
+		.expect("output must retain the exact original request, bound and initial observation");
+	let retained_report = observation
+		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
+		.expect("terminal report must use the same closed observation contract");
+	assert!(retained_contract < retained_operation && retained_operation < retained_output);
+	assert!(retained_output < retained_report);
+	assert_eq!(
+		observation
+			.matches("crate::native::observe_terminal_output_after_observation(")
+			.count(),
+		1,
+		"only one output observation may consume the retained initial observation"
+	);
+	assert!(!observation.contains("crate::native::observe_terminal_output("));
+	assert!(observation.contains("output.matches_request(&prepared.params)?"));
+	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
+}
+
+#[test]
+fn hia_output_observation_source_gate_rejects_replaced_or_duplicate_originals() {
+	let original = format!(
+		"async fn observe_prepared_with_contract() {}",
+		owner_fence_named_body(
+			include_str!("../hia_provider.rs"),
+			"observe_prepared_with_contract("
+		)
+	);
+	assert_original_hia_output_observation_gate(&original);
+	for (reason, before, after) in [
+		(
+			"closed contract",
+			"prepared.require_observation_contract(contract)?;",
+			"",
+		),
+		(
+			"initial observation",
+			"MAX_WORKER_BYTES,\n\t\t&raw,",
+			"MAX_WORKER_BYTES,\n\t\t&Value::Null,",
+		),
+		(
+			"original request",
+			"&prepared.params,\n\t\tMAX_WORKER_BYTES,",
+			"&replacement.params,\n\t\tMAX_WORKER_BYTES,",
+		),
+		("output bound", "MAX_WORKER_BYTES,", "usize::MAX,"),
+		(
+			"duplicate observation",
+			"match crate::native::observe_terminal_output_after_observation(",
+			concat!(
+				"let _ = crate::native::observe_terminal_output_after_observation(",
+				"&prepared.params,MAX_WORKER_BYTES,&raw,).await;\n",
+				"match crate::native::observe_terminal_output_after_observation("
+			),
+		),
+		(
+			"final request binding",
+			"output.matches_request(&prepared.params)?",
+			"true",
+		),
+		(
+			"original job identity",
+			"output.job_id() != original_operation[\"job_id\"]",
+			"false",
+		),
+		(
+			"closed report contract",
+			"validate_report_with_contract(contract, &prepared, &stdout, exit_code)",
+			"validate_report_with_contract(ContractView::current(), &prepared, &stdout, exit_code)",
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_output_observation_gate(&changed))
+				.is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
+fn assert_original_hia_internal_observation_gate(
+	provider_source: &str,
+	native_source: &str,
+	jobs_source: &str,
+) {
+	let legacy = compact_owner_body(provider_source, "execute_legacy(");
+	let original =
+		"letoriginal=crate::native::observe_hia_request(prepared.params.clone()).await?;";
+	assert_eq!(
+		legacy.matches(original).count(),
+		1,
+		"one original HIA request observation required"
+	);
+	assert!(!legacy.contains("crate::native::observe_request("));
+	assert_eq!(
+		compact_owner_body(native_source, "observe_hia_request("),
+		"{require_key(&params)?;jobs::observe_hia_request(params).await}"
+	);
+	assert_eq!(
+		compact_owner_body(native_source, "observe_request("),
+		"{require_key(&params)?;jobs::observe_request(params).await}"
+	);
+	assert_eq!(
+		compact_owner_body(jobs_source, "observe_hia_request("),
+		"{observe_request_with_policy(params,true).await}"
+	);
+	assert_eq!(
+		compact_owner_body(jobs_source, "observe_request("),
+		"{observe_request_with_policy(params,false).await}"
+	);
+	let policy = compact_owner_body(jobs_source, "observe_request_with_policy(");
+	let absent = policy
+		.find(concat!(
+			"letSome(existing)=find_idempotent_async(&params.host,key).await?else{",
+			"returnOk(None);};"
+		))
+		.expect("missing binding must remain an observation-only absence");
+	let digest = policy
+		.find("if!matches_request(&existing,&digest)?{")
+		.expect("observation must retain the original full request digest");
+	let bound = policy
+		.find("check_binding(&existing)?;")
+		.expect("observation must retain the original physical binding");
+	let read = policy
+		.find("read_reuse_status(&existing,false,&mutguard,")
+		.expect("observation cannot enable launch reconciliation");
+	assert!(absent < digest && digest < bound && bound < read);
+	let selected = compact_owner_body(jobs_source, "status_hia_request_observation(");
+	let fallback = selected
+		.find(concat!(
+			"if!super::ssh::observation_pool_requested()||record.system_jobctl",
+			"||record.execution_mode!=ExecutionMode::Operator||record.manager_scope.is_some(){",
+			"returnstatus_observation(record,0).await;}"
+		))
+		.expect(
+			"private wait must retain the explicit pool, operator and original manager boundaries",
+		);
+	let fresh = selected
+		.find("check_binding(record)?;")
+		.expect("private wait must freshly check the original binding");
+	let dispatch = selected
+		.find("run_job_observation(")
+		.expect("private wait must use the selected closed observation transport");
+	assert!(fallback < fresh && fresh < dispatch);
+	assert!(selected.contains("JobObservation::PythonHiaRequestStatus{"));
+	for field in [
+		"job_id:&record.id,",
+		"job_dir:&record.remote_job_dir,",
+		"unit:&record.unit,",
+		"request_digest:record.request_digest.as_deref().context(",
+	] {
+		assert!(
+			selected.contains(field),
+			"original observation field absent: {field}"
+		);
+	}
+	for body in [&policy, &selected] {
+		for effect in [
+			"start_job(",
+			"start_job_with_entry(",
+			"start_job_with_policy(",
+			"launch_record_with_entry(",
+			"Command::new(",
+		] {
+			assert!(
+				!body.contains(effect),
+				"observation acquired an effect path: {effect}"
+			);
+		}
+	}
+}
+
+#[test]
+fn hia_internal_observation_source_gate_rejects_replaced_requests_and_policy_expansion() {
+	let provider = include_str!("../hia_provider.rs");
+	let native = include_str!("../../native.rs");
+	let jobs = include_str!("jobs.rs");
+	assert_original_hia_internal_observation_gate(provider, native, jobs);
+	for (reason, selected, function, before, after) in [
+		("original HIA request", 0, "execute_legacy(",
+			"observe_hia_request(prepared.params.clone())", "observe_hia_request(replacement.params.clone())"),
+		("duplicate original observation", 0, "execute_legacy(",
+			"let original = crate::native::observe_hia_request(prepared.params.clone()).await?;",
+			concat!("let original = crate::native::observe_hia_request(prepared.params.clone()).await?;\n",
+				"let original = crate::native::observe_hia_request(prepared.params.clone()).await?;")),
+		("private original key", 1, "observe_hia_request(", "require_key(&params)?;", ""),
+		("unchanged public facade", 1, "observe_request(",
+			"jobs::observe_request(params)", "jobs::observe_hia_request(params)"),
+		("unchanged public policy", 2, "observe_request(",
+			"observe_request_with_policy(params, false)", "observe_request_with_policy(params, true)"),
+		("private policy", 2, "observe_hia_request(",
+			"observe_request_with_policy(params, true)", "observe_request_with_policy(params, false)"),
+		("missing original binding", 2, "observe_request_with_policy(",
+			"return Ok(None);", "return start_job(params).await.map(Some);"),
+		("original full request", 2, "observe_request_with_policy(",
+			"if !matches_request(&existing, &digest)? {", "if false {"),
+		("explicit pool", 2, "status_hia_request_observation(",
+			"!super::ssh::observation_pool_requested()", "false"),
+		("jobctl boundary", 2, "status_hia_request_observation(", "|| record.system_jobctl", ""),
+		("operator boundary", 2, "status_hia_request_observation(",
+			"|| record.execution_mode != ExecutionMode::Operator", ""),
+		("manager boundary", 2, "status_hia_request_observation(", "|| record.manager_scope.is_some()", ""),
+		("fresh physical binding", 2, "status_hia_request_observation(", "check_binding(record)?;", ""),
+		("original digest", 2, "status_hia_request_observation(",
+			".context(\"legacy job has no full observation binding\")?",
+			".unwrap_or(\"replacement\")"),
+	] {
+		let mut changed = [provider.to_owned(), native.to_owned(), jobs.to_owned()];
+		let body = owner_fence_named_body(&changed[selected], function);
+		assert_eq!(body.matches(before).count(), 1, "{reason}");
+		let replacement = body.replacen(before, after, 1);
+		changed[selected] = changed[selected].replacen(body, &replacement, 1);
+		assert!(std::panic::catch_unwind(|| assert_original_hia_internal_observation_gate(
+			&changed[0], &changed[1], &changed[2])).is_err(),
+			"source audit admitted loss of {reason}");
+	}
+}
+
+fn assert_original_hia_frozen_job_binding_gate(provider_source: &str) -> usize {
+	let binding = compact_owner_body(provider_source, "bind_frozen_observation(");
+	assert_eq!(
+		binding,
+		concat!(
+			"{ifraw[\"job\"][\"id\"]!=owner.job_id{",
+			"bail!(\"retainedoriginalownerhasadifferentnativejobidentity\");}",
+			"super::runtime::hia_release_binding::validate_observed_execution_protocols(",
+			"owner,&raw[\"job\"])}"
+		),
+		"the extracted binding must reject a different job and retain both execution protocols"
+	);
+	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let gate = "ifbind_frozen_observation(&owner,&raw).is_err(){";
+	let bound = frozen
+		.find(gate)
+		.expect("the exact frozen owner and observation must pass the extracted binding");
+	assert_eq!(frozen.matches("bind_frozen_observation(").count(), 1);
+	let guarded = owner_fence_tool_body(&frozen, bound + gate.len() - 1);
+	assert_eq!(
+		guarded,
+		concat!(
+			"{returnpending_with_contract(contract,&owner.prepared,operation,Some((",
+			"\"HIA_OWNER_BINDING_MISMATCH\",",
+			"\"Theretainedoriginalownerhasadifferentnativejobidentityorexecutionprotocol;",
+			"donotexecuteorallocateanotherowner.\")));}"
+		),
+		"a binding failure must return the retained pending observation"
+	);
+	let request = frozen
+		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
+		.unwrap();
+	let prepared = frozen
+		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
+		.or_else(|| {
+			frozen
+				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?")
+		})
+		.unwrap();
+	assert!(request < bound && bound < prepared);
+	bound
+}
+
+#[test]
+fn hia_frozen_binding_source_gate_rejects_lost_job_protocol_or_refusal() {
+	let source = include_str!("../hia_provider.rs");
+	let original = format!(
+		"fn bind_frozen_observation() {}\nasync fn observe_frozen() {}",
+		owner_fence_named_body(source, "bind_frozen_observation("),
+		owner_fence_named_body(source, "observe_frozen(")
+	);
+	assert_original_hia_frozen_job_binding_gate(&original);
+	for (reason, before, after) in [
+		("job comparison", "raw[\"job\"][\"id\"] != owner.job_id", "raw[\"job\"][\"id\"] == owner.job_id"),
+		("job coordinate", "raw[\"job\"][\"id\"]", "raw[\"id\"]"),
+		("original owner", "!= owner.job_id", "!= replacement.job_id"),
+		("job refusal", "bail!(\"retained original owner has a different native job identity\");", ""),
+		("retained protocols", "super::runtime::hia_release_binding::validate_observed_execution_protocols(owner, &raw[\"job\"])", "Ok(())"),
+		("same observation", "bind_frozen_observation(&owner, &raw).is_err()", "bind_frozen_observation(&owner, &replacement).is_err()"),
+		("binding failure", "bind_frozen_observation(&owner, &raw).is_err()", "bind_frozen_observation(&owner, &raw).is_ok()"),
+		("early refusal", "return pending_with_contract(contract, &owner.prepared, operation, Some((\"HIA_OWNER_BINDING_MISMATCH\",", "pending_with_contract(contract, &owner.prepared, operation, Some((\"HIA_OWNER_BINDING_MISMATCH\","),
+		("binding call", "if bind_frozen_observation(&owner, &raw).is_err()", "if false"),
+		("single binding", "if bind_frozen_observation(&owner, &raw).is_err()", "let _ = bind_frozen_observation(&owner, &raw); if bind_frozen_observation(&owner, &raw).is_err()"),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_frozen_job_binding_gate(&changed)).is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+	let call = "if bind_frozen_observation(&owner, &raw).is_err() ";
+	let start = original.find(call).unwrap();
+	let body = owner_fence_tool_body(&original, start + call.len());
+	let guarded = &original[start..start + call.len() + body.len()];
+	let moved = original.replacen(guarded, "", 1).replacen(
+		"observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;",
+		&format!("observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;{guarded}"),
+		1,
+	);
+	assert!(
+		std::panic::catch_unwind(|| assert_original_hia_frozen_job_binding_gate(&moved)).is_err(),
+		"source audit admitted binding after result consumption"
+	);
+}
+
+fn assert_selected_hia_dispatch_gate(server: &str) {
+	let common = compact_owner_body(server, "dispatch_hia(");
+	let authority = common
+		.find("self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())")
+		.expect("HIA original caller authority missing");
+	let selection = concat!(
+		"letcontract=runtime::config::runtime_config()",
+		".and_then(hia_provider::selected_contract)",
+		".map_err(|_|ErrorData::internal_error(",
+		"\"HIAselectedcontractisunavailable\",None))?;"
+	);
+	let validation = concat!(
+		"contract.validate_input(tool,&arguments).map_err(|error|{",
+		"ErrorData::invalid_params(",
+		"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),",
+		"None,)})?;"
+	);
+	let selected_at = common
+		.find(selection)
+		.expect("HIA operator-selected contract missing");
+	let validated_at = common
+		.find(validation)
+		.expect("HIA selected-contract input validation missing");
+	let dispatch = common
+		.find("hia_provider::execute(tool,arguments,&self.workdir.get_current()).await")
+		.expect("HIA original request dispatch missing");
+	assert!(authority < selected_at && selected_at < validated_at && validated_at < dispatch);
+	assert_eq!(
+		selected_at + selection.len(),
+		validated_at,
+		"nothing may replace the operator-selected contract before validation"
+	);
+	for call in [
+		"self.owner_binding.resolve(",
+		"hia_provider::selected_contract",
+		"contract.validate_input(",
+		"hia_provider::execute(",
+	] {
+		assert_eq!(common.matches(call).count(), 1, "unique HIA gate: {call}");
+	}
+}
+
+#[test]
+fn selected_hia_dispatch_gate_rejects_replaced_authority_contract_or_input() {
+	let original = format!(
+		"fn dispatch_hia() {}",
+		compact_owner_body(include_str!("../server.rs"), "dispatch_hia(")
+	);
+	assert_selected_hia_dispatch_gate(&original);
+	for (before, after) in [
+		(
+			"self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())",
+			"self.owner_binding.resolve(replacement,self.search_owner.as_ref().as_deref())",
+		),
+		(
+			".and_then(hia_provider::selected_contract)",
+			".and_then(hia_provider::caller_selected_contract)",
+		),
+		(
+			"contract.validate_input(tool,&arguments)",
+			"contract.validate_input(tool,&replacement)",
+		),
+		(
+			"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),None,)})?;",
+			"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),None,)}).ok();",
+		),
+		(
+			"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await",
+			concat!(
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await;",
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await"
+			),
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{before}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_selected_hia_dispatch_gate(&changed)).is_err(),
+			"source audit admitted replacement or bypass of {before}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
-	let common = compact_owner_body(server, "dispatch_hia(");
-	let authority = common
-		.find(".owner_binding.resolve(")
-		.expect("HIA caller authority missing");
-	let validation = common
-		.find("hia_contract::validate_input(")
-		.expect("HIA input validation missing");
-	let dispatch = common
-		.find("hia_provider::execute(")
-		.expect("HIA native provider missing");
-	assert!(authority < validation && validation < dispatch);
-	for name in crate::mcp::hia_contract::TOOLS {
+	assert_selected_hia_dispatch_gate(server);
+	for name in crate::mcp::hia_contract::TOOLS
+		.iter()
+		.chain(crate::mcp::hia_contract::MACOS_SCALAR_TOOLS)
+	{
 		let body = compact_owner_body(server, &format!("{name}("));
 		assert_eq!(
 			body,
@@ -586,9 +1559,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let original_request = frozen
 		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
 		.expect("frozen observation must use the complete original process request");
-	let original_job = frozen
-		.find("ifraw[\"job\"][\"id\"]!=owner.job_id{")
-		.expect("the native observation must retain the exact original job");
+	let original_job = assert_original_hia_frozen_job_binding_gate(provider_source);
 	let original_prepared = frozen
 		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
 		.or_else(|| {
@@ -614,18 +1585,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(original_prepared < selected_failure);
 
 	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
-	let retained_contract = observation
-		.find("prepared.require_observation_contract(contract)?;")
-		.unwrap();
-	let retained_output = observation
-		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
-		.expect("observation must retain the exact original process request");
-	let retained_report = observation
-		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
-		.expect("terminal report must use the same closed observation contract");
-	assert!(retained_contract < retained_output && retained_output < retained_report);
-	assert!(observation.contains("output.matches_request(&prepared.params)?"));
-	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
+	assert_original_hia_output_observation_gate(provider_source);
 	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
 	assert!(
 		observation.contains(
@@ -664,10 +1624,15 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(!selected.contains("execute_or_observe"));
 	assert!(!selected.contains("start_job("));
 	assert!(!selected.contains("Command::new("));
+	assert_original_hia_internal_observation_gate(
+		provider_source,
+		include_str!("../../native.rs"),
+		include_str!("jobs.rs"),
+	);
 	let provider = compact_owner_body(provider_source, "execute_legacy(");
 	let observe = provider
-		.find("crate::native::observe_request(")
-		.expect("original HIA observation missing");
+		.find("crate::native::observe_hia_request(prepared.params.clone()).await?;")
+		.expect("original private HIA observation missing");
 	let branch = provider
 		.find("letraw=matchoriginal{Some(raw)=>raw,None=>{")
 		.expect("existing HIA request must stay on the observation branch");
@@ -690,41 +1655,11 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	);
 	assert!(native.contains("require_key(&params)?;jobs::start_job_with_entry(params,enter).await"));
 	let jobs = include_str!("jobs.rs");
-	let terminal = compact_owner_body(jobs, "consume_hia_release_terminal(");
-	let current_owner = terminal
-		.find("owner.observe(&owner.tool,&owner.transport_arguments,config)?;")
-		.expect("terminal consumption independently requires current-contract owner validation");
-	let terminal_invocation = terminal
-		.find("super::hia_release_terminal::invoke(")
-		.unwrap();
-	let selected_failure_validation = terminal
-		.find(concat!(
-			"owner.terminal.as_ref().context(\"originalterminalselectionisabsent\")?",
-			".validate_admission_policy(&original_config,&owner.prepared.profile,&owner.ledger)?;"
-		))
-		.expect("failure consumption must validate the retained original terminal profile");
-	let failure_invocation = terminal
-		.find("super::hia_release_terminal_profile::invoke(")
-		.expect("the selected terminal profile consumer is missing");
-	assert!(current_owner < selected_failure_validation);
-	assert!(selected_failure_validation < failure_invocation);
-	assert!(current_owner < terminal_invocation);
-	assert_eq!(
-		terminal
-			.matches("super::hia_release_terminal::invoke(")
-			.count(),
-		1
+	assert_original_hia_terminal_owner_gate(
+		jobs,
+		include_str!("hia_release_binding.rs"),
+		include_str!("hia_release_ledger.rs"),
 	);
-	assert_eq!(
-		terminal
-			.matches("super::hia_release_terminal_profile::invoke(")
-			.count(),
-		1
-	);
-	assert!(!terminal.contains("observe_retained("));
-	let lease = compact_owner_body(include_str!("hia_release_ledger.rs"), "request(");
-	assert!(lease.starts_with("{owner.validate()?;"));
-	assert!(!lease.contains("validate_retained("));
 	let entry = compact_owner_body(jobs, "start_job_with_entry<");
 	assert_eq!(
 		entry,
@@ -734,15 +1669,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		compact_owner_body(include_str!("../../native.rs"), "execute_hia_release(");
 	assert!(selected_native
 		.contains("require_key(&params)?;jobs::start_hia_release(params,admission).await"));
-	let selected_entry = compact_owner_body(jobs, "start_hia_release(");
-	assert!(selected_entry.contains(
-		"serde_json::to_value(&params)?!=serde_json::to_value(&selected.prepared.params)?"
-	));
-	assert!(selected_entry.contains(
-		"selected.authority!=super::hia_release_owner::Authority::capture(runtime_config()?)?"
-	));
-	assert!(selected_entry
-		.contains("start_job_with_policy(params,false,|_|Ok(()),Some(selected)).await"));
+	assert_original_hia_selected_entry_gate(jobs, include_str!("hia_release_selection.rs"));
 	let publisher = compact_owner_body(jobs, "publish_pending_selected_record(");
 	let private_owner = publisher
 		.find("persistence.persist_first_owner(&record.id)?;")
@@ -1333,40 +2260,9 @@ mod isolated_pty_replay_tests {
 
 #[test]
 fn hia_missing_job_lease_observation_never_acquires_or_reconstructs_an_owner() {
-	let provider = include_str!("../hia_provider.rs");
-	let frozen = compact_owner_body(provider, "observe_frozen(");
-	let missing = frozen.find("Ok(None)=>{").unwrap();
-	let read = frozen[missing..]
-		.find("jobs::observe_hia_release_ledger(")
-		.unwrap();
-	let current = frozen[missing..].find("ifcontract.is_current(){").unwrap();
-	assert!(current < read);
-	let response = compact_owner_body(provider, "original_job_unavailable(");
-	assert!(response.contains("pending_with_contract("));
-	assert!(response.contains("HIA_ORIGINAL_JOB_UNAVAILABLE"));
-	let jobs = compact_owner_body(include_str!("jobs.rs"), "observe_hia_release_ledger(");
-	assert!(jobs.contains("owner.observe(&owner.tool,&owner.transport_arguments,config)?;"));
-	assert!(jobs.contains("original_config.hia_worker=Some(owner.prepared.profile.clone());"));
-	assert!(jobs.contains("owner.ledger.validate_admission_policy(&original_config)?;"));
-	assert!(jobs.contains("run_start_io((guard,lock),move||"));
-	assert!(jobs.contains("held.retained_sha256(&owner)"));
-	assert!(jobs.contains("find_idempotent(&owner.authority.host,&owner.owner_key)?.is_some()"));
-	assert!(
-		jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline)")
-			|| jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline,)")
+	assert_original_hia_missing_lease_gate(
+		include_str!("../hia_provider.rs"),
+		include_str!("jobs.rs"),
+		include_str!("hia_release_binding.rs"),
 	);
-	for body in [&jobs, &response] {
-		for denied in [
-			"persist_first_owner(",
-			"bind_first_owner(",
-			"bind_and_persist_native_lease(",
-			"save_record(",
-			"start_job(",
-			"launch_record(",
-			"consume_hia_release_terminal(",
-			"hia_worker_release::select(",
-		] {
-			assert!(!body.contains(denied), "unexpected {denied}");
-		}
-	}
 }

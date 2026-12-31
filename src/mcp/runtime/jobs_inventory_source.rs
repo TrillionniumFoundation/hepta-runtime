@@ -340,11 +340,13 @@ fn visit_entries(
 		let error = unsafe { libc::__errno_location() };
 		#[cfg(target_os = "macos")]
 		let error = unsafe { libc::__error() };
-		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+		#[cfg(target_os = "android")]
+		let error = unsafe { libc::__errno() };
+		#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "android")))]
 		{
-			bail!("bounded inventory directory scans require Linux or macOS");
+			bail!("bounded inventory directory scans require Linux, macOS, or Android");
 		}
-		#[cfg(any(target_os = "linux", target_os = "macos"))]
+		#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
 		{
 			unsafe { *error = 0 };
 			let item = unsafe { libc::readdir(stream.0) };

@@ -139,7 +139,9 @@ async fn cancelled_caller_cannot_release_entry_guard_before_original_child_reap(
 	assert_eq!(owner.0.core.children.lock().unwrap().len(), 1);
 	gate.release();
 	idle(&owner).await;
+	// Registry removal precedes the capture task dropping its last child Arc.
+	// Join that task before checking that its entry guard has been released.
+	owner.finish().await;
 	assert!(!live.load(Ordering::Acquire));
 	assert_eq!(owner.0.core.hooks.spawned.load(Ordering::Acquire), 1);
-	owner.finish().await;
 }

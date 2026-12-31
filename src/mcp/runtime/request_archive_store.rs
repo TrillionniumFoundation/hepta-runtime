@@ -511,20 +511,25 @@ fn persist_intent(root: &File, intent: &InitIntent, initial: bool) -> Result<()>
 		file.write_all(&bytes)?;
 		file.sync_all()?;
 		if initial {
-			if unsafe {
-				libc::linkat(
-					root.as_raw_fd(),
-					source.as_ptr(),
-					root.as_raw_fd(),
-					target.as_ptr(),
-					0,
-				)
-			} < 0
+			#[cfg(target_os = "android")]
+			publish_create_only_android(root, &source, &target)?;
+			#[cfg(not(target_os = "android"))]
 			{
-				return Err(std::io::Error::last_os_error().into());
-			}
-			if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
-				return Err(std::io::Error::last_os_error().into());
+				if unsafe {
+					libc::linkat(
+						root.as_raw_fd(),
+						source.as_ptr(),
+						root.as_raw_fd(),
+						target.as_ptr(),
+						0,
+					)
+				} < 0
+				{
+					return Err(std::io::Error::last_os_error().into());
+				}
+				if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
+					return Err(std::io::Error::last_os_error().into());
+				}
 			}
 		} else if unsafe {
 			libc::renameat(
@@ -605,20 +610,25 @@ fn publish_anchor(root: &File, anchor: &ShardAnchor) -> Result<()> {
 		}
 		file.write_all(&bytes)?;
 		file.sync_all()?;
-		if unsafe {
-			libc::linkat(
-				root.as_raw_fd(),
-				source.as_ptr(),
-				root.as_raw_fd(),
-				target.as_ptr(),
-				0,
-			)
-		} < 0
+		#[cfg(target_os = "android")]
+		publish_create_only_android(root, &source, &target)?;
+		#[cfg(not(target_os = "android"))]
 		{
-			return Err(std::io::Error::last_os_error().into());
-		}
-		if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
-			return Err(std::io::Error::last_os_error().into());
+			if unsafe {
+				libc::linkat(
+					root.as_raw_fd(),
+					source.as_ptr(),
+					root.as_raw_fd(),
+					target.as_ptr(),
+					0,
+				)
+			} < 0
+			{
+				return Err(std::io::Error::last_os_error().into());
+			}
+			if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
+				return Err(std::io::Error::last_os_error().into());
+			}
 		}
 		root.sync_all()?;
 		Ok(())

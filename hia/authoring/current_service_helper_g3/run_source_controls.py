@@ -20,7 +20,7 @@ MODULES = {
     'test_hia_current_service_helper': 12,
     'test_hia_current_service_helper_images': 14,
     'test_hia_current_service_helper_graph': 14,
-    'test_hia_current_service_helper_g3': 20,
+    'test_hia_current_service_helper_g3': 23,
     'test_build_legacy_baseline': 12,
     'test_collect_raw_custody_integration': 3,
 }
@@ -77,7 +77,7 @@ def main():
         result = unittest.TextTestRunner(stream=stream, verbosity=2).run(unittest.TestSuite(suites.values()))
     after = capture(source_files())
     check_inverses()
-    strict = (result.wasSuccessful() and counts == MODULES and result.testsRun == 176
+    strict = (result.wasSuccessful() and counts == MODULES and result.testsRun == 179
               and not result.skipped and not result.expectedFailures
               and not result.unexpectedSuccesses and before == after)
     report = {

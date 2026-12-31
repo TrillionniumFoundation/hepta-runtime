@@ -116,7 +116,8 @@ pub(super) struct Failure {
 	// neither publish the bytes nor authorize a terminal output witness.
 	pub retained_stdout_bytes: usize,
 	pub retained_stderr_bytes: usize,
-	// At most one fixed-size collector window, not an unbounded history.
+	// At most two read attempts for each of four slots in one collector window.
+	// Earlier successful windows retain their counts, not an unbounded history.
 	pub pages: Vec<PageFailure>,
 	source: anyhow::Error,
 }
