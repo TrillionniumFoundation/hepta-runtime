@@ -72,6 +72,172 @@ fn hia_config() -> RuntimeConfig {
 	config
 }
 
+fn module_hia_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
+	let mut config = hia_config();
+	let host = config.hosts.get_mut("primary").unwrap();
+	host.execution_mode = ExecutionMode::Operator;
+	host.allow_job_network = true;
+	host.allowed_cwd_prefixes.clear();
+	host.protected_path_prefixes.clear();
+	host.protected_argument_substrings.clear();
+	host.denied_executables.clear();
+	host.allowed_dangerous_executables.clear();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_compiler_manifest = Some("/SECRET_HIA_ROOT/module.json".into());
+	profile.selfhost_compiler_sha256 = Some("c".repeat(64));
+	profile.selfhost_module_profile = Some(selection);
+	profile.selfhost_module_native_helpers_sha256 = match selection {
+		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => None,
+		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => {
+			Some("d".repeat(64))
+		}
+	};
+	config
+}
+
+#[test]
+fn effective_config_module_profiles_are_distinct_without_worker_or_installation_claims() {
+	use super::super::request_results::safe_effective_config_summary;
+	let ordinary = result(&hia_config());
+	assert!(ordinary["hia_worker"]["selected_profiles"]
+		.get("selfhost_module")
+		.is_none());
+	assert!(safe_effective_config_summary(&ordinary, &ordinary));
+	for (selection, name) in [
+		(
+			SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
+			"module-built-classic-v9-object-development-v1",
+		),
+		(
+			SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
+			"module-built-classic-v9-native-core-object-development-v1",
+		),
+		(
+			SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+			"module-built-classic-v9-generational-object-development-v1",
+		),
+		(
+			SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+			"module-built-classic-v9-generational-native-core-object-development-v1",
+		),
+		(
+			SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+			"module-built-classic-v9-generational-native-json-core-object-development-v1",
+		),
+	] {
+		let configured = module_hia_config(selection);
+		if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+			assert_eq!(
+				render_effective_config(Ok(&configured))
+					.unwrap_err()
+					.to_string(),
+				UNAVAILABLE
+			);
+			continue;
+		}
+		let encoded = render_effective_config(Ok(&configured)).unwrap();
+		let summary: Value = serde_json::from_str(&encoded).unwrap();
+		assert_eq!(
+			summary["hia_worker"]["selected_profiles"]["selfhost_module"],
+			name
+		);
+		assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+		assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+		assert_eq!(summary["target_probe_performed"], false);
+		assert!(safe_effective_config_summary(&summary, &summary));
+		assert!(!safe_effective_config_summary(&summary, &ordinary));
+		assert!(!safe_effective_config_summary(&ordinary, &summary));
+		for forbidden in ["SECRET_", "sha256", "manifest", "lineage", "python_executable"] {
+			assert!(!encoded.contains(forbidden), "{forbidden}");
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn effective_config_module_private_pins_and_withdrawn_permissions_do_not_claim_installation() {
+	let mut configured = module_hia_config(
+		SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	);
+	let original = render_effective_config(Ok(&configured)).unwrap();
+	let profile = configured.hia_worker.as_mut().unwrap();
+	profile.selfhost_compiler_manifest = Some("/SECRET_HIA_ROOT/other-module.json".into());
+	profile.selfhost_compiler_sha256 = Some("e".repeat(64));
+	profile.selfhost_module_native_helpers_sha256 = Some("f".repeat(64));
+	assert_eq!(original, render_effective_config(Ok(&configured)).unwrap());
+	let host = configured.hosts.get_mut("primary").unwrap();
+	host.allow_execute = false;
+	host.allow_write = false;
+	let summary = result(&configured);
+	assert_eq!(
+		summary["hia_worker"]["selected_profiles"]["selfhost_module"],
+		"module-built-classic-v9-generational-native-json-core-object-development-v1"
+	);
+	let host = summary["hosts"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|host| host["alias"] == "primary")
+		.unwrap();
+	assert_eq!(host["permissions"]["allow_execute"], false);
+	assert_eq!(host["permissions"]["allow_write"], false);
+	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	configured
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_module_native_helpers_sha256 = None;
+	assert_eq!(
+		render_effective_config(Ok(&configured))
+			.unwrap_err()
+			.to_string(),
+		UNAVAILABLE
+	);
+}
+
+#[test]
+fn effective_config_module_retention_rejects_unknown_names_and_foreign_contracts() {
+	use super::super::request_results::safe_effective_config_summary;
+	let ordinary = result(&hia_config());
+	for invalid in [
+		Value::Null,
+		json!(true),
+		json!({"private_path": "/SECRET_HIA_ROOT/module.json"}),
+		json!({"module-built-classic-v9-object-development-v1": null}),
+		json!("module-built-classic-v10-object-development-v1"),
+		json!("/SECRET_HIA_ROOT/module.json"),
+	] {
+		let mut changed = ordinary.clone();
+		changed["hia_worker"]["selected_profiles"]["selfhost_module"] = invalid;
+		assert!(!safe_effective_config_summary(&changed, &ordinary));
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	let mut foreign = ordinary.clone();
+	foreign["hia_worker"]["registered_contract"] = json!("c703-native-v1");
+	foreign["hia_worker"]["selected_profiles"]["selfhost_module"] =
+		json!("module-built-classic-v9-generational-object-development-v1");
+	assert!(!safe_effective_config_summary(&foreign, &foreign));
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		return;
+	}
+	let expected = result(&module_hia_config(
+		SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+	));
+	let mut changed = expected.clone();
+	changed["hia_worker"]["selected_profiles"]["selfhost_module"] =
+		json!("module-built-classic-v9-object-development-v1");
+	assert!(!safe_effective_config_summary(&changed, &expected));
+	changed["hia_worker"]["selected_profiles"]
+		.as_object_mut()
+		.unwrap()
+		.remove("selfhost_module");
+	assert!(!safe_effective_config_summary(&changed, &expected));
+}
+
 #[test]
 fn effective_config_hia_reports_configuration_without_probing_installation() {
 	let config = hia_config();
