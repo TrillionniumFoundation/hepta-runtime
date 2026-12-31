@@ -89,6 +89,57 @@ def _disconnect_only(channels: Any) -> None:
         pass
 
 
+def initialize_pinned_sdk_wire_session(channels: Any, session_id: str) -> dict[str, Any]:
+    """Initialize a fresh local wire Session before any websocket or channel exists.
+
+    Profile.session_id is the manager's frozen client_session_id.  The manager
+    keeps the REST server_session_id separately; neither that REST identity nor
+    any existing connection is changed here.  This exact SDK constructor ignores
+    its session keyword and creates a new WSSession, so initialize that fresh
+    object explicitly and retain every equality check in the connection guard.
+    """
+    import hashlib
+    import inspect
+    from pathlib import Path
+    from jupyter_kernel_client.wsclient import KernelWebSocketClient, WSSession
+
+    expected_source = "97744a71e4c1290449ee85a922a5a538f86a2b108934966a76c3b028fa5a4a6d"
+    _need(type(session_id) is str and _UUID.fullmatch(session_id) is not None,
+          "FIXED_IDENTIFIERS_REQUIRED")
+    _need(type(channels) is KernelWebSocketClient, "UNSUPPORTED_FRESH_CHANNELS_TYPE")
+    source = inspect.getsourcefile(KernelWebSocketClient)
+    _need(source is not None and inspect.getsourcefile(WSSession) == source,
+          "UNSUPPORTED_WIRE_SESSION_SOURCE")
+    _need(hashlib.sha256(Path(source).read_bytes()).hexdigest() == expected_source,
+          "PINNED_WIRE_SESSION_SOURCE_CHANGED")
+    session = channels.session
+    _need(type(session) is WSSession, "UNSUPPORTED_FRESH_SESSION_TYPE")
+    _need(channels.kernel_socket is None and channels.connection_thread is None
+          and channels.interrupt_thread is None
+          and channels.shutting_down is False
+          and channels.allow_stdin is False
+          and channels.connection_ready.is_set() is False
+          and channels._message_received.is_set() is False
+          and all(getattr(channels, name) is None for name in (
+              "_shell_channel", "_iopub_channel", "_stdin_channel",
+              "_hb_channel", "_control_channel")),
+          "WIRE_SESSION_INITIALIZATION_REQUIRES_FRESH_CHANNELS")
+    prior = session.session
+    # The pinned Jupyter library uses its own format for a fresh unbound ID.
+    _need(type(prior) is str and 0 < len(prior) <= 128
+          and re.fullmatch(r"[A-Za-z0-9_.-]+", prior) is not None,
+          "FRESH_WIRE_SESSION_ID_INVALID")
+    session.session = session_id
+    _session(channels, session_id)
+    _need(session.bsession == session_id.encode("ascii"),
+          "WIRE_SESSION_SERIALIZATION_ID_MISMATCH")
+    return {"policy": "pinned-sdk-fresh-wire-session-v1",
+            "wire_source_sha256": expected_source,
+            "prior_generated_wire_session_id": prior,
+            "bound_client_session_id": session_id,
+            "rest_server_session_modified": False}
+
+
 def connect_existing_kernel(
     runtime: Any,
     *,
@@ -98,6 +149,7 @@ def connect_existing_kernel(
     token_keyword: str,
     subprotocol: Any,
     emit: Callable[[dict[str, Any]], None] | None = None,
+    initialize_new_session: Callable[[Any, str], dict[str, Any]] | None = None,
 ) -> Any:
     """Prime the normal ColabRuntime cache using only existing channels.
 
@@ -143,6 +195,14 @@ def connect_existing_kernel(
         manager = _model(candidate, expected_kernel_id)
         stage = "create_existing_channels"
         channels = manager.client
+        if initialize_new_session is not None:
+            stage = "initialize_fresh_wire_session"
+            binding = initialize_new_session(channels, expected_session_id)
+            _emit(emit, {"schema": "hepta-fixed-kernel-connection-observation-v1",
+                         "transition": "RETURN", "stage": stage,
+                         "connector_sent_execute_request": False,
+                         "binding": binding})
+        stage = "verify_new_client_session"
         _session(channels, expected_session_id)
         # Deliberately avoid candidate.start() and its auto-create branch.
         runtime._kernel_client = candidate

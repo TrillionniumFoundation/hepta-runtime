@@ -3,7 +3,7 @@
 The adapter prepends an immutable _HEPTA_PAYLOAD dictionary. This file alone
 has no entry point and never authenticates or allocates a Colab runtime.
 
-Adapter release identity: fixed-kernel-connection-v1. Retained releases are
+Adapter release identity: fixed-kernel-wire-session-v2. Retained releases are
 routed by the complete runner SHA; this new marker keeps old jobs on their
 original adapter. The runner protocol and resource limits are unchanged.
 """

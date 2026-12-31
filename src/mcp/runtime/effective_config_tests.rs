@@ -164,7 +164,7 @@ fn effective_config_module_profiles_are_distinct_without_worker_or_installation_
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn effective_config_module_private_pins_and_withdrawn_permissions_do_not_claim_installation() {
+fn effective_config_module_private_pins_are_redacted_and_revoked_permissions_fail_closed() {
 	let mut configured = module_hia_config(
 		SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 	);
@@ -174,24 +174,29 @@ fn effective_config_module_private_pins_and_withdrawn_permissions_do_not_claim_i
 	profile.selfhost_compiler_sha256 = Some("e".repeat(64));
 	profile.selfhost_module_native_helpers_sha256 = Some("f".repeat(64));
 	assert_eq!(original, render_effective_config(Ok(&configured)).unwrap());
-	let host = configured.hosts.get_mut("primary").unwrap();
-	host.allow_execute = false;
-	host.allow_write = false;
 	let summary = result(&configured);
 	assert_eq!(
 		summary["hia_worker"]["selected_profiles"]["selfhost_module"],
 		"module-built-classic-v9-generational-native-json-core-object-development-v1"
 	);
-	let host = summary["hosts"]
-		.as_array()
-		.unwrap()
-		.iter()
-		.find(|host| host["alias"] == "primary")
-		.unwrap();
-	assert_eq!(host["permissions"]["allow_execute"], false);
-	assert_eq!(host["permissions"]["allow_write"], false);
 	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
 	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	// Module profiles require both grants at configuration validation. The
+	// retained Worker-release observation exception does not apply to them.
+	for (allow_execute, allow_write) in [(false, true), (true, false), (false, false)] {
+		let mut withdrawn = configured.clone();
+		let host = withdrawn.hosts.get_mut("primary").unwrap();
+		host.allow_execute = allow_execute;
+		host.allow_write = allow_write;
+		assert_eq!(
+			render_effective_config(Ok(&withdrawn))
+				.unwrap_err()
+				.to_string(),
+			UNAVAILABLE
+		);
+	}
+	// Remove only the helper pin from the still-valid configuration, so a
+	// permission refusal cannot accidentally satisfy this independent control.
 	configured
 		.hia_worker
 		.as_mut()
