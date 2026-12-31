@@ -1,0 +1,136 @@
+{
+  "name": "HIA M5 order confirmation. Rational adoption independent of previous negative controls.",
+  "platform": "Darwin 25.6.0 arm64\nApple M5\nApple clang version 21.0.0 (clang-2100.5.3.3)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\nrustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: aarch64-apple-darwin\nrelease: 1.95.0\nLLVM version: 22.1.2\nPython 3.9.6",
+  "scenarios": "Two arithmetic input families (edges, ramp) and nine layouts. Tuple is rows then byte offsets from separate 64-byte aligned starts for a, b and out. Other columns aligned.",
+  "layouts": [
+    [
+      8192,
+      0,
+      0,
+      0
+    ],
+    [
+      8192,
+      12,
+      36,
+      20
+    ],
+    [
+      8192,
+      12,
+      36,
+      0
+    ],
+    [
+      32781,
+      0,
+      0,
+      60
+    ],
+    [
+      32781,
+      60,
+      4,
+      32
+    ],
+    [
+      65543,
+      4,
+      60,
+      12
+    ],
+    [
+      98291,
+      40,
+      56,
+      16
+    ],
+    [
+      130943,
+      8,
+      44,
+      28
+    ],
+    [
+      130943,
+      8,
+      44,
+      0
+    ]
+  ],
+  "prediction": "In each layout with output offset not divisible by 16, x4/v4 and y4/w4 are expected below one. Report all four ordering contrasts per cell regardless of sign, and exact number of improved cells.",
+  "primary": "Only consider x4 or y4 (low output first), using HIA training-only sums. Use x4 on ties. Compare that locked choice divided by the actual unmodified hia_batch_z, Rust and C++ separately on holdout. Report both chosen and returned plans. The high-output v4 and w4 are internal diagnostics only.",
+  "policy": "Same two 7-group captures for training, two separate 7-group captures for holdout. No switching. Require each of all 28 groups to reach 4200 ns and (candidate + 84 ns)*50 <= min(hia,cpp,rust)*49 per block. No extra fee charged. Additional text is 72 bytes per candidate, budget 512. No automatic deployment.",
+  "aggregation": "64 indirect calls per block, seven rotated positions per method. Median of seven elapsed values per cell and group. Paired timing ratios, equally weighted median across cells in the same group, median over 14 groups and sorted ranks 3 and 12. Show early/late halves. Use the same 14 fresh groups for all holdout ratios. Keep all runs.",
+  "strata": "Report aligned (out byte offset 0,16,32 or 48) and shifted (otherwise) separately, preserving all cells. Include paired baseline-vs-compiler results and locked choice vs each candidate. No post-hoc switch.",
+  "stopping": "Complete all four captures once using fresh seeds excluded from every prior M5 timing batch, shared data prefixes across layouts. Abort on identity, process, ABI, or numerical mismatch. Freeze the HIA choices before drawing holdout seeds. No repetition based on timing.",
+  "prior": {
+    "hia_simd_forward/train0.b64": [
+      71,
+      "842aea33ff159a8d702c4d6fc71e8bf9abdca7eaf55657e4f80484ecbb6b18f9"
+    ],
+    "hia_simd_forward/train1.b64": [
+      71,
+      "2f4fdd8a18c3ef45cab962d74ff1ff781f088f28e183d93a7a878b0807e8ee34"
+    ],
+    "hia_simd_forward/hold0.b64": [
+      71,
+      "75196797dcfa0f6aa04cac1ba6283b56baa94fe1f5f049693c7e496943c5bab2"
+    ],
+    "hia_simd_forward/hold1.b64": [
+      71,
+      "a65e2b1f603bcf219f7e0f4596fcf81f354b52af4bcd25db70899ff9be91e1d7"
+    ],
+    "hia_simd_mla/elapsed.b64": [
+      29,
+      "02050f01a873a2036df73465769f2fc16922e3a9f472edbc4a56bb2dda4c9889"
+    ],
+    "hia_simd_pair/elapsed.b64": [
+      29,
+      "37efa3d413aa9966ba878a0155ae0a74b0641ef9f70c2be5b1ce0afdec9b35dc"
+    ],
+    "hia_simd_order/elapsed.b64": [
+      29,
+      "b63ed5c008c1c376a15e1cdda8dde95ff6d296157eefeed7b26f7e47854f56e0"
+    ]
+  },
+  "linked": {
+    "bench.cpp": "065ec2b9ea17af1aea33b31c16e22d79422f446e7b81530e923296db8c2d4c44",
+    "variant-check.json": "e0b64de2b51248263ed1ebab97bf27244759c46eb37c2153169d3307e8785c2e",
+    "variant.asm": "4584386fcb69ea1203eaf7189d3b9bad840dc1fe4846ad52d8d12e1b5daafc86",
+    "variant": "140cc0f430570b341d1e8e9d4d2c1e2a0d5fdbcb5c06ffb71561fa6b5b3852a3",
+    "variant.nm": "bcf6cbd630c4273477269b1bdd14f290b68e5474b0135cbb3b34ee353e2d3d8c",
+    "loops.cpp": "d512aa2db03d45d51fb022fe24dfa31bd18f4a1cc4bdad917cb38e30ef971757",
+    "vector.rs": "9759b20016643b800c4ef71f0a6c476a5e8d9705d3ebebce6ccfe6230472da9d",
+    "order.json": "a0047240bad522ecb7767323ec5d12c36dfe8ec6998a2ba877352d3a4857e9c8",
+    "inputs.json": "602e472f58da93f5f8c55162ca32e6fd6c285ece6bb37a5f4480b1ad5c76ed0e",
+    "repeat.inc": "9589ad5e865676c0636b8b8f587966fa0574cfac9f5e30bc5092010ceddaf341",
+    "compile.py": "efbf49eae7979ddb00df17a72fee970dcf021093fbabe62de83c8797e42921b5"
+  },
+  "block": "d6b362795793769e283b43f2d8314299f331103175d421a091d702ec00a85cd6",
+  "gate": "67ac2fd0de86fc10758a741f82279fa6c87d0ccb02a1242db02209f649c82934",
+  "hia": "a6d6accf19a24873cd5e34fbe5a7b9e06a49946c7b4541275743039e7679dfdd",
+  "heldRoles": [
+    "hia",
+    "cpp",
+    "rust",
+    "v4",
+    "w4",
+    "x4",
+    "y4"
+  ],
+  "modeIds": [
+    3,
+    4
+  ],
+  "plans": "d01d4404b2832e44f3626133d3cead35016e455476f86cc30a3c3ac44fcdb340",
+  "fixed": {
+    "hold.hepta.inc": "dbaa53e43ae6bee3d9368a5743d69118a7b06b940b104e65dce87638f9fabe16",
+    "selector.json": "87a2b85b9c00bb36594549efa48f5c9ba5cf6236ceb9137f77d5b1026ed1fe37",
+    "build.json": "482e1d5d7c11ddaa43f6400ab12baf2bcaa80ddabd73e176ac51f767244aaa81",
+    "gate.py": "a635efd8e4ed6d8c275dcf12d52657f9caa63a295425ec0599d3c1e84abf7f1b",
+    "cases.json": "599ca77c01f7f24da927f21381719565dd11abf0152f23bb5d2cd81693939e0b",
+    "prepare.py": "5c421c6607e7bece53fa1531c75139346f0c7f2021e3ab98e69f9e4f49fc254b"
+  },
+  "forward": "f6de19570a40ce844aed7dca0ba36e9ea7b018bd9b75124b88f821a84d1ebe61"
+}

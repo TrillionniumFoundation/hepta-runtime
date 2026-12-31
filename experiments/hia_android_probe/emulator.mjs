@@ -72,6 +72,9 @@ async function simulate(sdk,work,binary,expected,digest) {
   }
   run(manager,["create","avd","-n",name,"-k",image,"-p",join(avds,name+".avd")],120000,"no\n")
   const accel=spawnSync(emulator,["-accel-check"],{...options,timeout:30000}).status===0?"on":"off"
+  // Emulator 37 asks users to opt in to its TCG backend when KVM is
+  // unavailable. This only affects this process and its disposable AVD.
+  if (accel==="off") env.ANDROID_I_WANT_MY_TCG="yes"
   const {consolePort,serverPort}=await ports()
   assert.notEqual(serverPort,5037)
   const serial="emulator-"+consolePort
@@ -131,9 +134,9 @@ async function simulate(sdk,work,binary,expected,digest) {
       "-no-boot-anim","-no-snapshot",...metricOption,"-gpu","software","-feature","-Vulkan",
       "-partition-size","2048","-camera-front","none","-camera-back","none","-memory","2048","-accel",accel])
     await sleep(4000)
-    device(["wait-for-device"],360000)
+    device(["wait-for-device"],accel==="on"?360000:600000)
     assert.equal(device(["emu","avd","name"]).split(/\r?\n/)[0],name,"new AVD only")
-    const deadline=Date.now()+600000
+    const deadline=Date.now()+(accel==="on"?600000:1200000)
     while (property("sys.boot_completed")!=="1") {
       if (Date.now()>deadline) throw Error("Android boot timeout")
       await sleep(4000)

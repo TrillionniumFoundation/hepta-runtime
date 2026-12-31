@@ -8,9 +8,9 @@ import {need} from "../hia_portable_platform/elf.mjs"
 import {lessons} from "./lessons.mjs"
 import {digest,modules,names} from "./complete.mjs"
 
-const [root,mode,builder,output,examples,...extra]=process.argv.slice(2)
+const [root,mode,builder,output,examples,toolsOut,...extra]=process.argv.slice(2)
 need(root && builder && !extra.length && ["native","qemu"].includes(mode),
-  "node run.mjs HEPTA_ROOT native|qemu BUILDER [NEW_GATE_FILE [EXAMPLE_OUTPUT_DIR]]")
+  "node run.mjs HEPTA_ROOT native|qemu BUILDER [NEW_GATE_FILE [EXAMPLE_OUTPUT_DIR [TOOL_OUTPUT_DIR]]]")
 need(process.platform==="linux" && (mode==="qemu" || process.arch==="arm64"),"Linux ARM64 or qemu")
 const pins={
   builder:"54c6f1dc152e09303f7c5bd792201782e206e0d76acf10020d2979f4d542b47a",
@@ -85,6 +85,7 @@ function replay(dir) {
   const raw=Object.fromEntries(Object.entries(modules(root)).map(([k,s])=>[k,Buffer.from(s)]))
   need(Object.keys(raw).length===21 && names.length===11,"module count")
   const seed=readFileSync(builder)
+  let lastSystem
   let build=install(dir,"builder",seed)
   const {platform:initial,policy}=linkPlatform(dir,build,raw)
   let lastPolicy=policy
@@ -109,6 +110,7 @@ function replay(dir) {
     const nextSystem=system(stream),nextBuilder=build(restored.builder)
     need(nextSystem.equals(initial) && nextBuilder.equals(seed),"generation "+round)
     const sub=mkdtempSync(join(dir,"pass-"))
+    lastSystem=nextSystem
     system=install(sub,"platform",nextSystem)
     build=install(sub,"builder",nextBuilder)
     const linked=linkPlatform(sub,build,restored)
@@ -148,6 +150,16 @@ function replay(dir) {
     obs.commands=calls-summary.calls
     const file=join(examples,"v2.json")
     writeFileSync(file,JSON.stringify(obs,null,2)+"\n",{flag:"wx",mode:0o400})
+  }
+  if (toolsOut) {
+    // Export only tools from the last independently compared generation.
+    for (const [key,bytes] of Object.entries({platform:lastSystem,h201:tools.h201,
+        command:tools.command,check:tools.check})) {
+      need(digest(bytes)===pins[key],"export "+key)
+      const path=join(toolsOut,key)
+      writeFileSync(path,bytes,{flag:"wx",mode:0o400})
+      need(readFileSync(path).equals(bytes),"export readback "+key)
+    }
   }
   return summary
 }

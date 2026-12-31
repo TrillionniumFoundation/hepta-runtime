@@ -9,6 +9,8 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_agent/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_arm64_standalone/server.py'
       - 'experiments/hia_simd_context/**'
@@ -40,6 +42,8 @@ on:
       - 'experiments/hia_arm64_flags/**'
       - 'experiments/hia_flag_native/**'
       - 'experiments/hia_native_roundtrip/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_agent/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_arm64_standalone/server.py'
       - 'experiments/hia_simd_context/**'
@@ -395,6 +399,8 @@ jobs:
             /experiments/hia_flag_native/
             /experiments/hia_native_roundtrip/
             /experiments/hia_lesson_proofs/
+            /experiments/hia_u8_machine/
+            /experiments/hia_u8_agent/
             /experiments/hia_arm64_standalone/server.py
             /experiments/hia_simd_context/
             /experiments/hia_simd_blocks/
@@ -481,8 +487,8 @@ jobs:
           TMPDIR="$W" node "$D/run.mjs" "$H" "$W/g0" --bootstrap
           node experiments/hia_call_bootstrap/run.mjs "$H" cold > "$W/builder"
           D=experiments/hia_native_roundtrip
-          mkdir "$W/lessons"
-          TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate-linux" "$W/lessons" > "$W/core.json"
+          mkdir "$W/lessons" "$W/tools"
+          TMPDIR="$W" node "$D/run.mjs" "$H" native "$W/builder" "$W/gate-linux" "$W/lessons" "$W/tools" > "$W/core.json"
           cmp "$W/core.json" "$D/expected.json"
           cmp "$W/lessons/v2.json" "$D/v2.json"
           for key in inc dec_sat double_plus_one; do
@@ -494,6 +500,11 @@ jobs:
           cc -O2 -ffreestanding -nostdlib -static -fno-stack-protector -Wl,--build-id=none -Wl,-z,noexecstack \
             "$D/caller.c" "$W/lessons/inc.o" "$W/lessons/dec_sat.o" "$W/lessons/double_plus_one.o" -o "$W/lessons/checked"
           prlimit --cpu=10 --core=0 --fsize=0 -- "$W/lessons/checked"
+          U=experiments/hia_u8_machine
+          python3 -IB "$U/test.py" | cmp - "$U/report.json"
+          U=experiments/hia_u8_agent
+          python3 -ISB "$U/install.py" "$W/tools" "$W/local kit" | cmp - "$U/kit.json"
+          timeout 360s python3 -ISB "$U/verify.py" "$W/local kit" | cmp - "$U/results.json"
           D=experiments/hia_simd_context
           python3 -ISB "$D/install.py" "$W/gate-linux" "$W/kit"
           python3 -ISB "$D/replay.py" "$W/kit" | cmp - "$D/results.json"

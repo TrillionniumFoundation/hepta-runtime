@@ -18,6 +18,10 @@ on:
       - 'experiments/hia_simd_mla/**'
       - 'experiments/hia_simd_pair/**'
       - 'experiments/hia_simd_order/**'
+      - 'experiments/hia_simd_confirm/**'
+      - 'experiments/hia_simd_context/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_proofs/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -46,6 +50,10 @@ on:
       - 'experiments/hia_simd_mla/**'
       - 'experiments/hia_simd_pair/**'
       - 'experiments/hia_simd_order/**'
+      - 'experiments/hia_simd_confirm/**'
+      - 'experiments/hia_simd_context/**'
+      - 'experiments/hia_u8_machine/**'
+      - 'experiments/hia_u8_proofs/**'
       - 'experiments/hia_lesson_proofs/**'
       - 'experiments/hia_x64_flags/**'
       - 'experiments/hia_call_targets/**'
@@ -65,7 +73,7 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Read runtime implementation at the tested revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -88,6 +96,10 @@ jobs:
             /experiments/hia_simd_mla/
             /experiments/hia_simd_pair/
             /experiments/hia_simd_order/
+            /experiments/hia_simd_confirm/
+            /experiments/hia_simd_context/
+            /experiments/hia_u8_machine/
+            /experiments/hia_u8_proofs/
             /experiments/hia_lesson_proofs/
             /experiments/hia_x64_flags/
             /experiments/hia_call_targets/
@@ -147,6 +159,9 @@ jobs:
             python3 -ISB "$D/audit.py"
             python3 -ISB "$D/trial.py" review "$D" "$RUNNER_TEMP/$part" | cmp - "$D/results.json"
           done
+          D=experiments/hia_simd_confirm
+          python3 -ISB "$D/review.py" "$D" "$RUNNER_TEMP/confirm" | cmp - "$D/results.json"
+          node "$D/check.mjs" "$RUNNER_TEMP/confirm"
           node experiments/hia_x64_flags/run.mjs hepta-source test | cmp - experiments/hia_x64_flags/results.json
           node experiments/hia_flow_plans/run.mjs hepta-source
           node experiments/hia_arm64_flags/run.mjs hepta-source
@@ -169,6 +184,12 @@ jobs:
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Flags.lean"
           python3 -IB experiments/hia_arm64_flags/check_returns.py "$RUNNER_TEMP/Observed.lean"
           "$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean" "$RUNNER_TEMP/Observed.lean"
+          D=experiments/hia_u8_proofs
+          L="$RUNNER_TEMP/checker/lean-4.19.0-linux/bin/lean"
+          "$L" -j1 "$D/ByteBlock.lean"
+          python3 -IB "$D/bridge.py" > "$RUNNER_TEMP/ByteExamples.lean"
+          echo "996b8bec4afb38db5aab8afbaea9957c6683b70e4dc87f4d76d657e745d7bd86  $RUNNER_TEMP/ByteExamples.lean" | sha256sum -c -
+          "$L" -j1 "$RUNNER_TEMP/ByteExamples.lean"
   compare:
     needs: proof
     runs-on: ubuntu-24.04-arm
