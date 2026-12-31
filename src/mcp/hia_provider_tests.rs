@@ -5978,6 +5978,8 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 		let mut workspace = arguments;
 		workspace["change"]["format"] = json!("core-workspace-json.v1");
 		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		workspace["change"]["format"] = json!("module-workspace-json.v1");
+		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
 		return;
 	}
 	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
@@ -6011,6 +6013,38 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+	// The declared-module envelope is advertised by the current catalogue and
+	// owned by the same Typed producer. Exercise both real controller boundaries:
+	// a correct request must be admitted, while an unselected producer must not
+	// turn a schema-valid completed worker report into a successful MCP result.
+	let declared = json!({"kind":"import","format":"module-workspace-json.v1","source":artifact});
+	let (module_request, module_report) =
+		candidate_report(&typed_workspace_config(), declared.clone());
+	hia_contract::validate_input("hia_candidate", &module_request.worker.arguments).unwrap();
+	hia_contract::validate_output("hia_candidate", &module_report["response"]).unwrap();
+	validate_report(
+		&module_request,
+		&serde_json::to_vec(&module_report).unwrap(),
+		0,
+	)
+	.unwrap();
+	assert_eq!(module_request.worker.arguments["change"], declared);
+	let (module_unselected, module_transferred) = candidate_report(&config(), declared);
+	assert!(validate_report(
+		&module_unselected,
+		&serde_json::to_vec(&module_transferred).unwrap(),
+		0
+	)
+	.is_err());
+	let mut malformed = module_request.worker.arguments.clone();
+	malformed["change"]["format"] = json!("module-workspace-json.v2");
+	assert!(prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		malformed,
+		Path::new("/controller")
+	)
+	.is_err());
 	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());

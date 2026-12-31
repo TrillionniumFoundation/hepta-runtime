@@ -18,6 +18,31 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+## Typed workspace import formats
+
+The explicitly selected `hepta.hia.agent.typed-scalar-workspace-elf.v1` producer
+accepts both `core-workspace-json.v1` and `module-workspace-json.v1` imports.
+The latter retains declared module interfaces and their original wrapper;
+Hepta checks those interfaces through the same native graph and separately
+retains the deterministic Core workspace projection. Runtime applies the same
+closed format set at request admission and completed-report validation, so an
+advertised declared-module import reaches its selected Worker and cannot be
+accepted as ordinary scalar Core by another producer.
+
+The import format does not select a producer or grant execution. The existing
+seven-field administrator selection, exact catalog and installation pins, Core
+admission receipts, and compile-only executable emission remain required.
+Other import formats and patch requests remain outside this Typed route. The
+separate `c703-native-v1` catalog continues to reject both workspace formats.
+
+The existing native-helper integration driver retains its original Core
+workspace scene and adds a separate declared-module scene under the same three
+owners. It checks the original wrapper, deterministic projection, interface
+receipt, graph owner and complete ELF inventory, then requires the ordinary
+unselected producer to refuse the declared import. These checks still require
+the original exact-source, cold-build, MCP and SSH qualification prerequisites;
+their offline data controls do not qualify a native installation.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
@@ -117,8 +142,10 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
-The selected Hepta source is
-[`17a779bd834e64f50acdef296e2813e9d23daea1`](https://github.com/TrillionniumFoundation/Hepta/commit/17a779bd834e64f50acdef296e2813e9d23daea1).
+The authoritative selected Hepta source and its default Worker identities are
+recorded in [`config/hia-source-pair.json`](../config/hia-source-pair.json).
+Read that manifest from the same Runtime revision being qualified; historical
+source references below retain their original qualification scope.
 Runtime embeds its exact 451,950-byte default catalog:
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 This is the catalog's source identity, not an installed Worker identity or a

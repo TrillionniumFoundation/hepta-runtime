@@ -3513,6 +3513,7 @@ def validate_native_json_core_arm64_owner_object_capture(build, receipt, data, *
 
 
 TYPED_WORKSPACE_PROFILE = "hepta.hia.agent.typed-scalar-workspace-elf.v1"
+TYPED_MODULE_IMPORT_FORMAT = "module-workspace-json.v1"
 TYPED_WORKSPACE_FIELDS = (
     "typed_scalar_workspace_profile",
     "typed_scalar_workspace_graph_manifest", "typed_scalar_workspace_graph_manifest_sha256",
@@ -3652,13 +3653,71 @@ def validate_typed_workspace_discovery(backend, *, selection, snapshots, pins, c
         "installation": pins, "native_images": images, "compiler_sha256": compiler_sha256}
 
 
+def validate_declared_module_graph(graph, *, workspace_bytes, projection_bytes, canonical, binding):
+    """Bind the issued module example and its projection to the same observed graph."""
+    workspace = json.loads(workspace_bytes)
+    projection = json.loads(projection_bytes)
+    require(type(workspace) is dict and workspace.get("schema") == "hepta.hia.module-workspace.v1"
+            and workspace.get("target") == "x86_64-unknown-linux-gnu"
+            and type(workspace.get("modules")) is list and len(workspace["modules"]) == 2,
+            "declared-module scenario requires the issued two-module wrapper")
+    interfaces = [module["interface"] for module in workspace["modules"]]
+    expected_projection = {"schema": "hepta.hia.core-workspace.v1", "entry": workspace["entry"],
+        "modules": [{"core": module["core"],
+            "imports": [{"alias": row["alias"], "module": row["namespace"], "symbol": row["symbol"]}
+                        for row in module["interface"]["imports"]],
+            "exports": [row["symbol"] for row in module["interface"]["exports"]]}
+            for module in workspace["modules"]]}
+    require(projection == expected_projection
+            and projection_bytes == json.dumps(expected_projection, sort_keys=True,
+                separators=(",", ":"), allow_nan=False).encode("utf-8"),
+            "declared-module example changed its deterministic original projection")
+    require(type(graph) is dict and graph.get("schema") == "hepta.hia.module-interface-link.v1"
+            and graph.get("status") == "VERIFIED_UNPUBLISHED"
+            and graph.get("target") == workspace["target"]
+            and graph.get("workspace_schema") == workspace["schema"]
+            and graph.get("workspace_input_sha256") == sha256(workspace_bytes).hexdigest()
+            and graph.get("legacy_workspace_sha256") == sha256(projection_bytes).hexdigest()
+            and graph.get("linked_core_sha256") == sha256(canonical).hexdigest()
+            and graph.get("interfaces") == interfaces
+            and graph.get("interface_sha256") == sha256(encoded(interfaces)).hexdigest(),
+            "declared-module receipt lost the original wrapper, projection or interfaces")
+    claims = graph.get("claims", {})
+    require(all(claims.get(name) is True for name in (
+                "native_graph_resolution_used", "whole_core_admission_checked",
+                "declared_module_contracts_checked", "target_contracts_checked",
+                "returned_loan_parameter_positions_checked"))
+            and all(claims.get(name) is False for name in (
+                "old_workspace_wire_changed", "fallback_used", "backend_refinement_proved",
+                "execution_authority_granted", "MCP_available", "whole_language_self_hosted")),
+            "declared-module graph changed its finite admission claims")
+    native = graph.get("graph")
+    require(type(native) is dict and native.get("schema") == "hepta.hia.core-workspace-link.v1"
+            and native.get("status") == "VERIFIED_UNPUBLISHED"
+            and native.get("workspace_sha256") == sha256(projection_bytes).hexdigest()
+            and native.get("linked_core_sha256") == sha256(canonical).hexdigest()
+            and native.get("native_image_sha256") == binding["native_images"][0]["image_sha256"],
+            "declared-module receipt changed its original graph owner or Core")
+    return native
+
+
 def validate_typed_workspace_capture(build, receipt, inventory, files, *, pins, binding,
                                      context, candidate, workspace, workspace_bytes,
-                                     canonical, verification, entry, modules, graph, workspace_binding):
+                                     canonical, verification, entry, modules, graph, workspace_binding,
+                                     input_format="core-workspace-json.v1", projection_bytes=None):
     """Validate retained data only. No ELF loading, invocation or proof is performed."""
+    require(input_format in ("core-workspace-json.v1", TYPED_MODULE_IMPORT_FORMAT),
+            "Typed capture requires one exact admitted workspace format")
+    module_input = input_format == TYPED_MODULE_IMPORT_FORMAT
+    original_projection = projection_bytes if module_input else workspace_bytes
+    require(type(original_projection) is bytes, "Typed capture omitted its original projection bytes")
+    native_graph = validate_declared_module_graph(graph, workspace_bytes=workspace_bytes,
+        projection_bytes=projection_bytes, canonical=canonical, binding=binding) if module_input else graph
     require(type(modules) is list and len(modules) == 2,
             "this Typed MCP scenario uses the issued two-module scalar example")
     expected_names = {"workspace.json", "linked-core.json", "build.json", "linked.elf"}
+    if module_input:
+        expected_names.update(("module-workspace.json", "module-interface.json"))
     for index in range(len(modules)):
         expected_names.update("module-" + str(index) + suffix for suffix in (".hepta", ".packet.bin", ".o"))
     require(type(inventory) is dict
@@ -3673,12 +3732,16 @@ def validate_typed_workspace_capture(build, receipt, inventory, files, *, pins, 
                 and row.get("byte_length") == str(len(raw))
                 and row.get("sha256") == row.get("artifact", {}).get("sha256") == sha256(raw).hexdigest(),
                 "Typed retained raw file differs from its original digest or length")
-    require(files["workspace.json"] == workspace_bytes
+    require(files["workspace.json"] == original_projection
             and files["linked-core.json"] == canonical
             and sha256(workspace_bytes).hexdigest() == workspace["sha256"]
             and sha256(canonical).hexdigest() == candidate["sha256"]
             and files["linked.elf"].startswith(b"\x7fELF"),
             "Typed original workspace, canonical Core or unexecuted ELF differs")
+    if module_input:
+        require(files["module-workspace.json"] == workspace_bytes
+                and files["module-interface.json"] == encoded(graph),
+                "Typed declaration or original interface receipt differs from its retained bytes")
     require(build.get("candidate") == candidate
             and build.get("codegen_backend") == "hia-native-typed-modules"
             and build.get("typed_scalar_workspace_profile") == TYPED_WORKSPACE_PROFILE
@@ -3689,7 +3752,8 @@ def validate_typed_workspace_capture(build, receipt, inventory, files, *, pins, 
                 "llvm_codegen_used", "external_assembler_used", "native_execution_observed", "adopted")),
             "Typed emission changed its selected unexecuted ELF scope")
     actual_build = json.loads(files["build.json"])
-    require(receipt.get("schema") == "hepta.hia.agent.build.typed-workspace-elf.v1"
+    require(receipt.get("schema") == ("hepta.hia.agent.build.typed-workspace-elf.v2" if module_input
+                else "hepta.hia.agent.build.typed-workspace-elf.v1")
             and receipt.get("installation") == pins and receipt.get("context") == context
             and receipt.get("candidate") == candidate and receipt.get("workspace") == workspace
             and receipt.get("entry") == entry and receipt.get("core_sha256") == candidate["sha256"]
@@ -3708,18 +3772,19 @@ def validate_typed_workspace_capture(build, receipt, inventory, files, *, pins, 
             and receipt.get("machine_refinement_proved") is False
             and receipt.get("native_execution_observed") is False and receipt.get("adopted") is False,
             "Typed service receipt lost its original request, installation or raw producer receipt")
-    require(actual_build.get("schema") == "hepta.hia.typed-scalar-module-installed-build.v1"
+    require(actual_build.get("schema") == ("hepta.hia.typed-scalar-module-installed-build.v2" if module_input
+                else "hepta.hia.typed-scalar-module-installed-build.v1")
             and actual_build.get("status") == "NATIVE_MODULE_OBJECTS_LINKED_UNEXECUTED"
             and actual_build.get("profile") == "hia.scalar-module-slots.v1-linux-x86_64"
             and actual_build.get("producer_profile") == TYPED_WORKSPACE_PROFILE
             and actual_build.get("installed_binding") == binding
             and actual_build.get("native_images") == binding["native_images"]
             and actual_build.get("compiler_sha256") == binding["compiler_sha256"]
-            and actual_build.get("workspace_sha256") == workspace["sha256"]
+            and actual_build.get("workspace_sha256") == sha256(original_projection).hexdigest()
             and actual_build.get("core_sha256") == candidate["sha256"]
             and actual_build.get("executable_sha256") == build["native_artifact"]["sha256"]
             and actual_build.get("entry") == entry
-            and actual_build.get("native_graph_receipt") == graph
+            and actual_build.get("native_graph_receipt") == native_graph
             and actual_build.get("ordinary_mcp_producer_selected") is True
             and actual_build.get("native_entries") == {"graph": 1, "module_object": 2, "linker": 1}
             and all(type(value) is int for value in actual_build["native_entries"].values())
@@ -3729,6 +3794,13 @@ def validate_typed_workspace_capture(build, receipt, inventory, files, *, pins, 
                 "fake_import_bodies", "host_instruction_or_relocation_emission",
                 "default_MCP_or_compiler_activated")),
             "Typed installed build changed its three owners, bytes or limited claims")
+    if module_input:
+        require(receipt.get("input_format") == actual_build.get("input_format") == input_format
+                and actual_build.get("module_workspace_sha256") == workspace["sha256"]
+                and actual_build.get("module_interface_receipt") == graph
+                and actual_build.get("module_interface_receipt_sha256")
+                    == sha256(files["module-interface.json"]).hexdigest(),
+                "Typed declared-module build changed its input format or original interface receipt")
     rows = actual_build.get("modules")
     require(type(rows) is list and len(rows) == len(modules), "Typed module receipt inventory differs")
     for index, (row, module) in enumerate(zip(rows, modules)):
@@ -3802,8 +3874,12 @@ def typed_workspace_installation(command, *, hepta, environment, directory):
         write_json(directory / "installation-command.json", event)
 
 
-def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_sha256, directory, target_slot):
+def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_sha256, directory, target_slot,
+                              input_format="core-workspace-json.v1"):
     """Use issued data and actual MCP calls; retain the linked ELF without loading it."""
+    require(input_format in ("core-workspace-json.v1", TYPED_MODULE_IMPORT_FORMAT),
+            "Typed MCP scene requires an explicit supported workspace format")
+    module_input = input_format == TYPED_MODULE_IMPORT_FORMAT
     client = session.client
     retained, total = [], 0
 
@@ -3831,12 +3907,24 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
     backend = read_json(manifest["profile_manifests"]["backend"], "backend")
     binding = validate_typed_workspace_discovery(backend, selection=selection,
         snapshots=snapshots, pins=pins, compiler_sha256=compiler_sha256)
+    if module_input:
+        require(backend.get("candidate_import_formats")
+                    == backend["producer"].get("candidate_import_formats")
+                    == ["core-workspace-json.v1", TYPED_MODULE_IMPORT_FORMAT]
+                and backend.get("workspace_schemas") == backend["producer"].get("workspace_schemas")
+                    == ["hepta.hia.core-workspace.v1", "hepta.hia.module-workspace.v1"]
+                and backend.get("declared_module_interfaces", {}).get("format") == input_format
+                and backend["declared_module_interfaces"].get("import_selects_owner") is False
+                and backend["declared_module_interfaces"].get("adds_execution_authority") is False,
+                "Typed discovery omitted the declared-module format or changed its authority")
     catalog = read(manifest["resources"]["tool_catalog"], "catalog")
     require(sha256(catalog).hexdigest() == pins["catalog_sha256"]
             and len(json.loads(catalog)["tools"]) == 12,
             "Typed discovery changed the exact twelve-tool catalog")
     guide = read(manifest["resources"]["typed_workspace_elf_guide"], "guide")
     require(b"core-workspace-json.v1" in guide, "Typed discovery omitted its workspace guide")
+    if module_input:
+        require(input_format.encode() in guide, "Typed discovery omitted its declared-module guide")
     examples = read_json(manifest["resources"]["examples"], "examples")
     require(examples.get("schema") == "hepta.hia.agent.typed-workspace-examples.v1"
             and examples.get("workload") == {
@@ -3850,6 +3938,12 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
             and examples["objective"]["required_claims"] == ["core_admission"]
             and examples["objective"]["require_net_benefit"] is False,
             "Typed scenario requires the issued finite two-module compile-only example")
+    if module_input:
+        require(examples.get("module_change_format") == input_format
+                and examples.get("module_workspace", {}).get("schema") == "hepta.hia.module-workspace.v1"
+                and examples["module_workspace"].get("target") == "x86_64-unknown-linux-gnu"
+                and len(examples["module_workspace"].get("modules", [])) == 2,
+                "Typed scenario requires the issued declared-module example")
     context_result = session.freeze(examples["workload"], objective=examples["objective"],
         budget={"max_candidates": 16, "max_model_tokens": 0, "max_total_wall_ms": 60000,
                 "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)})
@@ -3866,10 +3960,13 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
             and costs.get("external_costs") == {
                 "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
             "Typed context invented a measured cost or future execution")
-    workspace_bytes = encoded(examples["workspace"])
+    workspace_document = examples["module_workspace" if module_input else "workspace"]
+    workspace_bytes = encoded(workspace_document)
+    projection_bytes = json.dumps(examples["workspace"], sort_keys=True, separators=(",", ":"),
+        allow_nan=False).encode("utf-8") if module_input else None
     workspace = session.artifact(workspace_bytes.decode("utf-8"))
     candidate_args = session.arguments(change={"kind": "import",
-        "format": "core-workspace-json.v1", "source": workspace})
+        "format": input_format, "source": workspace})
     admitted = client.result("hia_candidate", candidate_args)
     require(admitted.get("core_admitted") is True
             and admitted.get("behavior_equivalence_proved") is False
@@ -3883,7 +3980,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
     issued = read_json(diagnostic["typed_workspace_binding"], "workspace-binding")
     graph = read_json(issued["graph_receipt"], "graph-receipt")
     require(diagnostic.get("object_or_linker_called") is False
-            and issued.get("schema") == "hepta.hia.agent.typed-workspace-binding.v1"
+            and issued.get("schema") == ("hepta.hia.agent.typed-workspace-binding.v2" if module_input
+                else "hepta.hia.agent.typed-workspace-binding.v1")
             and issued.get("context") == session.context and issued.get("entry") == "entry"
             and issued.get("installation") == pins
             and issued.get("producer_profile") == TYPED_WORKSPACE_PROFILE
@@ -3892,8 +3990,15 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
             and issued.get("canonical_core_sha256") == candidate["sha256"]
             and issued.get("installed_binding") == binding
             and issued.get("target_executed") is False
-            and issued.get("independent_refinement_proved") is False
-            and graph.get("schema") == "hepta.hia.core-workspace-link.v1"
+            and issued.get("independent_refinement_proved") is False,
+            "Typed candidate's original workspace or installed binding differs")
+    if module_input:
+        require(issued.get("input_format") == input_format,
+                "Typed candidate changed the original declared-module format")
+        validate_declared_module_graph(graph, workspace_bytes=workspace_bytes,
+            projection_bytes=projection_bytes, canonical=canonical, binding=binding)
+    else:
+        require(graph.get("schema") == "hepta.hia.core-workspace-link.v1"
             and graph.get("status") == "VERIFIED_UNPUBLISHED"
             and graph.get("workspace_sha256") == workspace["sha256"]
             and graph.get("linked_core_sha256") == candidate["sha256"]
@@ -3963,6 +4068,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
     receipt = read_json(emitted["build_receipt"], "build-receipt")
     inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
     expected_names = {"workspace.json", "linked-core.json", "build.json", "linked.elf"}
+    if module_input:
+        expected_names.update(("module-workspace.json", "module-interface.json"))
     for index in range(2):
         expected_names.update("module-" + str(index) + suffix for suffix in (".hepta", ".packet.bin", ".o"))
     require(set(inventory.get("files", {})) == expected_names,
@@ -3973,7 +4080,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         pins=pins, binding=binding, context=session.context, candidate=candidate, workspace=workspace,
         workspace_bytes=workspace_bytes, canonical=canonical, verification=verification,
         entry="entry", modules=examples["workspace"]["modules"], graph=graph,
-        workspace_binding=diagnostic["typed_workspace_binding"])
+        workspace_binding=diagnostic["typed_workspace_binding"], input_format=input_format,
+        projection_bytes=projection_bytes)
     require(read(emitted["native_artifact"], "native-artifact") == files["linked.elf"],
             "Typed MCP native artifact differs from the retained unexecuted ELF")
     return {"schema": "hepta.runtime.typed-workspace-mcp-observation.v1",
@@ -3983,12 +4091,43 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         "workspace_binding": issued, "core_admission": verified, "verification_receipt": verified_raw,
         "emission": emitted, "emission_arguments": emit_args, "emission_response": emitted_response,
         "build_receipt": receipt, "original_build": actual_build, "raw_build_inventory": inventory,
+        **({"input_format": input_format, "declared_workspace": workspace_document} if module_input else {}),
         "refusals": refusals, "readback": retained,
         "scope": {"target_executed": False, "independent_machine_proof_executed": False,
                   "borrowed_resource_profile_selected": False,
                   "overall_native_entry_counts_independently_measured": False,
                   "builder_receipt_entry_count_scope": "builder only; excludes prior graph admissions",
                   "model_learning_or_net_benefit_measured": False}}
+
+
+def declared_module_unselected_mcp_scene(session, workspace, *, workload, expected_installation):
+    """Use an ordinary discovered producer and retain its exact format refusal."""
+    require(session.manifest.get("installation") == expected_installation,
+            "unselected declaration refusal changed its ordinary installation")
+    backend = session.read_json(session.manifest["profile_manifests"]["backend"])
+    require(backend.get("profile") != TYPED_WORKSPACE_PROFILE
+            and backend.get("producer", {}).get("profile") != TYPED_WORKSPACE_PROFILE,
+            "unselected declaration refusal accidentally selected Typed owners")
+    require(type(workspace) is dict and workspace.get("schema") == "hepta.hia.module-workspace.v1",
+            "unselected declaration refusal requires the issued module example")
+    context = session.freeze(workload, budget={"max_candidates": 16, "max_model_tokens": 0,
+        "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)})
+    original_bytes = encoded(workspace)
+    original = session.artifact(original_bytes.decode("utf-8"))
+    arguments = session.arguments(change={"kind": "import", "format": TYPED_MODULE_IMPORT_FORMAT,
+                                         "source": original})
+    response = session.client.call("hia_candidate", arguments, expected_status="rejected")
+    require(response.get("status") == "rejected"
+            and response.get("error", {}).get("code") == "E_HIA_TYPED_WORKSPACE_PROFILE"
+            and "result" not in response,
+            "unselected declared module was admitted or refused for a different reason")
+    replay = session.client.call("hia_candidate", arguments, expected_status="rejected")
+    require(replay == response and session.read(original) == original_bytes,
+            "unselected declaration replay changed its original request or retained bytes")
+    return {"schema": "hepta.runtime.declared-module-unselected-refusal.v1",
+        "installation": expected_installation, "context": context, "workspace": original,
+        "arguments": arguments, "response": response, "replay": replay,
+        "candidate_admitted": False, "target_execution_requested": False}
 
 
 
@@ -7040,6 +7179,52 @@ def main(argv=None):
             report["checks"]["typed_workspace_original_raw_module_Core_ELF_binding"] = True
             report["checks"]["typed_workspace_machine_proof_and_execution_routes_refused"] = True
             report["checks"]["typed_workspace_restart_replay_keeps_original_owner"] = True
+            save()
+
+            # Preserve the original legacy scene and its replay checks above.
+            # This separate scene uses the issued declared-module example and
+            # the same three owners, with its own context and immutable reads.
+            declared_output = output / "typed-declared-module"
+            declared_output.mkdir(mode=0o700)
+            declared = {"status": "STARTED", "input_format": TYPED_MODULE_IMPORT_FORMAT,
+                "operator_selection": typed_selection,
+                "scope": {"transport": "actual_stdio_mcp_and_loopback_openssh",
+                    "target_executed": False, "independent_machine_proof_executed": False,
+                    "same_three_owners_as_legacy_scene": True}}
+            report["declared_module_workspace"] = declared
+            save()
+            declared_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, {"declared_module": True, **event}))
+            declared["calls"] = declared_client.records
+            declared_session = Session(declared_client,
+                prefix=campaign["request_prefix"] + "-typed-declared-module")
+            declared_observation = typed_workspace_mcp_scene(declared_session,
+                selection=typed_selection, snapshots=typed_before, pins=typed_pins,
+                compiler_sha256=report["cold_source_binding"]["compiler_sha256"],
+                directory=declared_output, target_slot=campaign["target_slot"] + "-module-disabled",
+                input_format=TYPED_MODULE_IMPORT_FORMAT)
+            declared["observation"] = declared_observation
+            save()
+            close_transport()
+            transport = open_transport(config_path)
+            verify_native(transport.list_tools())
+            unselected_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, {"declared_module_unselected": True, **event}))
+            declared["unselected_calls"] = unselected_client.records
+            unselected_session = Session(unselected_client,
+                prefix=campaign["request_prefix"] + "-module-unselected")
+            from tools.hia_agent_native_qualification import exhaustive_u8_workload
+            declared["unselected_refusal"] = declared_module_unselected_mcp_scene(unselected_session,
+                declared_observation["declared_workspace"], workload=exhaustive_u8_workload(),
+                expected_installation=pins)
+            declared_after = typed_workspace_manifest_snapshot(typed_selection)
+            require(declared_after == typed_before,
+                    "declared-module scene changed the original three-owner selection")
+            check_import_sources()
+            declared.update(status="PASS", owner_manifests_after=declared_after)
+            report["checks"]["declared_module_workspace_actual_MCP_SSH_compile_only"] = True
+            report["checks"]["declared_module_wrapper_projection_interface_and_ELF_bound"] = True
+            report["checks"]["declared_module_unselected_producer_refused"] = True
             save()
 
 
