@@ -8,12 +8,12 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "2836c5b34ae7d5bd3618f1c1438e67f8196ed737"
-SEED_PARENT = "8774e4820fa0ad0603200394874571d645422c22"
-CORE = "648fb23d1fb412ea5c520d1db1604c230961d09f"
-CORE_TREE = "0c6c67743c830f59e3778d3ac7b4543b62a763dd"
-OLD_CORE = "1419c7764ec2dbcb469ed55aa0055104289b3b2a"
-BRANCH = "integration/hia-runtime-core648-source-pair-a79e-r1"
+BASE = "2164a11d72150f9b4a5cc29080afc49307cf226d"
+SEED_PARENT = "2164a11d72150f9b4a5cc29080afc49307cf226d"
+CORE = "05aea4bc5e81484af7bfc4d7fd2d063151e310ac"
+CORE_TREE = "97bf553b333c4fa4175acfc095266e59714ce2ae"
+OLD_CORE = "648fb23d1fb412ea5c520d1db1604c230961d09f"
+BRANCH = "integration/hia-runtime-unified-core-source-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -112,8 +112,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "c8acfbfe2cd2f10e83b26dc16a211fa5ba69417fd81468935a2fe55f7a6a04ac"}
-ARM_EXPORTER_PIN = {"bytes": 106164, "sha256": "d4c8f78fcdea34c1a2a4c5fa686be9aab30d3af53cb9c96718bcdc6ab32b218a"}
+ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "a46decd1d79bf3011d0539a38e655d6b82ef644527f54446f1fe676b8e461288"}
+ARM_EXPORTER_PIN = {"bytes": 106212, "sha256": "e31bf12add7c50aae2e52e1a923d24b67416eb1a5a081a67eece8821eebde658"}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
