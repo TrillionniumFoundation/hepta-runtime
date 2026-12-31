@@ -145,8 +145,145 @@ fn restore_pre_word64_validation(mut tool: Value) -> Value {
 	tool
 }
 
+const MODULE_SELFHOST_PROFILE: &str = "hepta.hia.agent.module-selfhost-object.v1";
+const PRE_MODULE_CANONICAL_SHA256: &str =
+	"72b1153b734907a535e6156405283064fd4cb1aa45c69f380f00526ec8ba055a";
+
+fn module_selfhost_suffix(name: &str) -> Option<&'static str> {
+	match name {
+		"hia_candidate" => Some(" An exclusive operator-pinned module-selfhost-object profile accepts only declared module-workspace-json.v1. It runs the original native graph and complete interface/Core checks, retaining the original wrapper and full canonical Core. Tool arguments cannot select either executable."),
+		"hia_verify" => Some(" Module selfhost supports only fresh graph/interface/Core admission, with subject.kind=core and no base. No machine-code, equivalence or execution proof is offered."),
+		"hia_emit" => Some(" Module selfhost repeats graph/interface/Core admission and compares all issued canonical bytes before the original pinned selfhost compiler emits an object. No inline, direct-emitter or linker fallback occurs. Replay checks original bytes without codegen. Source maps are separate from the unimplemented machine map; execution, adoption and slots remain unavailable."),
+		_ => None,
+	}
+}
+
+/// Reconstruct the complete reviewed layer from its whole historical preimage.
+fn with_module_selfhost(mut original: Value) -> Value {
+	let name = original["name"].as_str().unwrap().to_owned();
+	let Some(suffix) = module_selfhost_suffix(&name) else {
+		return original;
+	};
+	let description = original["description"]
+		.as_str()
+		.expect("module selfhost description preimage");
+	original["description"] = json!(format!("{description}{suffix}"));
+	if name == "hia_candidate" {
+		return original;
+	}
+	let previous = original["outputSchema"]["properties"]["result"].clone();
+	assert!(
+		previous["properties"].is_object()
+			&& previous["properties"]
+				.get("module_selfhost_profile")
+				.is_none(),
+		"module selfhost result preimage"
+	);
+	let result = &mut original["outputSchema"]["properties"]["result"];
+	result["properties"]["module_selfhost_profile"] = json!({"const": MODULE_SELFHOST_PROFILE});
+	let mut properties = json!({
+		"target_triple": {"const": "x86_64-unknown-linux-gnu"},
+		"object_format": {"const": "elf"}
+	});
+	if name == "hia_emit" {
+		result["properties"]["codegen_backend"]["enum"]
+			.as_array_mut()
+			.expect("module selfhost backend preimage")
+			.push(json!("hia-selfhost-module"));
+		properties["codegen_backend"] = json!({"const": "hia-selfhost-module"});
+		properties["linker_used"] = json!({"const": false});
+	} else {
+		assert_eq!(name, "hia_verify");
+		properties["subject"] = json!({
+			"type": "object", "properties": {"kind": {"const": "core"}},
+			"required": ["kind"], "additionalProperties": false
+		});
+		properties["checks"] = json!({
+			"maxItems": 1,
+			"items": {"properties": {
+				"claim": {"const": "core_admission"},
+				"subject": {"properties": {
+					"kind": {"const": "core"}, "base_program": {"const": null},
+					"base_core_sha256": {"const": null}
+				}},
+				"checker": {"properties": {"method": {"const": "core_admission"}}}
+			}}
+		});
+	}
+	result["allOf"] = json!([{
+		"if": {"required": ["module_selfhost_profile"]},
+		"then": {
+			"required": ["module_selfhost_profile", "target_triple", "object_format"],
+			"properties": properties,
+			"not": {"anyOf": [
+				{"required": ["hosted_scalar_object_profile"]},
+				{"required": ["hosted_scalar_object_owner_profile"]},
+				{"required": ["hosted_scalar_object_proof_profile"]},
+				{"required": ["selfhost_delivery_profile"]},
+				{"required": ["typed_scalar_workspace_profile"]},
+				{"required": ["complete_pipeline_source_profile"]}
+			]}
+		},
+		"else": previous
+	}]);
+	original
+}
+
+/// No field is discarded until the complete typed forward relation is equal.
+fn without_module_selfhost(actual: Value) -> Value {
+	let name = actual["name"].as_str().unwrap();
+	let Some(suffix) = module_selfhost_suffix(name) else {
+		return actual;
+	};
+	let description = actual["description"]
+		.as_str()
+		.expect("module selfhost description type");
+	assert_eq!(
+		description.matches(suffix).count(),
+		1,
+		"module selfhost description count"
+	);
+	let prefix = description
+		.strip_suffix(suffix)
+		.expect("module selfhost description suffix");
+	let mut original = actual.clone();
+	original["description"] = json!(prefix);
+	if name == "hia_verify" || name == "hia_emit" {
+		let branches = actual["outputSchema"]["properties"]["result"]["allOf"]
+			.as_array()
+			.expect("module selfhost result branches");
+		assert_eq!(branches.len(), 1, "module selfhost result branch count");
+		assert!(
+			branches[0]["else"].is_object(),
+			"module selfhost complete else preimage"
+		);
+		original["outputSchema"]["properties"]["result"] = branches[0]["else"].clone();
+	}
+	assert_eq!(
+		canonical(&actual),
+		canonical(&with_module_selfhost(original.clone())),
+		"module selfhost complete typed layer"
+	);
+	original
+}
+
+fn without_module_selfhost_catalog(mut current: Value) -> Value {
+	for tool in current["tools"].as_array_mut().unwrap() {
+		*tool = without_module_selfhost(tool.clone());
+	}
+	current
+}
+
+fn with_module_selfhost_catalog(mut previous: Value) -> Value {
+	for tool in previous["tools"].as_array_mut().unwrap() {
+		*tool = with_module_selfhost(tool.clone());
+	}
+	previous
+}
+
 /// Test-only inverse; neither a retained owner nor a production schema change.
 pub(crate) fn restore_pre_migration_catalog(mut current: Value) -> Value {
+	current = without_module_selfhost_catalog(current);
 	let tools = current["tools"].as_array_mut().unwrap();
 	assert_eq!(tools.len(), 12, "complete current tool count");
 	assert_eq!(
@@ -255,6 +392,7 @@ pub(crate) fn reviewed_default_catalog_sha256() -> String {
 }
 
 fn refusal(value: Value, reason: &str) {
+	let value = with_module_selfhost_catalog(value);
 	let error = std::panic::catch_unwind(|| restore_pre_migration_catalog(value))
 		.expect_err("changed catalog was admitted");
 	let message = if let Some(message) = error.downcast_ref::<String>() {
@@ -282,14 +420,17 @@ fn current_migrations_preserve_the_complete_pre_migration_catalog() {
 	{
 		assert_eq!(actual["name"], original["name"]);
 		if actual["name"] != "hia_candidate" {
-			assert_eq!(restore_pre_word64_validation(actual.clone()), *original);
+			assert_eq!(
+				restore_pre_word64_validation(without_module_selfhost(actual.clone())),
+				*original
+			);
 		}
 	}
 }
 
 #[test]
 fn migration_inverse_rejects_changed_adapter_mapping_and_artifact_schemas() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for index in 2..5 {
 		for mutation in [
 			"missing_map",
@@ -362,7 +503,7 @@ fn migration_inverse_rejects_changed_adapter_mapping_and_artifact_schemas() {
 
 #[test]
 fn migration_inverse_cannot_hide_changes_in_old_candidate_or_other_tools() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for mutation in [
 		"import_format",
 		"patch_schema",
@@ -417,7 +558,7 @@ fn migration_inverse_cannot_hide_changes_in_old_candidate_or_other_tools() {
 
 #[test]
 fn migration_inverse_requires_exact_description_and_branch_order() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for mutation in [
 		"description",
 		"old_description",
@@ -556,12 +697,15 @@ fn word64_inverse_preserves_live_catalog_and_exact_historical_identity() {
 	assert_eq!(canonical(&current), original);
 	assert_eq!(sha256(&canonical(&restored)), ORIGINAL_CANONICAL_SHA256);
 	assert_eq!(canonical(&restored).len(), 157350);
-	let live_verify = current["tools"]
-		.as_array()
-		.unwrap()
-		.iter()
-		.find(|tool| tool["name"] == "hia_verify")
-		.unwrap();
+	let live_verify = without_module_selfhost(
+		current["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.find(|tool| tool["name"] == "hia_verify")
+			.unwrap()
+			.clone(),
+	);
 	let historical_verify = restored["tools"]
 		.as_array()
 		.unwrap()
@@ -596,7 +740,7 @@ fn word64_inverse_preserves_live_catalog_and_exact_historical_identity() {
 
 #[test]
 fn word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_members() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for pointer in WORD64_CHECKER_ENUMS {
 		for mutation in [
 			"missing",
@@ -653,7 +797,7 @@ fn word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_members() {
 
 #[test]
 fn word64_inverse_cannot_hide_unrelated_verify_or_catalog_changes() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for mutation in [
 		"extra_method",
 		"extra_output",
@@ -700,7 +844,7 @@ fn word64_inverse_cannot_hide_unrelated_verify_or_catalog_changes() {
 
 #[test]
 fn resource_migration_inverse_rejects_unreviewed_members_types_and_order() {
-	let baseline = reviewed_default_catalog();
+	let baseline = without_module_selfhost_catalog(reviewed_default_catalog());
 	for mutation in [
 		"missing",
 		"duplicate",
@@ -855,5 +999,275 @@ fn current_resource_migration_rejects_changed_live_request_without_retained_auth
 				.validate_input("hia_candidate", &request)
 				.is_err());
 		}
+	}
+}
+
+/// Feed the complete live layer to the same inverse used by retained controls.
+fn module_refusal(value: Value, reason: &str) {
+	let error = std::panic::catch_unwind(|| restore_pre_migration_catalog(value))
+		.expect_err("changed module catalog was admitted");
+	let message = if let Some(message) = error.downcast_ref::<String>() {
+		message.as_str()
+	} else {
+		error.downcast_ref::<&str>().copied().unwrap_or("")
+	};
+	assert!(
+		message.contains(reason),
+		"wrong module rejection boundary: {message}"
+	);
+}
+
+#[test]
+fn module_selfhost_inverse_preserves_complete_live_and_historical_catalogs() {
+	let current = reviewed_default_catalog();
+	let before = canonical(&current);
+	let previous = without_module_selfhost_catalog(current.clone());
+	assert_eq!(canonical(&previous).len(), 160545);
+	assert_eq!(sha256(&canonical(&previous)), PRE_MODULE_CANONICAL_SHA256);
+	assert_eq!(
+		canonical(&with_module_selfhost_catalog(previous.clone())),
+		before
+	);
+	assert_eq!(canonical(&current), before);
+	for (actual, old) in current["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.zip(previous["tools"].as_array().unwrap())
+	{
+		assert_eq!(actual["name"], old["name"]);
+		assert_eq!(without_module_selfhost(actual.clone()), *old);
+		assert_eq!(with_module_selfhost(old.clone()), *actual);
+		if module_selfhost_suffix(actual["name"].as_str().unwrap()).is_none() {
+			assert_eq!(actual, old);
+		}
+	}
+	let restored = restore_pre_migration_catalog(current.clone());
+	assert_eq!(sha256(&canonical(&restored)), ORIGINAL_CANONICAL_SHA256);
+	assert_eq!(canonical(&restored).len(), 157350);
+	assert_eq!(canonical(&current), before);
+}
+
+#[test]
+fn module_selfhost_inverse_rejects_description_type_extent_and_order() {
+	let baseline = reviewed_default_catalog();
+	for name in ["hia_candidate", "hia_verify", "hia_emit"] {
+		let index = baseline["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.position(|tool| tool["name"] == name)
+			.unwrap();
+		let description = baseline["tools"][index]["description"].as_str().unwrap();
+		let suffix = module_selfhost_suffix(name).unwrap();
+		let prefix = description.strip_suffix(suffix).unwrap();
+		for changed in [
+			json!(prefix),
+			json!(format!("{description}{suffix}")),
+			json!(format!("{suffix}{prefix}")),
+			json!(format!("{description} ")),
+			json!(format!("{prefix}{suffix}!")),
+			json!(true),
+			json!(1),
+			Value::Null,
+		] {
+			let mut current = baseline.clone();
+			current["tools"][index]["description"] = changed;
+			let before = canonical(&current);
+			module_refusal(current.clone(), "module selfhost description");
+			assert_eq!(canonical(&current), before);
+		}
+	}
+}
+
+#[test]
+fn module_selfhost_inverse_rejects_complete_typed_result_and_scope_drift() {
+	let baseline = reviewed_default_catalog();
+	for name in ["hia_verify", "hia_emit"] {
+		let index = baseline["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.position(|tool| tool["name"] == name)
+			.unwrap();
+		let common = [
+			"missing_wrapper",
+			"duplicate_wrapper",
+			"extra_branch",
+			"if_selector",
+			"profile",
+			"required",
+			"required_order",
+			"target",
+			"format",
+			"exclusion",
+			"exclusion_order",
+			"exclusion_extra",
+			"outer_false_is_zero",
+			"extra_result",
+			"old_else",
+		];
+		let specific: &[&str] = if name == "hia_verify" {
+			&[
+				"count_true_is_one",
+				"subject",
+				"subject_false_is_zero",
+				"claim",
+				"checker",
+				"base",
+			]
+		} else {
+			&["backend", "linker_false_is_zero", "extra_backend"]
+		};
+		for mutation in common.iter().chain(specific.iter()) {
+			let mut current = baseline.clone();
+			let result = &mut current["tools"][index]["outputSchema"]["properties"]["result"];
+			match *mutation {
+				"missing_wrapper" => {
+					result.as_object_mut().unwrap().remove("allOf");
+				}
+				"duplicate_wrapper" => {
+					let branch = result["allOf"][0].clone();
+					result["allOf"].as_array_mut().unwrap().push(branch);
+				}
+				"extra_branch" => result["allOf"][0]["unreviewed"] = json!(false),
+				"if_selector" => {
+					result["allOf"][0]["if"]["required"] =
+						json!(["complete_pipeline_source_profile"])
+				}
+				"profile" => {
+					result["properties"]["module_selfhost_profile"]["const"] = json!("unreviewed")
+				}
+				"required" => {
+					result["allOf"][0]["then"]["required"]
+						.as_array_mut()
+						.unwrap()
+						.remove(1);
+				}
+				"required_order" => result["allOf"][0]["then"]["required"]
+					.as_array_mut()
+					.unwrap()
+					.reverse(),
+				"target" => {
+					result["allOf"][0]["then"]["properties"]["target_triple"]["const"] =
+						json!("aarch64-unknown-linux-gnu")
+				}
+				"format" => {
+					result["allOf"][0]["then"]["properties"]["object_format"]["const"] =
+						json!("macho")
+				}
+				"exclusion" => {
+					result["allOf"][0]["then"]["not"]["anyOf"]
+						.as_array_mut()
+						.unwrap()
+						.pop();
+				}
+				"exclusion_order" => result["allOf"][0]["then"]["not"]["anyOf"]
+					.as_array_mut()
+					.unwrap()
+					.reverse(),
+				"exclusion_extra" => result["allOf"][0]["then"]["not"]["anyOf"]
+					.as_array_mut()
+					.unwrap()
+					.push(json!({"required":["unreviewed"]})),
+				"outer_false_is_zero" => result["additionalProperties"] = json!(0),
+				"extra_result" => result["properties"]["unreviewed"] = json!({"type":"boolean"}),
+				"old_else" => result["allOf"][0]["else"]["additionalProperties"] = json!(0),
+				"count_true_is_one" => {
+					result["allOf"][0]["then"]["properties"]["checks"]["maxItems"] = json!(true)
+				}
+				"subject" => {
+					result["allOf"][0]["then"]["properties"]["subject"]["properties"]["kind"]
+						["const"] = json!("native")
+				}
+				"subject_false_is_zero" => {
+					result["allOf"][0]["then"]["properties"]["subject"]["additionalProperties"] =
+						json!(0)
+				}
+				"claim" => {
+					result["allOf"][0]["then"]["properties"]["checks"]["items"]["properties"]
+						["claim"]["const"] = json!("behavior_equivalence")
+				}
+				"checker" => {
+					result["allOf"][0]["then"]["properties"]["checks"]["items"]["properties"]
+						["checker"]["properties"]["method"]["const"] =
+						json!("independent_scalar_call_core_equivalence")
+				}
+				"base" => {
+					result["allOf"][0]["then"]["properties"]["checks"]["items"]["properties"]
+						["subject"]["properties"]["base_program"]["const"] = json!(false)
+				}
+				"backend" => {
+					result["allOf"][0]["then"]["properties"]["codegen_backend"]["const"] =
+						json!("hia-direct")
+				}
+				"linker_false_is_zero" => {
+					result["allOf"][0]["then"]["properties"]["linker_used"]["const"] = json!(0)
+				}
+				"extra_backend" => result["properties"]["codegen_backend"]["enum"]
+					.as_array_mut()
+					.unwrap()
+					.push(json!("unreviewed")),
+				_ => unreachable!(),
+			}
+			let before = canonical(&current);
+			module_refusal(current.clone(), "module selfhost");
+			assert_eq!(canonical(&current), before);
+		}
+	}
+}
+
+#[test]
+fn module_selfhost_inverse_cannot_launder_prior_or_unrelated_catalog_changes() {
+	let baseline = reviewed_default_catalog();
+	for mutation in [
+		"other_tool",
+		"prior_description",
+		"input",
+		"annotation",
+		"old_else_false_is_zero",
+		"old_else_unknown",
+		"source_scope",
+		"tool_order",
+	] {
+		let mut current = baseline.clone();
+		let index = current["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.position(|tool| tool["name"] == "hia_emit")
+			.unwrap();
+		match mutation {
+			"other_tool" => current["tools"][0]["description"] = json!("unreviewed"),
+			"source_scope" => current["source_scope"]["unreviewed"] = json!(false),
+			"tool_order" => current["tools"].as_array_mut().unwrap().swap(0, 1),
+			_ => {
+				let mut previous = without_module_selfhost(current["tools"][index].clone());
+				match mutation {
+					"prior_description" => {
+						previous["description"] = json!(format!(
+							"{} unreviewed",
+							previous["description"].as_str().unwrap()
+						))
+					}
+					"input" => previous["inputSchema"]["additionalProperties"] = json!(0),
+					"annotation" => previous["annotations"]["readOnlyHint"] = json!(0),
+					"old_else_false_is_zero" => {
+						previous["outputSchema"]["properties"]["result"]["additionalProperties"] =
+							json!(0)
+					}
+					"old_else_unknown" => {
+						previous["outputSchema"]["properties"]["result"]["properties"]
+							["unreviewed"] = json!({"type":"boolean"})
+					}
+					_ => unreachable!(),
+				}
+				// Even a wholly consistent new wrapper cannot authorize a changed old schema.
+				current["tools"][index] = with_module_selfhost(previous);
+			}
+		}
+		let before = canonical(&current);
+		module_refusal(current.clone(), "pre-migration complete catalog identity");
+		assert_eq!(canonical(&current), before);
 	}
 }

@@ -1,15 +1,16 @@
 # HIA native runtime
 
 This directory holds the current HIA implementations, ABI contracts and
-reproducible qualification inputs. The production target has **136 MCP
-handlers**; no production handler is declared replaced. `whole_runtime_replaced`,
-`production_activated` and `old_stack_removal_qualified` remain **false**.
+reproducible qualification inputs. The retained migration target has **136 MCP
+handlers**; this is not today's production declaration count. No production
+handler is declared replaced. `whole_runtime_replaced`, `production_activated`
+and `old_stack_removal_qualified` remain **false**.
 
 ## Source identities and coverage
 
 | Input | Exact Git identity |
 | --- | --- |
-| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |
+| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |
 | Historical comparison baseline | `a0dcdda1991ec536d5e2d252c006a778993fa566` |
 | Hepta compiler | `d3e2c90173cf733e42b299d0c4274df4b593a12f` |
 | Native platform | Linux x86-64, LP64, SysV AMD64 |
@@ -79,6 +80,29 @@ retain 1,992 semantic inputs and complete capacity/continuation records. Its
 separate fresh locked reference uses the unchanged target types and exact
 serde 1.0.229 / serde_json 1.0.151 dependency profile. Typed projection does
 not activate a filesystem handler or replace a public route.
+
+### Frozen registration and current production declarations
+
+The generated block below describes the retained 136-name declaration input
+in `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches
+the tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97
+unregistered routes are snapshot counts, not today's production denominator.
+At Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`
+declares 138 handlers: 39 are registered by that native subset and 99 are
+unregistered. `hia_slot_status` and `process_retire_unobserved` are outside the
+retained declaration input. These are source counts, not an installed tool
+listing or a production replacement qualification.
+
+For the current checkout, run from the repository root:
+
+```sh
+python3 -B scripts/check_hia_rewrite_coverage.py
+python3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete
+```
+
+The second command returns 2 while current source registration is incomplete.
+The compact registration gate below still checks its original frozen domain;
+its recorded declarations, qualification flags and evidence remain unchanged.
 
 <!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->
 ## Current public HIA source registration

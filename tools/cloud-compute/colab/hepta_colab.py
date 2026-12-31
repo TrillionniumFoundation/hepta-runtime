@@ -922,12 +922,25 @@ class OfficialSDKProvider:
 
     def execute(self, job, code_wrapper, output_hook):
         from colab_cli.runtime import ColabRuntime
+        import jupyter_kernel_client as sdk
+        from fixed_kernel_connection import connect_existing_kernel
+
+        # Retain the pinned SDK's class selection, but never call its start():
+        # GET 404 clears the fixed model and start() then POSTs a new kernel.
+        if hasattr(sdk, "ColabKernelClient"):
+            factory, token_keyword = sdk.ColabKernelClient, "proxy_token"
+        elif hasattr(sdk, "KernelClient"):
+            factory, token_keyword = sdk.KernelClient, "token"
+        else:
+            factory, token_keyword = sdk.JupyterKernelClient, "token"
         self.runtime = ColabRuntime(self.session.url, self.session.token,
             session_name=self.profile.session_name, kernel_id=self.profile.kernel_id,
             session_id=self.profile.session_id)
-        # With both IDs supplied, official SDK connects to the existing kernel.
-        if self.runtime.kernel_client.id != self.profile.kernel_id:
-            raise IntegrityError("kernel_identity_changed")
+        connect_existing_kernel(self.runtime,
+            expected_kernel_id=self.profile.kernel_id,
+            expected_session_id=self.profile.session_id,
+            client_factory=factory, token_keyword=token_keyword,
+            subprotocol=sdk.JupyterSubprotocol.DEFAULT, emit=output_hook)
         return self.runtime.execute_code(code_wrapper, allow_stdin=False,
             output_hook=output_hook, timeout=job["wall_seconds"] + 90)
 
