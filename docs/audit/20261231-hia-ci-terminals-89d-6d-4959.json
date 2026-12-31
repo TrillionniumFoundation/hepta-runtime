@@ -1,0 +1,305 @@
+{
+  "actual_original_test_summaries": {
+    "hepta-4959-source-163941055172.log": {
+      "core_source_group": [
+        {
+          "line": 3230,
+          "text": "2026-12-31T11:15:14.6775500Z Ran 896 tests in 561.074s"
+        }
+      ],
+      "count_scope": "Observed summary lines in this original job log, not a deduplicated total of all test cases.",
+      "error_annotations": [],
+      "explicit_skipped_summary_rows": [],
+      "nextest": [],
+      "unittest_ok_summary_rows": 45
+    },
+    "hepta-6d-native-163894959524.log": {
+      "count_scope": "Observed summary lines in this original job log, not a deduplicated total of all test cases.",
+      "error_annotations": [],
+      "explicit_skipped_summary_rows": [],
+      "nextest": [],
+      "unittest_ok_summary_rows": 92
+    },
+    "runtime-89d-exact-head-163899074945.log": {
+      "count_scope": "Observed summary lines in this original job log, not a deduplicated total of all test cases.",
+      "error_annotations": [],
+      "explicit_skipped_summary_rows": [
+        {
+          "line": 6679,
+          "text": "2026-12-31T10:40:39.0764658Z OK (skipped=1)"
+        }
+      ],
+      "nextest": [
+        {
+          "line": 5792,
+          "text": "2026-12-31T10:39:03.4077673Z      Summary [ 306.430s] 3013 tests run: 3013 passed, 46 skipped"
+        },
+        {
+          "line": 9720,
+          "text": "2026-12-31T11:08:31.4275759Z      Summary [ 300.586s] 2968 tests run: 2968 passed, 34 skipped"
+        }
+      ],
+      "unittest_ok_summary_rows": 45
+    }
+  },
+  "audited_native_original_failure": {
+    "aggregate_job_conclusion": "failure",
+    "aggregate_job_id": 163941795340,
+    "aggregate_original_env": "ORIGINAL_ROUTE_RESULT: cancelled",
+    "aggregate_original_exit": 1,
+    "annotation_utc": "2026-12-31T10:51:55.6388348Z",
+    "cause": "UNDETERMINED",
+    "native_cancelled_step": 21,
+    "native_job_conclusion": "cancelled",
+    "native_job_id": 163899074580,
+    "original_annotation": "The operation was canceled.",
+    "original_workflow_job_limit_minutes": 60,
+    "qualified": false,
+    "run_id": 52938665810,
+    "timing_only": "The cancellation is near the original 60-minute job boundary; the log does not explicitly attribute it to that boundary."
+  },
+  "new_platform_cancelled_job_log": {
+    "execution_failure_cause": "UNDETERMINED",
+    "fetch_outcome": "NOT_FOUND / BlobNotFound",
+    "job_id": 163944406170,
+    "observed_steps": 0,
+    "source_or_target_execution_failure_proved": false
+  },
+  "notes": {
+    "earlier_four_lane": "The original Runtime 89d four-lane run 52938665721 and its 29-check JSON MCP success were already retained and published. Their logs were not fetched again.",
+    "earlier_product": "The two Runtime 89d product routes were already retained; their logs were not fetched again."
+  },
+  "observed_runs": [
+    {
+      "conclusion": "success",
+      "head_sha": "89d4996c01cbdeabc8ba0b9fc84b53517b792712",
+      "id": 52938665761,
+      "jobs": [
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163899074945,
+          "name": "Rust exact-head validation",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 30
+        },
+        {
+          "active_steps": [],
+          "conclusion": "skipped",
+          "failed_or_cancelled_steps": [],
+          "id": 163899077475,
+          "name": "Rust prospective-merge validation",
+          "status": "completed",
+          "steps_available": false,
+          "steps_skipped": 0,
+          "steps_success": 0
+        }
+      ],
+      "label": "Runtime 89d generic",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "run_attempt": 1,
+      "status": "completed",
+      "updated_at_utc": "2026-12-31T11:19:05Z",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/52938665761"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "6dceb06af486c69b7703d46ae6c75bce6792ef5f",
+      "id": 52937430667,
+      "jobs": [
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163894959149,
+          "name": "source",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 61
+        },
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163894959524,
+          "name": "native",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 132
+        }
+      ],
+      "label": "Hepta 6d Core-only",
+      "repository": "TrillionniumFoundation/Hepta",
+      "run_attempt": 1,
+      "status": "completed",
+      "updated_at_utc": "2026-12-31T11:57:51Z",
+      "url": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/52937430667"
+    },
+    {
+      "conclusion": null,
+      "head_sha": "4959d90065628ef211531e7272e74d4f980d11b3",
+      "id": 52951211764,
+      "jobs": [
+        {
+          "active_steps": [
+            {
+              "conclusion": null,
+              "name": "Native complete nominal types helpers constructor functions and outer lowering",
+              "number": 111,
+              "status": "in_progress"
+            }
+          ],
+          "conclusion": null,
+          "failed_or_cancelled_steps": [],
+          "id": 163941054810,
+          "name": "native",
+          "status": "in_progress",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 110
+        },
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163941055172,
+          "name": "source",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 61
+        }
+      ],
+      "label": "Hepta 4959 Core-only",
+      "repository": "TrillionniumFoundation/Hepta",
+      "run_attempt": 1,
+      "status": "in_progress",
+      "updated_at_utc": "2026-12-31T10:57:06Z",
+      "url": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/52951211764"
+    },
+    {
+      "conclusion": "failure",
+      "head_sha": "4959d90065628ef211531e7272e74d4f980d11b3",
+      "id": 52951211816,
+      "jobs": [
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163941054648,
+          "name": "Linux ARM64 direct ELF resource and ABI execution",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 9
+        },
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163941055075,
+          "name": "Linux x64 same-source scalar reference",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 11
+        },
+        {
+          "active_steps": [],
+          "conclusion": "cancelled",
+          "failed_or_cancelled_steps": [],
+          "id": 163944406170,
+          "name": "Mac ARM64 actual scalar execution and loaded-byte ABI observation",
+          "status": "completed",
+          "steps_available": false,
+          "steps_skipped": 0,
+          "steps_success": 0
+        },
+        {
+          "active_steps": [],
+          "conclusion": "success",
+          "failed_or_cancelled_steps": [],
+          "id": 163944406187,
+          "name": "Linux ARM64 same-source scalar reference",
+          "status": "completed",
+          "steps_available": true,
+          "steps_skipped": 0,
+          "steps_success": 9
+        }
+      ],
+      "label": "Hepta 4959 native platform",
+      "repository": "TrillionniumFoundation/Hepta",
+      "run_attempt": 1,
+      "status": "completed",
+      "updated_at_utc": "2026-12-31T11:32:53Z",
+      "url": "https://github.com/TrillionniumFoundation/Hepta/actions/runs/52951211816"
+    }
+  ],
+  "qualification_boundaries": [
+    "Runtime 89d and Hepta 6d original successes apply only to those exact commits.",
+    "The newer Hepta 4959 source success is a separate original CI result; its native job was still running at this snapshot.",
+    "A successful job may contain explicitly skipped test cases. Step success is not a claim that every test was executed.",
+    "The cancelled audited native route and its failed aggregate gate remain unqualified.",
+    "No physical Mac result, cancellation cause, final owner cleanup, or new source-pair qualification is inferred from another job."
+  ],
+  "recorded_at_utc": "2026-12-31T12:36:00Z",
+  "restoration": {
+    "cancelled_and_aggregate_logs": "First reads existed only in transient functions.store before interruption. The coordinating agent authorized one recovery fetch after those stores and /tmp were lost; these are not claimed to have been fetched only once.",
+    "local_transfer_validation": "One local base64 spool for the new Hepta source log was rejected by UTF-8 validation; the failed intermediate was kept separately, the original tool string was written through JSON text frames, and all five final logs were compared byte-for-byte with their retained original tool strings.",
+    "newly_terminal_logs": "Fetched once in this resumed task, retained locally, and compared byte-for-byte with the complete UTF-8 strings returned by the GitHub connector.",
+    "saved_cancelled_archive": "Recovered from the already saved Library item with its exact backing file identity and expected SHA-256; no second GitHub artifact download or Library upload."
+  },
+  "retained_log_evidence": [
+    {
+      "bytes": 1499339,
+      "file": "runtime-89d-exact-head-163899074945.log",
+      "matches_original_decoded_log": true,
+      "sha256": "23cbbecc5b5446d50746d135bc1a5a16dd2f526e8ee8b34c3034315d64508865"
+    },
+    {
+      "bytes": 910767,
+      "file": "hepta-6d-native-163894959524.log",
+      "matches_original_decoded_log": true,
+      "sha256": "96085571cc1256cf4fefa0b0dfffdd33bb195b130644a1786d4777daec9836af"
+    },
+    {
+      "bytes": 194442,
+      "file": "runtime-89d-audited-native-163899074580.log",
+      "matches_original_decoded_log": true,
+      "sha256": "0b46ddee6772d782e19a5b68eec2b473dc89971119c37d5378ce0fd8480eed3a"
+    },
+    {
+      "bytes": 2498,
+      "file": "runtime-89d-audited-aggregate-163941795340.log",
+      "matches_original_decoded_log": true,
+      "sha256": "a9c9a08eb1831ad1339964e538be852ffa02a0f455b8ca36d5536ef527df4a3c"
+    },
+    {
+      "bytes": 553840,
+      "file": "hepta-4959-source-163941055172.log",
+      "matches_original_decoded_log": true,
+      "sha256": "55e733cf0389229d80a6ae7b1e82d34ca7085b0b6387b8c2e42aa00fdf5dbbef"
+    }
+  ],
+  "schema": "hepta.hia.audit.ci-terminal-observation.v1",
+  "scope": "Read-only original GitHub CI observations and retained original decoded job logs. No workflow, source, budget, deployment or rerun change.",
+  "versions": {
+    "paired_hepta_6d": {
+      "commit": "6dceb06af486c69b7703d46ae6c75bce6792ef5f",
+      "tree": "faeb9d553b93a76d6fdc5348f3bc1529e89708c5"
+    },
+    "runtime_89d": {
+      "commit": "89d4996c01cbdeabc8ba0b9fc84b53517b792712",
+      "tree": "226314a826c739fa091404d4ac2268f30fc5fcc4"
+    },
+    "separately_observed_hepta_4959": {
+      "commit": "4959d90065628ef211531e7272e74d4f980d11b3",
+      "tree": "fdff72db1a19bb025a975bceb5e6e7366ddf7549"
+    }
+  }
+}
