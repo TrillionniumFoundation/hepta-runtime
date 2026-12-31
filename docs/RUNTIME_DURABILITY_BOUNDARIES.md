@@ -26,6 +26,22 @@ same-key lookup; it does not require replaying the workload. This is not a
 distributed consensus protocol or a guarantee of exactly-once external business
 effects.
 
+`process_status` and `process_wait` first validate the original local job and
+configured host binding. Unknown jobs, a wrong host or a changed host binding
+remain errors before any remote observation. After that admission, a transport,
+helper, decoding or missing-directory failure returns `status_unavailable` with
+`outcome: "unknown"`, `status_authoritative: false` and `automatic_retry: false`
+under the original `host` and `job_id`. This describes the failed observation;
+it does not change the persisted launch state, prove that the job never ran,
+or authorize a replacement launch or retirement. Observe the same identity
+again when the transport and its original remote evidence are available.
+
+Successful status bodies retain their existing terminal/output semantics.
+Observation completion audit records `ok: false` for an unavailable observation;
+an audit failure adds its existing warning without hiding the original identity.
+These controller responses do not repair remote paths, loosen their admission
+checks or provide a missing worker terminal report.
+
 ## Persistence order
 
 | Boundary | Evidence and required order | Failure interpretation and recovery |

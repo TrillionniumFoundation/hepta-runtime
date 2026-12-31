@@ -584,6 +584,60 @@ fn nonobject_observations_are_controlled_unknown_without_panic() {
 }
 
 #[test]
+fn unavailable_status_observation_keeps_original_identity_without_private_diagnostics() {
+	for launch_state in ["pending", "launch_unknown", "launched", "launch_failed"] {
+		let record = outcome_fixture(ExecutionMode::Operator, false, launch_state);
+		let original = serde_json::to_value(&record).unwrap();
+		let status = retain_status_observation(
+			&record,
+			Err(anyhow::anyhow!("PRIVATE_SSH_TARGET /private/job/path CREDENTIAL")),
+		);
+		assert_eq!(status["host"], record.host);
+		assert_eq!(status["job_id"], record.id);
+		assert_eq!(status["state"], "status_unavailable");
+		assert_eq!(status["outcome"], "unknown");
+		assert_eq!(status["status_authoritative"], false);
+		assert_eq!(status["automatic_retry"], false);
+		assert_eq!(status["reconcile_via"], "process_status");
+		assert!(status.get("exit_code").is_none());
+		assert!(status.get("output_complete").is_none());
+		assert_eq!(serde_json::to_value(&record).unwrap(), original);
+		let text = status.to_string();
+		for secret in ["PRIVATE_SSH_TARGET", "/private/job/path", "CREDENTIAL", "fixed-key"] {
+			assert!(!text.contains(secret));
+		}
+		let retained = retain_observation_after_audit(
+			status.clone(),
+			Err(anyhow::anyhow!("PRIVATE_AUDIT_FAILURE")),
+			&record.host,
+			&record.id,
+		);
+		for (key, value) in status.as_object().unwrap() {
+			assert_eq!(&retained[key], value);
+		}
+		assert_eq!(retained["audit_recorded"], false);
+		assert!(!retained.to_string().contains("PRIVATE_AUDIT_FAILURE"));
+	}
+}
+
+#[test]
+fn received_status_observations_are_preserved_without_reinterpreting_launch_state() {
+	let record = outcome_fixture(ExecutionMode::Operator, false, "launch_unknown");
+	for original in [
+		json!({"job_id":record.id,"state":"running","pid":1234}),
+		json!({"job_id":record.id,"state":"succeeded","exit_code":0,"output_complete":true}),
+		json!({"job_id":record.id,"state":"failed","exit_code":7,"output_complete":false}),
+		json!({"job_id":record.id,"state":"unknown","automatic_retry":false}),
+	] {
+		assert_eq!(
+			retain_status_observation(&record, Ok(original.clone())),
+			original
+		);
+	}
+	assert_eq!(record.launch_state, "launch_unknown");
+}
+
+#[test]
 fn ids_are_valid_and_unique() {
 	let a = next_job_id();
 	let b = next_job_id();

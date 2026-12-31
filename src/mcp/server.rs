@@ -3170,7 +3170,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = true
 		),
-		description = "Read the authoritative state of a durable process created by this runtime. A job id is always bound to its original configured host."
+		description = "Read the authoritative state of a durable process created by this runtime. A job id is always bound to its original configured host. If that admitted job cannot be observed, return status_unavailable with outcome unknown and automatic_retry false under the same host/job_id; this never proves non-execution or permits a replacement launch."
 	)]
 	async fn process_status(
 		&self,
@@ -3208,7 +3208,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = true
 		),
-		description = "Wait up to 30 seconds for a durable process state change, then return its current state. This never starts or duplicates a job."
+		description = "Wait up to 30 seconds for a durable process state change, then return its current state. If the admitted job cannot be observed, retain the same host/job_id with status_unavailable, outcome unknown and automatic_retry false. This never starts, duplicates or retires a job."
 	)]
 	async fn process_wait(
 		&self,
