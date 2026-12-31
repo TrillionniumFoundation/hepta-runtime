@@ -65,8 +65,44 @@ def _retirement_qualification(value, retained=False):
     _retirement_fail("RETIREMENT_QUALIFIED_HELPER_REQUIRED")
 
 
+_RETIREMENT_REFUSAL_CODES = frozenset({
+    'RETIREMENT_CURRENT_QUALIFICATION_REQUIRED',
+    'RETIREMENT_DUPLICATE_JSON_KEY',
+    'RETIREMENT_EXPLICIT_SCOPE_REQUIRED',
+    'RETIREMENT_FENCE_CHANGED',
+    'RETIREMENT_FENCE_CLAIM_OR_SCOPE',
+    'RETIREMENT_FENCE_FILESYSTEM_IDENTITY',
+    'RETIREMENT_FENCE_IDENTITY',
+    'RETIREMENT_FENCE_MODE_OR_SIZE',
+    'RETIREMENT_FENCE_NONCANONICAL',
+    'RETIREMENT_FENCE_SCHEMA',
+    'RETIREMENT_FENCE_TOO_LARGE',
+    'RETIREMENT_JOB_ENTRY_REPLACED',
+    'RETIREMENT_LAUNCH_LOCK_REPLACED',
+    'RETIREMENT_NO_HISTORICAL_LOG_CURSOR',
+    'RETIREMENT_ORIGINAL_BINDING_INVALID',
+    'RETIREMENT_POST_SYNC_BYTES_CHANGED',
+    'RETIREMENT_PRIOR_ARTIFACT_REFUSED',
+    'RETIREMENT_QUALIFIED_HELPER_REQUIRED',
+    'RETIREMENT_QUERY_NOT_OBJECT',
+    'RETIREMENT_SHORT_WRITE',
+    'RETIREMENT_UNSAFE_JOB_DIRECTORY',
+    'RETIREMENT_UNSAFE_LAUNCH_LOCK',
+})
+
+
+class _RetirementRefusal(RuntimeError):
+    """Only fixed helper guards produce this bounded management refusal."""
+
+    def __init__(self, code):
+        if type(code) is not str or code not in _RETIREMENT_REFUSAL_CODES:
+            raise RuntimeError("unclassified retirement helper failure")
+        super().__init__(code)
+        self.code = code
+
+
 def _retirement_fail(code):
-    raise RuntimeError(code)
+    raise _RetirementRefusal(code)
 
 
 def _retirement_json(raw):
@@ -395,3 +431,22 @@ def observe_retirement(query, kind):
         if retained_fd is not None:
             os.close(retained_fd)
         os.close(lock_fd)
+
+
+def retire_unobserved_entry(query):
+    """Report a typed management refusal, never an operation outcome."""
+    try:
+        value = retire_unobserved(query)
+    except _RetirementRefusal as refusal:
+        if type(query) is not dict:
+            raise
+        value = {
+            "schema": "hepta.process-retire-unobserved-refusal.v1",
+            **{key: query.get(key) for key in _RETIREMENT_BINDING_KEYS},
+            **_RETIREMENT_CURRENT_QUALIFICATION,
+            "reason_code": refusal.code,
+        }
+        print(json.dumps(value, sort_keys=True))
+        # Preserve nonzero process status; this is never a positive ACK.
+        raise SystemExit(1) from None
+    print(json.dumps(value, sort_keys=True))

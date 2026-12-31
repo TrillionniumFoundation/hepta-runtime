@@ -21,6 +21,7 @@ use super::config::{check_environment, check_execution, runtime_config, valid_na
 use super::config::{ExecutionMode, Platform};
 use super::ssh::{run_jobctl, run_python_json};
 use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
+use super::ssh::{run_python_json_classified_with_entry, PythonJsonFailure, PythonJsonFailureKind};
 
 #[path = "jobs_record_projection.rs"]
 mod record_projection;
@@ -5196,11 +5197,186 @@ fn validate_retirement_authorization(
 	validate_retirement_compiled_sources(&retirement_compiled_sources())
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+enum RetirementRefusalCode {
+	#[serde(rename = "RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")]
+	CurrentQualificationRequired,
+	#[serde(rename = "RETIREMENT_DUPLICATE_JSON_KEY")]
+	DuplicateJsonKey,
+	#[serde(rename = "RETIREMENT_EXPLICIT_SCOPE_REQUIRED")]
+	ExplicitScopeRequired,
+	#[serde(rename = "RETIREMENT_FENCE_CHANGED")]
+	FenceChanged,
+	#[serde(rename = "RETIREMENT_FENCE_CLAIM_OR_SCOPE")]
+	FenceClaimOrScope,
+	#[serde(rename = "RETIREMENT_FENCE_FILESYSTEM_IDENTITY")]
+	FenceFilesystemIdentity,
+	#[serde(rename = "RETIREMENT_FENCE_IDENTITY")]
+	FenceIdentity,
+	#[serde(rename = "RETIREMENT_FENCE_MODE_OR_SIZE")]
+	FenceModeOrSize,
+	#[serde(rename = "RETIREMENT_FENCE_NONCANONICAL")]
+	FenceNoncanonical,
+	#[serde(rename = "RETIREMENT_FENCE_SCHEMA")]
+	FenceSchema,
+	#[serde(rename = "RETIREMENT_FENCE_TOO_LARGE")]
+	FenceTooLarge,
+	#[serde(rename = "RETIREMENT_JOB_ENTRY_REPLACED")]
+	JobEntryReplaced,
+	#[serde(rename = "RETIREMENT_LAUNCH_LOCK_REPLACED")]
+	LaunchLockReplaced,
+	#[serde(rename = "RETIREMENT_NO_HISTORICAL_LOG_CURSOR")]
+	NoHistoricalLogCursor,
+	#[serde(rename = "RETIREMENT_ORIGINAL_BINDING_INVALID")]
+	OriginalBindingInvalid,
+	#[serde(rename = "RETIREMENT_POST_SYNC_BYTES_CHANGED")]
+	PostSyncBytesChanged,
+	#[serde(rename = "RETIREMENT_PRIOR_ARTIFACT_REFUSED")]
+	PriorArtifactRefused,
+	#[serde(rename = "RETIREMENT_QUALIFIED_HELPER_REQUIRED")]
+	QualifiedHelperRequired,
+	#[serde(rename = "RETIREMENT_QUERY_NOT_OBJECT")]
+	QueryNotObject,
+	#[serde(rename = "RETIREMENT_SHORT_WRITE")]
+	ShortWrite,
+	#[serde(rename = "RETIREMENT_UNSAFE_JOB_DIRECTORY")]
+	UnsafeJobDirectory,
+	#[serde(rename = "RETIREMENT_UNSAFE_LAUNCH_LOCK")]
+	UnsafeLaunchLock,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RetirementHelperRefusal {
+	schema: String,
+	job_id: String,
+	job_dir: String,
+	unit: String,
+	request_digest: String,
+	retirement_profile: String,
+	qualified_current_start_helper_sha256: String,
+	qualified_legacy_start_helper_sha256: String,
+	qualified_current_start_closure_sha256: String,
+	reason_code: RetirementRefusalCode,
+}
+
+fn retirement_identity_matches(record: &JobRecord, value: &Value) -> bool {
+	value["job_id"].as_str() == Some(record.id.as_str())
+		&& value["job_dir"].as_str() == Some(record.remote_job_dir.as_str())
+		&& value["unit"].as_str() == Some(record.unit.as_str())
+		&& value["request_digest"].as_str() == record.request_digest.as_deref()
+}
+
+fn retirement_refusal_diagnostic(
+	record: &JobRecord,
+	value: &Value,
+) -> (&'static str, Option<RetirementRefusalCode>) {
+	let Ok(refusal) = serde_json::from_value::<RetirementHelperRefusal>(value.clone()) else {
+		return ("remote_process_exit", None);
+	};
+	if refusal.schema != "hepta.process-retire-unobserved-refusal.v1" {
+		return ("remote_process_exit", None);
+	}
+	if refusal.job_id != record.id
+		|| refusal.job_dir != record.remote_job_dir
+		|| refusal.unit != record.unit
+		|| Some(refusal.request_digest.as_str()) != record.request_digest.as_deref()
+	{
+		return ("refusal_original_identity_mismatch", None);
+	}
+	if refusal.retirement_profile != RETIREMENT_CURRENT_PROFILE
+		|| refusal.qualified_current_start_helper_sha256 != RETIREMENT_CURRENT_START_SHA256
+		|| refusal.qualified_legacy_start_helper_sha256 != RETIREMENT_LEGACY_START_SHA256
+		|| refusal.qualified_current_start_closure_sha256 != RETIREMENT_CURRENT_CLOSURE_SHA256
+	{
+		return ("refusal_helper_tuple_mismatch", None);
+	}
+	("helper_refused", Some(refusal.reason_code))
+}
+
+fn retirement_ack_diagnostic(record: &JobRecord, value: &Value) -> &'static str {
+	if let Ok(ack) = serde_json::from_value::<RetirementAck>(value.clone()) {
+		if !retirement_identity_matches(record, value) {
+			return "ack_original_identity_mismatch";
+		}
+		if ack.schema != "hepta.process-retire-unobserved-result.v1" {
+			return "ack_schema_mismatch";
+		}
+		if ack.old_start_helper_sha256 != RETIREMENT_LEGACY_START_SHA256 || !ack.reused_retirement {
+			return "ack_helper_tuple_mismatch";
+		}
+		return "ack_claims_invalid";
+	}
+	if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
+		if !retirement_identity_matches(record, value) {
+			return "ack_original_identity_mismatch";
+		}
+		if ack.schema != "hepta.process-retire-unobserved-result.v2" {
+			return "ack_schema_mismatch";
+		}
+		let current = ack.qualified_current_start_helper_sha256 == RETIREMENT_CURRENT_START_SHA256
+			&& ack.qualified_current_start_closure_sha256 == RETIREMENT_CURRENT_CLOSURE_SHA256;
+		let previous = ack.reused_retirement
+			&& ack.qualified_current_start_helper_sha256 == RETIREMENT_PREVIOUS_START_SHA256
+			&& ack.qualified_current_start_closure_sha256 == RETIREMENT_PREVIOUS_CLOSURE_SHA256;
+		if ack.retirement_profile != RETIREMENT_CURRENT_PROFILE
+			|| ack.qualified_legacy_start_helper_sha256 != RETIREMENT_LEGACY_START_SHA256
+			|| !(current || previous)
+		{
+			return "ack_helper_tuple_mismatch";
+		}
+		return "ack_claims_invalid";
+	}
+	"ack_shape_invalid"
+}
+
+fn retirement_unknown_diagnostic(
+	record: &JobRecord,
+	remote: &Result<Value>,
+	qualified: bool,
+) -> Value {
+	let (reason, helper_code) = if !qualified {
+		("compiled_helper_unqualified", None)
+	} else {
+		match remote {
+			Ok(value) => (retirement_ack_diagnostic(record, value), None),
+			Err(error) => match error.downcast_ref::<PythonJsonFailure>() {
+				Some(failure) => match failure.kind() {
+					PythonJsonFailureKind::RequestPreparation => {
+						("request_preparation_failed", None)
+					}
+					PythonJsonFailureKind::TransportOutcomeUnknown => {
+						("transport_outcome_unknown", None)
+					}
+					PythonJsonFailureKind::ResponseJsonInvalid => ("response_json_invalid", None),
+					PythonJsonFailureKind::RemoteProcessExit => {
+						if failure.exit_code() == Some(1) {
+							failure
+								.rejected_json()
+								.map(|value| retirement_refusal_diagnostic(record, value))
+								.unwrap_or(("remote_process_exit", None))
+						} else {
+							("remote_process_exit", None)
+						}
+					}
+				},
+				None => ("unclassified_failure", None),
+			},
+		}
+	};
+	json!({"schema":"hepta.process-retirement-diagnostic.v1", "reason_code":reason,
+        "helper_refusal_code":helper_code, "authority":"diagnostic_only"})
+}
+
+fn retirement_management_script() -> Result<String> {
+	private_remote_code(&format!(
+		"{LAUNCH_RETIREMENT_CODE}\nretire_unobserved_entry(json.load(sys.stdin))\n"
+	))
+}
+
 fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value {
-	if let (Ok(value), Ok(())) = (
-		remote,
-		validate_retirement_compiled_sources(&retirement_compiled_sources()),
-	) {
+	let qualified = validate_retirement_compiled_sources(&retirement_compiled_sources());
+	if let (Ok(value), Ok(())) = (&remote, &qualified) {
 		if let Ok(ack) = serde_json::from_value::<RetirementAck>(value.clone()) {
 			// A complete typed ACK proves only this management publication. It
 			// never supplies a historical exit code or business success.
@@ -5209,7 +5385,7 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 				&& ack.reused_retirement
 				&& ack.matches_original(record)
 			{
-				return value;
+				return value.clone();
 			}
 		}
 		if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
@@ -5226,7 +5402,7 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 				&& (current || retained_previous)
 				&& ack.matches_original(record)
 			{
-				return value;
+				return value.clone();
 			}
 		}
 	}
@@ -5234,7 +5410,8 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 		"historical_execution_outcome":"unknown","future_original_launch_fenced":null,
 		"status_authoritative":false,"automatic_retry":false,
 		"original_request_must_not_be_replayed":true,
-		"reconcile_via":"process_status or same-identity process_retire_unobserved"})
+		"reconcile_via":"process_status or same-identity process_retire_unobserved",
+		"diagnostic":retirement_unknown_diagnostic(record, &remote, qualified.is_ok())})
 }
 
 pub async fn retire_unobserved_job(params: ProcessRetireUnobservedParams) -> Result<String> {
@@ -5271,23 +5448,25 @@ pub async fn retire_unobserved_job(params: ProcessRetireUnobservedParams) -> Res
 	.map_err(|_| operation_intent_unavailable())?;
 	let custody = run_cancel_intent(intent, (record.clone(), guard), append_audit).await?;
 	let entry_custody = custody.clone();
-	let code = private_remote_code(&format!(
-		"{LAUNCH_RETIREMENT_CODE}\nprint(json.dumps(retire_unobserved(json.load(sys.stdin)), sort_keys=True))\n"
-	))?;
+	let code = retirement_management_script()?;
 	// The original SSH owner retains the same-key lane even if its caller is
 	// cancelled. No workload launch, signal, alternate key or cloud operation.
-	let remote =
-		run_python_json_with_entry(host, &code, &request, Duration::from_secs(30), move || {
-			Ok(entry_custody)
-		})
-		.await;
+	let remote = run_python_json_classified_with_entry(
+		host,
+		&code,
+		&request,
+		Duration::from_secs(30),
+		move || Ok(entry_custody),
+	)
+	.await;
 	let output = retain_retirement_outcome(&record, remote);
 	let completion = prepare_audit(
 		"process_retire_unobserved",
 		&params.host,
 		&params.job_id,
 		&json!({"phase":"result","management_publication_confirmed":output["retirement_publication_confirmed"]==true,
-			"historical_execution_outcome":"unknown","fence_sha256":output["fence_sha256"]}),
+			"historical_execution_outcome":"unknown","fence_sha256":output["fence_sha256"],
+			"retirement_diagnostic":output["diagnostic"]}),
 	);
 	let output = complete_cancel_audit(output, completion, custody, append_audit).await;
 	// The original JobRecord is deliberately never rewritten by this action.

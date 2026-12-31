@@ -245,3 +245,69 @@ fn python_interpreter_is_fixed_or_absolute_safe_and_shell_quoted() {
 	}
 	assert!(python_json_command(&format!("/{}", "x".repeat(4096)), "").is_err());
 }
+
+#[cfg(unix)]
+#[test]
+fn classified_python_response_preserves_exit_and_json_without_secret_error_text() {
+	use std::os::unix::process::ExitStatusExt;
+	for (exit, stdout, kind) in [
+		(
+			1,
+			b"{\"private\":\"secret stdout\"}".as_slice(),
+			PythonJsonFailureKind::RemoteProcessExit,
+		),
+		(
+			255,
+			b"secret invalid stdout".as_slice(),
+			PythonJsonFailureKind::RemoteProcessExit,
+		),
+		(
+			0,
+			b"secret invalid JSON".as_slice(),
+			PythonJsonFailureKind::ResponseJsonInvalid,
+		),
+	] {
+		let error = decode_python_json_classified(std::process::Output {
+			status: std::process::ExitStatus::from_raw(exit << 8),
+			stdout: stdout.to_vec(),
+			stderr: b"secret stderr".to_vec(),
+		})
+		.unwrap_err();
+		assert_eq!(
+			error.downcast_ref::<PythonJsonFailure>().unwrap().kind(),
+			kind
+		);
+		assert!(!format!("{error:#}").contains("secret"));
+		assert!(!format!("{error:?}").contains("secret"));
+	}
+}
+
+#[tokio::test]
+async fn classified_python_preparation_failure_never_enters_transport() {
+	struct InvalidInput;
+	impl serde::Serialize for InvalidInput {
+		fn serialize<S: serde::Serializer>(&self, _: S) -> std::result::Result<S::Ok, S::Error> {
+			Err(serde::ser::Error::custom("secret serialization failure"))
+		}
+	}
+	let host: HostConfig = serde_json::from_value(serde_json::json!({
+		"ssh_target":"never-connect.invalid", "remote_state_dir":"/private/jobs"
+	}))
+	.unwrap();
+	let error = run_python_json_classified_with_entry(
+		&host,
+		"pass",
+		&InvalidInput,
+		Duration::from_secs(30),
+		|| -> Result<()> {
+			panic!("preparation failure must not call the original entry or spawn a child")
+		},
+	)
+	.await
+	.unwrap_err();
+	assert_eq!(
+		error.downcast_ref::<PythonJsonFailure>().unwrap().kind(),
+		PythonJsonFailureKind::RequestPreparation
+	);
+	assert!(!format!("{error:#?}").contains("secret"));
+}

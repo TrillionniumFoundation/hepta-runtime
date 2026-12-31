@@ -382,3 +382,265 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 	assert_eq!(report["suites"][3]["methods"], 10);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
 }
+
+fn assert_diagnostic_unknown(value: &Value, reason: &str) {
+	assert_eq!(value["state"], "retirement_unknown");
+	assert_eq!(value["outcome"], "unknown");
+	assert_eq!(value["historical_execution_outcome"], "unknown");
+	assert_eq!(value["future_original_launch_fenced"], Value::Null);
+	assert_eq!(value["status_authoritative"], false);
+	assert_eq!(value["automatic_retry"], false);
+	assert_eq!(value["original_request_must_not_be_replayed"], true);
+	assert_eq!(
+		value["diagnostic"]["schema"],
+		"hepta.process-retirement-diagnostic.v1"
+	);
+	assert_eq!(value["diagnostic"]["reason_code"], reason);
+	assert_eq!(value["diagnostic"]["authority"], "diagnostic_only");
+	assert!(value.get("exit_code").is_none());
+	assert!(value.get("retirement_publication_confirmed").is_none());
+	assert!(!value.to_string().contains("secret"));
+	assert!(value.to_string().len() < 1024);
+}
+
+#[test]
+fn retirement_diagnostic_shape_is_bounded_and_unknown() {
+	for value in [
+		Value::Null,
+		json!(true),
+		json!([]),
+		json!("secret"),
+		json!({"error":"secret"}),
+	] {
+		assert_diagnostic_unknown(
+			&retain_retirement_outcome(&original(), Ok(value)),
+			"ack_shape_invalid",
+		);
+	}
+	let mut value = qualified_ack();
+	value["unexpected"] = json!("secret");
+	assert_diagnostic_unknown(
+		&retain_retirement_outcome(&original(), Ok(value)),
+		"ack_shape_invalid",
+	);
+}
+
+#[test]
+fn retirement_diagnostic_original_binding_refusals() {
+	let record = original();
+	let before = serde_json::to_vec(&record).unwrap();
+	for field in ["job_id", "job_dir", "unit", "request_digest"] {
+		for mut value in [ack(), qualified_ack()] {
+			value[field] = json!("secret foreign binding");
+			assert_diagnostic_unknown(
+				&retain_retirement_outcome(&record, Ok(value)),
+				"ack_original_identity_mismatch",
+			);
+		}
+	}
+	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
+}
+
+#[test]
+fn retirement_diagnostic_tuple_refusals() {
+	let mut value = ack();
+	value["reused_retirement"] = json!(false);
+	assert_diagnostic_unknown(
+		&retain_retirement_outcome(&original(), Ok(value)),
+		"ack_helper_tuple_mismatch",
+	);
+	for field in [
+		"retirement_profile",
+		"qualified_current_start_helper_sha256",
+		"qualified_legacy_start_helper_sha256",
+		"qualified_current_start_closure_sha256",
+	] {
+		let mut value = qualified_ack();
+		value[field] = json!("secret unqualified tuple");
+		assert_diagnostic_unknown(
+			&retain_retirement_outcome(&original(), Ok(value)),
+			"ack_helper_tuple_mismatch",
+		);
+	}
+}
+
+#[test]
+fn retirement_diagnostic_claim_refusals() {
+	for (field, replacement) in [
+		("future_original_launch_fenced", json!(false)),
+		("business_effects_reverted", json!(true)),
+		("retirement_publication_confirmed", json!(false)),
+		("fence_bytes", json!(8193)),
+		(
+			"historical_execution_outcome",
+			json!("secret invented success"),
+		),
+	] {
+		for mut value in [ack(), qualified_ack()] {
+			value[field] = replacement.clone();
+			assert_diagnostic_unknown(
+				&retain_retirement_outcome(&original(), Ok(value)),
+				"ack_claims_invalid",
+			);
+		}
+	}
+}
+
+#[test]
+fn retirement_diagnostic_untyped_error_and_late_audit_failure() {
+	for text in [
+		"secret transport diagnostic",
+		"RETIREMENT_PRIOR_ARTIFACT_REFUSED",
+		"SSH timeout",
+		"database or disk is full",
+	] {
+		let value = retain_retirement_outcome(&original(), Err(anyhow::anyhow!(text.to_owned())));
+		assert_diagnostic_unknown(&value, "unclassified_failure");
+		let value = retain_result_after_audit(value, Err(anyhow::anyhow!("secret audit failure")));
+		assert_diagnostic_unknown(&value, "unclassified_failure");
+		assert_eq!(value["audit_recorded"], false);
+	}
+}
+
+#[cfg(unix)]
+fn diagnostic_reply(exit: i32, value: Value) -> Result<Value> {
+	use std::os::unix::process::ExitStatusExt;
+	super::super::ssh::decode_python_json_classified(std::process::Output {
+		status: std::process::ExitStatus::from_raw(exit << 8),
+		stdout: serde_json::to_vec(&value).unwrap(),
+		stderr: b"secret stderr must not be reflected".to_vec(),
+	})
+}
+
+#[cfg(unix)]
+fn refusal_reply() -> Value {
+	json!({"schema":"hepta.process-retire-unobserved-refusal.v1",
+		"job_id":"original", "job_dir":"/private/state/jobs/original",
+		"unit":"hepta-runtime-job-original", "request_digest":"a".repeat(64),
+		"retirement_profile":RETIREMENT_CURRENT_PROFILE,
+		"qualified_current_start_helper_sha256":RETIREMENT_CURRENT_START_SHA256,
+		"qualified_legacy_start_helper_sha256":RETIREMENT_LEGACY_START_SHA256,
+		"qualified_current_start_closure_sha256":RETIREMENT_CURRENT_CLOSURE_SHA256,
+		"reason_code":"RETIREMENT_PRIOR_ARTIFACT_REFUSED"})
+}
+
+#[cfg(unix)]
+#[test]
+fn retirement_diagnostic_helper_refusal_requires_closed_original_tuple_and_failed_process() {
+	let value = retain_retirement_outcome(&original(), diagnostic_reply(1, refusal_reply()));
+	assert_diagnostic_unknown(&value, "helper_refused");
+	assert_eq!(
+		value["diagnostic"]["helper_refusal_code"],
+		"RETIREMENT_PRIOR_ARTIFACT_REFUSED"
+	);
+	for (field, replacement, reason) in [
+		(
+			"job_id",
+			json!("secret foreign"),
+			"refusal_original_identity_mismatch",
+		),
+		(
+			"request_digest",
+			json!("b".repeat(64)),
+			"refusal_original_identity_mismatch",
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!("b".repeat(64)),
+			"refusal_helper_tuple_mismatch",
+		),
+		(
+			"reason_code",
+			json!("secret arbitrary message"),
+			"remote_process_exit",
+		),
+		("unexpected", json!("secret"), "remote_process_exit"),
+	] {
+		let mut reply = refusal_reply();
+		reply[field] = replacement;
+		let value = retain_retirement_outcome(&original(), diagnostic_reply(1, reply));
+		assert_diagnostic_unknown(&value, reason);
+		assert_eq!(value["diagnostic"]["helper_refusal_code"], Value::Null);
+	}
+	for exit in [2, 255] {
+		let value = retain_retirement_outcome(&original(), diagnostic_reply(exit, refusal_reply()));
+		assert_diagnostic_unknown(&value, "remote_process_exit");
+		assert_eq!(value["diagnostic"]["helper_refusal_code"], Value::Null);
+	}
+	assert_diagnostic_unknown(
+		&retain_retirement_outcome(&original(), diagnostic_reply(0, refusal_reply())),
+		"ack_shape_invalid",
+	);
+	for reply in [ack(), qualified_ack()] {
+		assert_diagnostic_unknown(
+			&retain_retirement_outcome(&original(), diagnostic_reply(1, reply.clone())),
+			"remote_process_exit",
+		);
+		assert_eq!(
+			retain_retirement_outcome(&original(), diagnostic_reply(0, reply.clone())),
+			reply
+		);
+	}
+}
+
+#[cfg(unix)]
+#[test]
+fn retirement_diagnostic_actual_management_entry_keeps_guards_and_positive_bytes() {
+	use std::process::{Command, Stdio};
+	let original_entry = private_remote_code(&format!(
+		"{LAUNCH_RETIREMENT_CODE}\nprint(json.dumps(retire_unobserved(json.load(sys.stdin)), sort_keys=True))\n"
+	)).unwrap();
+	let payload = json!({
+		"management_script":retirement_management_script().unwrap(),
+		"original_entry_script":original_entry,
+		"qualification":{
+			"retirement_profile":RETIREMENT_CURRENT_PROFILE,
+			"qualified_current_start_helper_sha256":RETIREMENT_CURRENT_START_SHA256,
+			"qualified_legacy_start_helper_sha256":RETIREMENT_LEGACY_START_SHA256,
+			"qualified_current_start_closure_sha256":RETIREMENT_CURRENT_CLOSURE_SHA256,
+		}
+	});
+	let mut child = Command::new("python3")
+		.args([
+			"-I",
+			"-S",
+			"-B",
+			"-c",
+			include_str!("jobs_retirement_diagnostic_controls.py"),
+		])
+		.stdin(Stdio::piped())
+		.stdout(Stdio::piped())
+		.stderr(Stdio::piped())
+		.spawn()
+		.unwrap();
+	serde_json::to_writer(child.stdin.take().unwrap(), &payload).unwrap();
+	let output = child.wait_with_output().unwrap();
+	assert!(
+		output.status.success(),
+		"{}",
+		String::from_utf8_lossy(&output.stderr)
+	);
+	let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+	assert_eq!(report["tests"], 3);
+	assert_eq!(report["all_passed"], true);
+	assert_eq!(report["workload_or_ssh_dispatches"], 0);
+	assert_eq!(report["production_or_original_operation_touched"], false);
+	let mut record = original();
+	record.remote_job_dir = report["prior_refusal"]["job_dir"].as_str().unwrap().into();
+	let before = serde_json::to_value(&record).unwrap();
+	let value = retain_retirement_outcome(
+		&record,
+		diagnostic_reply(1, report["prior_refusal"].clone()),
+	);
+	assert_diagnostic_unknown(&value, "helper_refused");
+	assert_eq!(
+		value["diagnostic"]["helper_refusal_code"],
+		"RETIREMENT_PRIOR_ARTIFACT_REFUSED"
+	);
+	assert_eq!(serde_json::to_value(&record).unwrap(), before);
+	record.remote_job_dir = report["positive_ack"]["job_dir"].as_str().unwrap().into();
+	assert_eq!(
+		retain_retirement_outcome(&record, diagnostic_reply(0, report["positive_ack"].clone())),
+		report["positive_ack"]
+	);
+}

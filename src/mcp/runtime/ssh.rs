@@ -588,6 +588,100 @@ where
 	decode_python_json(host, output)
 }
 
+/// Closed stages for retirement management. Error formatting never includes
+/// arbitrary SSH/stdout/stderr text or configured host names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PythonJsonFailureKind {
+	RequestPreparation,
+	TransportOutcomeUnknown,
+	RemoteProcessExit,
+	ResponseJsonInvalid,
+}
+
+pub(super) struct PythonJsonFailure {
+	kind: PythonJsonFailureKind,
+	exit_code: Option<i32>,
+	rejected_json: Option<serde_json::Value>,
+}
+
+impl PythonJsonFailure {
+	fn new(kind: PythonJsonFailureKind) -> Self {
+		Self {
+			kind,
+			exit_code: None,
+			rejected_json: None,
+		}
+	}
+
+	pub(super) fn kind(&self) -> PythonJsonFailureKind {
+		self.kind
+	}
+	pub(super) fn exit_code(&self) -> Option<i32> {
+		self.exit_code
+	}
+	pub(super) fn rejected_json(&self) -> Option<&serde_json::Value> {
+		self.rejected_json.as_ref()
+	}
+}
+
+impl std::fmt::Debug for PythonJsonFailure {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		f.debug_struct("PythonJsonFailure")
+			.field("kind", &self.kind)
+			.finish_non_exhaustive()
+	}
+}
+
+impl std::fmt::Display for PythonJsonFailure {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		write!(f, "bounded Python management failure: {:?}", self.kind)
+	}
+}
+
+impl std::error::Error for PythonJsonFailure {}
+
+pub(super) fn decode_python_json_classified(
+	output: std::process::Output,
+) -> Result<serde_json::Value> {
+	if !output.status.success() {
+		return Err(PythonJsonFailure {
+			kind: PythonJsonFailureKind::RemoteProcessExit,
+			exit_code: output.status.code(),
+			rejected_json: serde_json::from_slice(&output.stdout).ok(),
+		}
+		.into());
+	}
+	serde_json::from_slice(&output.stdout)
+		.map_err(|_| PythonJsonFailure::new(PythonJsonFailureKind::ResponseJsonInvalid).into())
+}
+
+/// Retirement-only adapter: the original deadline, direct SSH custody and
+/// entry callback apply. No retry or replacement owner is created.
+pub(crate) async fn run_python_json_classified_with_entry<I, F, G>(
+	host: &HostConfig,
+	code: &str,
+	input: &I,
+	timeout: Duration,
+	enter: F,
+) -> Result<serde_json::Value>
+where
+	I: Serialize + ?Sized,
+	F: FnOnce() -> Result<G> + Send + 'static,
+	G: Send + 'static,
+{
+	let deadline = tokio::time::Instant::now()
+		.checked_add(timeout)
+		.ok_or_else(|| PythonJsonFailure::new(PythonJsonFailureKind::RequestPreparation))?;
+	let remote_command = python_json_command("python3", code)
+		.map_err(|_| PythonJsonFailure::new(PythonJsonFailureKind::RequestPreparation))?;
+	let payload = serde_json::to_vec(input)
+		.map_err(|_| PythonJsonFailure::new(PythonJsonFailureKind::RequestPreparation))?;
+	let output = run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter)
+		.await
+		.map_err(|_| PythonJsonFailure::new(PythonJsonFailureKind::TransportOutcomeUnknown))?;
+	decode_python_json_classified(output)
+}
+
 pub(crate) fn validate_python_interpreter(interpreter: &str) -> Result<()> {
 	if interpreter != "python3"
 		&& (!Path::new(interpreter).is_absolute()
