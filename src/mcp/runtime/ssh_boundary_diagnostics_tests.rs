@@ -198,7 +198,9 @@ fn unrequested_pool_stays_hard_through_real_job_observation_entry() {
 			},
 		)
 		.await;
-		let error = result.err().expect("unrequested pool must reject");
+		let Err(error) = result else {
+			panic!("unrequested pool must reject");
+		};
 		assert!(error
 			.to_string()
 			.contains("observation pool was not requested"));
