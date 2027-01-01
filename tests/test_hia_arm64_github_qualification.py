@@ -433,6 +433,151 @@ class ProgressObservationControls(unittest.TestCase):
             route.validate_export(result, pair(), "f" * 64)
 
 
+class ProducerTimingProjectionControls(unittest.TestCase):
+    """Actual diagnostic bytes from an inert caller, not Worker qualification."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = PATH.with_name("hia_arm64_subject_export.py")
+        spec = importlib.util.spec_from_file_location("_arm_timing_projection", path)
+        cls.exporter = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), cls.exporter.__dict__)
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.path = self.root / "timing.jsonl"
+        self.now = 1000
+        self.timing = self.exporter.ProducerTiming(self.path, route.TARGET, self.now, 2000,
+                                                 clock=lambda: self.now)
+
+    def capture(self):
+        outer = self.timing.begin("tool", "hia_candidate", 0, 0)
+        inner = self.timing.begin("rpc", "hia_candidate", 0, outer[0]["call"])
+        self.now = 1100
+        self.timing.end(inner, value={"structuredContent": {"status": "accepted"}})
+        inner = self.timing.begin("rpc", "hia_candidate", 0, outer[0]["call"])
+        self.now = 1200
+        self.timing.end(inner, value={"structuredContent": {"status": "completed"}})
+        self.timing.end(outer, value={"status": "completed"})
+        return self.path.read_bytes()
+
+    def project(self, raw):
+        return route.summarize_producer_timing(raw, route.TARGET)
+
+    def test_writer_and_reader_closed_domains_match_and_nested_counts_are_distinct(self):
+        writer = self.exporter.ProducerTiming
+        self.assertEqual((writer.MAX_EVENTS, writer.MAX_BYTES), (route.TIMING_EVENTS, route.TIMING_BYTES))
+        self.assertEqual(writer.SCOPES, route.TIMING_SCOPES)
+        self.assertEqual(writer.TOOLS, route.TIMING_TOOLS)
+        self.assertEqual(writer.STATUSES, route.TIMING_STATUSES)
+        result = self.project(self.capture())
+        self.assertEqual(result["state"], "observed")
+        self.assertEqual(result["stages"]["tool"]["starts"], 1)
+        self.assertEqual(result["stages"]["tool"]["status_counts"]["completed"], 1)
+        self.assertEqual(result["stages"]["rpc"]["starts"], 2)
+        self.assertEqual(result["stages"]["rpc"]["status_counts"]["accepted"], 1)
+        self.assertEqual(result["stages"]["rpc"]["status_counts"]["completed"], 1)
+        self.assertEqual(result["stages"]["discovery"], {"state": "unknown"})
+        self.assertEqual(result["stages"]["tool"]["observed_duration_ns"], "200")
+        self.assertEqual(result["stages"]["rpc"]["observed_duration_ns"], "200")
+        self.assertFalse(result["nested_durations_are_disjoint"])
+        self.assertEqual(result["worker_internal_timing"], "unknown")
+        self.assertEqual(result["original_worker_count"], "unknown")
+        self.assertFalse(result["producer_qualification_accepted"])
+
+    def test_killed_call_and_truncated_last_record_remain_unknown(self):
+        outer = self.timing.begin("tool", "hia_emit", 2, 0)
+        self.timing.begin("rpc", "hia_emit", 2, outer[0]["call"])
+        raw = self.path.read_bytes() + b'{"interrupted"'
+        result = self.project(raw)
+        self.assertEqual(result["complete_records"], 2)
+        self.assertEqual(result["incomplete_trailing_bytes"], len(b'{"interrupted"'))
+        self.assertEqual(result["stages"]["tool"]["unfinished"], 1)
+        self.assertEqual(result["stages"]["tool"]["unfinished_result"], "unknown")
+        self.assertEqual(result["stages"]["tool"]["returns"], 0)
+        self.assertEqual(len(result["open_calls"]), 2)
+        self.assertEqual(self.project(b"")["state"], "unknown")
+        self.assertEqual(self.project(b'{"partial"')["state"], "unknown")
+
+    def test_exception_and_late_return_are_observations_not_qualification(self):
+        token = self.timing.begin("tool", "hia_read", 0, 0)
+        self.now = 2000
+        self.timing.end(token, error=TimeoutError("not serialized"))
+        token = self.timing.begin("rpc", "process_status", 1, 0)
+        self.timing.end(token, value={"structuredContent": {"state": "succeeded"}})
+        result = self.project(self.path.read_bytes())
+        self.assertEqual(result["stages"]["tool"]["raises"], 1)
+        self.assertEqual(result["stages"]["tool"]["status_counts"]["unknown"], 1)
+        self.assertEqual(result["stages"]["rpc"]["status_counts"]["succeeded"], 1)
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertEqual(result["original_worker_count"], "unknown")
+
+    def test_saturation_and_raw_bounds_do_not_create_missing_end_observations(self):
+        self.timing.MAX_EVENTS = 4
+        for _ in range(5):
+            token = self.timing.begin("tool", "hia_read", 0, 0)
+            self.timing.end(token, value={"status": "completed"})
+        result = self.project(self.path.read_bytes())
+        self.assertEqual(result["stopped_reason"], "event_bound")
+        self.assertEqual(result["stages"]["tool"]["starts"], 2)
+        self.assertEqual(result["stages"]["tool"]["returns"], 1)
+        self.assertEqual(result["stages"]["tool"]["unfinished_result"], "unknown")
+        self.assertEqual(self.project(b"x" * (route.TIMING_BYTES + 1))["reason"], "timing_byte_bound")
+        self.assertEqual(self.project(b"{}\n" * (route.TIMING_EVENTS + 1))["reason"], "timing_event_bound")
+
+    def test_complete_record_tampering_invalidates_projection_but_not_original_bytes(self):
+        original = [route.document(line) for line in self.capture().splitlines()]
+        changes = ((0, "arguments", {"private": "never admitted"}), (0, "sequence", True),
+            (0, "call", True), (0, "lane", True), (0, "lane", 3), (0, "scope", "worker_internal"),
+            (0, "tool", "private-free-form"), (0, "target", route.TARGETS[1]),
+            (0, "elapsed_ns", "01"), (1, "parent", 0), (2, "duration_ns", "99"),
+            (2, "status", "private-status"), (2, "error", "private-message"),
+            (2, "deadline_state", "fresh-budget"), (5, "event", "start"))
+        for index, field, value in changes:
+            rows = deepcopy(original)
+            rows[index][field] = value
+            raw = b"".join(route.wire(row) for row in rows)
+            with self.subTest(index=index, field=field):
+                result = self.project(raw)
+                self.assertEqual(result["state"], "invalid")
+                self.assertEqual(result["stages"], {scope: {"state": "unknown"}
+                                                   for scope in sorted(route.TIMING_SCOPES)})
+                self.assertEqual(result["source_sha256"], route.digest(raw))
+
+    def test_cross_lane_parent_and_early_parent_end_are_refused(self):
+        original = [route.document(line) for line in self.capture().splitlines()]
+        crossed = deepcopy(original)
+        crossed[1]["lane"] = 1
+        self.assertEqual(self.project(b"".join(route.wire(row) for row in crossed))["state"], "invalid")
+        early = deepcopy(original[:2]) + [deepcopy(original[-1])]
+        early[-1]["sequence"] = 3
+        self.assertEqual(self.project(b"".join(route.wire(row) for row in early))["state"], "invalid")
+
+    def test_failed_artifact_keeps_one_complete_raw_read_and_unknown_missing_target(self):
+        raw = self.capture() + b'{"killed-tail"'
+        output = self.root / "export"
+        name = "targets/macos/timing.jsonl"
+        route.create(output / name, raw)
+        identity = {"repository": route.REPOSITORY, "run_id": "7", "run_attempt": "1",
+                    "runtime_commit": "a" * 40, "hepta_commit": route.HEPTA_SOURCE}
+        before = (output / name).stat()
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader, \
+                patch.object(route.subprocess, "run", side_effect=AssertionError("no product")), \
+                patch.object(route.subprocess, "check_output", side_effect=AssertionError("no process")):
+            result = route.retain_producer_diagnostics(output, self.root / "diagnostics", identity, pair())
+        self.assertEqual(sum(call.args[0] == output / name for call in reader.call_args_list), 1)
+        self.assertEqual((self.root / "diagnostics" / name).read_bytes(), raw)
+        observed = result["producer_timing"]["macos"]
+        self.assertEqual(observed["source_sha256"], route.digest(raw))
+        self.assertEqual(observed["incomplete_trailing_bytes"], len(b'{"killed-tail"'))
+        self.assertEqual(result["producer_timing"]["android"]["state"], "unknown")
+        self.assertEqual(result["producer_timing"]["android"]["source_state"], "missing")
+        self.assertEqual(self.exporter.stamp(before), self.exporter.stamp((output / name).stat()))
+        self.assertFalse(result["producer_qualification_accepted"])
+
+
 class ProducerDiagnosticControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
