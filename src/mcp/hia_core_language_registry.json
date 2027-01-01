@@ -1196,6 +1196,22 @@
           "max_map_records": 2097152,
           "module_workspace": {
             "additional_native_owner": false,
+            "cli": {
+              "action": "module-source-map",
+              "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+              "graph_selection": "explicit existing native module graph manifest",
+              "optional_options": [
+                "--output"
+              ],
+              "output": "complete non-executable map; new output path only",
+              "position_owner": "unselected hosted JSON positions",
+              "required_options": [
+                "--graph-manifest",
+                "--target"
+              ],
+              "selected_native_cli_precedence": true,
+              "selected_producer_fallback": false
+            },
             "contract_locations": [
               "params",
               "results",
@@ -1204,10 +1220,15 @@
               "targets"
             ],
             "input_format": "module-workspace-json.v1",
+            "max_source_bytes": 8388608,
             "name_resolution": "actual graph function inventory; no generated-name decoding",
             "native_graph_invocations": 1,
             "same_link_receipt_and_original_positions_required": true,
             "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+            "targets": [
+              "aarch64-unknown-linux-gnu",
+              "x86_64-unknown-linux-gnu"
+            ],
             "typed_mcp_uses_existing_hosted_positions": true,
             "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
           },
@@ -1852,6 +1873,22 @@
       "max_map_records": 2097152,
       "module_workspace": {
         "additional_native_owner": false,
+        "cli": {
+          "action": "module-source-map",
+          "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+          "graph_selection": "explicit existing native module graph manifest",
+          "optional_options": [
+            "--output"
+          ],
+          "output": "complete non-executable map; new output path only",
+          "position_owner": "unselected hosted JSON positions",
+          "required_options": [
+            "--graph-manifest",
+            "--target"
+          ],
+          "selected_native_cli_precedence": true,
+          "selected_producer_fallback": false
+        },
         "contract_locations": [
           "params",
           "results",
@@ -1860,10 +1897,15 @@
           "targets"
         ],
         "input_format": "module-workspace-json.v1",
+        "max_source_bytes": 8388608,
         "name_resolution": "actual graph function inventory; no generated-name decoding",
         "native_graph_invocations": 1,
         "same_link_receipt_and_original_positions_required": true,
         "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "targets": [
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-gnu"
+        ],
         "typed_mcp_uses_existing_hosted_positions": true,
         "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
       },
@@ -4061,6 +4103,22 @@
       "closed_core_intake_supported": false,
       "complete_map": {
         "additional_native_owner": false,
+        "cli": {
+          "action": "module-source-map",
+          "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+          "graph_selection": "explicit existing native module graph manifest",
+          "optional_options": [
+            "--output"
+          ],
+          "output": "complete non-executable map; new output path only",
+          "position_owner": "unselected hosted JSON positions",
+          "required_options": [
+            "--graph-manifest",
+            "--target"
+          ],
+          "selected_native_cli_precedence": true,
+          "selected_producer_fallback": false
+        },
         "contract_locations": [
           "params",
           "results",
@@ -4069,10 +4127,15 @@
           "targets"
         ],
         "input_format": "module-workspace-json.v1",
+        "max_source_bytes": 8388608,
         "name_resolution": "actual graph function inventory; no generated-name decoding",
         "native_graph_invocations": 1,
         "same_link_receipt_and_original_positions_required": true,
         "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "targets": [
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-gnu"
+        ],
         "typed_mcp_uses_existing_hosted_positions": true,
         "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
       },
@@ -23084,7 +23147,7 @@
       ]
     }
   ],
-  "registry_sha256": "3dce4bf0d527e52b5f9f8bb5209b663b52c598b9933bc5fa64b8e55f328dbe38",
+  "registry_sha256": "f0b66e0f44e82ade8d4f0c0c6430e1121b3696b7a1faffa8426f0dfc6c6ec2ed",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",

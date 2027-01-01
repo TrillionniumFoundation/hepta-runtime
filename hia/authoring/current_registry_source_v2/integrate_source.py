@@ -38,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'}
-INPUTS_PIN = {'bytes': 144554, 'sha256': '6d41d3ac83515260c56c1398d4dea94b0fad44575146cb1b49d53e1b2459c4c1'}
+INPUTS_PIN = {'bytes': 144554, 'sha256': 'a73e6cfef0a0a19d9d2e02ae37ff1d12189b24e87c5c94d7815e154e9fa98cd4'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
