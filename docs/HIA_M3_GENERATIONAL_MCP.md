@@ -1,5 +1,17 @@
 # Explicit M3 generational module profiles
 
+Before contacting the Worker, `effective_config({})` reports an explicit module
+selection as `hia_worker.selected_profiles.selfhost_module`. Its exact finite
+profile name distinguishes M0 from M3 and the optional native Core/JSON
+compositions. The field is absent for other producers. This read-only loaded
+configuration observation performs no Worker probe and verifies no installed
+image, generation lineage or qualification result.
+
+The configured module still requires both execution and write permissions on
+its host. If either is withdrawn, configuration validation refuses the summary
+with the existing generic unavailable error. The separate Worker-release
+old-owner observation exception does not apply to module profiles.
+
 The administrator may select
 `module-built-classic-v9-generational-object-development-v1` through
 `hia_worker.selfhost_module_profile`. This is the third finite development

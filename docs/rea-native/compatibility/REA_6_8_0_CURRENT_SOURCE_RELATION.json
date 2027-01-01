@@ -1,0 +1,79 @@
+{
+  "schema": "hepta.rea.current-source-projection.v1",
+  "scope": "current source identities under unchanged original discovery and mapping",
+  "producer": {
+    "path": "scripts/refresh_rea_local_source_projection.py",
+    "bytes": 11377,
+    "sha256": "490b766001a2700d1b9c3188839e55d2959a05c7311a3236e7f6a8a25571517d"
+  },
+  "original_ledger": {
+    "path": "docs/qualification/rea-original-discovery-20261225/LEDGER.json",
+    "bytes": 776022,
+    "sha256": "5b735a068f6a1ebd1d128838d53b211ebdb9cdf64bdbc7bf7d6685afc2df73c7"
+  },
+  "original_environment": {
+    "path": "docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json",
+    "bytes": 17863,
+    "sha256": "fccbbb72e639632444900fb5ddb349ec90193dc45e6ee3d7152e4924927c8e4c"
+  },
+  "original_checker": {
+    "path": "scripts/rea_compatibility_ledger.py",
+    "bytes": 37735,
+    "sha256": "c69503f5c4356c8bc85a6020fb3b53549d215d9589e447742b50f0f81cc52f9f"
+  },
+  "original_capture_check": {
+    "capture_check": "PASS",
+    "source_commit": "b3803bdc092258d40752a53c3edcd9d8bc028fe4",
+    "original_stdout_sha256": "7c3119693075a1e60f1a21522345d73a7cdc2262827979726c5466733e418b8e",
+    "original_stdout_bytes": 2221,
+    "complete_inline_value_equal": true,
+    "post_capture_redaction_applied": false,
+    "observed_executors": 1,
+    "provider_parity_established": false
+  },
+  "original_capture_inputs": [
+    {
+      "path": "scripts/rea_dependency_probe.py",
+      "bytes": 5104,
+      "sha256": "14fc3a083965574393a9808c83a8533c88609e76973ce3a29a819795e604c5a9"
+    },
+    {
+      "path": "docs/qualification/rea-original-discovery-20261225/original-probe.stdout",
+      "bytes": 2221,
+      "sha256": "7c3119693075a1e60f1a21522345d73a7cdc2262827979726c5466733e418b8e"
+    },
+    {
+      "path": "docs/qualification/rea-original-discovery-20261225/original-probe.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/qualification/rea-original-discovery-20261225/original-probe.process.json",
+      "bytes": 847,
+      "sha256": "62fed218ac2d23aa5fd833170e2ffad6e076008e1c7832698e8c955559424d68"
+    }
+  ],
+  "source_count": 373,
+  "source_identity_changes": [
+    {
+      "path": "src/mcp/runtime/request_results.rs",
+      "before": {
+        "bytes": 51287,
+        "sha256": "ac7d68fbb9614849d359aee5cd6f5efb1f31d32ad270a23db99d2c67573ceec0"
+      },
+      "after": {
+        "bytes": 51822,
+        "sha256": "fc56f5ca63cb76674a074f8566fde9e8ca7960d285569a775ad874a9e2319777"
+      }
+    }
+  ],
+  "source_manifest_sha256": "b06dfc1367121f5ac024e37d233936f108d1b156d23c756074dc928933bc43fd",
+  "all_non_source_fields_unchanged": true,
+  "all_229_tool_rows_unchanged": true,
+  "original_discovery_reexecuted": false,
+  "raw_reference_authenticity": "NOT_REVERIFIED",
+  "native_execution_qualified": false,
+  "provider_parity_established": false,
+  "qualified_tools": 0,
+  "open_tools": 229
+}

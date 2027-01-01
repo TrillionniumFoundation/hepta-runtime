@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Durable original native results for three reviewed credential-free DTO tools.
 //! Request parameters, caller-selected identities, arbitrary output and errors are never stored.
+use crate::mcp::hia_provider::SelfhostModuleProfile;
 use crate::utils::json_size::serialized_json_size;
 use anyhow::{anyhow, bail, Result};
 use rmcp::{
@@ -341,6 +342,31 @@ fn keys(value: &Value, expected: &[&str]) -> bool {
 	})
 }
 fn safe_configured_hia_shape(hia: &Value) -> bool {
+	let profiles = &hia["selected_profiles"];
+	let mut profile_keys = vec![
+		"worker_release",
+		"native_helpers",
+		"selfhost_compiler",
+		"selfhost_delivery",
+		"selfhost_execution",
+		"scalar_call_execution",
+		"typed_scalar_workspace",
+		"complete_pipeline_source",
+		"hosted_scalar_object",
+		"hosted_scalar_object_owner",
+		"hosted_scalar_object_proof",
+	];
+	// Only explicit finite module selections extend the original projection.
+	// Null and unknown names cannot become retained configuration observations.
+	if let Some(module) = profiles.get("selfhost_module") {
+		if hia["registered_contract"] != "default"
+			|| module.as_str().is_none()
+			|| serde_json::from_value::<SelfhostModuleProfile>(module.clone()).is_err()
+		{
+			return false;
+		}
+		profile_keys.push("selfhost_module");
+	}
 	keys(
 		hia,
 		&[
@@ -357,22 +383,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 		&& matches!(
 			hia["registered_contract"].as_str(),
 			Some("default" | "c703-native-v1")
-		) && keys(
-		&hia["selected_profiles"],
-		&[
-			"worker_release",
-			"native_helpers",
-			"selfhost_compiler",
-			"selfhost_delivery",
-			"selfhost_execution",
-			"scalar_call_execution",
-			"typed_scalar_workspace",
-			"complete_pipeline_source",
-			"hosted_scalar_object",
-			"hosted_scalar_object_owner",
-			"hosted_scalar_object_proof",
-		],
-	)
+		) && keys(profiles, &profile_keys)
 }
 
 // Retention compares the full result with the production projection before shape checks.

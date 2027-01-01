@@ -27,6 +27,15 @@ component presence and finite Typed/ARM/complete-source profile names. The origi
 permission fields remain the authority for configured execution and write flags.
 If HIA is absent, this field is omitted and the existing result shape is preserved.
 
+An explicit v9 module selection also returns `selected_profiles.selfhost_module`
+with the exact configured M0, M0/native-Core, M3, M3/native-Core or
+M3/native-JSON/Core development profile name. This field is omitted without a
+module selection, preserving the previous projection for other configurations.
+An agent can distinguish these compiler routes even when the Worker is
+unavailable. The value identifies configured selection only; the compiler
+manifest, internal helper pins, generation lineage and installed qualification
+still require their separate original observations.
+
 This is a strict allowlist projection of the validated loaded configuration.
 It reads no worker files and starts no worker process, so an unavailable HIA
 discovery request does not prevent this separate configuration observation.
