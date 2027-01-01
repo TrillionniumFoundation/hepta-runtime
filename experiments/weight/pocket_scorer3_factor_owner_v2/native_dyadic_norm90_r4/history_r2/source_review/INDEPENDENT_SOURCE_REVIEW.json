@@ -1,0 +1,322 @@
+{
+  "schema": "hepta.future-exact-norm.sdk-source-review.v1",
+  "revision": 2,
+  "reviewer": "hia_resume independent source reviewer",
+  "review_pass": true,
+  "source_freeze_sha256": "eac09c242d5ec1795d54883aeea7f5d59b08f63ace85d9c9e58040c2ab9b7761",
+  "source_freeze_bytes": 8740,
+  "source_tree": "12ef0217c88ae8e5c1c244d1cddb07ba7a2c8746",
+  "source_repository": "TrillionniumFoundation/hepta-runtime",
+  "scope": "FIXED_90_PUBLIC_FIXTURES_ONLY_SOURCE_REVIEW",
+  "metadata_execution_source_eligible": true,
+  "scientific_execution_admitted": false,
+  "production_adoption_admitted": false,
+  "actual_new_SDK_metadata_qualified": false,
+  "actual_new_Core_admission_completed": false,
+  "actual_new_native_qualification_completed": false,
+  "source_bindings": {
+    "freeze": {
+      "path": "SOURCE_FREEZE.json",
+      "bytes": 8740,
+      "sha256": "eac09c242d5ec1795d54883aeea7f5d59b08f63ace85d9c9e58040c2ab9b7761",
+      "git_blob": "a0c0fa5fb26244922ce7083b85fc6f9ba67f0e04"
+    },
+    "owner": {
+      "path": "source/norm90_supervisor.py",
+      "bytes": 14222,
+      "sha256": "008ac3491e5e56116f3d40afc7faff85ca9e9e822aaccce9d91fe3e957225e29",
+      "git_blob": "2bb55c81ddd6cc5884b9938b8433b39a57b11ab6"
+    },
+    "files_count": 47,
+    "files_bytes": 716608,
+    "all_47_local_length_SHA_checks_pass": true,
+    "unchanged_other_four_python_sources": [
+      {
+        "bytes": 25537,
+        "path": "source/norm90_common.py",
+        "sha256": "4db160b191f596b63d1e7b70c676f2a507308559a54fc1d8002135bfa97d080f",
+        "unchanged": true
+      },
+      {
+        "bytes": 17863,
+        "path": "source/norm90_phase.py",
+        "sha256": "034dc494d05774781bac7cf6934c68777c73a499be311f8f1a1d08c338b44b5a",
+        "unchanged": true
+      },
+      {
+        "bytes": 5150,
+        "path": "source/norm90_worker.py",
+        "sha256": "01539c74b76a9ca58bbcd2d0879bee5c07a215a0ec6c54159c670626832721be",
+        "unchanged": true
+      },
+      {
+        "bytes": 14661,
+        "path": "source/bound_open_guard.py",
+        "sha256": "2344ed3d5cab764d246d41293894dabf8d848c64a1b68bdef9d04d0fc30a2e18",
+        "unchanged": true
+      }
+    ],
+    "fixture": {
+      "path": "upstream_exact_norm/stdlib_actual_once_v1/FIXED_NATIVE_CASES.json",
+      "bytes": 176479,
+      "sha256": "11d2668ac0aa1a3094ef1ecc61656bdd855ad66eecee69c758255ba34bbb247b",
+      "git_blob": "130dc560ae6b5434a157ccda951fc9119c4efe56"
+    },
+    "original_upstream_tree": {
+      "repository": "TrillionniumFoundation/heptatrader",
+      "tree": "cc81e299c7529328b10ad2675b76a13387561d69",
+      "raw_files_preserved": 23
+    },
+    "SDK_sources_read": [
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+        "path": "hepta/hia_agent_service.py",
+        "git_blob": "b08b506ba8ddb2cdadba24597d446c55dcb52e9f",
+        "bytes": 243296,
+        "sha256": "14f626182dc44715b00cb706a48e9ece25ab54d93c146916ebbaf6988928c621",
+        "source_bytes_verified": true
+      },
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+        "path": "hepta/hia_agent_runner.py",
+        "git_blob": "c9baec938d93ff7408229f31eb7288cfac1a036f",
+        "bytes": 22432,
+        "sha256": "9fed1cd0b443723cf4dd9de28c966ed04929180b665d0abe343a814fdb2d5091",
+        "source_bytes_verified": true
+      },
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+        "path": "tools/hia_agent_native_qualification.py",
+        "git_blob": "91c67d79e3e652726ad594087263c25e149c91e6",
+        "bytes": 23367,
+        "sha256": "8662766865f7efbd97801bdf7037c3c253d7db4d0c80e640322737822bd159ce",
+        "source_bytes_verified": true
+      }
+    ]
+  },
+  "versioned_correction": {
+    "original_tree": "2d81e972a1a419edb216fe6133f086854a03c84a",
+    "original_freeze_sha256": "ca8cef16c92b1befa4bf248721b98ebf8102cc060c5c2d124c729c142cb3b035",
+    "original_source_remains_unexecuted": true,
+    "issue": "v1 pre-terminal evidence total omitted the manifest and terminal subsequently written",
+    "fix": "r2 checks all regular files including manifest and terminal after their fsync and before exit0, using the same absolute success deadline; no writes follow",
+    "original_scientific_rules_inputs_budgets_unchanged": true,
+    "success_must_include_real_provider_exit_0": true,
+    "planned_terminal_completed_alone_is_insufficient": true,
+    "failure_evidence_not_deleted_or_rewritten": true
+  },
+  "oracle_scope": {
+    "unique_saved_cases": 90,
+    "page_cases": 33,
+    "merge_cases": 57,
+    "complete_independent_integer_expected_outputs": 63,
+    "null_expected_output_unchanged_sentinel_and_discard": 19,
+    "null_expected_output_discard_only_without_arithmetic_output_oracle": 8,
+    "original_null_expectations_preserved": 27,
+    "return_status_counts": {
+      "0": 63,
+      "1": 13,
+      "2": 12,
+      "3": 2
+    },
+    "read_only_input_hash_checked_all_cases": true,
+    "return_u32_0_is_arithmetic_completion_not_automatic_norm_gate_pass": true,
+    "self_compare_not_independent_oracle": true,
+    "seven_aggregate_boundary_width_cases_do_not_prove_F32_tensor_realizability": true,
+    "arbitrary_alias_pointers_covered": false
+  },
+  "source_derived_success_counts": {
+    "unique_cases": 90,
+    "VM_cases": 180,
+    "target_native_export_entries": 180,
+    "reference_batch_entries": 4,
+    "native_batch_entries": 4,
+    "emit": 2,
+    "encoding_recompile": 2,
+    "service_compile_entries": 4,
+    "linker_invocations_expected_from_pinned_compile_source": 4,
+    "slot_adoptions": 2,
+    "lease_acquire": 2,
+    "lease_release": 2,
+    "invoke_lease": 0,
+    "model_forward": 0,
+    "original_norm_report": 0,
+    "fit": 0,
+    "training_steps": 0,
+    "new_samples": 0,
+    "old_four_or_ten_replayed": 0,
+    "future_full_tensor_582_stage": 0
+  },
+  "resource_contract": {
+    "success_wall_seconds": {
+      "metadata": 45,
+      "qualification": 240
+    },
+    "absolute_extra_cleanup_seconds": 8,
+    "external_H_timeouts_seconds": {
+      "metadata": 55,
+      "qualification": 250
+    },
+    "worker_CPU_soft_hard_seconds": {
+      "metadata": [
+        35,
+        36
+      ],
+      "qualification": [
+        220,
+        221
+      ]
+    },
+    "owner_CPU_soft_hard_seconds": [
+      15,
+      256
+    ],
+    "task_cpu_quota_percent": 100,
+    "task_memory_bytes": 1073741824,
+    "worker_AS_bytes": 4294967296,
+    "SDK_child_AS_bytes": 268435456,
+    "subject_context_wall_ms_max": 180000,
+    "subject_native_budget_wall_ms": 10000,
+    "per_subject_budget_also_limited_by_remaining_outer_time": true,
+    "individual_log_bytes": 65536,
+    "individual_file_bytes": 67108864,
+    "final_evidence_files_including_manifest_and_terminal": 8192,
+    "final_evidence_total_bytes_including_manifest_and_terminal": 134217728,
+    "journal_bytes": 33554432,
+    "new_actual_resource_binding_required": true,
+    "resource_manifest_counts_are_success_conditions_not_OS_aggregate_disk_quota": true
+  },
+  "findings": [
+    {
+      "id": "N90-SOURCE",
+      "conclusion": "PASS",
+      "scope": "exact frozen adapter and original byte closure",
+      "evidence": "All 38 original freeze entries were locally re-read and SHA/length matched; all 5 adapter Python sources were AST-parsed without importing them. Primary 7 Runtime blobs were independently fetched and byte-equal. The final version must separately bind its changed supervisor/freeze."
+    },
+    {
+      "id": "N90-ORACLE",
+      "conclusion": "PASS",
+      "scope": "fixed oracle partition",
+      "evidence": "The immutable 90-case JSON contains 63 complete expected-output records, 19 null-output records requiring both unchanged sentinel and discard, and 8 null-output discard-only records. No null oracle is replaced by the old subset evaluator's observed hash."
+    },
+    {
+      "id": "N90-REFERENCE-BOUNDARY",
+      "conclusion": "PASS",
+      "scope": "saved arithmetic oracle provenance",
+      "evidence": "Original test_fixed_cases uses struct F32 widening/as_integer_ratio/Fraction for 20 finite cases and integer threshold comparisons for aggregate cases, cross-checking an independent raw-bit reference. Its retained execution was only a nonauthoritative local Core subset evaluator. This reviewer did not rerun either reference."
+    },
+    {
+      "id": "N90-ABI",
+      "conclusion": "PASS",
+      "scope": "exact declared exported ABI",
+      "evidence": "The two unchanged assembly/JSON declarations export only dyadic_norm_page_v1 and dyadic_norm_merge_v1, each (readbuf,mutbuf)->u32. 33 page and 57 merge records are preserved in order. The original SDK allocates distinct owned read/mutable buffers; arbitrary overlapping foreign pointers are outside scope."
+    },
+    {
+      "id": "N90-180",
+      "conclusion": "PASS",
+      "scope": "target call accounting",
+      "evidence": "Session.evaluate passes identical artifacts as baseline and candidate; 329f _hia_evaluate independently runs two full reference batches and two full native batches. Warmup=0/repetitions=1 and all expected cases return u32 (including refusal codes), so success entails 2*(33+57)=180 VM cases and 180 native entries, with four batches per side."
+    },
+    {
+      "id": "N90-COMPILER",
+      "conclusion": "PASS",
+      "scope": "four compile entries, limited proof meaning",
+      "evidence": "Each subject is imported once, verified for core_admission, emitted once, and encoding-verified through one _compile re-emission. This totals four _compile entries. Encoding equality uses the same pinned compiler/linker and is not an independent machine refinement proof. Original build command logs, not an unmeasured counter, remain the evidence for linker subprocess details."
+    },
+    {
+      "id": "N90-CHECKS",
+      "conclusion": "PASS",
+      "scope": "independent post-evaluate acceptance",
+      "evidence": "check_measurements binds order/function/arguments and full preserved reports, requires original return codes, all four readbuf identities, output extent, and the applicable exact or sentinel output SHA. Eight discard-only scratch outputs only receive VM/native consistency checks, not arithmetic correctness claims. Status 0 is arithmetic completion; the original merge decision bytes distinguish exact pass from exact fail."
+    },
+    {
+      "id": "N90-LEASE",
+      "conclusion": "PASS",
+      "scope": "fresh isolated slots and leases",
+      "evidence": "Only after independent fixture acceptance does each subject adopt to its new task-private generation-0/epoch-0 slot, require generation1/epoch1, acquire a real original-SQL lease, check artifact/generation, and release once. No invoke_lease is called. All active leases must be zero at success. There is no mutation of a model or installed service."
+    },
+    {
+      "id": "N90-FAILURE",
+      "conclusion": "PASS",
+      "scope": "preservation of uncertain partial work",
+      "evidence": "Compile/runner entry events and SDK intent/return events are durable. Partial reports give confirmed lower counts and unconfirmed planned-case upper bounds; zero confirmed completions is never promoted to historical zero execution. Exceptions retain original journal/SQL/host-cgroup observation requirement. No retry, refund, automatic release, or namespace replay is introduced."
+    },
+    {
+      "id": "N90-ROLLBACK-SCOPE",
+      "conclusion": "PASS",
+      "scope": "scratch refusal and model non-adoption",
+      "evidence": "Format/nonfinite cases retain exact sentinels; other failed outputs are discarded. Fresh code slots persist as isolated retained artifacts and leases are released. This is not an additional model patch/rollback experiment and does not repeat the prior 4 qualification or 10 transaction calls."
+    },
+    {
+      "id": "N90-RESOURCES",
+      "conclusion": "PASS_AFTER_R2_FIX",
+      "scope": "absolute deadlines and complete evidence limit",
+      "evidence": "The r2 owner adds a final read-only regular-file inventory after both manifest and terminal are fsynced, within the original success deadline. Actual exit0 requires <=8192 total files, <=128MiB total bytes and <=64MiB per file including those two records. No file is written after this check. Failure preserves the earlier planned terminal and must be rejected using the real provider exit. The 45/240-second success clocks, fixed +8-second cleanup, worker CPU35/36 or220/221, owner15/256, cgroup1CPU/1GiB and per-SDK-child256MiB are unchanged."
+    },
+    {
+      "id": "N90-OWNERSHIP",
+      "conclusion": "PASS",
+      "scope": "direct child supervision and evidence boundary",
+      "evidence": "Signal masking covers Popen/registration; the worker installs handlers before unmasking. WNOWAIT retains leader identity, followed by one original-PGID SIGKILL and reap. Original SDK children use separate groups and PDEATHSIG. Failed worker cleanup never proves all grandchildren terminal. Source success still requires the authoritative Root/provider terminal."
+    },
+    {
+      "id": "N90-CLOSURE",
+      "conclusion": "PASS",
+      "scope": "source/metadata/environment boundaries",
+      "evidence": "The 492-source freeze, 198-resource supplement and authentic 426-byte marker remain unchanged. The reused exact fd-chain guard authenticates loader/code/ancestors/flags, rejects unfrozen task paths/writes, and is not described as an OS sandbox. Runtime checks cover the original 92 key files plus separately pinned GNU ld, not a complete runtime image. Source metadata has no scientific arrays."
+    },
+    {
+      "id": "N90-AUTHORITY",
+      "conclusion": "PASS",
+      "scope": "root-only new metadata then new qualification",
+      "evidence": "Template nulls/false flags do not authorize execution. Root must issue exact-config/source-freeze admission; qualification additionally requires a complete new metadata result and matching stable installation. Current source review alone authorizes no target execution or model adoption."
+    },
+    {
+      "id": "N90-CLAIMS",
+      "conclusion": "PASS",
+      "scope": "future-only limitation",
+      "evidence": "No trusted complete 591104-word image custody or original norm_report receipt is provided by these fixtures. The future578page+4merge route is not executed. No old whole-A domain, nestedF32 forward error, Brier/ACT/NDU/profit, generalization, or native universal refinement claim is upgraded."
+    }
+  ],
+  "remaining_prerequisites": [
+    "Root creates only a new exact source/input/runtime/config/admission namespace and confirms actual materialization.",
+    "Root alone dispatches new metadata under the declared cgroup and outer deadline; actual provider success and complete private evidence are required.",
+    "Qualification must hash-bind that new successful metadata, the exact source review/config and a separate Root admission for at most 180 VM cases and 180 target native entries.",
+    "Qualification success requires complete original reports, all fixed independent checks, all fresh leases released, source/environment postchecks, complete final artifact limits and authoritative real outer exit0.",
+    "Failures and UNKNOWN retain original identities/journals/SQL and unconfirmed counts; no replay, automatic rollback of service history, refund, or status reconstruction.",
+    "Full-model image custody, same-image original norm_report and the future582 stage remain separate tasks."
+  ],
+  "reviewer_actions": {
+    "local_saved_file_hash_and_JSON_inspection": true,
+    "Python_AST_parse_calls": 6,
+    "AST_variants_distinct_original5_plus_revised_owner": 6,
+    "target_source_modules_imported": 0,
+    "SDK_service_constructors": 0,
+    "H_operations": 0,
+    "Hepta_Core_verifier_calls": 0,
+    "VM_cases": 0,
+    "target_compile_or_link": 0,
+    "target_native_calls": 0,
+    "reference_norm_computations": 0,
+    "fixture_subset_evaluator_calls": 0,
+    "model_calls": 0,
+    "scientific_samples": 0
+  },
+  "unsupported_promotions": [
+    "universal native refinement",
+    "full runtime image byte identity",
+    "original norm_report backend certification",
+    "historical r5 or whole-A actual-domain requalification",
+    "live consumer state rollback",
+    "new model quality, Brier, ACT, NDU, profit or generalization result"
+  ],
+  "evidence_files": [
+    "STATIC_INSPECTION.v1.json",
+    "R2_INCREMENTAL_INSPECTION.json",
+    "V1_FINDING.json",
+    "README_ZH.md"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "hepta.pocket768.sdk-transactions-public-aggregate.v1",
+  "actual_result_sha256": "558d7b80b45a7e145909885fdd9f3b22783fd17d56234a5f6170552c3287fc41",
+  "status": "completed_native_factor_transactions",
+  "all_cases_qualified": true,
+  "always_restore_pass": true,
+  "counts": {
+    "compile_entries": 0,
+    "native_runner_entries": 10,
+    "new_head_calls": 0,
+    "new_training_steps": 0,
+    "reference_runner_entries": 0,
+    "sdk_acquire_attempts": 2,
+    "sdk_acquire_completed": 2,
+    "sdk_release_attempts": 2,
+    "sdk_release_completed": 2,
+    "service_constructor_attempts": 1,
+    "service_constructor_completed": 1,
+    "target_native_confirmed_calls": 10
+  },
+  "case_summaries": [
+    {
+      "selection": "DIRECT_RIDGE",
+      "candidate_adapter_sha256": "02c7c02a25a8326ebc491ac0e3d96f202359c561bee89feec25ad152e4132d86",
+      "candidate_A_sha256": "17c1ccd495fd1d02bc015e3c235a2e887171755ec9489c24861220a8d619033b",
+      "changed_F32_words": 768,
+      "original_norm_report": {
+        "basis": "EFFECTIVE_PRETRAINED_WEIGHT_NOT_LORA_FACTOR_NORM",
+        "global_relative_l2": 0.00033338523548754245,
+        "layers": {
+          "act_head.2": {
+            "base_squared": 0.685321368550472,
+            "delta_squared": 0.0000018948266302474426,
+            "relative_l2": 0.001662790762447248
+          },
+          "scorer.1": {
+            "base_squared": 383.3194572721932,
+            "delta_squared": 0.00003646943082607498,
+            "relative_l2": 0.00030844949277052493
+          },
+          "scorer.3": {
+            "base_squared": 0.1734202543456792,
+            "delta_squared": 0.000004335503239903761,
+            "relative_l2": 0.004999998201629451
+          }
+        },
+        "within_profile": true
+      },
+      "full_adapter_restore_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+      "A_restore_sha256": "0fd9497da3a574aad9b97d5527487f9d9a07f4339433961c24cff033657bd595",
+      "native_return_values": [
+        0,
+        1,
+        5,
+        0,
+        6
+      ],
+      "norm_calls": 1,
+      "always_restore": true,
+      "production_applied": false
+    },
+    {
+      "selection": "BP_FIXED_BRIER",
+      "candidate_adapter_sha256": "9b2b4be00825c0767f614de6eb310839bd8605f10d63eeb6309b119152f40ceb",
+      "candidate_A_sha256": "65e22c8d58e7625b4983702a21524b444fcd00e5f3bf48f8a106f06c3d125cbe",
+      "changed_F32_words": 768,
+      "original_norm_report": {
+        "basis": "EFFECTIVE_PRETRAINED_WEIGHT_NOT_LORA_FACTOR_NORM",
+        "global_relative_l2": 0.0003333845065322522,
+        "layers": {
+          "act_head.2": {
+            "base_squared": 0.685321368550472,
+            "delta_squared": 0.0000018948266302474426,
+            "relative_l2": 0.001662790762447248
+          },
+          "scorer.1": {
+            "base_squared": 383.3194572721932,
+            "delta_squared": 0.00003646943082607498,
+            "relative_l2": 0.00030844949277052493
+          },
+          "scorer.3": {
+            "base_squared": 0.1734202543456792,
+            "delta_squared": 0.000004335316511883994,
+            "relative_l2": 0.004999890526722475
+          }
+        },
+        "within_profile": true
+      },
+      "full_adapter_restore_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+      "A_restore_sha256": "0fd9497da3a574aad9b97d5527487f9d9a07f4339433961c24cff033657bd595",
+      "native_return_values": [
+        0,
+        1,
+        5,
+        0,
+        6
+      ],
+      "norm_calls": 1,
+      "always_restore": true,
+      "production_applied": false
+    }
+  ],
+  "new_head_training_selection_or_production": 0,
+  "raw_private_result_replaced": false
+}

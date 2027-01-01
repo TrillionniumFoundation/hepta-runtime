@@ -1,0 +1,12 @@
+    def profile(self,frame,event,arg):
+        if event!="call":return
+        fn=frame.f_code.co_name;file=Path(frame.f_code.co_filename)
+        if file==self.compiler/"hepta"/"hia_agent_service.py" and fn=="_compile":
+            self.counts["compile_entries"]+=1
+            need(self.phase=="qualification" and self.counts["compile_entries"]<=4,"COMPILER_PHASE_CALL_CAP")
+        if file==self.compiler/"hepta"/"hia_agent_runner.py" and fn=="run_native_batch":
+            key="reference_runner_entries" if frame.f_locals.get("_mode")=="reference" else "native_runner_entries"
+            self.counts[key]+=1
+            limit=4 if key=="reference_runner_entries" and self.phase=="qualification" else (
+                PHASES[self.phase][2] if key=="native_runner_entries" else 0)
+            need(self.counts[key]<=limit,"EXACT_RUNNER_ENTRY_CAP")

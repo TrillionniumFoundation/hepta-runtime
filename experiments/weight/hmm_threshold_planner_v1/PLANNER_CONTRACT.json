@@ -1,0 +1,137 @@
+{
+  "schema": "hepta.wsp.hmm-threshold-planner.contract.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_NOT_QUALIFIED_NOT_EXECUTED",
+  "sdk_pin": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+    "installed_or_current_main_claim": false
+  },
+  "native_core": {
+    "source": "threshold_core.hepta",
+    "source_sha256": "65cce60dc1662f2a29ecaf3d43b35b652fd11a8601c70abe7615b463c340beed",
+    "schema": "hepta.hia.program.v8",
+    "function": "wsp_hmm_threshold_u16_v1",
+    "arguments": [
+      "p_num:u64",
+      "p_den:u64",
+      "h_num:u64",
+      "h_den:u64"
+    ],
+    "returns": [
+      "u64"
+    ],
+    "effects": [],
+    "functions": 1,
+    "blocks": 1,
+    "operations": 39,
+    "loops": 0,
+    "buffers": 0,
+    "host_callbacks": 0,
+    "return_codes": {
+      "0": "INVALID_DOMAIN",
+      "1": "BELOW_THRESHOLD",
+      "2": "AT_OR_ABOVE_THRESHOLD_ARITHMETIC_ONLY"
+    },
+    "predicate": "h_num*p_den^2 >= h_den*p_num*(p_den-p_num)",
+    "denominators": "integer 1..65535",
+    "numerators": "integer 0..65535, then strict p>1/2 and p<1; h>=0 and h<=1/2",
+    "arithmetic": "u64 wrapping operations on twice-masked bounded values; all material products <2^48 and subtraction nonnegative",
+    "not_a_semantic_authority": true
+  },
+  "request": {
+    "schema": "hepta.wsp.hmm-threshold-planner.request.v1",
+    "exact_fields": [
+      "schema",
+      "semantic_context_id",
+      "goal_kind",
+      "terminal_observations",
+      "p_num",
+      "p_den",
+      "h_num",
+      "h_den",
+      "law_sha256",
+      "information_sha256",
+      "reward_sha256",
+      "objective_sha256",
+      "policy_sha256"
+    ],
+    "additional_fields_rejected": true,
+    "preserve_raw_numeric_types_before_gate": true,
+    "bool_float_coercion_allowed": false,
+    "context_reference_only": true,
+    "caller_supplied_proof_receipt_or_boolean_authority_allowed": false
+  },
+  "goal_kind": "NO_STRICT_POPULATION_NDU_IMPROVEMENT_OF_BOUND_CURRENT_SIGN_POLICY",
+  "semantic_profile": {
+    "id": "hepta.wsp.known-symmetric-hmm.single-terminal-error-ndu.v1",
+    "normative_obligations": [
+      "Complete fixed initial joint law: uniform binary S0, no other payoff-relevant state/history.",
+      "Known exact p in (1/2,1), h in [0,1/2], time-homogeneous symmetric binary transition/emission; standard conditional independence; no parameter redraw.",
+      "Every compared policy sees the same past and current observations, after-current-observation fixed terminal; no future, privileged latent or generator-seed information; independent private randomization only.",
+      "All actions are the two signs and cannot change state, observations, reward law or costs.",
+      "The bound implemented reference policy returns the current observation sign; actual implementation/consumer and execution receipt are bound.",
+      "Only G=-C*one_terminal_error, deterministic C>0; no cumulative loss, extra reward/cost, stopping, reset, position or action-dependent payoff.",
+      "Real population-moment NDU with fixed beta>=0 and Delta>0; not empirical NLL/accuracy or a finite-precision NDU evaluator.",
+      "Complete law/information/reward/objective/policy and fixed terminal identities match the request.",
+      "Independent semantic source review and both theorem identities are bound by the trusted task issuer."
+    ]
+  },
+  "authority_boundary": {
+    "service_injected_interfaces": [
+      "Authority.resolve",
+      "NativeProvider.classify"
+    ],
+    "json_request_cannot_supply_these_interfaces": true,
+    "trust_scope": "Authenticated service configuration and separately qualified task authority, not hostile Python in the same process.",
+    "positive_task_issuer_currently_available": false,
+    "shipped_positive_registry_entries": 0,
+    "default": "NOT_COVERED",
+    "fixture_authority": "FIXTURE_ONLY; positive fixture observations are not task qualification.",
+    "hia_context_alone_sufficient": false,
+    "hashes_alone_sufficient": false,
+    "caller_boolean_sufficient": false
+  },
+  "native_receipt_boundary": {
+    "must_consume_actual_core_and_native_scope": true,
+    "bind": [
+      "original_source",
+      "admitted_core",
+      "exact_final_image",
+      "environment",
+      "lowering_refinement_receipt",
+      "actual_execution_receipt",
+      "exact_four_arguments",
+      "returned_value"
+    ],
+    "unknown": "NOT_COVERED; observe original identity; no automatic retry or Python threshold fallback",
+    "current_new_component_receipts_present": false
+  },
+  "out_of_scope": [
+    "BRIER",
+    "NLL",
+    "probability calibration",
+    "forecast-distribution quality",
+    "cumulative NDU or error counts",
+    "asymmetric payoffs",
+    "fees or stopping/reset",
+    "action-dependent law",
+    "estimated p/h without qualified exact law",
+    "Pocket deployment"
+  ],
+  "side_effects": {
+    "model": 0,
+    "weights": 0,
+    "orders": 0,
+    "profile_changes": 0,
+    "existing_10_transactions_or_4_qualifications_modified": false
+  },
+  "execution": {
+    "authorized": false,
+    "root_unique_dispatcher": true,
+    "compile_parse_native_model_calls_so_far": 0,
+    "fixed_workload_file": "NATIVE_WORKLOAD.json",
+    "future_fixture_invocation_counts_require_actual_route_accounting": true,
+    "do_not_infer_all_native_invocations_from_12_case_count": true,
+    "build_and_SMT_need_separate_qualified_budget": true
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "hepta.future-exact-norm.sdk-qualification-plan.v1",
+  "scope": "FUTURE_ADMISSION_ONLY_FIXED_90_PUBLIC_CASES",
+  "qualification_status": "SOURCE_ONLY_NOT_EXECUTED",
+  "SDK_commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+  "subject_format": "hia-asm.v1",
+  "subject_count": 2,
+  "unique_case_count": 90,
+  "by_subject": {
+    "page": {
+      "cases": 33,
+      "VM": 66,
+      "native": 66
+    },
+    "merge": {
+      "cases": 57,
+      "VM": 114,
+      "native": 114
+    }
+  },
+  "expected_success_counts": {
+    "VM_cases": 180,
+    "native_export_entries": 180,
+    "reference_batch_entries": 4,
+    "native_batch_entries": 4,
+    "emit": 2,
+    "encoding_recompile": 2,
+    "service_compile_entries": 4,
+    "linker_calls_from_original_source": 4,
+    "slot_adoptions": 2,
+    "acquires": 2,
+    "releases": 2
+  },
+  "independent_oracle": {
+    "full_exact_integer_expected_output": 63,
+    "unchanged_sentinel_rejections": 19,
+    "discard_scratch_rejections_with_no_numeric_oracle": 8,
+    "read_only_input_identity": 90,
+    "return_codes": {
+      "0": 63,
+      "1": 13,
+      "2": 12,
+      "3": 2
+    },
+    "original_null_outputs_preserved": 27,
+    "self_equality_is_not_independent_oracle": true
+  },
+  "phases": {
+    "metadata": {
+      "wall_success_seconds": 45,
+      "cleanup_extra_seconds": 8,
+      "cpu_soft_seconds": 35,
+      "cpu_hard_seconds": 36,
+      "H_timeout_seconds": 55
+    },
+    "qualification": {
+      "wall_success_seconds": 240,
+      "cleanup_extra_seconds": 8,
+      "cpu_soft_seconds": 220,
+      "cpu_hard_seconds": 221,
+      "H_timeout_seconds": 250
+    }
+  },
+  "limits": {
+    "task_CPUQuota": 100,
+    "task_memory_bytes": 1073741824,
+    "worker_AS_bytes": 4294967296,
+    "VM_native_child_AS_bytes": 268435456,
+    "per_subject_context_wall_ms_max": 180000,
+    "per_subject_native_wall_ms": 10000,
+    "stdout_stderr_each_bytes": 65536,
+    "journal_bytes": 33554432,
+    "individual_evidence_file_bytes": 67108864,
+    "total_evidence_bytes": 134217728,
+    "max_evidence_files": 8192
+  },
+  "historical_runs_requalified": false,
+  "old_4_or_10_replayed": false,
+  "old_released_leases_reused": false,
+  "original_norm_report_separately_required": true,
+  "model_admission_issued": false,
+  "whole_A_actual_domain_upgraded": false,
+  "statistical_new_samples": 0,
+  "model_forward": 0,
+  "fit": 0,
+  "new_private_array_access": 0,
+  "full_runtime_image_identity_claimed": false,
+  "new_full_tensor_582_stage": false,
+  "production_adoption": 0,
+  "automatic_retry": false,
+  "source_revision": 3,
+  "subject_bindings": [
+    {
+      "path": "declaration_r3/dyadic_norm_page.hepta",
+      "bytes": 9848,
+      "sha256": "78f49b62757bc8dd3d4c43d188ecb77aee22ac3b26f0130d9a7e840e18b8e68a"
+    },
+    {
+      "path": "declaration_r3/dyadic_norm_merge.hepta",
+      "bytes": 15868,
+      "sha256": "cf9f524625f6781ab5f0a2b0130110817ef6f69af71dd847959e3edd6e90f2af"
+    }
+  ],
+  "previous_r2_actual_state": "FAILED_CANDIDATE_E_HIA_TYPE; compile/VM/native/lease=0",
+  "previous_r2_metadata_reused": false
+}

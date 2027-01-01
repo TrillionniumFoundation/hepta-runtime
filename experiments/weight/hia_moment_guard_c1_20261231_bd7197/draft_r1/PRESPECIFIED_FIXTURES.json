@@ -1,0 +1,604 @@
+{
+  "schema": "hepta.moment-guard-c1.prespecified-fixtures.v1",
+  "status": "DECLARED_INPUTS_AND_EXPECTATIONS_NOT_EXECUTED",
+  "layout": "row0[d0,d1,1,1,0,0]; row1[f0,f1,2d0,2d1,1,1]",
+  "word_encoding": "Eight lowercase hex digits per original IEEE binary32 word; little-endian byte serialization only at admitted execution.",
+  "cases": [
+    {
+      "id": "rounding_negative_tenth",
+      "note": "RN32(-.1), RN32(.01) yields exact negative variance; one f word raises.",
+      "parent": [
+        "bdcccccd",
+        "bf000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3c23d70a",
+        "3e800000",
+        "be4ccccd",
+        "bf800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bdcccccd",
+        "bf000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3c23d70b",
+        "3e800000",
+        "be4ccccd",
+        "bf800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "upper_and_negative_f",
+      "note": "Upper-bound overrun and negative f; normal-square high significand branch.",
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3f000001",
+        "be800000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3f000000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "signed_zero_and_endpoint",
+      "note": "Canonicalize -0 in d/f/2d/constant zeros; d=-1 endpoint stays exact.",
+      "parent": [
+        "80000000",
+        "bf800000",
+        "3f800000",
+        "3f800000",
+        "80000000",
+        "80000000",
+        "80000000",
+        "3f800000",
+        "80000000",
+        "c0000000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "00000000",
+        "bf800000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "3f800000",
+        "00000000",
+        "c0000000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "subnormal_extremes",
+      "note": "Nonzero d squares below minimum subnormal must ceil to bit 1.",
+      "parent": [
+        "80000001",
+        "807fffff",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "80000002",
+        "80fffffe",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "80000001",
+        "807fffff",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000001",
+        "00000001",
+        "80000002",
+        "80fffffe",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "tiny_normal_branch_boundary",
+      "note": "Exponent 51 versus 52; output lower words 1 and 2.",
+      "parent": [
+        "99ffffff",
+        "9a7fffff",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "9a7fffff",
+        "9affffff",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "99ffffff",
+        "9a7fffff",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000001",
+        "00000002",
+        "9a7fffff",
+        "9affffff",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "square_subnormal_normal_boundary",
+      "note": "Exponent 63 rounds square up to smallest normal; exponent 64 exact smallest normal.",
+      "parent": [
+        "9fffffff",
+        "a0000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "a07fffff",
+        "a0800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "9fffffff",
+        "a0000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "00800000",
+        "00800000",
+        "a07fffff",
+        "a0800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "exact_lower_bound",
+      "note": "Exact lower endpoints, including P bit 46 and bit 47.",
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "exact_upper_bound",
+      "note": "Exact endpoint Bernoulli second moments.",
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3f000000",
+        "3f400000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3f000000",
+        "3f400000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "one_word_below_lower",
+      "note": "One word below lower bound; second coordinate forces normal carry: 0xb504f3^2=140737483538089, between 2^47-2^23 and 2^47.",
+      "parent": [
+        "bf000000",
+        "bf3504f3",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e7fffff",
+        "3effffff",
+        "bf800000",
+        "bfb504f3",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "bf3504f3",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f000000",
+        "bf800000",
+        "bfb504f3",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "finite_large_f",
+      "note": "Finite f outside [0,1] clamps; zero d requires f=0.",
+      "parent": [
+        "bf000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "40000000",
+        "7f7fffff",
+        "bf800000",
+        "00000000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3f000000",
+        "00000000",
+        "bf800000",
+        "00000000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "coherent_second_row_repair",
+      "note": "Rebuild 2d from stored d; independent columns are not assumed coherent.",
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf400000",
+        "bf800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "already_repaired_tenth",
+      "note": "Projected tenth serves as no-change/idempotence control.",
+      "parent": [
+        "bdcccccd",
+        "bf000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3c23d70b",
+        "3e800000",
+        "be4ccccd",
+        "bf800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": [
+        "bdcccccd",
+        "bf000000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3c23d70b",
+        "3e800000",
+        "be4ccccd",
+        "bf800000",
+        "3f800000",
+        "3f800000"
+      ],
+      "kind": "valid_domain",
+      "budget_words": 8
+    },
+    {
+      "id": "positive_d",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "3f000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    },
+    {
+      "id": "below_minus_one",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "bf800001",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    },
+    {
+      "id": "nan_d",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "7fc00001",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    },
+    {
+      "id": "infinite_f",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "7f800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    },
+    {
+      "id": "wrong_fixed_constant",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f000000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "bf800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    },
+    {
+      "id": "nonfinite_shared_column",
+      "kind": "invalid_domain",
+      "budget_words": 8,
+      "parent": [
+        "bf000000",
+        "bf400000",
+        "3f800000",
+        "3f800000",
+        "00000000",
+        "00000000",
+        "3e800000",
+        "3f100000",
+        "ff800000",
+        "bfc00000",
+        "3f800000",
+        "3f800000"
+      ],
+      "projected": null,
+      "note": "Expected INVALID_DOMAIN; no target change."
+    }
+  ],
+  "schedule": {
+    "normal_cases": 18,
+    "native_calls_per_case": 5,
+    "normal_sequence": [
+      "GUARD",
+      "PROJECT",
+      "GUARD",
+      "RESTORE",
+      "GUARD"
+    ],
+    "budget_case": {
+      "source": "rounding_negative_tenth",
+      "budget_words": 0,
+      "native_calls": 5,
+      "expected_core_statuses": [
+        1,
+        7,
+        1,
+        2,
+        1
+      ]
+    },
+    "stale_case": {
+      "source": "rounding_negative_tenth",
+      "target_override_word": 6,
+      "target_override_hex": "3c23d70b",
+      "native_calls": 3,
+      "sequence": [
+        "PROJECT",
+        "RESTORE",
+        "GUARD"
+      ],
+      "expected_core_statuses": [
+        5,
+        2,
+        1
+      ]
+    },
+    "boundary_calls": [
+      {
+        "id": "bad_command_length",
+        "length": 15,
+        "expected_abi_status": 0,
+        "expected_core_status": 3
+      },
+      {
+        "id": "unknown_mode",
+        "mode": 3,
+        "expected_abi_status": 0,
+        "expected_core_status": 4
+      },
+      {
+        "id": "live_alias_parent_into_target",
+        "expected_abi_status": 4,
+        "expected_core_status": 0
+      }
+    ],
+    "total_native_calls_on_full_success": 101
+  },
+  "not_existing_q29_bank": true,
+  "model_or_market_quality_claim": false,
+  "new_execution_calls": 0
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "hepta.full-image-exact-norm582.lifecycle-static-review.v1",
+  "review_pass": true,
+  "review_scope": "Supervisor/worker lifecycle, resource and terminal boundary only. Exact norm mathematics, actual image capture, original parent anchoring, SDK authority, retained SQL closure and interpreter/runtime qualification are separately reviewed by Shadow/HIA.",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source_tree": "c4810ab508f753aeb4cdc86e91beb4e8096b18cd",
+  "scientific_execution_admitted": false,
+  "reviewed_files": [
+    {
+      "path": "fullnorm_supervisor.py",
+      "blob": "2099f6f5951047875f48d2fba559dd3af9ae4f54",
+      "bytes": 14394,
+      "sha256": "40776e9c8acff3d2c34da941e4810dd3db8eda3e7a5b44c3803731912bd58119"
+    },
+    {
+      "path": "fullnorm_worker.py",
+      "blob": "9118089c6555adbbf130e776bce2b1d118b21288",
+      "bytes": 6652,
+      "sha256": "39fd553a2e4a016b3ca1c2c3d79bfdc002c9b3e78b03b828f60097c5fc5f8d9e"
+    },
+    {
+      "path": "fullnorm_common.py",
+      "blob": "e1effe346f341be32222ba941c45835df0b15371",
+      "bytes": 4815,
+      "sha256": "c8337dad7a6272a46c0f7ca2bec6c02aa7fc19aa5d01476dfd2e6be987353222"
+    },
+    {
+      "path": "PROTOCOL_ZH.md",
+      "blob": "5e2a651fdcc7b61346c4143d8ddf629f4a5ec87d",
+      "bytes": 7102,
+      "sha256": "d122290db4d9737fdba3791f1a1ed822590e498d2257f66b1c6a0b75302956ae"
+    }
+  ],
+  "findings": [
+    {
+      "pass": true,
+      "item": "One fresh namespace and one Popen. ALRM/XCPU are masked through process registration and unmasked only after worker handlers are installed. Worker limits and PDEATHSIG are established in child setup."
+    },
+    {
+      "pass": true,
+      "item": "Owner uses waitid WNOWAIT, verifies the held leader PGID, sends the final owned-group kill, then directly waits/reaps. No polling/reaping before the final group kill and no retry path were found."
+    },
+    {
+      "pass": true,
+      "item": "Absolute success budget600s, cleanup608s and provider610s remain distinct. Parent soft15/hard551 CPU applies to its process lifetime; child550/551. Child AS4GiB, parent256MiB, log1MiB, file64MiB and total128MiB/8192 caps are explicit."
+    },
+    {
+      "pass": true,
+      "item": "Final success includes an inventory after manifest and external terminal are written. A later deadline/inventory failure can leave a completed-looking terminal but returns nonzero; the contract explicitly requires real external exit0."
+    },
+    {
+      "pass": true,
+      "item": "Worker success checks original norm1/effective matrices3/private installation1/restoration1 and finalized582 native returns plus2 released leases, or the distinct original-gate-rejection branch with native/SDK/reference0. Parent independently checks the complete result status and restored-state flag."
+    },
+    {
+      "pass": true,
+      "item": "Failure snapshots distinguish attempted/entered operations from completed lower bounds. Worker exit or hard termination is explicitly not proof of tensor restore; SDK SQL/journal/host cgroup evidence remains required after unknown."
+    },
+    {
+      "pass": true,
+      "item": "The owner is its own top-level process, not the Dec9-style imported supervisor followed by an outer same-process archive phase. Its complete manifest/terminal work remains inside its own original deadline and CPU scope."
+    }
+  ],
+  "nonblocking_conditions": [
+    "PROCESS_STARTED reports required CPUQuota100% and MemoryMax1GiB, not an observed cgroup measurement. Boundary or the final execution admission must verify the actual cgroup and preserve that evidence.",
+    "SDK target subprocesses use separate original PGIDs/PDEATHSIG; this review does not replace the separate SDK descendant/lease and SQL review.",
+    "A partial failure in cleanup or final fsync remains failed/unknown even if small receipt prefixes were saved; do not infer zero target work or restore from absence.",
+    "No guarantee that582 calls fit the budget is inferred from source; actual external terminal and saved-only evidence review remain necessary."
+  ],
+  "blocking_findings": [],
+  "review_counts": {
+    "H_calls": 0,
+    "task_imports": 0,
+    "compile_calls": 0,
+    "arrays": 0,
+    "original_norm": 0,
+    "native": 0,
+    "VM": 0,
+    "model": 0,
+    "git_ref_updates": 0
+  }
+}

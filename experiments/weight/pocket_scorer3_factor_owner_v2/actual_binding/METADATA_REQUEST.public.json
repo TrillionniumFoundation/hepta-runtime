@@ -1,0 +1,27 @@
+{
+  "host": "rog",
+  "executable": "/home/qian-qi/.local/share/ndu-natural-residual-env-recovery-ca8ebade3ce1-v3/venv/bin/python",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import time,signal,resource,sys\nstarted=time.monotonic()\nresource.setrlimit(resource.RLIMIT_CPU,(25,26))\nresource.setrlimit(resource.RLIMIT_AS,(268435456,268435456))\nresource.setrlimit(resource.RLIMIT_FSIZE,(8388608,8388608))\ndef expired(*args): raise TimeoutError(\"metadata total deadline\")\nsignal.signal(signal.SIGALRM,expired)\nsignal.setitimer(signal.ITIMER_REAL,30)\nimport json,hashlib\nraw=sys.stdin.buffer.read(1048577)\nif len(raw)>1048576: raise ValueError(\"stdin cap\")\nif hashlib.sha256(raw).hexdigest()!=sys.argv[1]: raise ValueError(\"request bytes\")\nobj=json.loads(raw)\nif hashlib.sha256(obj[\"source\"].encode()).hexdigest()!=obj[\"plan\"][\"metadata_source_sha256\"]: raise ValueError(\"metadata source\")\nexec(compile(obj[\"source\"],\"metadata_source.py\",\"exec\"),{\"__name__\":\"__main__\",\"PRELOADED_REQUEST\":obj,\"METADATA_STARTED\":started,\"METADATA_DEADLINE\":started+30})\nif time.monotonic()>=started+30: raise TimeoutError(\"total metadata deadline\")\n",
+    "7d9eb994b5e173dc66748cb4b655f1164c55133ea7ba4e251d9525f427ee8965"
+  ],
+  "cwd": "/home/qian-qi/HeptaRuntimeTasks",
+  "idempotency_key": "wsp-bd719729-pocket768-inputenv-meta-v2",
+  "timeout_seconds": 32,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 268435456,
+  "nice": 10,
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "PYTHONHASHSEED": "0"
+  },
+  "stdin_bytes": 297628,
+  "stdin_sha256": "7d9eb994b5e173dc66748cb4b655f1164c55133ea7ba4e251d9525f427ee8965",
+  "scientific_execution_admitted": false
+}

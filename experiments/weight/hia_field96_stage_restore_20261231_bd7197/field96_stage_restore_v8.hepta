@@ -1,0 +1,142 @@
+hia-asm.v1 hepta.hia.program.v8 field96_conditional_bytes
+fn field96_replace(e0:readbuf,d0:readbuf,t0:mutbuf) -> (u32) effects(read,write,trap) entry(lengths)
+block lengths(e0:readbuf,d0:readbuf,t0:mutbuf)
+  el:usize = buffer.len(e0)
+  dl:usize = buffer.len(d0)
+  tl:usize = buffer.len(t0)
+  required:usize = const() {"value":384}
+  eok:bool = compare.eq(el,required)
+  dok:bool = compare.eq(dl,required)
+  tok:bool = compare.eq(tl,required)
+  edok:bool = bool.and(eok,dok)
+  lengths_ok:bool = bool.and(edok,tok)
+  branch lengths_ok check_init(e0,d0,t0) bad_length()
+block bad_length()
+  length_code:u32 = const() {"value":1}
+  ret(length_code)
+block check_init(e1:readbuf,d1:readbuf,t1:mutbuf)
+  first:usize = const() {"value":0}
+  empty_flags:u32 = const() {"value":0}
+  jump check_loop(e1,d1,t1,first,empty_flags)
+block check_loop(e2:readbuf,d2:readbuf,t2:mutbuf,i2:usize,f2:u32)
+  limit2:usize = const() {"value":384}
+  more2:bool = compare.lt(i2,limit2)
+  branch more2 check_word(e2,d2,t2,i2,f2) check_done(d2,t2,f2)
+block check_word(e3:readbuf,d3:readbuf,t3:mutbuf,i3:usize,f3:u32)
+  expected_off0:usize = const() {"value":0}
+  expected_at0:usize = int.add.checked(i3,expected_off0)
+  expected_byte0:u8 = buffer.load(e3,expected_at0)
+  expected_wide0:u32 = int.cast(expected_byte0) {"mode":"wrap"}
+  expected_off1:usize = const() {"value":1}
+  expected_at1:usize = int.add.checked(i3,expected_off1)
+  expected_byte1:u8 = buffer.load(e3,expected_at1)
+  expected_wide1:u32 = int.cast(expected_byte1) {"mode":"wrap"}
+  expected_shift1:u32 = const() {"value":8}
+  expected_part1:u32 = int.shl.checked(expected_wide1,expected_shift1)
+  expected_word1:u32 = bit.or(expected_wide0,expected_part1)
+  expected_off2:usize = const() {"value":2}
+  expected_at2:usize = int.add.checked(i3,expected_off2)
+  expected_byte2:u8 = buffer.load(e3,expected_at2)
+  expected_wide2:u32 = int.cast(expected_byte2) {"mode":"wrap"}
+  expected_shift2:u32 = const() {"value":16}
+  expected_part2:u32 = int.shl.checked(expected_wide2,expected_shift2)
+  expected_word2:u32 = bit.or(expected_word1,expected_part2)
+  expected_off3:usize = const() {"value":3}
+  expected_at3:usize = int.add.checked(i3,expected_off3)
+  expected_byte3:u8 = buffer.load(e3,expected_at3)
+  expected_wide3:u32 = int.cast(expected_byte3) {"mode":"wrap"}
+  expected_shift3:u32 = const() {"value":24}
+  expected_part3:u32 = int.shl.checked(expected_wide3,expected_shift3)
+  expected_word3:u32 = bit.or(expected_word2,expected_part3)
+  desired_off0:usize = const() {"value":0}
+  desired_at0:usize = int.add.checked(i3,desired_off0)
+  desired_byte0:u8 = buffer.load(d3,desired_at0)
+  desired_wide0:u32 = int.cast(desired_byte0) {"mode":"wrap"}
+  desired_off1:usize = const() {"value":1}
+  desired_at1:usize = int.add.checked(i3,desired_off1)
+  desired_byte1:u8 = buffer.load(d3,desired_at1)
+  desired_wide1:u32 = int.cast(desired_byte1) {"mode":"wrap"}
+  desired_shift1:u32 = const() {"value":8}
+  desired_part1:u32 = int.shl.checked(desired_wide1,desired_shift1)
+  desired_word1:u32 = bit.or(desired_wide0,desired_part1)
+  desired_off2:usize = const() {"value":2}
+  desired_at2:usize = int.add.checked(i3,desired_off2)
+  desired_byte2:u8 = buffer.load(d3,desired_at2)
+  desired_wide2:u32 = int.cast(desired_byte2) {"mode":"wrap"}
+  desired_shift2:u32 = const() {"value":16}
+  desired_part2:u32 = int.shl.checked(desired_wide2,desired_shift2)
+  desired_word2:u32 = bit.or(desired_word1,desired_part2)
+  desired_off3:usize = const() {"value":3}
+  desired_at3:usize = int.add.checked(i3,desired_off3)
+  desired_byte3:u8 = buffer.load(d3,desired_at3)
+  desired_wide3:u32 = int.cast(desired_byte3) {"mode":"wrap"}
+  desired_shift3:u32 = const() {"value":24}
+  desired_part3:u32 = int.shl.checked(desired_wide3,desired_shift3)
+  desired_word3:u32 = bit.or(desired_word2,desired_part3)
+  current_off0:usize = const() {"value":0}
+  current_at0:usize = int.add.checked(i3,current_off0)
+  current_byte0:u8 = buffer.load(t3,current_at0)
+  current_wide0:u32 = int.cast(current_byte0) {"mode":"wrap"}
+  current_off1:usize = const() {"value":1}
+  current_at1:usize = int.add.checked(i3,current_off1)
+  current_byte1:u8 = buffer.load(t3,current_at1)
+  current_wide1:u32 = int.cast(current_byte1) {"mode":"wrap"}
+  current_shift1:u32 = const() {"value":8}
+  current_part1:u32 = int.shl.checked(current_wide1,current_shift1)
+  current_word1:u32 = bit.or(current_wide0,current_part1)
+  current_off2:usize = const() {"value":2}
+  current_at2:usize = int.add.checked(i3,current_off2)
+  current_byte2:u8 = buffer.load(t3,current_at2)
+  current_wide2:u32 = int.cast(current_byte2) {"mode":"wrap"}
+  current_shift2:u32 = const() {"value":16}
+  current_part2:u32 = int.shl.checked(current_wide2,current_shift2)
+  current_word2:u32 = bit.or(current_word1,current_part2)
+  current_off3:usize = const() {"value":3}
+  current_at3:usize = int.add.checked(i3,current_off3)
+  current_byte3:u8 = buffer.load(t3,current_at3)
+  current_wide3:u32 = int.cast(current_byte3) {"mode":"wrap"}
+  current_shift3:u32 = const() {"value":24}
+  current_part3:u32 = int.shl.checked(current_wide3,current_shift3)
+  current_word3:u32 = bit.or(current_word2,current_part3)
+  exponent_mask:u32 = const() {"value":2139095040}
+  desired_exp:u32 = bit.and(desired_word3,exponent_mask)
+  current_exp:u32 = bit.and(current_word3,exponent_mask)
+  bad_desired:bool = compare.eq(desired_exp,exponent_mask)
+  bad_current:bool = compare.eq(current_exp,exponent_mask)
+  wrong_expected:bool = compare.ne(expected_word3,current_word3)
+  z3:u32 = const() {"value":0}
+  mismatch_code:u32 = const() {"value":2}
+  desired_code:u32 = const() {"value":4}
+  current_code:u32 = const() {"value":8}
+  mismatch_flag:u32 = select(wrong_expected,mismatch_code,z3)
+  desired_flag:u32 = select(bad_desired,desired_code,z3)
+  current_flag:u32 = select(bad_current,current_code,z3)
+  flags_a:u32 = bit.or(f3,mismatch_flag)
+  flags_b:u32 = bit.or(flags_a,desired_flag)
+  flags_c:u32 = bit.or(flags_b,current_flag)
+  word_bytes:usize = const() {"value":4}
+  next_word:usize = int.add.checked(i3,word_bytes)
+  jump check_loop(e3,d3,t3,next_word,flags_c)
+block check_done(d4:readbuf,t4:mutbuf,f4:u32)
+  z4:u32 = const() {"value":0}
+  allowed:bool = compare.eq(f4,z4)
+  branch allowed write_init(d4,t4) reject_flags(f4)
+block reject_flags(f5:u32)
+  ret(f5)
+block write_init(d6:readbuf,t6:mutbuf)
+  first_write:usize = const() {"value":0}
+  jump write_loop(d6,t6,first_write)
+block write_loop(d7:readbuf,t7:mutbuf,i7:usize)
+  limit7:usize = const() {"value":384}
+  more7:bool = compare.lt(i7,limit7)
+  branch more7 write_byte(d7,t7,i7) success()
+block write_byte(d8:readbuf,t8:mutbuf,i8:usize)
+  payload:u8 = buffer.load(d8,i8)
+  _ = buffer.store(t8,i8,payload)
+  one8:usize = const() {"value":1}
+  next_byte:usize = int.add.checked(i8,one8)
+  jump write_loop(d8,t8,next_byte)
+block success()
+  success_code:u32 = const() {"value":0}
+  ret(success_code)
+end

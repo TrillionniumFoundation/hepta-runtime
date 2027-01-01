@@ -1,0 +1,63 @@
+{
+  "schema": "hepta.pocket768.sdk-source-staging.control-observation.v1",
+  "status": "UNKNOWN_NO_JOB_ID_RETURNED",
+  "source_freeze_sha256": "62bc4b06deb99c17f67647af1e9910e0c440fc05d48817a54abd04a3dd23ca61",
+  "source_tree_sha": "7b3c5d32e574879a2edb577e0986bfc1473de01c",
+  "source_file_count": 10,
+  "source_total_bytes": 76743,
+  "host": "rog",
+  "idempotency_key": "wsp-bd719729-pocket768-sdk-source-staging-v1",
+  "original_request_submissions": 1,
+  "replays": 0,
+  "job_id": null,
+  "authoritative_request_digest": null,
+  "original_stager": {
+    "once": true,
+    "source_blob": "a3405efd2f538f08e5b2a5344aabd629087717fc",
+    "source_sha256": "bfb282bf3d47f0f90f2ea6c8ea8c86e025ee19c1776f027e75f9c3467de46395",
+    "payload_sha256": "10c9b5e14121953189724efab9c7bfe2f2b5a5b5779e5d017e3ac91219605f02"
+  },
+  "payload_bytes": 82106,
+  "task_root": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-sdk-route-bd719729-v1",
+  "start_tool_response": {
+    "isError": true,
+    "content": [
+      {
+        "type": "text",
+        "text": "tool call error: tool call failed for `codex_apps/h.process_start`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+      }
+    ]
+  },
+  "readonly_observations": [
+    {
+      "tool": "h_process_list",
+      "host": "rog",
+      "returned": false,
+      "assistant_stopped_waiting": true,
+      "observation_termination_is_not_workload_termination": true
+    },
+    {
+      "tool": "h_file_info",
+      "path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-sdk-route-bd719729-v1/SOURCE_MATERIALIZATION.json",
+      "returned": false,
+      "assistant_stopped_waiting": true,
+      "observation_termination_is_not_workload_termination": true
+    }
+  ],
+  "inferred_absence_of_files": false,
+  "source_materialization_confirmed": false,
+  "external_exit_code": null,
+  "root_config_or_admission_written_by_this_agent": false,
+  "permitted_stager_behavior": {
+    "create_only_source_files": 10,
+    "maximum_python_ast_parses": 6,
+    "service_instantiations": 0,
+    "target_builds": 0,
+    "vm_reference": 0,
+    "target_native_calls": 0,
+    "execution_admissions_created": 0
+  },
+  "counts_semantics": "Declared source-only scope; actual source-writing/AST counts unobserved. Zero service/build/native follows from this stager source, not an invented process terminal.",
+  "no_new_service_metadata_or_scientific_dispatch": true,
+  "history_policy": "Preserve this UNKNOWN record. Any later original-identity observation is a separate supplement; do not overwrite this observation."
+}

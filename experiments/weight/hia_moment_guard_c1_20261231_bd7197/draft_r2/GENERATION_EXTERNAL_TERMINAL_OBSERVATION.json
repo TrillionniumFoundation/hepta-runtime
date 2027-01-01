@@ -1,0 +1,119 @@
+{
+  "schema": "hepta.moment-guard-c1.generation-external-observation.v1",
+  "launcher1": {
+    "chunk_id": "5ed2e1",
+    "wall_time_seconds": 0.2748819,
+    "exit_code": 127,
+    "original_token_count": 15,
+    "output": "/bin/bash: line 1: /usr/bin/time: No such file or directory\n"
+  },
+  "launcher1_preflight": {
+    "chunk_id": "c6726d",
+    "wall_time_seconds": 0.223475477,
+    "exit_code": 0,
+    "original_token_count": 68,
+    "output": "{\"timeout_path_exists\": true, \"external_time_path_exists\": false, \"generation_output_exists\": false, \"generation_owner_directory_exists\": false, \"freeze_sha256\": \"895f70ef72d8ef320663f56c24dbd741319f0219303d73809c17a9b4d4af5e27\", \"source_generation_not_observed\": true}\n"
+  },
+  "launcher2_first_chunk": {
+    "chunk_id": "660cfe",
+    "wall_time_seconds": 1.000385585,
+    "session_id": 42657,
+    "original_token_count": 58,
+    "output": "{\"child_reaped\": true, \"compiler_calls\": 0, \"elapsed_including_receipt_fsync_seconds\": 0.4447634000025573, \"generation_pass\": true, \"generation_returns\": 1, \"native_calls\": 0, \"run_id\": \"bd719729-moment-guard-c1-generate-r2-once\"}\n"
+  },
+  "launcher2_terminal": {
+    "chunk_id": "ea9ad1",
+    "wall_time_seconds": 0.00002015,
+    "exit_code": 0,
+    "original_token_count": 8,
+    "output": "real 0.77\nuser 0.40\nsys 0.32\n"
+  },
+  "actual_generator_children": 1,
+  "actual_generator_child_reaped": true,
+  "external_exit_code": 0,
+  "compiler_calls": 0,
+  "native_calls": 0,
+  "source_structure_metadata": {
+    "schema": "hepta.hia.program.v8",
+    "module": "moment_guard_c1_negative_domain_v1",
+    "functions": [
+      {
+        "name": "write_report",
+        "blocks": 1,
+        "ops": 784,
+        "calls": [],
+        "loop_jumps": []
+      },
+      {
+        "name": "same_target",
+        "blocks": 4,
+        "ops": 12,
+        "calls": [],
+        "loop_jumps": [
+          "entry",
+          "step"
+        ]
+      },
+      {
+        "name": "ceil_shift48",
+        "blocks": 3,
+        "ops": 22,
+        "calls": [],
+        "loop_jumps": []
+      },
+      {
+        "name": "ceil_square_c1",
+        "blocks": 9,
+        "ops": 38,
+        "calls": [
+          "ceil_shift48"
+        ],
+        "loop_jumps": []
+      },
+      {
+        "name": "twice_negative_c1",
+        "blocks": 3,
+        "ops": 15,
+        "calls": [],
+        "loop_jumps": []
+      },
+      {
+        "name": "moment_guard_c1",
+        "blocks": 17,
+        "ops": 3654,
+        "calls": [
+          "ceil_square_c1",
+          "same_target",
+          "twice_negative_c1",
+          "write_report"
+        ],
+        "loop_jumps": []
+      }
+    ],
+    "operation_names": [
+      "bit.and",
+      "bit.or",
+      "bool.and",
+      "bool.not",
+      "bool.or",
+      "buffer.len",
+      "buffer.load",
+      "buffer.store",
+      "call",
+      "compare.eq",
+      "compare.ge",
+      "compare.gt",
+      "compare.le",
+      "compare.lt",
+      "compare.ne",
+      "const",
+      "int.add.checked",
+      "int.cast",
+      "int.mul.checked",
+      "int.shl.checked",
+      "int.shr.checked",
+      "int.sub.checked",
+      "select"
+    ]
+  }
+}

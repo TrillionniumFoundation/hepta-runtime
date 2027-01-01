@@ -1,0 +1,45 @@
+{
+  "schema": "hepta.future-exact-norm.stdlib-test-protocol.v1",
+  "status_before_run": "FROZEN_NOT_EXECUTED",
+  "scope": "bounded local stdlib functional test authorized by Root; no model/host/native task",
+  "finite_cases": 20,
+  "finite_input_word_pairs": 30,
+  "largest_finite_vector_words": 8,
+  "expected_fixture_export_calls": 90,
+  "reference_public_calls": {
+    "aggregate": 20,
+    "page": 20,
+    "merge": 49
+  },
+  "comparison": "direct raw-bit integer reference and independent struct-widening/as_integer_ratio Fraction oracle; generated Core evaluated only by explicitly nonauthoritative local stdlib subset evaluator",
+  "fixtures": {
+    "finite_page_and_two_modes": 60,
+    "exact_aggregate_boundaries": 6,
+    "max_width_aggregate": 1,
+    "overflow_and_D_width": 2,
+    "twenty_page_merges": 2,
+    "nonfinite_refusals": 6,
+    "page_format_refusals": 7,
+    "merge_format_refusals": 6,
+    "strict_reference_input_refusals": 8
+  },
+  "resources": {
+    "outer_timeout_s": 20,
+    "CPU_soft_hard_s": [
+      10,
+      11
+    ],
+    "address_space_bytes": 268435456
+  },
+  "entry": "test_fixed_cases.py <new-output-directory>",
+  "generated_source_mutation_during_test": false,
+  "original_Hepta_verifier_or_VM_calls": 0,
+  "native_calls": 0,
+  "model_calls": 0,
+  "H_calls": 0,
+  "private_arrays": 0,
+  "scientific_RNG_calls": 0,
+  "source_module_imports": "only own reference/subset evaluator and stdlib; no Hepta/numpy/torch",
+  "no_admission_upgrade": true,
+  "failure_policy": "preserve every failed output/source/true external exit; any corrected source is a distinct frozen revision"
+}

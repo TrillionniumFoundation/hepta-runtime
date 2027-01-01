@@ -1,0 +1,42 @@
+{
+  "schema": "hepta.q29.runtime-export-credential-scan.v1",
+  "files_in_package": 106,
+  "unique_text_blobs_scanned": 79,
+  "unique_binary_blobs_preserved": 8,
+  "pattern_classes": [
+    "private_key_pem",
+    "github_token",
+    "openai_like_token",
+    "aws_access_key",
+    "jwt_like",
+    "credential_literal_assignment"
+  ],
+  "findings": [],
+  "credential_literal_matches": 0,
+  "private_cloud_toolrunner_included": false,
+  "private_cloud_toolrunner_scan_summary": {
+    "schema": "hepta.q29.private-toolrunner-credential-scan.v1",
+    "source": {
+      "original_job": "1a2cf0568f0-13a23-6281",
+      "path": "runner.py",
+      "bytes": 47411,
+      "sha256": "0af32c1592056e9e8eae1ad6b6a20e78dfd5d44fd22a35cc0fa53fedc736710f"
+    },
+    "method": "Six explicit credential-pattern classes; original code is retained privately and is not copied into the runtime publication package.",
+    "pattern_classes": [
+      "private_key_pem",
+      "github_token",
+      "openai_like_token",
+      "aws_access_key",
+      "jwt_like",
+      "credential_literal_assignment"
+    ],
+    "findings": [],
+    "credential_literals_detected": 0,
+    "claim_limit": "No pattern match is not a proof that arbitrary custom secrets cannot exist. No private tool-runner bytes are included in Runtime export.",
+    "native_scientific_calls": 0
+  },
+  "claim_limit": "Pattern screening is not a universal secret detector. The historical cloud UNKNOWN raw toolrunner remains private and is not included.",
+  "new_native_calls": 0,
+  "new_compilations": 0
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "hepta.full-image-exact-norm582.owner-derivation.v1",
+  "original_r4_source": {
+    "path": "history/original_r4_supervisor.py",
+    "bytes": 14222,
+    "sha256": "008ac3491e5e56116f3d40afc7faff85ca9e9e822aaccce9d91fe3e957225e29"
+  },
+  "derived_source": "source/fullnorm_supervisor.py",
+  "preserved_rules": [
+    "one Popen only",
+    "absolute success deadline plus one fixed 8s cleanup deadline",
+    "SIGALRM/SIGXCPU masked only during spawn registration",
+    "WNOWAIT before one killpg/reap",
+    "PDEATHSIG and inherited limits",
+    "final log size recheck",
+    "source pre/post hash",
+    "complete artifact manifest and post-terminal final size inventory",
+    "provider terminal required independently",
+    "failed runner descendants remain unconfirmed"
+  ],
+  "explicit_changes": [
+    "phase is full_image only",
+    "600s success, 550/551 CPU; parent CPU hard551 to permit child limit",
+    "1MiB stdout/stderr each",
+    "new source/schema/worker identities",
+    "two possible successful evaluation statuses; neither implies budget acceptance",
+    "private restore and all new leases released required",
+    "same actual 4GiB worker virtual AS /1GiB task cgroup as retained norm90"
+  ],
+  "actual_new_child_or_native_executions": 0
+}

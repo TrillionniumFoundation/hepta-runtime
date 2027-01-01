@@ -1,0 +1,16 @@
+import time,signal,resource,sys
+started=time.monotonic()
+resource.setrlimit(resource.RLIMIT_CPU,(25,26))
+resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456))
+resource.setrlimit(resource.RLIMIT_FSIZE,(8388608,8388608))
+def expired(*args): raise TimeoutError("metadata total deadline")
+signal.signal(signal.SIGALRM,expired)
+signal.setitimer(signal.ITIMER_REAL,30)
+import json,hashlib
+raw=sys.stdin.buffer.read(1048577)
+if len(raw)>1048576: raise ValueError("stdin cap")
+if hashlib.sha256(raw).hexdigest()!=sys.argv[1]: raise ValueError("request bytes")
+obj=json.loads(raw)
+if hashlib.sha256(obj["source"].encode()).hexdigest()!=obj["plan"]["metadata_source_sha256"]: raise ValueError("metadata source")
+exec(compile(obj["source"],"metadata_source.py","exec"),{"__name__":"__main__","PRELOADED_REQUEST":obj,"METADATA_STARTED":started,"METADATA_DEADLINE":started+30})
+if time.monotonic()>=started+30: raise TimeoutError("total metadata deadline")

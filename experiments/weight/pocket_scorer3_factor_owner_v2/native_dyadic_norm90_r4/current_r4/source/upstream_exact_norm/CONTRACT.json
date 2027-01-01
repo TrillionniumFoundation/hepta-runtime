@@ -1,0 +1,128 @@
+{
+  "schema": "hepta.wsp.future-exact-dyadic-norm.contract.v1",
+  "scope": "FUTURE_ADMISSION_ONLY",
+  "original_gate": "unchanged TradingDecisionCell.norm_report must separately pass",
+  "admission_rule": "TRUSTED_FULL_IMAGE_CUSTODY && ORIGINAL_GATE_PASS && ALL_3_EXACT_LAYER_GATES && EXACT_GLOBAL_GATE",
+  "mathematical_pass_is_model_authority": false,
+  "historical_r5_or_old_domain_requalified": false,
+  "parent_anchor": "original stored parent_effective, not current child",
+  "layers": {
+    "scorer.1": [
+      768,
+      768
+    ],
+    "scorer.3": [
+      1,
+      768
+    ],
+    "act_head.2": [
+      2,
+      256
+    ]
+  },
+  "words": 591104,
+  "complete_little_endian_finite_F32_words_only": true,
+  "threshold_identity": {
+    "per_layer": {
+      "float64_hex": "3f747ae147ae147b",
+      "numerator": "5764607523034235",
+      "denominator_exponent": 60
+    },
+    "global": {
+      "float64_hex": "3f647ae147ae147b",
+      "numerator": "5764607523034235",
+      "denominator_exponent": 61
+    }
+  },
+  "representation": {
+    "value": "I*2^-149",
+    "absolute_I_lt_power2": 277,
+    "absolute_difference_lt_power2": 278,
+    "S_lt_power2": 576,
+    "D_lt_power2": 574,
+    "S_D_limbs_u64": 9,
+    "comparison_limbs_u64": 12,
+    "LHS_lt_power2": 698,
+    "RHS_lt_power2": 680
+  },
+  "page": {
+    "schema": "hepta.hia.program.v9",
+    "entry": "dyadic_norm_page_v1",
+    "inputs": "readbuf immutable packed parent/candidate pairs; distinct mutbuf output",
+    "maximum_word_pairs": 1024,
+    "header_u64": [
+      "DYNPAGE1 little endian magic",
+      "n",
+      "reserved0",
+      "reserved0"
+    ],
+    "payload": "n ordered <II parent_raw, effective_raw pairs",
+    "input_bytes": "32+8*n",
+    "output_bytes": 160,
+    "output_u64": [
+      "DYNOUT01 magic",
+      "n",
+      "9 S low-to-high limbs",
+      "9 D low-to-high limbs"
+    ],
+    "status": {
+      "0": "arithmetic complete",
+      "1": "format reject; output unchanged",
+      "2": "NaN/Inf reject; output unchanged",
+      "3": "overflow/borrow reject; discard scratch"
+    }
+  },
+  "merge": {
+    "entry": "dyadic_norm_merge_v1",
+    "maximum_pages": 578,
+    "maximum_input_bytes": 92512,
+    "output_bytes": 384,
+    "header_u64": [
+      "DYNMRG01 magic",
+      "expected_total_n",
+      "page_count",
+      "mode1=layer,2=global"
+    ],
+    "payload": "ordered160-byte actual page outputs",
+    "output_u64": [
+      "DYNFIN01 magic",
+      "n",
+      "mode",
+      "decision1=PASS_EXACT,2=FAIL_EXACT",
+      "9 S",
+      "9 D",
+      "12 LHS",
+      "12 RHS",
+      "reserved0",
+      "reserved0"
+    ],
+    "status": {
+      "0": "arithmetic complete; decision field mandatory",
+      "1": "format reject; output unchanged",
+      "2": "zero parent denominator; discard scratch",
+      "3": "overflow or D width reject; discard scratch"
+    }
+  },
+  "authority_pending": [
+    "trusted same-image original-gate receipt",
+    "complete ordered parent/candidate/page coverage",
+    "actual Core verification",
+    "actual compiler/image/loader and borrowed-ABI identity",
+    "actual native functional/negative receipts",
+    "Root dispatch plan and resource binding"
+  ],
+  "unsupported_claims": [
+    "A-factor norm equals effective-weight norm",
+    "merged real matmul equals nested F32 forward",
+    "caller boolean is trusted old-gate evidence",
+    "synthetic aggregate implies F32 tensor realizability",
+    "fixed fixture success proves all native inputs",
+    "old r5 requalification",
+    "ACTUAL_DOMAIN whole-A backend qualification",
+    "Brier/ACT/NDU/profit improvement"
+  ],
+  "actual_private_arrays_read": 0,
+  "actual_model_calls": 0,
+  "actual_native_calls": 0,
+  "native_seed_binding": "Hepta329f2fa161091262ae6f24bff91256a66047e4f5 research source, not installed/main identity"
+}

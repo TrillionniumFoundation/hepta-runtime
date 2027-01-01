@@ -1,0 +1,75 @@
+--- original/run_shadow.py
++++ run_continuation_shadow.py
+@@ -1,6 +1,6 @@
+ # Copyright 2026 TrillionniumFoundation
+ # SPDX-License-Identifier: Apache-2.0
+-"""One offline posthoc shadow qualification; never generate observations."""
++"""One explicit continuation-origin shadow; original numerical workflow unchanged."""
+ import argparse
+ from datetime import datetime, timezone
+ from fractions import Fraction
+@@ -19,7 +19,7 @@
+ import traceback
+ import zipfile
+ 
+-import shadow_contract as C
++import continuation_shadow_contract as C
+ 
+ sys.dont_write_bytecode = True
+ 
+@@ -121,7 +121,7 @@
+     event = EventLog(out / "NATIVE_RECEIPTS.jsonl")
+     counts = dict(head_attempts=0, head_returns=0, head_qualified=0,
+                   output_dot_products_attempted=0, output_dot_products_returned=0, per_phase={})
+-    report = dict(schema="hepta.posterior-shadow.result.v1", status="preparing", shadow_pass=False,
++    report = dict(schema="hepta.posterior-continuation-shadow.result.v3", status="preparing", shadow_pass=False,
+                   utc=datetime.now(timezone.utc).isoformat(), run_id=None, counts=counts,
+                   native_counts=dict(field_attempts=0, field_returns=0, ndu_attempts=0, ndu_returns=0),
+                   core_state_forward_calls=0, generator_calls=0, new_seed_pairs=0,
+@@ -150,7 +150,7 @@
+                "Exact separately reviewed shadow source/input freeze required")
+         freeze = C.strict_json(freeze_raw)
+         source_before = C.source_identity()
+-        C.need(freeze["schema"] == "hepta.posterior-shadow.source-input-freeze.v1"
++        C.need(freeze["schema"] == "hepta.posterior-continuation-shadow.source-input-freeze.v3"
+                and freeze["source_files"] == source_before
+                and freeze["input_manifest_sha256"] == C.digest(Path(args.inputs).read_bytes())
+                and freeze["decision_rule_sha256"] == C.RULE_SHA
+@@ -167,14 +167,17 @@
+                       input_sha256={k: v["sha256"] for k, v in manifest["assets"].items()},
+                       original_task_gates=meta["original_task_gates"],
+                       all_original_task_gates=meta["all_original_task_gates"],
+-                      original_numeric_qualification=True)
++                      composite_numeric_qualification=True,
++                      origin_kind=meta["origin_kind"],
++                      physical_continuation=meta["physical_continuation"],
++                      cumulative_accounting=meta["cumulative_accounting"],
++                      original_failed_execution_preserved=True)
+         C.create(out / "SOURCE_INPUT_FREEZE.json", freeze_raw)
+         C.create(out / "INPUTS.json", Path(args.inputs).read_bytes())
+         for name in C.OWN_FILES:
+             C.create(out / "sources" / name, (C.HERE / name).read_bytes())
+-        for role in ("fresh_review", "fresh_results", "fresh_check", "fresh_execution", "fresh_source_freeze", "fresh_protocol", "fresh_admission",
+-                     "fresh_predeclared_protocol", "fresh_outer_freeze", "fresh_transport_terminal"):
+-            C.create(out / "input_evidence" / (role + (".md" if role.endswith("protocol") else ".json")), payloads[role])
++        for role in C.EVIDENCE_ROLES:
++            C.create(out / "input_evidence" / (role + C.evidence_suffix(role)), payloads[role])
+         deadline()
+         # No NumPy or original model import occurred before resource/identity gates.
+         import numpy as np
+@@ -193,13 +196,13 @@
+             C.create(out / "pinned_native" / (role + ".py"), payloads[role])
+         q16 = imported_oracle(out / "pinned_native/q16_oracle_source.py", "shadow_pinned_q16")
+         exact = imported_oracle(out / "pinned_native/exact_oracle_source.py", "shadow_pinned_exact")
+-        from shadow_native import OfflineNative, IsolatedOwner
++        from original.shadow_native import OfflineNative, IsolatedOwner
+         native = OfflineNative(out / "pinned_native/field_library.so", out / "pinned_native/ndu_library.so", event)
+         report["native_counts"] = native.counts
+         binding = dict(shadow_protocol_sha256=C.PROTOCOL_SHA, shadow_source_input_freeze_sha256=args.freeze_sha256,
+                        fresh_source_freeze_sha256=meta["fresh_source_freeze_sha256"],
+                        fresh_protocol_sha256=C.FRESH_PROTOCOL_SHA,
+-                       fresh_raw_record_sha256=manifest["assets"]["fresh_episodes"]["sha256"],
++                       fresh_raw_record_sha256=meta["fresh_raw_record_sha256"],
+                        science_execution_id=meta["science_execution_id"])
+         report["status"] = "consuming_saved_rows"
+         with gzip.open(out / "HEAD_READOUTS.jsonl.gz", "xb") as headlog:

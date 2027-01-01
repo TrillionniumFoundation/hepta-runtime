@@ -1,0 +1,63 @@
+{
+  "schema": "hepta.norm90.r3-saved-reader.history.v1",
+  "scope": "New local read-only audit implementation history, not original scientific reruns",
+  "inspection_failures": [
+    {
+      "label": "SQLite memory deserialization could not access WAL-mode header; switched to exact local closed-file immutable read",
+      "tool_return": 1
+    }
+  ],
+  "attempts": [
+    {
+      "source": "history/INDEPENDENT_PARTIAL_RUN_REVIEW.py",
+      "sha256": "ceb01a236af5fef1cce30b8d2c5a0416e6f8ed8e730018f2c24f1825fc609617",
+      "tool_return": {
+        "chunk_id": "cb6f0a",
+        "wall_time_seconds": 0.079713259,
+        "exit_code": 1,
+        "original_token_count": 123,
+        "output": "Traceback (most recent call last):\n  File \"/dev/shm/bd719729_wsp/norm90_r3_custody/INDEPENDENT_PARTIAL_RUN_REVIEW.py\", line 73, in <module>\n    need(last[\"arguments\"][\"source\"][\"kind\"]==\"text\" and len(text)==97914 and len(text.encode())==97914,\"actual rejected serialized size\")\n  File \"/dev/shm/bd719729_wsp/norm90_r3_custody/INDEPENDENT_PARTIAL_RUN_REVIEW.py\", line 16, in need\n    if not v:raise ValueError(m)\n             ^^^^^^^^^^^^^^^^^^^\nValueError: actual rejected serialized size\n"
+      },
+      "correction": "Actual source.kind is utf8, not text"
+    },
+    {
+      "source": "history/INDEPENDENT_PARTIAL_RUN_REVIEW.r2.py",
+      "sha256": "dceb8dbb4a6dc0a6c64670bd1ca8d0a29356785c28aecb880c52afc906d95c23",
+      "tool_return": {
+        "chunk_id": "9cf707",
+        "wall_time_seconds": 0.239751054,
+        "exit_code": 1,
+        "original_token_count": 144,
+        "output": "Traceback (most recent call last):\n  File \"/dev/shm/bd719729_wsp/norm90_r3_custody/INDEPENDENT_PARTIAL_RUN_REVIEW.r2.py\", line 85, in <module>\n    need(key==intent[\"arguments\"][\"request_key\"] and tool==intent[\"tool\"] and state==\"completed\" and response is not None and json.loads(response)==returned[\"answer\"],\"SQL exact returned object and identity\")\n  File \"/dev/shm/bd719729_wsp/norm90_r3_custody/INDEPENDENT_PARTIAL_RUN_REVIEW.r2.py\", line 16, in need\n    if not v:raise ValueError(m)\n             ^^^^^^^^^^^^^^^^^^^\nValueError: SQL exact returned object and identity\n"
+      },
+      "correction": "SQL key is canonical derived identity of tool and caller key, not raw caller key"
+    },
+    {
+      "source": "history/INDEPENDENT_PARTIAL_RUN_REVIEW.r3.py",
+      "sha256": "85c60a731eca68ffdaf88068d03bef82b02a796a0adb518386fa2ec62b19238d",
+      "tool_return": {
+        "chunk_id": "7ca20f",
+        "wall_time_seconds": 0.454299164,
+        "exit_code": 1,
+        "original_token_count": 251,
+        "output": "Traceback (most recent call last):\n  File \"/dev/shm/bd719729_wsp/norm90_r3_custody/INDEPENDENT_PARTIAL_RUN_REVIEW.r3.py\", line 91, in <module>\n    b=z.read(\"qualification/phase/sdk_store/artifacts/\"+key);need(sha(b)==h,\"all SDK artifact bytes\")\n      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/zipfile/__init__.py\", line 1610, in read\n    with self.open(name, \"r\", pwd) as fp:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/zipfile/__init__.py\", line 1647, in open\n    zinfo = self.getinfo(name)\n            ^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/zipfile/__init__.py\", line 1575, in getinfo\n    raise KeyError(\nKeyError: \"There is no item named 'qualification/phase/sdk_store/artifacts/6107402b7d7d47dc576181f530a9a88f5e9c5afa344a20ded734ca65cf8db5a9' in the archive\"\n"
+      },
+      "correction": "Artifact file is named by SQL sha256, while content_key binds kind and metadata"
+    },
+    {
+      "source": "audit_saved_r3_v4.py",
+      "sha256": "f7419c81390d1c28e510231db5dfd9a9ec2c6c1862116251189412da6f188cc7",
+      "tool_return": {
+        "chunk_id": "1cfa0d",
+        "wall_time_seconds": 0.38095527,
+        "exit_code": 0,
+        "original_token_count": 99,
+        "output": "{\"elapsed_seconds\": 0.3140099470001587, \"full90_pass\": false, \"page_integer_oracles\": 20, \"page_unchanged_rejections\": 13, \"retained_VM_cases\": 66, \"retained_native_entries\": 66, \"review_bytes\": 20319, \"review_pass\": true, \"review_sha256\": \"ea97a2fd2b703ad2112dbf110b27013d7195b6162f51b7b8bb19e27cf7875150\", \"status\": \"completed_saved_page_qualification_and_merge_admission_rejection_review\"}\n"
+      },
+      "review_pass": true
+    }
+  ],
+  "original_failed_run_unchanged": true,
+  "new_H_calls_from_local_readers": 0,
+  "new_SDK_VM_native_compiler_model_norm_calls": 0
+}
