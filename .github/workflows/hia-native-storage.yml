@@ -1,0 +1,275 @@
+name: HIA native storage candidate matrix
+
+on:
+  push:
+    branches:
+      - main
+      - codex/hia-runtime-frozen-main-pair-a79e-r1
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+jobs:
+  native-storage:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    name: HIA native storage ${{ matrix.profile }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: archive-har1-v1
+            archive: native-har1-v1
+            audit: reference
+            history: reference
+            pending: reference
+          - profile: audit-record-json-v1
+            archive: reference
+            audit: native-record-json-v1
+            history: reference
+            pending: reference
+          - profile: request-history-v1
+            archive: reference
+            audit: reference
+            history: native-history-v1
+            pending: reference
+          - profile: storage-and-pending-v2
+            archive: native-har1-v1
+            audit: native-record-json-v1
+            history: native-history-v1
+            pending: native-pending-v2
+    env:
+      HIA_NATIVE_STORAGE_PROFILE: ${{ matrix.profile }}
+      HEPTA_HIA_ARCHIVE_CODEC_PROFILE: ${{ matrix.archive }}
+      HEPTA_HIA_AUDIT_CODEC_PROFILE: ${{ matrix.audit }}
+      HEPTA_HIA_REQUEST_HISTORY_PROFILE: ${{ matrix.history }}
+      HEPTA_HIA_PENDING_VIEW_PROFILE: ${{ matrix.pending }}
+      HEPTA_HIA_BUILD_CONTRACT_PROFILE: default
+    runs-on: ubuntu-24.04
+    # Keep the existing full-matrix budget in this separate candidate job.
+    timeout-minutes: 150
+    steps:
+      - name: Checkout exact candidate source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+
+      - name: Verify candidate source and prospective merge parents
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PROSPECTIVE_MERGE: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          if [ "$PROSPECTIVE_MERGE" = true ]; then
+            test "$EXPECTED_SOURCE_SHA" != "$EXPECTED_HEAD_SHA"
+            test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"
+            test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"
+          else
+            test "$EXPECTED_SOURCE_SHA" = "$EXPECTED_HEAD_SHA"
+          fi
+          printf 'SOURCE_SHA=%s HEAD_SHA=%s\n' "$EXPECTED_SOURCE_SHA" "$EXPECTED_HEAD_SHA"
+
+      - name: Retain exact native storage lane and source selection
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PROSPECTIVE_MERGE: ${{ github.event_name == 'pull_request' }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          names = ('HEPTA_HIA_ARCHIVE_CODEC_PROFILE', 'HEPTA_HIA_AUDIT_CODEC_PROFILE',
+                   'HEPTA_HIA_REQUEST_HISTORY_PROFILE', 'HEPTA_HIA_PENDING_VIEW_PROFILE',
+                   'HEPTA_HIA_BUILD_CONTRACT_PROFILE')
+          lanes = {
+              'archive-har1-v1': ('native-har1-v1', 'reference', 'reference', 'reference', 'default'),
+              'audit-record-json-v1': ('reference', 'native-record-json-v1', 'reference', 'reference', 'default'),
+              'request-history-v1': ('reference', 'reference', 'native-history-v1', 'reference', 'default'),
+              'storage-and-pending-v2': ('native-har1-v1', 'native-record-json-v1', 'native-history-v1', 'native-pending-v2', 'default'),
+          }
+          lane = os.environ['HIA_NATIVE_STORAGE_PROFILE']
+          if lane not in lanes:
+              raise SystemExit('unknown native storage lane')
+          actual = tuple(os.environ.get(name) for name in names)
+          source, head, base = (os.environ['EXPECTED_' + key + '_SHA'] for key in ('SOURCE', 'HEAD', 'BASE'))
+          prospective = os.environ['PROSPECTIVE_MERGE'] == 'true'
+          if not all(re.fullmatch('[0-9a-f]{40}', value) for value in (source, head)):
+              raise SystemExit('exact source and head identities required')
+          if prospective and not re.fullmatch('[0-9a-f]{40}', base):
+              raise SystemExit('exact prospective merge base required')
+          admitted = lane in lanes and actual == lanes[lane]
+          directory = Path(os.environ['RUNNER_TEMP']) / 'hia-native-storage' / lane
+          directory.mkdir(parents=True, exist_ok=False)
+          report = {'schema': 'hepta.runtime.native-storage-ci-selection.v1', 'profile': lane,
+                    'source_sha': source, 'head_sha': head, 'base_sha': base,
+                    'prospective_merge': prospective, 'run_attempt': os.environ['RUN_ATTEMPT'],
+                    'selectors': dict(zip(names, actual)), 'selection_admitted': admitted,
+                    'runtime_qualified': False}
+          raw = (json.dumps(report, sort_keys=True, indent=2) + '\n').encode()
+          with (directory / 'selection.json').open('xb') as output:
+              output.write(raw)
+          if not admitted:
+              raise SystemExit('all five exact compile-time selectors must match the selected lane')
+          print(json.dumps(report))
+          PY
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+          rustc --version
+          cargo --version
+
+      - name: Candidate build admission and qualification guard regressions
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_archive_har1_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_audit_record_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_native_storage_selection.py -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v
+          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py
+          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v
+          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
+          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
+          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/hia_macos_scalar_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v
+
+      - name: Prepare fixed private historical source fixture
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \
+            --source hia --prepare-historical-fixture "$RUNNER_TEMP/hia-registry-history" \
+            --historical-git-root "$GITHUB_WORKSPACE" --fetch-missing-history
+
+      - name: Retain fixed historical fixture preparation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-storage-history-${{ matrix.profile }}-${{ github.sha }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-registry-history/PREPARATION.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py \
+            --historical-fixture "$RUNNER_TEMP/hia-registry-history/MANIFEST.json"
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Check all targets
+        run: cargo check --locked --all-targets --all-features
+
+      - name: Check all targets without remote filesystem
+        run: cargo check --locked --all-targets --no-default-features
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Clippy without remote filesystem
+        run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+
+      - name: Install pinned nextest
+        run: |
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          cargo nextest --version
+
+      - name: Install integration test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ripgrep python3-jsonschema
+          rg --version
+
+      - name: Test in isolated processes
+        run: |
+          umask 022
+          cargo nextest run --locked --all-targets --all-features \
+            --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Test without remote filesystem in isolated processes
+        run: |
+          umask 022
+          cargo nextest run --locked --all-targets --no-default-features \
+            --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Descriptor-relative file safety
+        run: /usr/bin/python3 -B tests/file_capabilities.py
+
+      - name: Frozen REA mapping and original evidence regressions
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          /usr/bin/python3 -B -m unittest discover -s tests -p 'rea_*tests.py' -v
+
+      - name: Build candidate release binaries and examples
+        run: cargo build --locked --all-features --release --bins --examples
+
+      - name: Verify source crate retains pending fixtures
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 package --list --locked --offline | tee "$RUNNER_TEMP/hia-pending-source-package.list"
+          /usr/bin/python3 -I -B - "$RUNNER_TEMP/hia-pending-source-package.list" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path, PurePosixPath
+          raw = Path(sys.argv[1]).read_bytes()
+          if not raw.endswith(b"\n") or b"\r" in raw or b"\0" in raw:
+              raise SystemExit("invalid source crate inventory bytes")
+          members = raw.decode("utf-8").splitlines()
+          if not members or len(members) != len(set(members)):
+              raise SystemExit("empty or duplicate source crate inventory")
+          if any(not name or PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
+                 or PurePosixPath(name).as_posix() != name for name in members):
+              raise SystemExit("invalid source crate inventory path")
+          prefix = "src/mcp/runtime/fixtures/hia_pending_transition_v1/"
+          required = {prefix + "README.txt", prefix + "oracle-input.bin", prefix + "oracle-output.bin"}
+          missing = sorted(required.difference(members))
+          if missing or prefix + "README.md" in members:
+              raise SystemExit("pending fixture source package differs: " + repr(missing))
+          print(json.dumps({"source_crate_inventory": "PASS", "members": len(members),
+                            "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required)}))
+          PY
+
+      - name: Retain native storage lane evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-storage-${{ matrix.profile }}-${{ github.sha }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-native-storage/${{ matrix.profile }}/
+            ${{ runner.temp }}/hia-pending-source-package.list
+          if-no-files-found: error
+          retention-days: 14
