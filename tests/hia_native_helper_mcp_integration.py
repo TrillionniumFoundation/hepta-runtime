@@ -167,11 +167,23 @@ def source_import_inventory(root):
             candidates.extend(directory.rglob("*"))
     actual, identities = {}, {}
     for path in candidates:
-        require(not path.is_symlink(), "source import paths cannot be symbolic links")
-        if path.is_dir():
+        # Reuse only this path's fresh type observation within this check.
+        # A subsequent boundary still enumerates and reads the full domain.
+        try:
+            path_mode = path.lstat().st_mode
+        except OSError:
+            # Preserve pathlib's original missing/inaccessible-path behavior
+            # on each supported Python version instead of broadening refusal.
+            require(not path.is_symlink(), "source import paths cannot be symbolic links")
+            is_directory = path.is_dir()
+        else:
+            require(not stat.S_ISLNK(path_mode), "source import paths cannot be symbolic links")
+            is_directory = stat.S_ISDIR(path_mode)
+        if is_directory:
             continue
-        require(path.suffix.lower() not in {".pyc", ".pyo", ".so", ".pyd"},
-                "compiled Python cache or extension shadow in source tree: " + str(path.relative_to(root)))
+        if path.suffix.lower() in {".pyc", ".pyo", ".so", ".pyd"}:
+            require(False, "compiled Python cache or extension shadow in source tree: "
+                    + str(path.relative_to(root)))
         if path.suffix == ".py":
             name = path.relative_to(root).as_posix()
             raw = path.read_bytes()
