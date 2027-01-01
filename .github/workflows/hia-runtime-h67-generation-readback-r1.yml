@@ -1,0 +1,149 @@
+name: Read complete Runtime H67 generation originals
+on:
+  push:
+    branches: ['audit/hia-runtime-h67-generation-readback-a79e-r1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-originals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the original archive and source closure without project execution
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import base64,hashlib,io,json,os,pathlib,re,subprocess,time,zipfile
+          began=time.monotonic()
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"runtime-h67-generation-readback"
+          root.mkdir(mode=0o700)
+          repo="TrillionniumFoundation/hepta-runtime"
+          head="695a017015259dfcce7634236224b2c9723cb997"
+          artifact=18302187726
+          expected_sha="3dfe0385d80262950b67e11e7680eace7605ba21698e8a13cc316275acb176a2"
+          def pin(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          def remain(cap=120):
+              left=240-(time.monotonic()-began)
+              assert left>0
+              return min(cap,left)
+          def api(path):
+              r=subprocess.run(["gh","api",path],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=remain())
+              assert r.returncode==0, r.stderr.decode(errors="replace")
+              return r.stdout
+          meta=json.loads(api(f"/repos/{repo}/actions/artifacts/{artifact}"))
+          assert meta["id"]==artifact and meta["size_in_bytes"]==5043274 and not meta["expired"]
+          assert meta["workflow_run"]["id"]==52898130958 and meta["workflow_run"]["head_sha"]==head
+          raw=api(f"/repos/{repo}/actions/artifacts/{artifact}/zip")
+          os.environ.pop("GH_TOKEN",None)
+          assert pin(raw)=={"bytes":5043274,"sha256":expected_sha}
+          (root/"ORIGINAL.zip").write_bytes(raw)
+          assert (root/"ORIGINAL.zip").read_bytes()==raw
+          files={}
+          members=[]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              infos=z.infolist()
+              assert len(infos)==86 and len({i.filename for i in infos})==86
+              assert sum(i.file_size for i in infos)<128<<20
+              for i in infos:
+                  remain()
+                  assert not i.is_dir() and not i.filename.startswith("/") and all(p not in ("",".","..") for p in i.filename.split("/"))
+                  assert i.file_size<16<<20
+                  data=z.read(i)
+                  files[i.filename]=data
+                  members.append({"path":i.filename,**pin(data),"crc32":i.CRC})
+          def named(name):
+              found=[(p,v) for p,v in files.items() if p==name or p.endswith("/"+name)]
+              assert len(found)==1,(name,len(found))
+              return found[0]
+          def doc(name):
+              return json.loads(named(name)[1])
+          report=doc("REPORT.json")
+          assert report["status"]=="PASS_PROSPECTIVE_PUBLIC_SOURCE_GENERATION" and report["error"] is None and report["closure"]==[]
+          assert report["input_runtime"]==head and report["core_commit"]=="67bd311e8a30f0a5979d03a438b740931a8f4c10"
+          assert report["core_tree"]=="5697d9954c36ea7f5651151c0999714f5733d290"
+          assert report["owner_seconds"]==180 and report["cleanup_seconds"]==3 and report["whole_seconds"]==570 and report["elapsed_seconds"]<=570
+          assert len(report["owners"])==2
+          for owner in report["owners"]:
+              assert owner["returncode"]==0 and owner["error"] is None and owner["interrupted"] is False
+              assert owner["leader_reaped"] and owner["observed_echild"] and owner["group_remaining"] is False
+              for stream in ("stdout","stderr"):
+                  named(owner[stream])
+          pub=doc("PUBLICATION.json")
+          assert pin(named("PUBLICATION.json")[1])=={"bytes":6575,"sha256":"ec01ee916378d0e23a01f97c5f68937208a40ab7ef436937afeaff1926c797a5"}
+          before=doc("RUNTIME_BEFORE.json")
+          generated=doc("RUNTIME_GENERATED.json")
+          after=doc("RUNTIME_AFTER.json")
+          core_before=doc("CORE_BEFORE.json")
+          core_after=doc("CORE_AFTER.json")
+          assert core_before==core_after and len(core_before)==7212
+          assert generated==after and set(before)==set(after)
+          assert pin(named("RUNTIME_BEFORE.json")[1])==pub["before_rows"]
+          assert pin(named("RUNTIME_GENERATED.json")[1])==pub["after_rows"]
+          assert all(r["git_blob"]==r["actual_git_blob"] for r in before.values())
+          assert all(r["git_blob"]==r["actual_git_blob"] for r in core_before.values())
+          changed=sorted(p for p in before if before[p]!=after[p])
+          assert changed==sorted(r["path"] for r in pub["files"]) and len(changed)==12
+          for r in pub["files"]:
+              p=r["path"]
+              assert r["mode"]==before[p]["mode"]==after[p]["mode"]
+              assert r["before"]=={k:before[p][k] for k in ("bytes","sha256","git_blob")}
+              assert r["after"]=={"bytes":after[p]["bytes"],"sha256":after[p]["sha256"],"git_blob":after[p]["actual_git_blob"]}
+          payload=named("PUBLICATION_PAYLOAD.zip")[1]
+          assert pin(payload)=={"bytes":168257,"sha256":"5e4920fce684d41d17d53a1509e78e62be4401c1f2251d553518f4da09dae30a"}
+          with zipfile.ZipFile(io.BytesIO(payload)) as z:
+              assert len(z.infolist())==13 and len(set(z.namelist()))==13
+              assert z.read("PUBLICATION.json")==named("PUBLICATION.json")[1]
+              for r in pub["files"]:
+                  v=z.read("payload/"+r["path"])
+                  assert pin(v)=={k:r["after"][k] for k in ("bytes","sha256")}
+                  assert hashlib.sha1(b"blob "+str(len(v)).encode()+b"\0"+v).hexdigest()==r["after"]["git_blob"]
+          expected_labels={"default-worker-observation","catalog-default-write","catalog-default-check","catalog-macos-write","catalog-macos-check","catalog-linux-owned-write","catalog-linux-owned-check","module-source-write","module-source-check","complete-pair-observation","ancestry-write","ancestry-check","core-language-registry","core-selfhost-support","source-pair-controls","catalog-controls","module-registry-controls","explicit-product-controls","formal-pair-controls"}
+          commands=[]
+          for name,data in files.items():
+              if not name.endswith("/COMMAND.json"):
+                  continue
+              folder=name.rsplit("/",1)[0]
+              label=folder.rsplit("/",1)[-1]
+              c=json.loads(data)
+              assert c["returncode"]==0 and c["timed_out"] is False
+              assert c["elapsed_seconds"]<=c["maximum_seconds"]
+              for stream in ("stdout","stderr"):
+                  assert pin(files[folder+"/"+stream])==c[stream]
+              text=files[folder+"/stderr"].decode("utf-8")
+              tests=[int(x) for x in re.findall(r"^Ran (\d+) tests? in ",text,re.M)]
+              commands.append({"label":label,"report":name,**c,"observed_test_counts":tests})
+          assert len(commands)==19 and {x["label"] for x in commands}==expected_labels
+          test_counts=[n for c in commands if c["label"].endswith("-controls") for n in c["observed_test_counts"]]
+          assert len(test_counts)==5 and sum(test_counts)==119,test_counts
+          result={"schema":"hepta.audit.runtime-h67-generation-original-readback.v1","status":"PASS_COMPLETE_ORIGINAL_ARCHIVE_READBACK","project_executions":0,"repository":repo,"run":52898130958,"job":163766100058,"head":head,"artifact":{**pin(raw),"id":artifact},"members":members,"source_rows":{"runtime":len(after),"core":len(core_after),"runtime_bytes":sum(r["bytes"] for r in after.values()),"core_bytes":sum(r["bytes"] for r in core_after.values()),"immutable_core_equal":True,"generated_runtime_after_equal":True,"runtime_changed_paths":changed},"commands":commands,"original_report":report,"selected_bodies":0,"selected_bytes":0,"source_qualification_inherited":False,"final_runtime_tuple":None}
+          for name,data in files.items():
+              if len(data)>262144 or pathlib.PurePosixPath(name).name in ("driver.log","PUBLICATION_PAYLOAD.zip"):
+                  continue
+              result["selected_bodies"]+=1
+              result["selected_bytes"]+=len(data)
+              assert result["selected_bytes"]<8<<20
+              row={"path":name,**pin(data)}
+              print("HIA_ORIGINAL_MEMBER_BEGIN "+json.dumps(row,sort_keys=True),flush=True)
+              b64=base64.b64encode(data).decode()
+              for offset in range(0,len(b64),4096):
+                  print("HIA_ORIGINAL_MEMBER_CHUNK "+str(offset)+" "+b64[offset:offset+4096],flush=True)
+              print("HIA_ORIGINAL_MEMBER_END",flush=True)
+          result["elapsed_seconds"]=time.monotonic()-began
+          assert result["elapsed_seconds"]<240
+          body=(json.dumps(result,sort_keys=True,indent=2)+"\n").encode()
+          (root/"READBACK.json").write_bytes(body)
+          print("HIA_RUNTIME_GENERATION_READBACK "+json.dumps(result,sort_keys=True),flush=True)
+          PY
+      - name: Preserve original archive and complete readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-h67-generation-originals-${{ github.run_id }}
+          path: ${{ runner.temp }}/runtime-h67-generation-readback
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
