@@ -1,0 +1,72 @@
+{
+  "schema": "hia.audit.ci71-capture-reader-plan.v1",
+  "enabled": true,
+  "controller_parent": "afa46b43a4c305079911666f87dbf8f8729a525f",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "branch": "refs/heads/audit/hia-ci71-capture-read-a6095",
+  "capture_run_id": 49410969730,
+  "capture_artifact_id": 16816118762,
+  "capture_artifact": {
+    "bytes": 85303302,
+    "sha256": "4ab31ffec964e9556cefc852bb4e5611523127191e6d18d31184b948301861d5"
+  },
+  "inner_original": {
+    "member": "archive/original.zip",
+    "artifact_id": 16813495133,
+    "run_id": 49398994799,
+    "bytes": 68087122,
+    "sha256": "1f7123919d5b2ba327fc74045a97bc3d8e7f8689c40d73525a1724aae3962b5f",
+    "zip_entries": 2221
+  },
+  "transfer": {
+    "capture_artifact_read_ordinal": 1,
+    "capture_artifact_zip_api_requests": 1,
+    "location_requests": 1,
+    "redirects_after_location": 0,
+    "retries": 0,
+    "original_artifact_downloads_this_method": 0,
+    "original_archive_h_reader_status": "UNKNOWN_REUSED_STATUS_UNAVAILABLE",
+    "prior_original_archive_cross_host_read_ordinal": 2,
+    "ci71_job_log_endpoint_attempts_already_exhausted": 2,
+    "job_log_endpoint_requests_this_method": 0,
+    "qualification_replayed": false
+  },
+  "limits": {
+    "reader_seconds": 180,
+    "http_call_seconds": 20,
+    "workflow_outer_seconds": 210,
+    "outer_cleanup_seconds": 3,
+    "job_minutes": 10,
+    "source_controls_seconds": 30,
+    "zip_chunk_bytes": 1048576,
+    "outer_zip_entries": 4096,
+    "outer_uncompressed_bytes": 134217728,
+    "inner_declared_uncompressed_bytes": 2147483648,
+    "text_file_bytes": 524288,
+    "unique_text_bytes": 524288,
+    "manifest_bytes": 65536,
+    "protocol_bytes": 1048576,
+    "selected_paths": 96,
+    "name_utf8_bytes": 1024,
+    "block_chars": 4096
+  },
+  "effects": {
+    "zip_extract": false,
+    "product_import": false,
+    "product_execution": false,
+    "native_execution": false,
+    "subprocess_from_reader": false,
+    "ref_write": false,
+    "qualification": false
+  },
+  "capture": {
+    "keep_complete_capture_zip": true,
+    "keep_partial_transport_on_failure": true,
+    "emit_full_directory": false,
+    "outer_crc_coverage": "All capture members streamed completely after full capture SHA verification",
+    "inner_crc_coverage": "The original.zip outer member is fully CRC/SHA verified; inner selected text members are read completely with CRC. Other inner member bodies are not inflated.",
+    "record_missing_exact_names": true,
+    "oversized_or_budget_skipped_members_explicit": true,
+    "text_representation": "Complete original UTF-8 member bytes in SHA256-keyed base64 blocks. Compact manifest is a generated selection projection, not an original report. No body truncation."
+  }
+}
