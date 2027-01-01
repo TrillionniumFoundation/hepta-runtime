@@ -1,0 +1,115 @@
+{
+  "schema": "hepta.fixed-source-fd-open-guard.cases.v2",
+  "status": "PREDECLARED_STATIC_CASES_NOT_EXECUTED",
+  "number_of_cases": 21,
+  "cases": [
+    {
+      "id": "bound_original_root",
+      "expected": "ALLOW_ATTEMPT",
+      "condition": "Exact original caller, pinned target, initial / and readonly directory flags."
+    },
+    {
+      "id": "each_bound_ancestor",
+      "expected": "ALLOW_ATTEMPT",
+      "condition": "Actual parent fd identity and next no-follow directory identity match the one frozen path."
+    },
+    {
+      "id": "exact_bound_leaf",
+      "expected": "ALLOW_ATTEMPT",
+      "condition": "Original final branch, frozen .py path and stable regular-file identity."
+    },
+    {
+      "id": "same_basename_other_caller",
+      "expected": "REJECT",
+      "condition": "Relative basename alone provides no authority."
+    },
+    {
+      "id": "same_filename_changed_code",
+      "expected": "REJECT",
+      "condition": "Direct caller CodeType differs from independent frozen compilation."
+    },
+    {
+      "id": "copied_name_wrong_namespace",
+      "expected": "REJECT",
+      "condition": "Module/function/namespace identity does not match the executing source."
+    },
+    {
+      "id": "wrong_parent_fd",
+      "expected": "REJECT",
+      "condition": "Parent dev/inode is not a unique ancestor of this frozen source."
+    },
+    {
+      "id": "ambiguous_ancestor_identity",
+      "expected": "REJECT",
+      "condition": "More than one ancestor identity matches; no guessing path alias."
+    },
+    {
+      "id": "directory_symlink",
+      "expected": "REJECT",
+      "condition": "No-follow stat type/identity and original O_NOFOLLOW enforce directory boundary."
+    },
+    {
+      "id": "leaf_symlink",
+      "expected": "REJECT",
+      "condition": "Final leaf must be the prebound regular inode; no-follow symlink fails."
+    },
+    {
+      "id": "unbound_python_leaf",
+      "expected": "REJECT",
+      "condition": "Suffix .py is insufficient; full frozen path is mandatory."
+    },
+    {
+      "id": "source_writable_flags",
+      "expected": "REJECT",
+      "condition": "Writable source event increments frozen-write and source-fd refusal counters."
+    },
+    {
+      "id": "arbitrary_O_DIRECTORY",
+      "expected": "REJECT",
+      "condition": "Unbound relative/absolute task directory is not a general exception."
+    },
+    {
+      "id": "absolute_bound_read",
+      "expected": "ALLOW_ATTEMPT",
+      "condition": "Preserves original read-only frozen-file policy."
+    },
+    {
+      "id": "absolute_frozen_write",
+      "expected": "REJECT",
+      "condition": "Preserves original frozen source/input write prohibition."
+    },
+    {
+      "id": "new_task_output_store",
+      "expected": "ALLOW_ATTEMPT",
+      "condition": "Only the already authorized new output/store scopes are mutable."
+    },
+    {
+      "id": "absent_bound_pyc",
+      "expected": "ALLOW_MISSING_OS_PROBE",
+      "condition": "Exact derived cache path and lexists false; OS still raises FileNotFoundError."
+    },
+    {
+      "id": "existing_unbound_pyc",
+      "expected": "REJECT",
+      "condition": "Missing-cache exception cannot authorize a present or dangling-symlink cache."
+    },
+    {
+      "id": "task_parent_traversal",
+      "expected": "REJECT",
+      "condition": "Canonical task path required; out/../source is not output authority."
+    },
+    {
+      "id": "selector_import_fails_before_ctor",
+      "expected": "COUNTERS_0_0",
+      "condition": "New constructor attempts/completed remain zero; original failure not rewritten."
+    },
+    {
+      "id": "constructor_partially_raises",
+      "expected": "COUNTERS_1_0",
+      "condition": "Original journal/process evidence needed; no claim of completed instance."
+    }
+  ],
+  "actual_cases_run": 0,
+  "target_native_calls": 0,
+  "scientific_execution_admitted": false
+}

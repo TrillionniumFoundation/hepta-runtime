@@ -1,5 +1,14 @@
 # Pocket scorer3：实际 768 字 A 因子与原生事务 owner
 
+当前状态：**两个保存候选已完成真实 SDK 原生参数事务并精确恢复。** 2027-01-01 的隔离代码资格完成 4 个编译入口、4 个 VM 案例和 4 次 native；随后两个候选完成 10 次 native、2 次原父模型 CPU 范数检查，新 lease 均释放。两个完整 9988 B adapter 及私有预算 receiver 恢复一致。生产采用与下单为 0。
+
+完整新证据见 [SDK 路径、失败历史与实际结果](sdk_route_recovery_v4/README_ZH.md)，逐项成员见 [总清单](ARTIFACT_MANIFEST.json)。直接编辑与 BP 候选各改动 768 个 F32 字；这次验证采用预定的负决策和回滚，不重复质量评估。范数仍由原 CPU 函数计算，参数页使用 borrowed artifact buffers，尚未连接线上模型指针。v3 未返回 evaluate 的历史 VM/native 完成数仍未知。
+
+## 历史源码与 metadata 阶段记录
+
+以下保留原准备阶段的范围和当时状态；其中“计划”“尚未完成”描述该历史阶段，当前执行状态以本页开头及 SDK 实际结果为准。
+
+
 状态：**源码独审通过，实际输入与环境已绑定；本组件的新 native/lease 执行尚未完成。** 生产采用与下单为 0。
 
 本目录把原页核、SQLite/CAS 与逆向恢复连接到实际 Pocket adapter 的 `model.scorer.3.A`，不改变原 kernel/opcode/SQL schema。两份候选是已完成 r5 对照的 DIRECT 与 BP 文件，不新增拟合、标签、搜索或 forward。

@@ -1,0 +1,15 @@
+# Pocket SDK v4：已保存两候选的固定十次事务
+
+前置真实资格 job 1a2d0dcbf9e-5600-420，request digest 1fb360b231ef194cd16fe695c77e1700eca2432e8628da0e33e13b3ddb95c581 已由 Root 观察 succeeded/exit0、complete/durable。RESULT72385B/SHA 9a54f8bd11a062106350f7be51468cf86a547ab84a90838070d14bfc604646ab、outer1353B/SHA 0e95dbb36a706e615ce0d36256038e1bd6b02dc0e5149383df73686d1707d974；4编译入口、4 VM案例、4原生调用、2 acquire/2 release均已结束。它们是代码资格，不是本次事务的预先成功。
+
+Shadow 独立实际review原字13575B/SHA 3e4f913e04e7556b6e5691e35d6c71ea9dff98e65cc58463f53db7e8e90ad587；两候选独立准入原字一并绑定，未改写。独审证据层级保留：已实读原结果/外层和元数据，measurement原始body未另行取得；原资格源先逐measurement断言再写completed。新事务源码会从同一原始store重核保留的qualification receipt，重新acquire不同lease ID，绝不复用已release身份。
+
+物化请求 TRANSACTIONS_CONFIG_STAGE_REQUEST.json 只用stdlib读取原结果/外层/冻结源并核五份新文的确切字节。create-only写code review、两candidate admission、transaction config、root admission，另有intent/receipt共7文件；20s H/内部20s绝对墙时，CPU15/16s、AS256MiB。无SDK导入、SQL打开、VM、native、模型、训练或自动后续派发。需真实exit0后Root才发 TRANSACTIONS_PROCESS_REQUEST.json；所有request JSON SHA仅标识该文件，不冒充H返回的request_digest。
+
+事务继续已审相同v4源码（freeze a777f02994d0a91cb1111225b6e1d42355cac0d64be606baa4d03419e12297a7）和同一qualified native_service：两个已保存9988B adapter，唯一可变A为1×768 F32、3072B，B及其余四个因子原字固定，header/其他bytes原字固定。DIRECT=02c7c02a25a8326ebc491ac0e3d96f202359c561bee89feec25ad152e4132d86；BP=9b2b4be00825c0767f614de6eb310839bd8605f10d63eeb6309b119152f40ceb。同一原parent有效F32矩阵锚、原norm函数：逐层relativeL2≤.005、global≤.0025，Torch2.9.1+cpu计算预算，不声称HIA计算预算或live model pointer patch。
+
+每候选2原生page+3原生transition、1原parent norm；两者合计10 target native、2 norm、0编译/VM参考/头forward/训练/新候选/holdout/WATCH。两新lease由真实SDK原SQL acquire，完成后release；固定negative policy即使预算通过也执行原生inverse，完整9988B artifact和私有预算receiver恢复。预算失败必须记录拒绝，不能调阈值或重选候选；未确认调用保留原owner/lease状态而不自动重放。
+
+预算不变：worker CPU soft30/hard41s，成功wall40s，原supervisor绝对cleanup截止44s，H45s，1GiB/CPU100。原v3失败、running evaluate与历史VM/native未知继续保留；本新v4不能将它们写成成功、0调用或retired。成功新stage计划总14 target native（先前4资格+后续10事务），不是所有历史实际工作总数。
+
+唯一dispatcher为Root；本交付作者只读原保存结果、构造请求和Git对象，未H派发/编译/SDK/科学执行。独审准入只允许该固定负决策回滚scope，production与quality adoption均false。Root实际终态和逐产物独审之前，本包不声称十事务已完成。

@@ -1,0 +1,11 @@
+# Pocket SDK v4：绑定真实 metadata 的唯一代码资格请求
+
+Root 已观察新的 metadata job1a2d0d52a33-5600-3cc（request digest2d6e4f0f32cbd4805a6f0adf3f17f56399fc62260f90131af65be5927615b133）succeeded/exit0、complete/durable。实际 RESULT34806B/SHA31077836703a6f6dec3bd5e5a55e0e8bc6751c9ab6324cc1a16ee878e2748c11，外层1351B/SHAa7458f36b1afcce1f77b9256c0e0473096098d66be2047860d6be4452cfc5cc5，worker已reaped且全部组合门通过。其源码物化1a2d0d4f763-5600-3c7已成功，原marker只读、492闭包原字不变。
+
+本封包不复制包含 profile capability URI 的 metadata 全文。物化器读取原路径并核确切字节、原source/input postcheck、所有目标计数0、constructor1/1、真实外层成功及新v4 source/hash。它create-only写2份配置，加intent/receipt共4个新文件；20秒H、内部绝对20秒、CPU15/16、AS256MiB。0 SDK/VM/native/编译/lease/模型调用，不自动启动下一步。
+
+Root审读并取得上述物化真实exit0后，才可发QUALIFICATION_PROCESS_REQUEST.json。预算和内容完全沿用已审v4源：worker CPU soft45/hard61、成功墙时60秒、清理绝对截止64秒、H65秒、cgroup1GiB/CPU100；2 emit+2 encoding再编译、4 VM、4 target native，2个新研究代码slot与2 acquire/2 release。warmup0/repetition1，baseline与candidate同一实际artifact，以artifact_bytes unchanged资格而非收益改善。全部source及4/4/4计数门不变。
+
+两请求新固定key分别为wsp-bd719729-pocket768-sdk-qualification-config-v4、wsp-bd719729-pocket768-sdk-qualification-v4，均由Root唯一派发。source freezea777f02994d0a91cb1111225b6e1d42355cac0d64be606baa4d03419e12297a7，source-review97d646713c4142d504ab272228dd533fd800ec4397933e843c95872a67435e53。资格只使用全新v4 native_service；旧v3 running evaluate和failed job1a2d0c410c2-5600-2dd完全不进入、不retire、不重放，历史VM/native完成数未知单列。不能把新scope通过写成旧v3成功。
+
+本包不批准两候选10事务；只有本次代码资格实际成功、独立实际产物审与外层终态全部绑定后，Root才能另外签事务。实例不修改installed profile或生产模型，不运行新训练、forward、holdout/WATCH。当前作者仅构造不可变Git源码/请求，0 H请求或目标执行；实际计数等待Root回执。
