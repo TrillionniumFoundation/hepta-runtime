@@ -136,9 +136,45 @@ jobs:
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
           /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py
           /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py
-          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping \
-            --environment docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json \
-            --ledger docs/qualification/rea-original-discovery-20261225/LEDGER.json
+          /usr/bin/python3 -B tests/rea_local_source_projection_tests.py -v
+          /usr/bin/python3 -B scripts/refresh_rea_local_source_projection.py
+          /usr/bin/python3 -B - <<'PY'
+          import json, subprocess, sys
+          original = "docs/qualification/rea-original-discovery-20261225/"
+          current = "docs/rea-native/compatibility/REA_6_8_0_CURRENT_SOURCE_LEDGER.json"
+          common = [sys.executable, "-B", "scripts/rea_compatibility_ledger.py",
+                    "check-mapping", "--environment", original + "ENVIRONMENT.json", "--ledger"]
+          expected_mapping = {
+              "mapping_check": "PASS", "raw_reference_authenticity": "NOT_REVERIFIED",
+              "parity_gate": "OPEN", "published_tools": 229, "qualified_tools": 0,
+              "open_tools": 229, "native_interfaces": 37,
+          }
+          for label, ledger, suffix, expected in (
+              ("historical", original + "LEDGER.json", (), 2),
+              ("current", current, (), 0),
+              ("strict", current, ("--require-parity",), 3),
+          ):
+              result = subprocess.run(common + [ledger, *suffix], capture_output=True, text=True)
+              sys.stdout.write(result.stdout)
+              sys.stderr.write(result.stderr)
+              print(json.dumps({"rea_mapping_scope": label, "actual_exit": result.returncode,
+                                "expected_exit": expected}), flush=True)
+              if result.returncode != expected:
+                  raise SystemExit("unexpected original REA mapping exit: " + label)
+              if label == "historical":
+                  if result.stdout or json.loads(result.stderr) != {
+                      "inventory_check": "FAIL",
+                      "error": "stored ledger differs from current repository mapping/source projection",
+                  }:
+                      raise SystemExit("historical mapping failure changed or was masked")
+              else:
+                  value = json.loads(result.stdout)
+                  observed = {key: value[key] for key in expected_mapping}
+                  if result.stderr or json.dumps(observed, sort_keys=True, allow_nan=False) != \
+                          json.dumps(expected_mapping, sort_keys=True, allow_nan=False):
+                      raise SystemExit("current source mapping changed the frozen OPEN scope")
+          PY
+          /usr/bin/python3 -B scripts/refresh_rea_local_source_projection.py
 
       - name: REA qualification evidence regressions
         run: |
@@ -450,9 +486,45 @@ jobs:
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
           /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py
           /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py
-          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping \
-            --environment docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json \
-            --ledger docs/qualification/rea-original-discovery-20261225/LEDGER.json
+          /usr/bin/python3 -B tests/rea_local_source_projection_tests.py -v
+          /usr/bin/python3 -B scripts/refresh_rea_local_source_projection.py
+          /usr/bin/python3 -B - <<'PY'
+          import json, subprocess, sys
+          original = "docs/qualification/rea-original-discovery-20261225/"
+          current = "docs/rea-native/compatibility/REA_6_8_0_CURRENT_SOURCE_LEDGER.json"
+          common = [sys.executable, "-B", "scripts/rea_compatibility_ledger.py",
+                    "check-mapping", "--environment", original + "ENVIRONMENT.json", "--ledger"]
+          expected_mapping = {
+              "mapping_check": "PASS", "raw_reference_authenticity": "NOT_REVERIFIED",
+              "parity_gate": "OPEN", "published_tools": 229, "qualified_tools": 0,
+              "open_tools": 229, "native_interfaces": 37,
+          }
+          for label, ledger, suffix, expected in (
+              ("historical", original + "LEDGER.json", (), 2),
+              ("current", current, (), 0),
+              ("strict", current, ("--require-parity",), 3),
+          ):
+              result = subprocess.run(common + [ledger, *suffix], capture_output=True, text=True)
+              sys.stdout.write(result.stdout)
+              sys.stderr.write(result.stderr)
+              print(json.dumps({"rea_mapping_scope": label, "actual_exit": result.returncode,
+                                "expected_exit": expected}), flush=True)
+              if result.returncode != expected:
+                  raise SystemExit("unexpected original REA mapping exit: " + label)
+              if label == "historical":
+                  if result.stdout or json.loads(result.stderr) != {
+                      "inventory_check": "FAIL",
+                      "error": "stored ledger differs from current repository mapping/source projection",
+                  }:
+                      raise SystemExit("historical mapping failure changed or was masked")
+              else:
+                  value = json.loads(result.stdout)
+                  observed = {key: value[key] for key in expected_mapping}
+                  if result.stderr or json.dumps(observed, sort_keys=True, allow_nan=False) != \
+                          json.dumps(expected_mapping, sort_keys=True, allow_nan=False):
+                      raise SystemExit("current source mapping changed the frozen OPEN scope")
+          PY
+          /usr/bin/python3 -B scripts/refresh_rea_local_source_projection.py
 
       - name: REA qualification evidence regressions
         run: |

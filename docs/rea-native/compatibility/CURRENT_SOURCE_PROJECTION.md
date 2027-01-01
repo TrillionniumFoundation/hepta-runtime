@@ -72,9 +72,36 @@ output write. The empty-index control also runs the unchanged original
 consumer, proving that its refusal comes from this projection's absence
 contract, not an invalid index schema or an unavailable consumer module.
 
-This candidate's generation and seven new controls are pending actual
-execution. The predecessor 156e689 source candidate is retained; its late-index
-and retained-capture gaps were identified by source review, not yet by an
-executed counterexample. Workflows must not select it until the two complete
-outputs have been generated and checked. No current operation, native Worker or release
-qualification is claimed by this source-only follow-up.
+## Actual source observation and CI use
+
+On 2026-12-31, the complete source observation ran on an authorized Linux
+x86-64 host using CPython 3.14.4. The unchanged 156e689 producer first passed
+its original five controls. The two new late-mutation methods then produced
+four precise failures against that same old producer (exit 1): each reached
+the actual erroneous successful return after the valid empty index or retained
+capture bytes changed. The old inputs, complete outputs, raw logs and failure
+receipts are retained separately.
+
+The fixed d4ccfa7 producer passed all seven controls, the unchanged 29 ledger
+controls and nine capture controls. The original capture check passed. The
+historical ledger still returned its original source-mapping mismatch (exit 2).
+The two committed current files are the complete unchanged output bytes from
+the actual producer, followed by its read-only recheck, normal mapping exit 0,
+and strict parity exit 3 with 229 OPEN and zero qualified. They are recorded
+under ee91ab0325fd27ea6fcaf03e915dac42b6a5e6ce; the source observation used the
+reviewed helper at 6c41001f97c5e273259886b51624e004f461be54.
+
+The ordinary exact-HEAD and prospective-merge CI lanes retain the original
+ledger controls, capture controls and read-only original capture check. They
+also run the complete new projection controls and verify the committed output
+pair without writing it. The unchanged mapping checker preserves the exact
+historical exit-2 diagnostic, then checks the current ledger normally and in
+strict mode. Strict exit 3 is recorded as an OPEN parity gate, never as native
+or provider parity. A final read-only producer check repeats the complete
+source and retained-input boundary after these mapping observations. Missing
+or stale committed outputs fail CI; CI does not regenerate them to obtain a
+passing result.
+
+This source observation is separate from the Rust build, native Worker and
+release qualification. No current operation, native execution, provider
+parity or release qualification is claimed by this source-only follow-up.
