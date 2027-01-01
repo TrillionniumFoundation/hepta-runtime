@@ -1,0 +1,838 @@
+{
+  "arm": {
+    "family_counts": {
+      "hosted_arm64_object_proofs": 2,
+      "hosted_arm64_objects": 2,
+      "native_arm64_owner_objects": 4,
+      "native_core_arm64_owner_objects": 4,
+      "native_json_core_arm64_owner_objects": 4
+    },
+    "physical_target_calls": 0,
+    "proof_scenes": 8,
+    "retained_proof_queries": 40,
+    "scene_count": 16,
+    "scene_record": "arm-scenes.json",
+    "scope": "Actual Rust MCP stdio and existing localhost OpenSSH, object delivery and selected supplied-object proof only. No ARM object link/load/activation or physical target execution."
+  },
+  "binary_provenance": {
+    "build_origin": "v3 development snapshot b44e0c03999e17c3650a0afaa9895d85187bc769",
+    "bytes": 57306960,
+    "changed_nonbuild_inputs": [
+      ".github/workflows/hia-audited-candidate-integration.yml",
+      ".github/workflows/hia-common-native-integration.yml",
+      "tests/hia_native_helper_mcp_integration.py",
+      "tests/test_hia_native_helper_mcp_integration.py"
+    ],
+    "current_commit_original_build_claimed": false,
+    "original_build_summary_sha256": "f7f5bb7b3095c99312c5450e0f3f14d437b40af5fe6d5b4f8698ff69cd292bb6",
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-target-38b4/debug/hepta-runtime",
+    "sha256": "d14c63a77327834d404362e456124f1f129c47bbd6e79a01e8f8eac37c9af118",
+    "unchanged_rust_build_inputs": true
+  },
+  "catalog_crosscheck": {
+    "catalog_sha256": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+    "checkers": {
+      "current_runtime": {
+        "checks": [
+          {
+            "case": "runtime_catalog.reviewed_checker_accepts_catalog",
+            "passed": true
+          },
+          {
+            "case": "runtime_catalog.missing_annotation_rejected",
+            "passed": true
+          },
+          {
+            "case": "runtime_catalog.schema_drift_rejected",
+            "passed": true
+          }
+        ],
+        "git_blob": "f44a5233e12816c0b641da080f947d7225dff0e1",
+        "source_commit": "40ae83582389a2879a5c0d8299819a2046021a4e",
+        "source_path": "deploy/mcp_tool_contract.py",
+        "source_sha256": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
+        "status": "passed"
+      },
+      "original_reviewed": {
+        "checks": [
+          {
+            "case": "runtime_catalog.reviewed_checker_accepts_catalog",
+            "passed": true
+          },
+          {
+            "case": "runtime_catalog.missing_annotation_rejected",
+            "passed": true
+          },
+          {
+            "case": "runtime_catalog.schema_drift_rejected",
+            "passed": true
+          }
+        ],
+        "git_blob": "148f2f4eb5407d215c474ad9dbc1c851ecd5700f",
+        "source_commit": "02c390876d4681ddfb90bb9dd6269bbf4e6f6419",
+        "source_path": "deploy/mcp_tool_contract.py",
+        "source_sha256": "e2b29f987d3aaa863d7bf6879d0d6a835a807c133c5c355b6a4e69bce9c3e216",
+        "status": "passed"
+      }
+    },
+    "schema": "hepta.runtime.hia-runtime-catalog-crosscheck.v1",
+    "scope": "Original three catalog shape/integrity controls, for the reviewed historical and current sources; actual router and native execution observations remain separate.",
+    "source_pair": {
+      "hepta": {
+        "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+        "tree": "79ab2458cdaed38d9da9e82bf6454c5ec4ad0eca"
+      },
+      "runtime": {
+        "commit": "40ae83582389a2879a5c0d8299819a2046021a4e",
+        "tree": "724c6bfa6ef32a6060a0de22ef32587f5b4b264a"
+      }
+    },
+    "status": "passed",
+    "tool_count": 11
+  },
+  "check_count": 80,
+  "checks": {
+    "adopt_same_owner_replay_held_lease_rollback_future_lease_release_refusal": true,
+    "delivery_real_emit_independent_proof_and_execution_refusal": true,
+    "evaluation_all_u8_fresh_proof_live_RX_full_RAX_and_unknown_costs": true,
+    "hosted-arm64-android_actual_MCP_SSH_object_and_original_worker": true,
+    "hosted-arm64-android_target_bytes_receipt_replay_and_Core_only_scope": true,
+    "hosted-arm64-macos_actual_MCP_SSH_object_and_original_worker": true,
+    "hosted-arm64-macos_target_bytes_receipt_replay_and_Core_only_scope": true,
+    "hosted-arm64-proof-android_actual_installed_MCP_SSH_owned_refinement": true,
+    "hosted-arm64-proof-android_original_queries_terminal_and_replay_scope": true,
+    "hosted-arm64-proof-macos_actual_installed_MCP_SSH_owned_refinement": true,
+    "hosted-arm64-proof-macos_original_queries_terminal_and_replay_scope": true,
+    "hosted_arm64_proof_actual_sdist_wheel_and_installed_source_binding": true,
+    "native-arm64-owner-core-android_Core_only_refinement_refused": true,
+    "native-arm64-owner-core-android_actual_installed_MCP_SSH_two_owner_object": true,
+    "native-arm64-owner-core-android_selected_identity_original_receipt_and_replay": true,
+    "native-arm64-owner-core-macos_Core_only_refinement_refused": true,
+    "native-arm64-owner-core-macos_actual_installed_MCP_SSH_two_owner_object": true,
+    "native-arm64-owner-core-macos_selected_identity_original_receipt_and_replay": true,
+    "native-arm64-owner-proof-android_actual_installed_MCP_SSH_two_owner_object": true,
+    "native-arm64-owner-proof-android_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-arm64-owner-proof-android_selected_identity_original_receipt_and_replay": true,
+    "native-arm64-owner-proof-macos_actual_installed_MCP_SSH_two_owner_object": true,
+    "native-arm64-owner-proof-macos_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-arm64-owner-proof-macos_selected_identity_original_receipt_and_replay": true,
+    "native-core-arm64-owner-core-android_Core_only_refinement_refused": true,
+    "native-core-arm64-owner-core-android_actual_current_Core_entry_and_original_replay": true,
+    "native-core-arm64-owner-core-android_actual_installed_MCP_SSH_three_owner_object": true,
+    "native-core-arm64-owner-core-android_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-core-arm64-owner-core-android_selected_identity_original_receipt_and_replay": true,
+    "native-core-arm64-owner-core-macos_Core_only_refinement_refused": true,
+    "native-core-arm64-owner-core-macos_actual_current_Core_entry_and_original_replay": true,
+    "native-core-arm64-owner-core-macos_actual_installed_MCP_SSH_three_owner_object": true,
+    "native-core-arm64-owner-core-macos_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-core-arm64-owner-core-macos_selected_identity_original_receipt_and_replay": true,
+    "native-core-arm64-owner-proof-android_actual_current_Core_entry_and_original_replay": true,
+    "native-core-arm64-owner-proof-android_actual_installed_MCP_SSH_three_owner_object": true,
+    "native-core-arm64-owner-proof-android_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-core-arm64-owner-proof-android_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-core-arm64-owner-proof-android_selected_identity_original_receipt_and_replay": true,
+    "native-core-arm64-owner-proof-macos_actual_current_Core_entry_and_original_replay": true,
+    "native-core-arm64-owner-proof-macos_actual_installed_MCP_SSH_three_owner_object": true,
+    "native-core-arm64-owner-proof-macos_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-core-arm64-owner-proof-macos_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-core-arm64-owner-proof-macos_selected_identity_original_receipt_and_replay": true,
+    "native-json-core-arm64-owner-core-android_Core_only_refinement_refused": true,
+    "native-json-core-arm64-owner-core-android_actual_current_Core_entry_and_original_replay": true,
+    "native-json-core-arm64-owner-core-android_actual_installed_MCP_SSH_six_owner_object": true,
+    "native-json-core-arm64-owner-core-android_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-json-core-arm64-owner-core-android_packet_receipt_bound_without_independent_packet_proof": true,
+    "native-json-core-arm64-owner-core-android_raw_import_and_program_two_original_caller_chains": true,
+    "native-json-core-arm64-owner-core-android_raw_intake_has_zero_packet_lowering_container_entries": true,
+    "native-json-core-arm64-owner-core-android_selected_identity_original_receipt_and_replay": true,
+    "native-json-core-arm64-owner-core-macos_Core_only_refinement_refused": true,
+    "native-json-core-arm64-owner-core-macos_actual_current_Core_entry_and_original_replay": true,
+    "native-json-core-arm64-owner-core-macos_actual_installed_MCP_SSH_six_owner_object": true,
+    "native-json-core-arm64-owner-core-macos_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-json-core-arm64-owner-core-macos_packet_receipt_bound_without_independent_packet_proof": true,
+    "native-json-core-arm64-owner-core-macos_raw_import_and_program_two_original_caller_chains": true,
+    "native-json-core-arm64-owner-core-macos_raw_intake_has_zero_packet_lowering_container_entries": true,
+    "native-json-core-arm64-owner-core-macos_selected_identity_original_receipt_and_replay": true,
+    "native-json-core-arm64-owner-proof-android_actual_current_Core_entry_and_original_replay": true,
+    "native-json-core-arm64-owner-proof-android_actual_installed_MCP_SSH_six_owner_object": true,
+    "native-json-core-arm64-owner-proof-android_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-json-core-arm64-owner-proof-android_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-json-core-arm64-owner-proof-android_packet_receipt_bound_without_independent_packet_proof": true,
+    "native-json-core-arm64-owner-proof-android_raw_import_and_program_two_original_caller_chains": true,
+    "native-json-core-arm64-owner-proof-android_raw_intake_has_zero_packet_lowering_container_entries": true,
+    "native-json-core-arm64-owner-proof-android_selected_identity_original_receipt_and_replay": true,
+    "native-json-core-arm64-owner-proof-macos_actual_current_Core_entry_and_original_replay": true,
+    "native-json-core-arm64-owner-proof-macos_actual_installed_MCP_SSH_six_owner_object": true,
+    "native-json-core-arm64-owner-proof-macos_fresh_Core_worker_does_not_relabel_prior_observation": true,
+    "native-json-core-arm64-owner-proof-macos_fresh_owned_supplied_object_proof_and_raw_queries": true,
+    "native-json-core-arm64-owner-proof-macos_packet_receipt_bound_without_independent_packet_proof": true,
+    "native-json-core-arm64-owner-proof-macos_raw_import_and_program_two_original_caller_chains": true,
+    "native-json-core-arm64-owner-proof-macos_raw_intake_has_zero_packet_lowering_container_entries": true,
+    "native-json-core-arm64-owner-proof-macos_selected_identity_original_receipt_and_replay": true,
+    "native_arm64_two_actual_matching_cold_components": true,
+    "native_core_arm64_three_actual_matching_cold_components": true,
+    "native_json_core_arm64_six_actual_matching_cold_components": true,
+    "reviewed_and_current_runtime_catalog_original_controls": true
+  },
+  "driver": {
+    "bytes": 145072,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v2-driver.py",
+    "sha256": "1d45c9a6d2f170eac612e04908484706cd6ef40de4c8357b49066636e85de691"
+  },
+  "elapsed_ns": 947503750915,
+  "frozen_current_runtime_pin_retained": true,
+  "installed_package": {
+    "elapsed_seconds": 4.444207347929478,
+    "generated_code_executed": false,
+    "installed_after": {
+      "canonical_json_sha256": "5634a715609b84cb1764b10e5b9779db6c4354cf76ebe1928df56a4a634c7e0b",
+      "identical_to_initial": true,
+      "members": 394
+    },
+    "installed_before": {
+      "canonical_json_sha256": "5634a715609b84cb1764b10e5b9779db6c4354cf76ebe1928df56a4a634c7e0b",
+      "identical_to_initial": true,
+      "members": 394
+    },
+    "modules": 224,
+    "native_core_owner_campaign_installed_after": {
+      "canonical_json_sha256": "5634a715609b84cb1764b10e5b9779db6c4354cf76ebe1928df56a4a634c7e0b",
+      "identical_to_initial": true,
+      "members": 394
+    },
+    "native_json_core_owner_campaign_installed_after": {
+      "canonical_json_sha256": "5634a715609b84cb1764b10e5b9779db6c4354cf76ebe1928df56a4a634c7e0b",
+      "identical_to_initial": true,
+      "members": 394
+    },
+    "native_owner_campaign_installed_after": {
+      "canonical_json_sha256": "5634a715609b84cb1764b10e5b9779db6c4354cf76ebe1928df56a4a634c7e0b",
+      "identical_to_initial": true,
+      "members": 394
+    },
+    "proof_solver_executed": false,
+    "resources": 161,
+    "schema": "hepta.runtime.arm64-proof-installed-package.v1",
+    "sdist": {
+      "bytes": 6214142,
+      "file": "hosted-arm64-proof-install/sdist/hia_core-0.3.0.tar.gz",
+      "sha256": "b1af6cc43cbcdb6a369b4f621f7157531a12d366ba2e5d4a4190b5b63f56e329"
+    },
+    "source": "/home/qian-qi/hia-audit-38b4-20261211/common-retained-role-7e9761f6-38b4",
+    "status": "PASS",
+    "wall_budget_seconds": 60,
+    "wheel": {
+      "bytes": 4834257,
+      "file": "hosted-arm64-proof-install/wheels/hia_core-0.3.0-py3-none-any.whl",
+      "sha256": "7e055cbad12d594557ba120d2d22f19587498bc4ebebc552d55c08fa8088d121"
+    }
+  },
+  "leaf": {
+    "adoption": {
+      "active_artifact": {
+        "id": "a-fa54acf8a1b3479eba645923da62fb35",
+        "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+        "uri": "hia://artifacts/acfbd8c3a1bf4c47b7c841a33fdbbefb"
+      },
+      "adoption_receipt": {
+        "id": "a-7050ddfd7bb042dca7a82ffea65dc7a2",
+        "sha256": "dc95a576cc41bf2da3f3ded0a54c5a70ed4942b6cb1ab9f8c553e8b7da0a36a6",
+        "uri": "hia://artifacts/ae10791b31ac4139a024208ee78c935d"
+      },
+      "current": {
+        "epoch": "1",
+        "generation": "1"
+      },
+      "future_calls_only": true,
+      "previous": {
+        "epoch": "0",
+        "generation": "0"
+      },
+      "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+      "target_slot": "hia-qualification/local-common-40ae-7e-v2-38b4/slot/execution"
+    },
+    "adoption_replay_job_inventory": [
+      "1a26f345f00-2b255f-1",
+      "1a26f3463a0-2b255f-2",
+      "1a26f34681c-2b255f-3",
+      "1a26f346cef-2b255f-4",
+      "1a26f34718f-2b255f-5",
+      "1a26f34761b-2b255f-6",
+      "1a26f347ab2-2b255f-7",
+      "1a26f347f44-2b255f-8",
+      "1a26f3483e4-2b255f-9",
+      "1a26f34885d-2b255f-a",
+      "1a26f348cf3-2b255f-b",
+      "1a26f34916b-2b255f-c",
+      "1a26f3495ed-2b255f-d",
+      "1a26f349a6c-2b255f-e",
+      "1a26f349ef8-2b255f-f",
+      "1a26f34a39a-2b255f-10",
+      "1a26f34a851-2b255f-11",
+      "1a26f34acdc-2b255f-12",
+      "1a26f34b183-2b255f-13",
+      "1a26f34b61b-2b255f-14",
+      "1a26f34bacd-2b255f-15",
+      "1a26f34c26f-2b255f-16",
+      "1a26f34c701-2b255f-17",
+      "1a26f34cd11-2b255f-18",
+      "1a26f34d4b5-2b255f-19",
+      "1a26f34df23-2b255f-1a"
+    ],
+    "business_timing": {
+      "adopt_dispatch_elapsed_ns": "17034211965",
+      "adopt_dispatch_unix_ns": "1797162065626088396",
+      "adopt_observed_elapsed_ns": "18601538812",
+      "adopt_observed_unix_ns": "1797162067193415243",
+      "budget_ms": 120000,
+      "business_completed_unix_ns": "1797162070834778423",
+      "clock_source": "read-only exact-context state.sqlite3 created_ns used by the unchanged worker budget check",
+      "context": {
+        "id": "ctx-942c70245c6b4cf984f153c680623c38",
+        "sha256": "e2995c1af8df467c030a5b25ea6792870be6de992a6c09493dd1a06f51237ae1"
+      },
+      "context_created_unix_ns": "1797162048591876431",
+      "context_dispatch_unix_ns": "1797162044584757786",
+      "context_observed_unix_ns": "1797162049189255787",
+      "critical_client_artifact_reads": 0,
+      "label": "execution-comparison",
+      "observer_export_completed_unix_ns": "1797162149209287918",
+      "observer_is_execution_authority": false,
+      "rollback_dispatch_elapsed_ns": "20199592346",
+      "rollback_dispatch_unix_ns": "1797162068791468777",
+      "rollback_observed_elapsed_ns": "21400123436",
+      "rollback_observed_unix_ns": "1797162069991999867"
+    },
+    "cost_ledger": {
+      "adoption_wall_ns": null,
+      "context": {
+        "id": "ctx-942c70245c6b4cf984f153c680623c38",
+        "sha256": "e2995c1af8df467c030a5b25ea6792870be6de992a6c09493dd1a06f51237ae1"
+      },
+      "context_tool_wall_ns_before_evaluation": "1025702475",
+      "entries": [
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-202ab63fd4ff5903d476ae656f06fcc7ae1350e13f00bd0a94339081838d8b20",
+          "sequence": 1,
+          "status": "completed",
+          "tool": "hia_describe",
+          "wall_ns": "28336651"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-20563a022f35e600462ee50fbea626ea6ded4357817c47ca61c3c50e6a6e452b",
+          "sequence": 2,
+          "status": "completed",
+          "tool": "hia_read",
+          "wall_ns": "22871526"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-8e2a1c28e3a4e12320ba474347239613df69f391fca153cf1f619a5656524254",
+          "sequence": 3,
+          "status": "completed",
+          "tool": "hia_read",
+          "wall_ns": "22965404"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-fcb4ee5ae074f2e66ba9d9e35890343f41abe44ed804a2c6a5a19067e9dc684d",
+          "sequence": 4,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "28401252"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-b3f1eda4255a40c8a6f5d2336ba829219b2c08b39ed8081b5ef7d5f6e67fa1ee",
+          "sequence": 5,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "34889531"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-b6e9caea1b5050ca26fbd8dd443309c2683cfa4647f70c89d9effb007a02f891",
+          "sequence": 6,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "28386324"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-98ad290b506ec28a2b33dd415f15c09c5c606b995ccd42d76e429b4f6d515f94",
+          "sequence": 7,
+          "status": "completed",
+          "tool": "hia_context",
+          "wall_ns": "43686093"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-aeccd264077e9b18f51d6ef6d93c7470e4ca813439088e1176298e8effa8ac2d",
+          "sequence": 8,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "26750391"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-9694b791f4fedfd8dd46e25eadd5ad1fb7d178a64000b425295210b44560a783",
+          "sequence": 10,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "29669580"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-91e54824f168f768854fba9edccb96c36195f6d14cd44937fae81291d283c53c",
+          "sequence": 11,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "24605355"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-41c240a573223f4468723f87619081c0e99ca20503458efeecba53e1b7834f67",
+          "sequence": 12,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "28724924"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-5722ce35fea918ca7c48b33d94cf2dac730414efc5c96e79f255435fea3654b4",
+          "sequence": 13,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "29707232"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-f3c0d1106d60737506cd3ea760b2bd2c288bdae085abae516639e0c11353a73d",
+          "sequence": 14,
+          "status": "completed",
+          "tool": "hia_context",
+          "wall_ns": "45297881"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-4929f8a606c8537ffff2ae930a965c2e107d468d04a93b5a267797cebe9df99d",
+          "sequence": 15,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "28454322"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-7a36da48e8b1059f2d6e8e8a41c8f55d6d0514be965ce2f92c51d0fac666b88b",
+          "sequence": 16,
+          "status": "completed",
+          "tool": "hia_candidate",
+          "wall_ns": "30983605"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-36496e8d3f6303c6ecf8dd04030cf2c63091e11574c36a6585a3ebfa3deeb3de",
+          "sequence": 17,
+          "status": "completed",
+          "tool": "hia_verify",
+          "wall_ns": "37316739"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-b9379fd7988c3e1dacc91a989afa8b8c1f3c2b7c7eed35e5854e409432ca46e1",
+          "sequence": 18,
+          "status": "completed",
+          "tool": "hia_verify",
+          "wall_ns": "192004488"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-fffd0e91df4b286cf4755356deef0d0b0fc0ef7ad3f2fad22c10b3c704c2e07f",
+          "sequence": 19,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "27835903"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-d5ace840ed6a338303baa0496a767a69f88b65868a9083bacc8d0c5e8127f5dc",
+          "sequence": 20,
+          "status": "completed",
+          "tool": "hia_emit",
+          "wall_ns": "215946909"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-794c5ad9e3b4e0f3ce988f40b80b1f0be859e2d272f8394be87eb659bd267ec7",
+          "sequence": 21,
+          "status": "completed",
+          "tool": "hia_verify",
+          "wall_ns": "175945743"
+        },
+        {
+          "context_id": null,
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-e1141a3799514132c80885bc749514c7c951f640c2b5086afd67462ca7e29ad6",
+          "sequence": 22,
+          "status": "completed",
+          "tool": "hia_artifact",
+          "wall_ns": "29936655"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-3b8cc9e1c8c37b00d3c1c44a7f5131874446834e6ef900cbf73cd73713be9bc2",
+          "sequence": 23,
+          "status": "completed",
+          "tool": "hia_emit",
+          "wall_ns": "212750403"
+        },
+        {
+          "context_id": "ctx-942c70245c6b4cf984f153c680623c38",
+          "details": {
+            "error": null,
+            "replayed": false
+          },
+          "request_id": "r-88a0b5ae93205aa1a7b131fb9eea6bcfb1e111b01a8f182687366d7297de7b9d",
+          "sequence": 24,
+          "status": "completed",
+          "tool": "hia_verify",
+          "wall_ns": "160754588"
+        }
+      ],
+      "entries_truncated": false,
+      "evaluation_wall_ns_through_report": "1489871146",
+      "external_cost_source": "caller-supplied report, independently unmeasured",
+      "external_costs": {
+        "discovery_wall_ns": null,
+        "model_tokens": null,
+        "model_wall_ns": null
+      },
+      "external_costs_complete": false,
+      "failed_attempts_retained": true,
+      "full_search_cost_complete": false,
+      "future_execution_count": "3",
+      "native_child_wall_ns": "695337948",
+      "net_optimization_benefit_proved": false,
+      "schema": "hepta.hia.agent.cost-ledger.v1",
+      "scope": "observed request prefix; unscoped calls cannot be uniquely attributed and adoption/future/model cost may be unknown",
+      "unattributed_discovery_artifact_read_wall_ns": "480519024"
+    },
+    "evaluation": {
+      "adopted": false,
+      "baseline_artifact": {
+        "id": "a-04c9bf6619de4938a56f82e6a580655f",
+        "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+        "uri": "hia://artifacts/042b916f067e49ee823bc7b913102576"
+      },
+      "candidate_artifact": {
+        "id": "a-fa54acf8a1b3479eba645923da62fb35",
+        "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+        "uri": "hia://artifacts/acfbd8c3a1bf4c47b7c841a33fdbbefb"
+      },
+      "evaluation_receipt": {
+        "id": "a-2a30679d8a024615af9b251a3bfe1ed3",
+        "sha256": "29ef8a1eabc6ef4c54ca2da7641692653b49ca86cafae4aa7749b3d0d4ececb2",
+        "uri": "hia://artifacts/70f356168e2f46f99552e10d516aa233"
+      },
+      "full_cost_ledger": {
+        "id": "a-0d1b943afd0940a28ea8d038eeb60998",
+        "sha256": "3ba4c22c8edaa099ecd7172f776673dc7fe200c54b50ec9ebdbd53b275eee363",
+        "uri": "hia://artifacts/aeb0181f23ad4182a0a27fe572f694b4"
+      },
+      "measurements": {
+        "id": "a-1416b899d33943b2b02ff9fafd705bcf",
+        "sha256": "8162078826645b88c06d0dcb414ae21ccf2700800cca4c235c564732153956e6",
+        "uri": "hia://artifacts/3643afb859284d4ba2a3a2c55d653ec6"
+      },
+      "outcome": "unchanged",
+      "planned_workload_complete": true,
+      "report_complete": true,
+      "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+      "termination_confirmed": true
+    },
+    "execution_obligations": 25,
+    "full_rax_probe_values": 2060,
+    "measurement": {
+      "baseline_value": "13168",
+      "candidate_value": "13168",
+      "improvement_ratio": 0.0,
+      "measurement_scope": "same host and immutable workload, baseline then candidate; call latency includes ctypes FFI overhead; snapshot reset/hash outside call timing is included in subprocess wall cost",
+      "metric": "artifact_bytes",
+      "native_correctness_scope": "frozen workload return/trap behavior and all external snapshot bytes; VM first-trap/resource observations recorded separately",
+      "outcome": "unchanged",
+      "planned_cases": 256,
+      "planned_workload_complete": true,
+      "reference_wall_ns": "409126624",
+      "schema": "hepta.hia.agent.measurements.v1",
+      "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+      "universal_equivalence_or_native_refinement_proved": false
+    },
+    "observed_rows": 515,
+    "release": [
+      {
+        "artifact_retained": true,
+        "generation": "1",
+        "released": true
+      },
+      {
+        "artifact_retained": true,
+        "generation": "0",
+        "released": true
+      }
+    ],
+    "released_refusal": {
+      "error": {
+        "code": "E_HIA_LEASE",
+        "message": "lease is released, unknown or modified",
+        "type": "AgentRejected"
+      },
+      "ok": false
+    },
+    "rollback": {
+      "active_artifact": {
+        "id": "a-04c9bf6619de4938a56f82e6a580655f",
+        "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+        "uri": "hia://artifacts/042b916f067e49ee823bc7b913102576"
+      },
+      "current": {
+        "epoch": "2",
+        "generation": "0"
+      },
+      "future_calls_only": true,
+      "past_effects_reversed": false,
+      "previous": {
+        "epoch": "1",
+        "generation": "1"
+      },
+      "rollback_receipt": {
+        "id": "a-29c4996eb6864ec480af86431e4b3ed8",
+        "sha256": "ac177ae869a65cc70ea941dd0f7e71935270c851dfeb2289ad2116ef29a130c9",
+        "uri": "hia://artifacts/309206fd241644acb00435985f44ce70"
+      },
+      "target_slot": "hia-qualification/local-common-40ae-7e-v2-38b4/slot/execution"
+    },
+    "run_count": 5,
+    "run_record": "leaf-execution-runs.json",
+    "scope": "Five actual execution children only. Publication proofs and ARM proofs are separate; counts do not claim whole-language safety, performance superiority, complete optimization cost, or future execution authority.",
+    "unique_execution_queries": 5,
+    "worker_pids": [
+      2835680,
+      2835773,
+      2836591,
+      2836865,
+      2836869
+    ]
+  },
+  "native_preparations": {
+    "native_arm64_owner_preparation": {
+      "arm_target_execution_performed": false,
+      "cold_profile": "selfhost-core-linux-x86_64-v92p-native-closed-output-before-exec",
+      "cold_report_sha256": "080f979a3f0aec4030f4699af87fb4cb1ebe56feea37f015315a323ebf09c3ee",
+      "compiler_sha256": "9f5b9d548974b60156912bc56a9660a62a87b8021f8be3db305ad99d0c0e9c3e",
+      "elapsed_seconds": 0.2774893610039726,
+      "host_component_compilation_performed": true,
+      "owner_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+      "production_activated": false,
+      "proof_solver_executed": false,
+      "schema": "hepta.runtime.arm64-native-owner-preparation.v1",
+      "status": "PASS",
+      "wall_budget_seconds": 60
+    },
+    "native_core_arm64_owner_preparation": {
+      "additional_host_component_compilation_performed": true,
+      "arm_target_execution_performed": false,
+      "base_directory": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v2/hosted-arm64-native-owners",
+      "cold_profile": "selfhost-core-linux-x86_64-v92p-native-closed-output-before-exec",
+      "cold_report_sha256": "080f979a3f0aec4030f4699af87fb4cb1ebe56feea37f015315a323ebf09c3ee",
+      "compiler_sha256": "9f5b9d548974b60156912bc56a9660a62a87b8021f8be3db305ad99d0c0e9c3e",
+      "elapsed_seconds": 0.5185071430169046,
+      "original_lowering_and_container_rebuilt": false,
+      "owner_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+      "production_activated": false,
+      "proof_solver_executed": false,
+      "schema": "hepta.runtime.arm64-native-owner-preparation.v2",
+      "status": "PASS",
+      "wall_budget_seconds": 60
+    },
+    "native_json_core_arm64_owner_preparation": {
+      "arm_target_execution_performed": false,
+      "base_directory": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v2/hosted-arm64-native-owners",
+      "cold_profile": "selfhost-core-linux-x86_64-v92p-native-closed-output-before-exec",
+      "cold_report_sha256": "080f979a3f0aec4030f4699af87fb4cb1ebe56feea37f015315a323ebf09c3ee",
+      "compiler_sha256": "9f5b9d548974b60156912bc56a9660a62a87b8021f8be3db305ad99d0c0e9c3e",
+      "core_directory": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v2/hosted-arm64-native-core-owner",
+      "elapsed_seconds": 0.6713899859460071,
+      "original_core_lowering_container_rebuilt": false,
+      "owner_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+      "production_activated": false,
+      "proof_solver_executed": false,
+      "schema": "hepta.runtime.arm64-native-owner-preparation.v3",
+      "status": "PASS",
+      "wall_budget_seconds": 60
+    }
+  },
+  "official_github_joint": "Separate required original gates. This local driver did not call the source harness main and does not substitute for GitHub-hosted qualification.",
+  "original_job": {
+    "authoritative_state": "succeeded",
+    "exit_code": 0,
+    "host": "rog",
+    "id": "1a26f33c2c7-10ced-1356a",
+    "launch_nonce": "7cf45f4371c015abb0f786111b30e53d"
+  },
+  "original_jobs": {
+    "distinct_job_ids": 606,
+    "hosts": {
+      "loopback": 606
+    },
+    "launch_states": {
+      "launched": 606
+    },
+    "records": 606,
+    "scope": "Retained controller job owner records; these launch counts alone are not terminal-success counts.",
+    "ssh_targets": {
+      "localhost": 606
+    }
+  },
+  "original_report": {
+    "bytes": 122123242,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v2/report.json",
+    "sha256": "3d25348725923a15599fdd03a21b424d9cf191d363ae66024402e2fc936e552c"
+  },
+  "predecessor_attempt": {
+    "job": "1a26f301a49-10ced-1352f",
+    "original_business_calls": 0,
+    "reason": "missing historical 02c390 reviewed checker Git object before any MCP call",
+    "report": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/local-common-7e-v1/report.json",
+    "sha256": "727cf42f734fa13617ff2bbeda8e8455042dad14739f822f6377f58d8fc36a46",
+    "source_or_budget_changed": false,
+    "status": "HOLD"
+  },
+  "prior_qualification_inherited": false,
+  "schema": "hepta.runtime.common-leaf-arm-local-observation.v1",
+  "scope": {
+    "development_local": true,
+    "fresh_model_learning_test": false,
+    "net_optimization_benefit_proved": false,
+    "official_github_joint": false,
+    "production_deployed": false,
+    "source_harness_main_called": false,
+    "ssh": "existing configured localhost authentication; no key or sshd changes",
+    "whole_worker_self_hosted": false
+  },
+  "source_harness_sha256": "5e201a7686976a371ac4d96d79205b039352be57c9f94f76f8ccdb66b62885cb",
+  "source_identity_unchanged": true,
+  "source_pair": {
+    "hepta": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+    "runtime": "40ae83582389a2879a5c0d8299819a2046021a4e"
+  },
+  "sources_after": {
+    "hepta": {
+      "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+      "tree": "79ab2458cdaed38d9da9e82bf6454c5ec4ad0eca"
+    },
+    "runtime": {
+      "commit": "40ae83582389a2879a5c0d8299819a2046021a4e",
+      "tree": "724c6bfa6ef32a6060a0de22ef32587f5b4b264a"
+    }
+  },
+  "sources_before": {
+    "hepta": {
+      "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+      "tree": "79ab2458cdaed38d9da9e82bf6454c5ec4ad0eca"
+    },
+    "runtime": {
+      "commit": "40ae83582389a2879a5c0d8299819a2046021a4e",
+      "tree": "724c6bfa6ef32a6060a0de22ef32587f5b4b264a"
+    }
+  },
+  "status": "PASS",
+  "transport_count": 18
+}
