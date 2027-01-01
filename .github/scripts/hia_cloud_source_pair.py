@@ -8,11 +8,11 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = '3befa882ddebc073920c183618e24e3dcc415e97'
-SEED_PARENT = '3befa882ddebc073920c183618e24e3dcc415e97'
-CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
-CORE_TREE = 'dbfe82ff7ffb87d2704f807741636a75695217ee'
-OLD_CORE = 'b9319740f37d115735655490a5f3a89a5132cd19'
+BASE = 'c03b732a53d848624c876f683880f835b10931d2'
+SEED_PARENT = 'c03b732a53d848624c876f683880f835b10931d2'
+CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
+CORE_TREE = '33398686d46206fbc5cc370a81c83d6d8c8acfc0'
+OLD_CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
 BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
@@ -42,7 +42,7 @@ CONTROL_COUNTS = {
     "source-pair-controls": 8, "catalog-controls": 29, "module-registry-controls": 28,
     "explicit-product-controls": 53, "formal-pair-controls": 1,
     "current-registration-controls": 20, "reviewed-source-refusal-controls": 18,
-    "arm-source-qualification-controls": 55, "arm-exporter-controls": 117,
+    "arm-source-qualification-controls": 105, "arm-exporter-controls": 117,
     "source-import-controls": 141,
 }
 def require(condition, message):
@@ -113,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {'bytes': 51976, 'sha256': '361fa364690fc82354a2160f1a12eef2f618346b822843ac1f07778a6335488d'}
-ARM_EXPORTER_PIN = {'bytes': 116664, 'sha256': 'ee6370cfa82c8394b62bf7a620c6fb2ed946d94722b2155c2fd78575b1bed384'}
+ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '85543742e011071da83f9cc1234b161b9db3df8c8ed027e2975c1cf5551bebc1'}
+ARM_EXPORTER_PIN = {'bytes': 116712, 'sha256': '4b4bcf2e1601874e5a55493478ff3fd08406b3db0225dc39695f952c1354b09f'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
