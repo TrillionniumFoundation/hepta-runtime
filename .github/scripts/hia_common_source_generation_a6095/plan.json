@@ -1,0 +1,119 @@
+{
+  "schema": "hepta.audit.arm64-pie-source9-generation-plan.v1",
+  "enabled": true,
+  "author_commit": "03567066c1616d175fce4004c7289b8356f3cfa9",
+  "author_parent": "dab87763adc007474050d4eb2a43c3e76732b4e4",
+  "author_tree": "58a85b4bfe964a84f17be5c763077b9406715211",
+  "author_files": 3432,
+  "author_bytes": 93417530,
+  "derived": [
+    "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+    "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
+    "examples/hia_bootstrap/agent_journal.hepta",
+    "docs/HIA_SELFHOST_LANGUAGE_COVERAGE.json",
+    "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+  ],
+  "generation": [
+    {
+      "label": "catalog",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_agent_native_contract.py"
+      ]
+    },
+    {
+      "label": "journal",
+      "python_arguments": [
+        "-B",
+        "-m",
+        "tools.generate_hia_agent_journal"
+      ]
+    },
+    {
+      "label": "coverage",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tests/test_hia_selfhost_language_coverage.py",
+        "--generate-inventory"
+      ]
+    },
+    {
+      "label": "support",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_selfhost_contract.py"
+      ]
+    },
+    {
+      "label": "check",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_selfhost_contract.py",
+        "--check"
+      ]
+    }
+  ],
+  "rounds": 2,
+  "source_ids": [
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed"
+  ],
+  "source_arguments": [
+    "-I",
+    "-B",
+    "-c",
+    "import sys\n_control, _export, _map, _evidence = sys.argv[1:5]\n_exact_ids = sys.argv[5:]\nsys.argv = [_control, _export, _map, _evidence, *_exact_ids]\n\nimport contextlib\nimport faulthandler\nimport json\nimport os\nimport runpy\nimport signal\nimport sys\nimport time\nimport unittest\n\n# Capture the real builtins before the Source deadline control replaces time.monotonic.\n_clock = time.monotonic\n_write = os.write\n_dumps = json.dumps\n_stdout_fd = 1\n_began = _clock()\n_sequence = 0\n_test_starts = {}\n_subtest_counts = {}\n_original_result_class = unittest.TextTestRunner.resultclass\n_original_subtest = unittest.TestCase.subTest\n\n\ndef _emit(event, **fields):\n    global _sequence\n    _sequence += 1\n    row = {\"event\": event, \"sequence\": _sequence,\n           \"elapsed_seconds\": _clock() - _began, **fields}\n    raw = (\"HIA_SOURCE_OBSERVATION_V1 \" +\n           _dumps(row, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"ascii\")\n    while raw:\n        written = _write(_stdout_fd, raw)\n        if written <= 0:\n            raise OSError(\"Source observation stdout made no progress\")\n        raw = raw[written:]\n\n\nclass _ObservedResult(_original_result_class):\n    def startTest(self, test):\n        name = test.id()\n        _test_starts[name] = _clock()\n        _subtest_counts[name] = 0\n        _emit(\"test_start\", test_id=name)\n        return super().startTest(test)\n\n    def stopTest(self, test):\n        try:\n            return super().stopTest(test)\n        finally:\n            name = test.id()\n            _emit(\"test_stop\", test_id=name,\n                  seconds=_clock() - _test_starts.pop(name))\n\n\n@contextlib.contextmanager\ndef _observed_subtest(self, *args, **kwargs):\n    name = self.id()\n    ordinal = _subtest_counts.get(name, 0) + 1\n    _subtest_counts[name] = ordinal\n    began = _clock()\n    _emit(\"subtest_enter\", test_id=name, subtest_ordinal=ordinal)\n    try:\n        with _original_subtest(self, *args, **kwargs):\n            yield\n    finally:\n        # Scope exit is timing evidence, never a replacement for unittest's outcome.\n        _emit(\"subtest_exit\", test_id=name, subtest_ordinal=ordinal,\n              seconds=_clock() - began)\n\n\nunittest.TextTestRunner.resultclass = _ObservedResult\nunittest.TestCase.subTest = _observed_subtest\ntry:\n    faulthandler.register(signal.SIGTERM, file=_stdout_fd, all_threads=True, chain=True)\n    faulthandler.dump_traceback_later(30.0, repeat=True, file=_stdout_fd, exit=False)\n    _emit(\"observer_ready\", exact_ids=_exact_ids, stack_period_seconds=30,\n          sigterm_chains_previous=True)\n    _emit(\"gate_enter\")\n    runpy.run_path(_control, run_name=\"__main__\")\nfinally:\n    faulthandler.cancel_dump_traceback_later()\n    faulthandler.unregister(signal.SIGTERM)\n    unittest.TextTestRunner.resultclass = _original_result_class\n    unittest.TestCase.subTest = _original_subtest\n    _emit(\"gate_exit\")\n",
+    "{source-controls}",
+    "{source}",
+    "{round2-map}",
+    "{evidence}",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed"
+  ],
+  "source_phase_seconds": 120,
+  "whole_seconds": 600,
+  "post_reserve_seconds": 30,
+  "phase_seconds": 60,
+  "cleanup_seconds": 3,
+  "stream_bytes": 4194304,
+  "output_bytes": 16777216,
+  "scope": "Two original five-command rounds then all nine PIE Source controls; real byte parsing and mocked object-report plumbing; no solver, emission, linker, cold, target, device or MCP run",
+  "method": {
+    "bytes": 27073,
+    "sha256": "78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c",
+    "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096"
+  },
+  "source_map": {
+    "bytes": 662614,
+    "sha256": "7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293",
+    "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50"
+  },
+  "source_controls": {
+    "bytes": 10343,
+    "sha256": "8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd",
+    "git_blob": "cfa9cd07fdf36d8afc4747319aa085765d1cdaf4"
+  },
+  "source_preparer": {
+    "bytes": 10473,
+    "sha256": "7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2",
+    "git_blob": "4d3c6910e1e7b4f4f82429683596575f53c0d32f"
+  }
+}
