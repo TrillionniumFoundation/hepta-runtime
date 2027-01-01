@@ -74,11 +74,19 @@ fn complete_consumer_keeps_unrelated_corrupt_file_refusal_and_private_modes() {
 	let mut file=std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).unwrap();
 	file.write_all(b"{corrupt foreign private metadata").unwrap();drop(file);
 	compare(root.path(),&owner,RequestHistoryParams{after_id:None,limit:None});
+	let denied = history_at(root.path(), &owner, RequestHistoryParams {
+		after_id: None, limit: None,
+	});
+	assert!(denied.is_err());
 	assert_eq!(std::fs::read(&path).unwrap(),b"{corrupt foreign private metadata");
 	std::fs::remove_file(&path).unwrap();
 	let directory=root.path().join(STORE_NAME);
 	std::fs::set_permissions(&directory,std::fs::Permissions::from_mode(0o755)).unwrap();
 	compare(root.path(),&owner,RequestHistoryParams{after_id:None,limit:None});
+	let denied = history_at(root.path(), &owner, RequestHistoryParams {
+		after_id: None, limit: None,
+	});
+	assert!(denied.is_err());
 	assert_eq!(std::fs::metadata(&directory).unwrap().permissions().mode()&0o7777,0o755);
 }
 
@@ -143,4 +151,112 @@ fn complete_consumer_keeps_full_512_store_sort_page_chain_and_513_refusal() {
 	let original=reference_history_at(root.path(),&owner,params.clone()).unwrap_err();
 	assert_ne!(original.to_string(),"request history cursor expired or unavailable to this session");
 	compare(root.path(),&owner,params);
+}
+
+#[test]
+fn complete_consumer_keeps_clock_extremes_foreign_cursors_and_unknown_read_only() {
+	let root = fixture();
+	let owner = "a".repeat(64);
+	let other = "b".repeat(64);
+	let id = |value: u64| format!("{value:064x}");
+	let exact_time = (1_u128 << 53) + 1;
+	prepare_at(root.path()).unwrap();
+	let directory = open_store(root.path()).unwrap();
+	{
+		let _guard = store_lock().unwrap();
+		// Persist through the original writer in non-monotonic clock order.
+		// Both unselected wide timestamps must survive real JSON decoding.
+		let records = [
+			(10, owner.clone(), DurableState::Completed, u64::MAX as u128, Some(u64::MAX)),
+			(11, owner.clone(), DurableState::Unknown, 0, None),
+			(12, owner.clone(), DurableState::Failed, exact_time, Some(0)),
+			(13, owner.clone(), DurableState::Completed, exact_time, None),
+			(14, other.clone(), DurableState::Unknown, u128::MAX, None),
+			(15, owner.clone(), DurableState::Completed, u128::MAX, Some(1)),
+			(16, other.clone(), DurableState::Completed, 1, Some(1)),
+		];
+		for (number, record_owner, state, accepted_unix_ms, elapsed_ms) in records {
+			let record = Record {
+				request_id: id(number),
+				owner: record_owner,
+				tool_name: "shell_start".into(),
+				state,
+				accepted_unix_ms,
+				elapsed_ms,
+			};
+			save(&directory, &record, false).unwrap();
+		}
+	}
+	let retained = entries(&directory).unwrap();
+	assert_eq!(retained.len(), 7);
+	for number in [14, 15] {
+		assert_eq!(
+			retained.iter().find(|record| record.request_id == id(number)).unwrap().accepted_unix_ms,
+			u128::MAX
+		);
+	}
+	let snapshot = || {
+		std::fs::read_dir(root.path().join(STORE_NAME)).unwrap()
+			.map(|entry| {
+				let entry = entry.unwrap();
+				assert!(entry.file_type().unwrap().is_file());
+				(entry.file_name(), std::fs::read(entry.path()).unwrap())
+			})
+			.collect::<std::collections::BTreeMap<_, _>>()
+	};
+	let before = snapshot();
+	assert_eq!(before.len(), 7);
+	let page = |caller: &str, after_id: Option<String>, limit: u16| -> Value {
+		let params = RequestHistoryParams { after_id, limit: Some(limit) };
+		let expected = reference_history_at(root.path(), caller, params.clone()).unwrap();
+		let actual = history_at(root.path(), caller, params).unwrap();
+		assert_eq!(actual.as_bytes(), expected.as_bytes());
+		serde_json::from_str(&actual).unwrap()
+	};
+	let first = page(&owner, None, 4);
+	let rows = first["requests"].as_array().unwrap();
+	assert_eq!(
+		rows.iter().map(|row| row["request_id"].as_str().unwrap().to_owned()).collect::<Vec<_>>(),
+		[11, 12, 13, 10].into_iter().map(|number| id(number)).collect::<Vec<_>>()
+	);
+	assert_eq!(rows[0]["state"].as_str(), Some("unknown"));
+	assert_eq!(rows[1]["state"].as_str(), Some("failed"));
+	assert_eq!(rows[2]["state"].as_str(), Some("completed"));
+	assert_eq!(rows[3]["state"].as_str(), Some("completed"));
+	assert_eq!(rows[0]["accepted_unix_ms"].as_u64(), Some(0));
+	assert_eq!(rows[1]["accepted_unix_ms"].as_u64(), Some((1_u64 << 53) + 1));
+	assert_eq!(rows[2]["accepted_unix_ms"].as_u64(), Some((1_u64 << 53) + 1));
+	assert_eq!(rows[3]["accepted_unix_ms"].as_u64(), Some(u64::MAX));
+	assert_eq!(rows[0]["elapsed_ms"], Value::Null);
+	assert_eq!(rows[1]["elapsed_ms"].as_u64(), Some(0));
+	assert_eq!(rows[2]["elapsed_ms"], Value::Null);
+	assert_eq!(rows[3]["elapsed_ms"].as_u64(), Some(u64::MAX));
+	assert_eq!(first["next_after_id"], Value::String(id(10)));
+	assert_eq!(first["automatic_operation_retry"], Value::Bool(false));
+
+	let tied = page(&owner, Some(id(12)), 1);
+	assert_eq!(tied["requests"].as_array().unwrap().len(), 1);
+	assert_eq!(tied["requests"][0]["request_id"], Value::String(id(13)));
+	assert_eq!(tied["next_after_id"], Value::String(id(13)));
+
+	let after_wide = page(&owner, Some(id(15)), 1);
+	assert!(after_wide["requests"].as_array().unwrap().is_empty());
+	assert_eq!(after_wide["next_after_id"], Value::Null);
+
+	let foreign_page = page(&other, None, 1);
+	assert_eq!(foreign_page["requests"].as_array().unwrap().len(), 1);
+	assert_eq!(foreign_page["requests"][0]["request_id"], Value::String(id(16)));
+	assert_eq!(foreign_page["next_after_id"], Value::String(id(16)));
+	for (caller, foreign_cursor) in [(&owner, 14), (&other, 11)] {
+		let params = RequestHistoryParams {
+			after_id: Some(id(foreign_cursor)), limit: Some(1),
+		};
+		let expected = reference_history_at(root.path(), caller, params.clone()).unwrap_err();
+		let actual = history_at(root.path(), caller, params).unwrap_err();
+		assert_eq!(expected.to_string(),
+			"request history cursor expired or unavailable to this session");
+		assert_eq!(actual.to_string(), expected.to_string());
+	}
+	assert_eq!(page(&owner, None, 4), first);
+	assert_eq!(snapshot(), before);
 }
