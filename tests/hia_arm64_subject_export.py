@@ -35,6 +35,7 @@ DRIVER = "tests/hia_arm64_subject_export.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 HEPTA_SOURCES = frozenset({
+    "17e0d51314f9ba3a1d683da856b62f93ac77fad4",
     "a84635314c9b3514eb50dab9bb1456e569083fcc",
     "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
     "648fb23d1fb412ea5c520d1db1604c230961d09f",
