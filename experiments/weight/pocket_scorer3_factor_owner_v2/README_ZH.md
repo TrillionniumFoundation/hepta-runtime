@@ -1,13 +1,16 @@
 # Pocket Scorer3 原生权重事务与完整范数
 
-更新：2027-01-01T15:50:39Z。
+更新：2027-01-01 14:48:03 America/New_York（19:48:03 UTC）。
 
-**实际完成：**原 10 项有限参数事务、固定 90 病例的 VM/native 资格、完整同图像 591,104 对权重的 582 项 native 范数检查，以及保存结果的独立复核。原失败与 UNKNOWN 历史保持不变。各实验域分别计数；尚未把原 10 事务和 582 范数门组合成一次真实生产 owner。
+**实际完成：**原 10 项有限参数事务、固定 90 病例的 VM/native 资格、完整同图像 591,104 对权重的 582 项 native 范数检查，以及保存结果的独立复核。原失败与 UNKNOWN 历史保持不变。各实验域分别计数。新增 v3 已实际完成同一 owner 内 768 字安装/恢复与 582 范数门的联合 587 项事务，生产采用仍为 0。
 
 ## 当前入口
 
 | 材料 | 路径 |
 |---|---|
+| 联合 587 项原生操作实际结果 | [joined587_v3/actual](joined587_v3/actual/README_ZH.md) |
+| v3 完整冻结源码与独审 | [source](joined587_v3/source)；[source_review](joined587_v3/source_review) |
+| v3 保全导出源码 | [custody_exporter](joined587_v3/custody_exporter) |
 | 当前状态 | [CURRENT_STATUS.json](CURRENT_STATUS.json) |
 | 完整 582 项实际结果 | [full_image_exact_norm582_v1/ACTUAL_REPORT_ZH.md](full_image_exact_norm582_v1/ACTUAL_REPORT_ZH.md) |
 | 40 文件原始源码 | [full_image_exact_norm582_v1/source](full_image_exact_norm582_v1/source) |
@@ -21,6 +24,6 @@
 
 当前新增公开材料仅为源码、身份、聚合与去除 capability / nonce 的回执。完整实际矩阵、SQL 和整数细节存入私有证据包。生产采用、live tensor patch 和订单均为 0。
 
-研究与质量对照见 [hepta-private-ci 5adcddf7](https://github.com/TrillionniumFoundation/hepta-private-ci/commit/5adcddf7196430d5c3480a8863debe4ab08c276e)。
+研究与质量对照见 [hepta-private-ci 0d4efad4](https://github.com/TrillionniumFoundation/hepta-private-ci/commit/0d4efad44f374389c85fc7a1233e86a1bc2a6303)。
 
-完整独审私包已完成 Library 保管：12,441,745 B，SHA256 `d835bb854f8153f71ee4454e16fb8575b339a71723faf2f5f9da2cc27c17f7c7`。Root 对恢复到本地的整包再次核对 SHA；没有重跑原科学或独审。详见 [CUSTODY_COMPLETE.json](full_image_exact_norm582_v1/CUSTODY_COMPLETE.json)。target-word lowering 与同次 image join 的后续接口已做源码审查，尚未进入这里的实际计数。
+完整独审私包已完成 Library 保管：12,441,745 B，SHA256 `d835bb854f8153f71ee4454e16fb8575b339a71723faf2f5f9da2cc27c17f7c7`。Root 对恢复到本地的整包再次核对 SHA；没有重跑原科学或独审。详见 [CUSTODY_COMPLETE.json](full_image_exact_norm582_v1/CUSTODY_COMPLETE.json)。v3 target-word 与同次 image join 已另行实际完成 587 次 native，新增私包 13,671,012 B；其 Library 传输与独立保存件数值审计单独推进。

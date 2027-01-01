@@ -1,0 +1,86 @@
+{
+  "schema": "hepta.target-word.original-owner587.direct-audit-derivation.v1",
+  "method": "Pure V8 string extraction, unique insertion, UTF-8 SHA-256; no Python parsing/import or dynamic fixture.",
+  "original_file": {
+    "path": "upstream_fullnorm/source/bound_open_guard.py",
+    "bytes": 21680,
+    "sha256": "0af2984d3ff0a5bef8f47671a173c706347a6897928b0f84a04e3d4361a5b422"
+  },
+  "original_method": {
+    "name": "BoundOpenGuard.audit",
+    "bytes": 3943,
+    "sha256": "5d1cb90e64f009de7a540d990b34912885b0bbda92a94fd4b4d3a8a94eeeec8e",
+    "lines": 80
+  },
+  "new_file": {
+    "path": "source/owner587_guards.py",
+    "bytes": 5165,
+    "sha256": "c0a2c8f389fe00668ba9c04fe2c7a953ca91fab7e4e7d040613b0029bf9407cc"
+  },
+  "new_method": {
+    "name": "PairedOpenGuard.audit",
+    "bytes": 4328,
+    "sha256": "c50acbf9832bfe73306513790d57450f616e6278adc9bf7b7c3ef2355c1d9069",
+    "lines": 86
+  },
+  "insertion_after_exact_text": "        if str(p) in self.frozen:\n            return\n",
+  "sole_inserted_text": "        # Existing second-store/owner scope, after immutable-file precedence.\n        owner_files = {str(self.boundary.owner_db_path) + suffix\n                       for suffix in (\"\", \"-wal\", \"-shm\")}\n        if p.is_relative_to(self.boundary.parameter_root) or str(p) in owner_files:\n            self.audit_counts[\"explicit_second_store_or_owner_path_opens\"] += 1\n            return\n",
+  "removal_recovers_original_method_byte_for_byte": true,
+  "complete_method_diff": {
+    "path": "V3_AUDIT_METHOD.diff",
+    "bytes": 4556,
+    "sha256": "e18fc36ce598e0683cfbb8b1062f2e398ff9e0108967c8c6d6207f20b88dfff9"
+  },
+  "direct_registration": "sys.addaudithook(guard.audit)",
+  "caller_capture": "sys._getframe(1) in the registered method; no ancestor search",
+  "delegated_base_audit_calls": 0,
+  "unchanged_inherited_authentication_methods": [
+    "source_frame",
+    "authenticate_frame",
+    "source_open",
+    "artifact_read_frame",
+    "artifact_leaf_open",
+    "authenticate_artifact_frame"
+  ],
+  "external_global_names": {
+    "os": "import os",
+    "sys": "import sys",
+    "Path": "from pathlib import Path",
+    "require": "from bound_open_guard import require",
+    "directory_identity": "from bound_open_guard import directory_identity"
+  },
+  "builtin_names": [
+    "PermissionError",
+    "isinstance",
+    "str",
+    "bytes",
+    "len",
+    "int",
+    "any",
+    "bool",
+    "ValueError",
+    "BaseException",
+    "OSError"
+  ],
+  "added_relative_permissions": 0,
+  "new_allowed_roots": 0,
+  "new_source_or_artifact_files": 0,
+  "unchanged_mutable_scope": "Existing exact parameter_root subtree and owner_db_path plus -wal/-shm; absolute, canonical, after frozen-file precedence.",
+  "precedence": [
+    "socket rejection and non-open events",
+    "exact original artifact/source fd caller authentication",
+    "reject every other relative path",
+    "reject ambiguous task path spelling",
+    "reject every frozen-file or compiler-file write",
+    "unchanged outside-task runtime allowance",
+    "allow frozen-file readonly access",
+    "existing additional absolute parameter store / owner database allowance",
+    "unchanged output/service/directory/absent-pyc handling",
+    "reject unbound task file"
+  ],
+  "future_metadata_only_check": "Root stage parses every Python member and can compare this exact method derivation. No scientific gate is bypassed.",
+  "Python_AST_executed": false,
+  "guard_installed": false,
+  "SDK_imported": false,
+  "native_calls": 0
+}

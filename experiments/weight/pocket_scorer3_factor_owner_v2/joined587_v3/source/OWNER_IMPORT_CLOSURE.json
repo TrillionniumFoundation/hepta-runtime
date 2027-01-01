@@ -1,0 +1,308 @@
+{
+  "schema": "hepta.target-word.original-owner587.owner-import-closure.v2",
+  "scope": "Exact original task-local owner/FixedPlan modules; source reads only, no imports.",
+  "original_v1_owner_map_count": 6,
+  "v2_owner_map_count": 7,
+  "new_missing_file_count": 1,
+  "new_file": {
+    "path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/word_patch.py",
+    "relative_path": "source_bundle/upstream_runtime/word_patch.py",
+    "bytes": 2111,
+    "sha256": "6e08bb380f9a80b3be473ba3c8069eb3b270394e5c1afef182f5de45cc82d62a"
+  },
+  "input_binding_sha256": "b5c47132632d6005628d2ee559e8cad89ab9c016ba6f0556405cac2954e8cc0a",
+  "source_custody": "Original seven review blobs fetched from immutable IR tree fdcb2eb445d4cc736fa4073a9e25fe237900c7a1; word_patch from the original bound ROG path, full 2111 bytes/SHA checked. Peer independently read its copied_outputs descriptor.",
+  "modules": [
+    {
+      "module": "pocket_factor_owner",
+      "review_path": "review_sources/pocket_factor_owner.py",
+      "bytes": 11622,
+      "sha256": "79584b01d3db7a3bff75ea7cb95aa682bf96146ebd1a063a70c36bce38b07cba",
+      "task_module_imports": [
+        "owner_metadata_v2",
+        "native_owner_integration",
+        "pocket_scorer3_bytes"
+      ],
+      "literal_import_lines": [
+        {
+          "line": 7,
+          "text": "import json"
+        },
+        {
+          "line": 8,
+          "text": "from owner_metadata_v2 import OwnerRejected, wire"
+        },
+        {
+          "line": 9,
+          "text": "from native_owner_integration import (NativeControlledPagedF32Owner, VerifiedRejection,"
+        },
+        {
+          "line": 11,
+          "text": "from pocket_scorer3_bytes import ("
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/source/pocket_factor_owner.py"
+    },
+    {
+      "module": "leased_backend",
+      "review_path": "review_sources/leased_backend.py",
+      "bytes": 5828,
+      "sha256": "e024ac533997b710980238cebb40100cfa9d5291b4e4f9c9bef54773901eaa32",
+      "task_module_imports": [
+        "owner_metadata_v2",
+        "f32_page"
+      ],
+      "literal_import_lines": [
+        {
+          "line": 4,
+          "text": "from hashlib import sha256"
+        },
+        {
+          "line": 5,
+          "text": "import json"
+        },
+        {
+          "line": 6,
+          "text": "import time"
+        },
+        {
+          "line": 8,
+          "text": "from owner_metadata_v2 import OwnerRejected, wire"
+        },
+        {
+          "line": 9,
+          "text": "from f32_page import PAGE_WORDS, SCALAR"
+        },
+        {
+          "line": 14,
+          "text": "from hepta.hia_agent_store import AgentRejected"
+        },
+        {
+          "line": 57,
+          "text": "from hepta.hia_agent_buffers import validate_arguments"
+        },
+        {
+          "line": 58,
+          "text": "from hepta.hia_agent_runner import run_native_batch"
+        },
+        {
+          "line": 59,
+          "text": "from hepta.hia_agent_store import reject, uint64"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/leased_backend.py"
+    },
+    {
+      "module": "native_owner_integration",
+      "review_path": "review_sources/native_owner_integration.py",
+      "bytes": 28924,
+      "sha256": "032acec5bc22e55d044ff2dae9ad8100a76a56858533cfc92178723c8156c080",
+      "task_module_imports": [
+        "owner_metadata_v2",
+        "paged_owner"
+      ],
+      "literal_import_lines": [
+        {
+          "line": 7,
+          "text": "from __future__ import annotations"
+        },
+        {
+          "line": 8,
+          "text": "from dataclasses import dataclass"
+        },
+        {
+          "line": 9,
+          "text": "from hashlib import sha256"
+        },
+        {
+          "line": 10,
+          "text": "import json"
+        },
+        {
+          "line": 11,
+          "text": "from typing import Protocol"
+        },
+        {
+          "line": 12,
+          "text": "import owner_metadata_v2"
+        },
+        {
+          "line": 13,
+          "text": "from owner_metadata_v2 import OwnerRejected, wire"
+        },
+        {
+          "line": 14,
+          "text": "from paged_owner import PagedF32Owner"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/native_owner_integration.py"
+    },
+    {
+      "module": "paged_owner",
+      "review_path": "review_sources/paged_owner.py",
+      "bytes": 14606,
+      "sha256": "a1b9365e8e17bc9af6145a043555275b0fc7d843986015c567f78dee691a4c88",
+      "task_module_imports": [
+        "owner_metadata_v2",
+        "f32_page"
+      ],
+      "literal_import_lines": [
+        {
+          "line": 4,
+          "text": "from hashlib import sha256"
+        },
+        {
+          "line": 5,
+          "text": "import json"
+        },
+        {
+          "line": 6,
+          "text": "import math"
+        },
+        {
+          "line": 7,
+          "text": "import struct"
+        },
+        {
+          "line": 9,
+          "text": "from owner_metadata_v2 import SnapshotOwner, OwnerRejected, wire"
+        },
+        {
+          "line": 10,
+          "text": "from f32_page import PAGE_WORDS, MAX_WORDS, MAX_EDITS, TARGET, finite, pack"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/paged_owner.py"
+    },
+    {
+      "module": "owner_metadata_v2",
+      "review_path": "review_sources/owner_metadata_v2.py",
+      "bytes": 14832,
+      "sha256": "e3f669572517104e94051e6a5e5937ebbc78210f087914704e9cb6a68cc7d470",
+      "task_module_imports": [
+        "word_patch"
+      ],
+      "literal_import_lines": [
+        {
+          "line": 10,
+          "text": "from __future__ import annotations"
+        },
+        {
+          "line": 12,
+          "text": "from hashlib import sha256"
+        },
+        {
+          "line": 13,
+          "text": "import json"
+        },
+        {
+          "line": 14,
+          "text": "from pathlib import Path"
+        },
+        {
+          "line": 15,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 16,
+          "text": "import struct"
+        },
+        {
+          "line": 18,
+          "text": "from word_patch import MAX_EDITS, MAX_WORDS, TARGET, finite, pack"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/owner_metadata_v2.py"
+    },
+    {
+      "module": "f32_page",
+      "review_path": "review_sources/f32_page.py",
+      "bytes": 2358,
+      "sha256": "cc45110412e06358388fd82c5de55dc6fdd1481043bc22ca7d08398571c9e69f",
+      "task_module_imports": [],
+      "literal_import_lines": [
+        {
+          "line": 4,
+          "text": "import struct"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/f32_page.py"
+    },
+    {
+      "module": "word_patch",
+      "review_path": "review_sources/word_patch.py",
+      "bytes": 2111,
+      "sha256": "6e08bb380f9a80b3be473ba3c8069eb3b270394e5c1afef182f5de45cc82d62a",
+      "task_module_imports": [],
+      "literal_import_lines": [
+        {
+          "line": 4,
+          "text": "import struct"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/upstream_runtime/word_patch.py"
+    },
+    {
+      "module": "pocket_scorer3_bytes",
+      "review_path": "review_sources/pocket_scorer3_bytes.py",
+      "bytes": 13095,
+      "sha256": "a7ab341d5729644d7524a18ac3af7b46bf9a17a4aa579bcd103f58d457ca7a44",
+      "task_module_imports": [],
+      "literal_import_lines": [
+        {
+          "line": 4,
+          "text": "from dataclasses import dataclass, field"
+        },
+        {
+          "line": 5,
+          "text": "from hashlib import sha256"
+        },
+        {
+          "line": 6,
+          "text": "import json"
+        },
+        {
+          "line": 7,
+          "text": "import struct"
+        }
+      ],
+      "review_copy_is_execution_import_root": false,
+      "execution_path": "/home/qian-qi/HeptaRuntimeTasks/wsp-pocket768-binding-bd719729-20261231-v2/source_bundle/source/pocket_scorer3_bytes.py"
+    }
+  ],
+  "external_hepta_modules": [
+    "hepta.hia_agent_store",
+    "hepta.hia_agent_buffers",
+    "hepta.hia_agent_runner"
+  ],
+  "external_source_binding": "Original fixed329f 492-source closure and existing runtime/SDK guard are unchanged.",
+  "unmodified_original_norm_dynamic_imports": {
+    "package": "fullnorm582_original",
+    "files": [
+      "upstream_pocket/original_source/model.py",
+      "upstream_pocket/original_source/resident_model.py",
+      "upstream_pocket/original_source/integrity.py",
+      "upstream_pocket/original_source/tokenizer.py",
+      "upstream_pocket/bridge/deployed_oracles.py",
+      "upstream_pocket/bridge/act_contract.py",
+      "upstream_pocket/bridge/act_numeric.py"
+    ],
+    "resolution": "Unchanged original fullnorm_phase.original_modules with exact __file__ checks and bound source list; no new generic import path exception."
+  },
+  "new_AST_execution": false,
+  "original_AST_observed_before_executor_loss": true,
+  "method": "Before executor loss, stdlib AST enumerated the six original owner sources and parser; after loss, immutable raw texts and exact literal import lines were rechecked in V8. New v2 Python AST is pending Root remote source stage.",
+  "new_target_module_imports": 0,
+  "new_SDK_calls": 0,
+  "new_VM_calls": 0,
+  "new_native_calls": 0,
+  "import_root_source": "Only original_owner_paths recorded from the exact seven original basis descriptors; never basename lookup across the whole frozen table.",
+  "loaded_original_owner___file___equality_required": true
+}
