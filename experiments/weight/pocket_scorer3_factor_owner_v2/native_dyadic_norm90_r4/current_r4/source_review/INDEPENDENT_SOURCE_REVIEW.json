@@ -1,0 +1,265 @@
+{
+  "schema": "hepta.future-exact-norm.sdk-source-review.v1",
+  "revision": 4,
+  "reviewer": "independent hia_resume",
+  "review_pass": true,
+  "source_freeze_sha256": "e257e416c455da60f43fce9bd83ddd8862c766e53a6ad81df0ab9fbab916b82e",
+  "review_scope": "SOURCE_ONLY_R4_INCREMENTAL_PATH_ARTIFACT_AND_BOUND_OPEN_GUARD_WITH_FULL_BYTE_CLOSURE",
+  "source_review_supports_root_metadata_dispatch": true,
+  "metadata_execution_already_performed": false,
+  "scientific_execution_admitted": false,
+  "root_dispatch_required": true,
+  "source_repository": "TrillionniumFoundation/hepta-runtime",
+  "source_tree": "f638de8bd19a1d25d9c99464b41e7c1619c2f483",
+  "bindings": {
+    "source_freeze": {
+      "bytes": 16174,
+      "sha256": "e257e416c455da60f43fce9bd83ddd8862c766e53a6ad81df0ab9fbab916b82e",
+      "blob": "8cbc2306426f43f1bb4bd122a78a9cce2753f982"
+    },
+    "delivery_manifest": {
+      "bytes": 15831,
+      "sha256": "7e26274415d8866e2199c3f566e298d271503751005c1db207acc9fb43afe81e"
+    },
+    "previous_r3_source_freeze": {
+      "bytes": 11678,
+      "sha256": "7cf73cc8d8d87f19222a272024931cbdfb908605576168c0296acbc718d33856"
+    },
+    "previous_r3_actual_review": {
+      "bytes": 20319,
+      "sha256": "ea97a2fd2b703ad2112dbf110b27013d7195b6162f51b7b8bb19e27cf7875150",
+      "blob": "027f98699212df2fa43ffa7e590a7490a7e42f9b",
+      "tree": "e15e25497f86e0d36b76a2d6e2a57d8cae547d87"
+    },
+    "original_fixed_fixture": {
+      "bytes": 176479,
+      "sha256": "11d2668ac0aa1a3094ef1ecc61656bdd855ad66eecee69c758255ba34bbb247b"
+    },
+    "reviewer_static_check": {
+      "bytes": 4057,
+      "sha256": "9b70dcbff7e7235334a7f2361a52d8cf0b431f9495f7ea8c7e6fbf4d819ef094",
+      "status": "PASS",
+      "actual_local_exit_code": 0
+    },
+    "changed_source_remote_readback": [
+      {
+        "role": "freeze",
+        "blob": "8cbc2306426f43f1bb4bd122a78a9cce2753f982",
+        "bytes": 16174,
+        "sha256": "e257e416c455da60f43fce9bd83ddd8862c766e53a6ad81df0ab9fbab916b82e"
+      },
+      {
+        "role": "guard",
+        "blob": "fd6499db917384c4115ccc8c580bbe7d78a3b79d",
+        "bytes": 21680,
+        "sha256": "0af2984d3ff0a5bef8f47671a173c706347a6897928b0f84a04e3d4361a5b422"
+      },
+      {
+        "role": "phase",
+        "blob": "00bf3cb0d56965f0afea828c6ddb709f3cd227dd",
+        "bytes": 22245,
+        "sha256": "f15f270104e1e0e1c47a34f7b2de27c9bb9a68a02927dbcad8cbe27542b7c7ba"
+      },
+      {
+        "role": "common",
+        "blob": "9503936f3f83c2bcc2948b123de8131623016b04",
+        "bytes": 25707,
+        "sha256": "4b4fcc1e55707b94a09235d0f97381fd866b9216f95efc458052f702072804d9"
+      }
+    ],
+    "SDK": {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+      "original_compiler_freeze_sha256": "f5393ea9b18305606dde82af70cbd2310ddebb7edc012df7ae95c971b11e2aee",
+      "resource_supplement_sha256": "52874888062453912b66378f78dcf7616e5902632a72d2ccae0be86999849c33",
+      "store_source_sha256": "d51503beefbf043075deb7e626f1810b42d8842a51da21f4f71abddf1a3f0f9e",
+      "Session_source_sha256": "8662766865f7efbd97801bdf7037c3c253d7db4d0c80e640322737822bd159ce",
+      "catalog_sha256": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
+    }
+  },
+  "checks": [
+    {
+      "id": "source_and_delivery_identity",
+      "pass": true,
+      "facts": [
+        "88 source-freeze rows individually read and SHA/length checked; delivery manifest covers those rows plus SOURCE_FREEZE, with itself making 90 actual files.",
+        "The final immutable freeze and all three changed Python source blobs were independently fetched and hashed. No reliance on a stale copied r3 freeze.",
+        "Only bound_open_guard.py, norm90_common.py, norm90_phase.py change among five adapter sources. Worker and supervisor remain byte-identical."
+      ]
+    },
+    {
+      "id": "original_sdk_file_contract",
+      "pass": true,
+      "facts": [
+        "Original catalogue permits source.kind=path, absolute path string, expected_sha256 and integer max_bytes in [1,8388608]. Inline utf8 text retains its original 65536-character cap.",
+        "The adapter sends exact canonical length 26320 or 97914, requires its exact SHA and verifies returned byte_length, artifact digest and both false program/execution-authority flags.",
+        "Original service _hia_artifact invokes unchanged capture_path with the sole configured artifact root. The store/profile/parser/cap are not altered."
+      ]
+    },
+    {
+      "id": "same_workload_bytes_as_failed_r3",
+      "pass": true,
+      "facts": [
+        "Reviewer read the SHA-bound original r3 private archive and exact saved qualification SDK journal, without evaluating any target.",
+        "Both new canonical files are byte-for-byte equal to the original r3 hia_artifact utf8 request payloads, and JSON-equal to original saved pretty workloads.",
+        "This checks exact payload preservation independently of the r4 preparation routine. It does not regenerate an oracle or rerun fixtures."
+      ],
+      "original_archive_sha256": "ea4340c221d8c476f38bb3031c62f6229e5501e7ed4618185bcd8cc6229f3277",
+      "original_journal_sha256": "bee54f36d62e83ca03b6e0e8660680241c4ea350e3b49c82a8dd2f8907ce281f",
+      "canonical_files": [
+        {
+          "name": "page.WORKLOAD.canonical.json",
+          "bytes": 26320,
+          "sha256": "92e4f776e90403543b8ed70bd7e9c105a8a86cc39cebaa496bd64a866888850e",
+          "cases": 33
+        },
+        {
+          "name": "merge.WORKLOAD.canonical.json",
+          "bytes": 97914,
+          "sha256": "66a46c4616cd2aa526a9b0c1530ad1a05003bfc6571f6eccd7a1b1c47aa31171",
+          "cases": 57
+        }
+      ]
+    },
+    {
+      "id": "narrow_Session_adapter",
+      "pass": true,
+      "facts": [
+        "Each subject constructs its own FixedWorkloadSession; only content is the exact fixed workload object uses the path API. All other artifact calls use super().artifact.",
+        "One capture attempt per such instance; no automatic retry. Session.freeze receives that same workload object and preserves its original body.",
+        "Original import_program, verify, emit, encoding, evaluate, adopt, acquire and release implementations and inputs remain unchanged except the workload transport reference. Fresh slot/request prefix is r4."
+      ]
+    },
+    {
+      "id": "descriptor_relative_leaf_authentication",
+      "pass": true,
+      "facts": [
+        "New allowance applies only when the direct audited Python caller is exact stable_read from frozen 329f hia_agent_store, immediately called by exact capture_path.",
+        "Both frames must have their exact compiled code shape, original module namespace and function code identity; os, Path and posix.open are checked. Pinned store text is compiled only for code identity, not executed by the guard preparation.",
+        "Only two exact basenames are eligible. source_root is already in bound ancestor identities; capture roots must equal the original singleton tuple(source_root).",
+        "capture_path locals must identify the exact absolute target, one-component relative tuple, exact max_bytes, exactly one root descriptor and the same descriptor used by stable_read.",
+        "The root fd must be a directory of the bound dev/inode/type. The leaf must be the frozen regular file with unchanged dev/inode/size/mtime/ctime.",
+        "Flags are exact Linux read-only+CLOEXEC+NOFOLLOW+NONBLOCK; O_BINARY is zero on the declared Linux platform. Writes, additional relative components, other leaf names, wrong frames/fds or changed identities reject.",
+        "Original stable_read still checks regular-file bound and before/after identity, and original service independently checks actual bytes SHA. No original SDK resolver or os.open is monkeypatched."
+      ]
+    },
+    {
+      "id": "permission_and_threat_model_boundary",
+      "pass": true,
+      "facts": [
+        "No new artifact root, arbitrary relative-file permission or arbitrary relative-directory permission is introduced.",
+        "Original loader methods, general relative-path rejection, frozen-write rejection and final source/input hash verification remain.",
+        "This is a Python audit boundary for the pinned trusted interpreter/source and non-adversarial filesystem. It is not an OS syscall sandbox or a proof against arbitrary malicious runtime monkeypatching."
+      ]
+    },
+    {
+      "id": "metadata_side_effects",
+      "pass": true,
+      "facts": [
+        "New metadata phase creates a private service and uses actual ordinary SDK describe/read calls plus two hia_artifact path captures. It may create private SQL requests, immutable artifact records, profile objects and UUID/OS-entropy identifiers.",
+        "It must not create a subject context/candidate, emit/encoding compile, target VM/native case, or lease. Child subprocess/fork/system audit rejection remains active.",
+        "The original constructor may parse/verify its own discovery examples. Original loader text and new store text each undergo one Python compile-for-code-identity; no claim that all parsing or Python compilation is zero.",
+        "Only Root may dispatch the new metadata phase. Its actual path-capture success and authoritative terminal are prerequisites for later qualification; source review does not predict or manufacture them."
+      ]
+    },
+    {
+      "id": "scientific_body_and_oracle_scope",
+      "pass": true,
+      "facts": [
+        "All 23 original upstream exact-norm files and both r3 assembly files are byte-identical to r3.",
+        "AST of decode_hex, fixtures, workload, check_value and check_measurements is identical. No norm arithmetic, oracle, expected return code, case order or buffer policy changed.",
+        "Original 63 complete integer-output oracles remain separate from 19 null-output rejections requiring unchanged sentinel and discard, and 8 null-output cases requiring discard without a numeric scratch oracle.",
+        "Every case checks readbuf identity; all four saved VM/native observations must satisfy the fixed return/buffer policy. Same-artifact evaluate(built,built) alone is not independent arithmetic evidence.",
+        "The 90 fixed cases qualify only these implementation examples. They do not prove arbitrary-input machine refinement, 582 full-tensor calls, actual model-image custody or model quality."
+      ]
+    },
+    {
+      "id": "calls_and_historical_accounting",
+      "pass": true,
+      "new_success_plan": {
+        "unique_cases": 90,
+        "VM_cases": 180,
+        "native_entries": 180,
+        "reference_batches": 4,
+        "native_batches": 4,
+        "emit": 2,
+        "encoding_recompile": 2,
+        "compile_entries": 4,
+        "acquire": 2,
+        "release": 2,
+        "qualification_workload_path_capture": 2,
+        "metadata_workload_path_capture": 2
+      },
+      "facts": [
+        "Original warmup=0,repetitions=1 is unchanged. Baseline and candidate are independently executed even if both are the same built artifact.",
+        "Counters and real runner reports must agree. API calls and variable pagination are journaled rather than assumed constant.",
+        "Historical r3 remains FAILED_AFTER_PAGE_BEFORE_MERGE_CORE with 66 VM,66 native,2 compile,1 acquire/release. It is not relabeled successful or reused as r4 metadata.",
+        "A successful full r4 would make cumulative r3+r4 246 VM,246 native,6 compile,3 acquire/release, while unique fixtures remain 90. This is a declared plan, not an observed r4 result."
+      ]
+    },
+    {
+      "id": "resource_supervision_and_failure_custody",
+      "pass": true,
+      "facts": [
+        "Unchanged owner uses metadata45s/qualification240s absolute success budgets with fixed8s cleanup, actual provider bounds55s/250s,1CPU and1GiB task memory.",
+        "Worker CPU35/36 or220/221, worker AS4GiB, original child AS256MiB. Each subject context is at most180s and outer remaining allowance minus10s; native sub-budget10s. No budget increase or automatic retry.",
+        "Unchanged Popen registration signal mask, WNOWAIT unreaped-leader identity, one killpg cleanup and reap remain. SDK children use original separate process-group/PDEATHSIG mechanism.",
+        "Final log and total-evidence checks include manifest and terminal; real provider exit is required even if a terminal file was written.",
+        "Failures preserve entry/return journals, SQL and observed lower bounds. Unknown/missing returns do not become zero calls. Worker reaping alone does not establish all target grandchildren terminal."
+      ]
+    },
+    {
+      "id": "input_and_environment_admission",
+      "pass": true,
+      "facts": [
+        "Original492 compiler freeze,198resource supplement and marker remain exact; original92runtime-key-file basis plus separately bound GNU ld are required at actual runtime.",
+        "The 92 files are not claimed to be a full libc/libm/loader image proof. Actual installed SDK selectors must remain the declared direct route, not cleared or changed to bypass restrictions.",
+        "Fresh r4 source/config/run namespace and new Root admission are required. The same-source actual metadata is hash-bound and compared before qualification.",
+        "This source review does not read Pocket model arrays or consume any former four/ten target calls."
+      ]
+    },
+    {
+      "id": "reviewer_execution_boundary",
+      "pass": true,
+      "facts": [
+        "Local independent check read saved bytes and parsed10 Python ASTs (five new,five original). It did not import/execute target or SDK functions.",
+        "Canonical payload identity came from original saved journal text; reviewer made no fixture-hex conversion or norm computation.",
+        "No new H calls, compiler, VM, native, model, optimizer, tensor capture or scientific RNG was used by this review."
+      ]
+    }
+  ],
+  "nonblocking_documentation_clarifications": [
+    {
+      "file": "SOURCE_PROVENANCE.json",
+      "field": "source_only_scope",
+      "retained_value": "THIS_R3_REVISION",
+      "resolution": "Inherited textual label is stale. Explicit source_revision=4, source_read_scope=THIS_R4_PREPARATION, final freeze and all phase paths define r4. This review does not silently edit the frozen file."
+    },
+    {
+      "topic": "metadata is not side-effect-free",
+      "resolution": "Two ordinary artifact captures and private SQL/UUID activity are intentional metadata effects. Zero target compile/VM/native/lease must not be read as zero SDK work or zero entropy."
+    },
+    {
+      "topic": "case output null",
+      "resolution": "The19 unchanged sentinels remain null numeric oracles; the8 discard-only outputs are not promoted to full arithmetic oracles by VM/native agreement."
+    }
+  ],
+  "remaining_actual_gates": [
+    "Root-issued create-only r4 materialization, config and phase admission; verify exact source/input/runtime bytes.",
+    "Actual r4 metadata: two official path captures, completed result and authoritative provider exit0, exact closure postcheck and no forbidden target execution.",
+    "Separate Root-issued qualification admission bound to that actual r4 metadata and new full240s scope.",
+    "Full90 actual VM/native/compile/lease journals and all four per-case saved observations; source review is not actual success.",
+    "Independent saved-output/custody audit and private retention of raw capability-bearing SQL/artifact references before public projection."
+  ],
+  "new_H_calls": 0,
+  "new_SDK_imports": 0,
+  "new_SDK_API_calls": 0,
+  "new_subject_Core_parse_verify": 0,
+  "new_VM_calls": 0,
+  "new_native_calls": 0,
+  "new_compiler_calls": 0,
+  "new_model_calls": 0,
+  "new_norm_recomputations": 0,
+  "production_adoption_count": 0,
+  "conclusion": "PASS for the exact r4 source design and eligibility for Root's fresh metadata dispatch. No remaining source blocker found. Scientific execution and complete90 qualification remain unperformed and separately gated."
+}

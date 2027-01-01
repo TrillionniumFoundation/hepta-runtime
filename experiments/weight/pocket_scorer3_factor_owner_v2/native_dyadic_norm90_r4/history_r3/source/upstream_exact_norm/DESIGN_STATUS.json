@@ -1,0 +1,102 @@
+{
+  "schema": "hepta.wsp.future-exact-dyadic-norm.design-status.v1",
+  "scope": "FUTURE_ADMISSION_ONLY",
+  "implementation_status": "DESIGN_PINNED_IMPLEMENTATION_PENDING; earlier reference-file patch was aborted before dispatch",
+  "historical_r5_requalified": false,
+  "original_gate": "Original unmodified norm_report must still execute and pass; future legal domain is intersection with exact gate",
+  "source_bindings": {
+    "model": {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "blob": "a4a594f87f530191cb11487a26885a8178fc8845",
+      "sha256": "64bfa801f4d98c795f64d76fedea70c377b5b9225a26d73c426893e5338be29d"
+    },
+    "oracles": {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "blob": "5e61ecac8cbc52cfd1b0b1f0b4b80f5d500a6de0"
+    },
+    "HIA_commit": "329f2fa161091262ae6f24bff91256a66047e4f5"
+  },
+  "input_scope": {
+    "dtype": "complete immutable raw finite IEEE754 F32 words; actual merged F32 effective weights",
+    "parent_anchor": "original stored parent_effective, never current child recentering",
+    "shapes": {
+      "scorer.1": [
+        768,
+        768
+      ],
+      "scorer.3": [
+        1,
+        768
+      ],
+      "act_head.2": [
+        2,
+        256
+      ]
+    },
+    "words": 591104,
+    "unsupported": "factor norm, Q32 quantization, sparse denominator, ideal real B@A substitution"
+  },
+  "mathematics": {
+    "decode": "exp=0: I=sign*frac; 1<=exp<=254: I=sign*(2^23+frac)<<(exp-1); exp255 rejects; w=I*2^-149",
+    "I_bound": "|I|<2^277",
+    "difference_bound": "|delta I|<2^278",
+    "S_bound": "S=sum(delta I)^2<2^576",
+    "D_bound": "D=sum(parent I)^2<2^574; each layer D>0",
+    "thresholds": {
+      "per_layer": {
+        "binary64_hex": "3f747ae147ae147b",
+        "k": "5764607523034235",
+        "q": 60
+      },
+      "global": {
+        "binary64_hex": "3f647ae147ae147b",
+        "k": "5764607523034235",
+        "q": 61
+      }
+    },
+    "predicate": "S*2^(2q) <= D*k^2",
+    "left_bound": "<2^698",
+    "right_bound": "<2^680",
+    "aggregate_storage": "9 u64 limbs each S,D",
+    "compare_storage": "12 u64 limbs each side"
+  },
+  "planned_native": {
+    "schema": "hepta.hia.program.v9",
+    "page_words": 1024,
+    "max_pages": 578,
+    "page_algorithm": "For each finite pair add E^2 then P^2 to S, then subtract2EP if same sign else add2|EP|; D+=P^2. Each mantissa product is <2^48, doubled product<2^49; insert shifted term through9-limb carry/borrow.",
+    "same_sign_nonnegative": "Sprev+E^2+P^2>=2EP, so final subtraction cannot underflow",
+    "intermediate_bound": "Sprev+E^2+P^2<(4N-2)*2^554<2^576",
+    "no_mulhi_needed": "u64 wrapping add/sub + unsigned carry tests; comparison multiply via base2^32 digits so each product+digit+carry<=2^64-1",
+    "page_input_bytes_max": 8224,
+    "page_output_bytes": 160,
+    "merge_input_bytes_max": 92512,
+    "merge_output_bytes": 384,
+    "full_profile_planned_calls": {
+      "page": 578,
+      "per_layer_merge": 3,
+      "global_merge": 1,
+      "total": 582
+    },
+    "source_support": "existing exact registry u64 wrap/checked shifts/comparisons/select, buffer.u64.le, calls, branches/loops; no invented opcode",
+    "qualification": "future Core verification/build/actual borrowed ABI tests remain Root-only; finite Safe Core SMT profile does not cover these loops",
+    "native_executions": 0
+  },
+  "trust_boundary": "Authenticated owner must bind every page to full parent/candidate word streams and original gate execution; caller booleans/page sums are not provenance. Local arithmetic pass alone is not model admission.",
+  "tests_plan": {
+    "libraries": "stdlib only",
+    "private_arrays": 0,
+    "models": 0,
+    "H_calls": 0,
+    "native_calls": 0,
+    "fixtures": "finite scalar/small vectors; +/-0,subnormal,normal,maxfinite,NaN/Inf refusal; near-F32 threshold words; exact aggregate boundary explicitly not asserted F32-realizable",
+    "status": "NOT_RUN"
+  },
+  "not_closed": [
+    "nested F32 forward error",
+    "matmul/backend determinism or loaded-image identity",
+    "semantics of action/return",
+    "NDU quality",
+    "historical original legal domain"
+  ]
+}

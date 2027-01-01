@@ -1,0 +1,17 @@
+{
+  "schema": "hepta.future-exact-norm.static-review-finding.v1",
+  "source_tree": "2d81e972a1a419edb216fe6133f086854a03c84a",
+  "source_freeze_sha256": "ca8cef16c92b1befa4bf248721b98ebf8102cc060c5c2d124c729c142cb3b035",
+  "severity": "source_success_resource_gate_mismatch",
+  "status": "requires_versioned_local_fix_before_source_pass",
+  "component": "source/norm90_supervisor.py",
+  "evidence": "The total byte/file count checked during os.walk excludes EVIDENCE_MANIFEST.private.json and EXTERNAL_TERMINAL.private.json subsequently created; protocol describes final 128 MiB / 8192 files.",
+  "requested_fix": "Keep v1 unchanged and require a final successful total including these two records, within the same deadline and limits. Preserve failures without deleting their evidence.",
+  "review_scope": "static source, saved fixture schema, JSON and Python AST only",
+  "new_H_calls": 0,
+  "new_target_compile": 0,
+  "new_VM_cases": 0,
+  "new_native_calls": 0,
+  "new_norm_computations": 0,
+  "new_model_calls": 0
+}

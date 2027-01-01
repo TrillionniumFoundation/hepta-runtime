@@ -1,0 +1,138 @@
+{
+  "schema": "hepta.future-exact-norm.borrowed-export-declaration-patch.v1",
+  "revision": 3,
+  "previous_revision_tree": "12ef0217c88ae8e5c1c244d1cddb07ba7a2c8746",
+  "previous_source_freeze_sha256": "eac09c242d5ec1795d54883aeea7f5d59b08f63ace85d9c9e58040c2ab9b7761",
+  "reason": "public exports cannot carry resource descriptors",
+  "changes": [
+    {
+      "module": "page",
+      "function": "dyadic_norm_page_v1",
+      "original": {
+        "path": "upstream_exact_norm/generated_v1/dyadic_norm_page.hepta",
+        "bytes": 9877,
+        "sha256": "8dbb40abe17d013211461eaea98e9f403c31f219516374556a8e744ed1263d04"
+      },
+      "derived": {
+        "path": "declaration_r3/dyadic_norm_page.hepta",
+        "bytes": 9848,
+        "sha256": "78f49b62757bc8dd3d4c43d188ecb77aee22ac3b26f0130d9a7e840e18b8e68a"
+      },
+      "operation": "remove exactly the second line including its newline",
+      "removed_line": "exports(dyadic_norm_page_v1)",
+      "removed_bytes": 29,
+      "remaining_header_exact": true,
+      "function_body_bytes": 9783,
+      "function_body_sha256": "97b1d04b42a077534aceea07c08522d778459593a6a4f7f6079f4c998de02185",
+      "function_body_unchanged": true,
+      "foreign_buffer_export_manifest_unchanged": true
+    },
+    {
+      "module": "merge",
+      "function": "dyadic_norm_merge_v1",
+      "original": {
+        "path": "upstream_exact_norm/generated_v1/dyadic_norm_merge.hepta",
+        "bytes": 15898,
+        "sha256": "c3d8bf93d5b1623e85d20426ffef6152d8f7be2e4cca338e4077d05dc1aa93fc"
+      },
+      "derived": {
+        "path": "declaration_r3/dyadic_norm_merge.hepta",
+        "bytes": 15868,
+        "sha256": "cf9f524625f6781ab5f0a2b0130110817ef6f69af71dd847959e3edd6e90f2af"
+      },
+      "operation": "remove exactly the second line including its newline",
+      "removed_line": "exports(dyadic_norm_merge_v1)",
+      "removed_bytes": 30,
+      "remaining_header_exact": true,
+      "function_body_bytes": 15802,
+      "function_body_sha256": "c7b59c3f2643bdd3bb72ad8e5005a12ea7a462983a32f4a5541e73dbfceef706",
+      "function_body_unchanged": true,
+      "foreign_buffer_export_manifest_unchanged": true
+    }
+  ],
+  "official_source_bindings": [
+    {
+      "role": "successful F32 borrowed-buffer assembly",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "blob": "fc9663f1607621af12e386f5c5cb1a2a091e05e1",
+      "bytes": 15842,
+      "sha256": "566da7a3cd5362001e1e1d0bf5518a28bdade4b35489c97b6d9204a4a2caf49d",
+      "runtime_source_modified": false,
+      "full_raw_retrieved_and_hashed": true,
+      "relevant_contract_clauses_read": true
+    },
+    {
+      "role": "official optional scalar assembly exports",
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+      "blob": "b8f7d7f4e8bbc10a060df3535341f186cec9cdb2",
+      "bytes": 30239,
+      "sha256": "4ec7b84cca458b81436e0232608be4983d67a267173759804479f185dfcc1476",
+      "runtime_source_modified": false,
+      "full_raw_retrieved_and_hashed": true,
+      "relevant_contract_clauses_read": true
+    },
+    {
+      "role": "official separate borrowed-byte export manifest",
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+      "blob": "1c5e935b9544f824b1f589c36d34c8bf8a3aadce",
+      "bytes": 6602,
+      "sha256": "65393efd9d0fee950b45e06976f07c917e77843ad6ba151e39f20c763e54be39",
+      "runtime_source_modified": false,
+      "full_raw_retrieved_and_hashed": true,
+      "relevant_contract_clauses_read": true
+    },
+    {
+      "role": "official workload contract",
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+      "blob": "c169984efd8d75f1a5026bb06b3afb933b57e8ec",
+      "bytes": 30785,
+      "sha256": "ad9f7f2fbec25b7dbf38e0d32fd858951ae23b5c3dee46a3746822af735a725f",
+      "runtime_source_modified": false,
+      "full_raw_retrieved_and_hashed": true,
+      "relevant_contract_clauses_read": true
+    },
+    {
+      "role": "official service context-to-export binding",
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+      "blob": "b08b506ba8ddb2cdadba24597d446c55dcb52e9f",
+      "bytes": 243296,
+      "sha256": "14f626182dc44715b00cb706a48e9ece25ab54d93c146916ebbaf6988928c621",
+      "runtime_source_modified": false,
+      "full_raw_retrieved_and_hashed": true,
+      "relevant_contract_clauses_read": true
+    }
+  ],
+  "official_contract": {
+    "scalar_exports_must_not_contain_resource_descriptors": true,
+    "foreign_buffer_exports_are_a_distinct_opt_in_manifest": true,
+    "borrowed_byte_normalizer_requires_no_document_exports_key": true,
+    "assembly_no_exports_line_omits_exports_key": true,
+    "existing_workload_foreign_buffer_exports_preserved": true,
+    "entry_signatures_preserved": true
+  },
+  "unchanged": {
+    "all_23_original_files": true,
+    "all_90_original_cases": true,
+    "all_27_original_null_outputs": true,
+    "Core_function_bodies": true,
+    "original_SDK_compiler_verifier_profiles": true,
+    "scientific_counts_and_budgets": true,
+    "other_4_adapter_python_sources": true
+  },
+  "historical_Core_JSON_files": "Preserved byte-for-byte as original generation evidence; they retain the invalid public exports declaration and are NOT imported by r3.",
+  "old_generator": "Preserved byte-for-byte and NOT re-run; r3 is an explicitly derived declaration-only assembly adapter.",
+  "current_revision_execution": {
+    "Core_parse": 0,
+    "Core_verify": 0,
+    "compile": 0,
+    "VM": 0,
+    "native": 0,
+    "model": 0,
+    "H": 0
+  },
+  "qualification_claim": "Source-only interface repair; no assurance of later gates until the real fresh r3 metadata and qualification complete."
+}

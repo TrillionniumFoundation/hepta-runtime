@@ -1,0 +1,91 @@
+{
+  "schema": "hepta.norm90.r4-public-tool-observations.v1",
+  "projection": "explicit allowlist; original MCP objects in private custody; not original transport bytes",
+  "original_qualification": {
+    "job_id": "1a2d1511a16-5600-a89",
+    "state": "succeeded",
+    "exit_code": 0,
+    "output_complete": true,
+    "output_durable": true,
+    "terminal_publication_confirmed": true,
+    "timed_out": false
+  },
+  "earlier_preflight": {
+    "job_id": "1a2d14b9114-5600-a31",
+    "state": "failed",
+    "exit_code": 1,
+    "output_complete": true,
+    "output_durable": true,
+    "terminal_publication_confirmed": true,
+    "timed_out": false
+  },
+  "saved_custody": {
+    "job_id": "1a2d1556653-5600-ad1",
+    "state": "succeeded",
+    "exit_code": 0,
+    "output_complete": true,
+    "output_durable": true,
+    "terminal_publication_confirmed": true,
+    "timed_out": false
+  },
+  "custody_process": {
+    "host": "rog",
+    "executable": "/usr/bin/python3",
+    "args_prefix": [
+      "-I",
+      "-B",
+      "-c"
+    ],
+    "source_sha256": "c09ced0ca4706efd1abc3ba90d33be79ed85c53e0d6d14df45a1c6edcd742112",
+    "idempotency_key": "wsp-bd719729-norm90-r4-saved-custody-v1",
+    "request_digest": "c741829e26f7b127a1433017dcfe839dbdb39e7e117ed09add0b0f238dc2378d",
+    "timeout_seconds": 40,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 268435456,
+    "nice": 10
+  },
+  "archive": {
+    "bytes": 1410817,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/wsp-dyadic-norm90-bd719729-20261231-v4.custody-r4/NORM90_R4_METADATA_FAILED_PREFLIGHT_AND_COMPLETE_QUALIFICATION.private.zip",
+    "sha256": "31ad41c08a99361c47e48eed62dc96e58214a4691b1e1d29c7cf8c6e8f584408"
+  },
+  "custody_elapsed_before_receipt_fsync_seconds": 0.19645890300307656,
+  "original_files_postchecked": 266,
+  "original_input_writes": 0,
+  "SDK_constructed": 0,
+  "new_compile_VM_native_entries": 0,
+  "archive_byte_transport": {
+    "chunks": 22,
+    "bytes": 1410817,
+    "all_chunk_sha256_locally_verified": true,
+    "full_sha256": "31ad41c08a99361c47e48eed62dc96e58214a4691b1e1d29c7cf8c6e8f584408",
+    "immutable_version_pinned_for_all_chunks": true
+  },
+  "local_saved_reader_history": [
+    {
+      "revision": "v1",
+      "source_sha256": "9a9282e9a9553296518c41cb06f4567e9a46db94a20355b5dfeacd00caf00a4c",
+      "exit_code": 1,
+      "chunk_id": "5fad4b",
+      "wall_time_seconds": 0.286158276,
+      "output": "Traceback (most recent call last):\n  File \"/dev/shm/bd719729_wsp/norm90_r4_custody/INDEPENDENT_SAVED_AUDIT.py\", line 299, in <module>\n    need(src[\"expected_sha256\"]==sha(raw) and src[\"max_bytes\"]==len(raw)\n  File \"/dev/shm/bd719729_wsp/norm90_r4_custody/INDEPENDENT_SAVED_AUDIT.py\", line 16, in need\n    if not v:raise ValueError(m)\n             ^^^^^^^^^^^^^^^^^^^\nValueError: NORMAL_EXISTING_PROFILE_CAPTURE\n"
+    },
+    {
+      "revision": "v2",
+      "source_sha256": "1f9d618a70f1e7579f03a6c7640edf38e6d9fc629418780ce67f0c1922a93c7e",
+      "exit_code": 1,
+      "chunk_id": "b4833a",
+      "wall_time_seconds": 0.378820107,
+      "output": "Traceback (most recent call last):\n  File \"/dev/shm/bd719729_wsp/norm90_r4_custody/INDEPENDENT_SAVED_AUDIT.v2.py\", line 320, in <module>\n    \"earlier_preflight_failure\":{\"job_id\":f[\"job_id\"],\"state\":\"failed\",\"exit_code\":1,\"reason\":\"NEW_ROOT_SCOPE_ONLY\",\"wrong_metadata_execution_admitted\":False,\"new_attempt_metadata_execution_admitted\":True,\"source_unchanged\":True,\"phase_directory_absent_in_complete_custody\":True,\"target_count_basis\":\"frozen Boundary rejection before SDK construction/phase; no fabricated missing counters\",\"original_outer_result\":None,\"original_outer_all_target_children_known_terminal\":None,\"original_failed_scope_replayed_or_retired\":False,\"original_null_fields_unchanged\":True},\n                                          ~^^^^^^^^^^\nKeyError: 'job_id'\n"
+    },
+    {
+      "revision": "v3",
+      "source_sha256": "1c5b47dc5e8f896534b1a944fa0fcd20bd618b8a1663d084c878ec6e318264b8",
+      "exit_code": 0,
+      "chunk_id": "d1a6a2",
+      "wall_time_seconds": 0.914362885,
+      "output": "{\"VM_cases\": 180, \"bytes\": 50235, \"elapsed_seconds\": 0.7762089050011127, \"native_entries\": 180, \"new_targets\": 0, \"oracle_groups\": [63, 19, 8], \"review_pass\": true, \"sha256\": \"076d520882a438b1670326023410cb42a8ac71d32896a77ddb84d6bc92e7dd2f\"}\n"
+    }
+  ],
+  "private_lease_artifact_URIs_and_launch_nonces_published": false
+}

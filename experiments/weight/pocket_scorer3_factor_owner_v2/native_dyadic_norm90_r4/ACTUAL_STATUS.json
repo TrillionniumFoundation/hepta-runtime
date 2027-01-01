@@ -1,0 +1,147 @@
+{
+  "schema": "hepta.norm90.actual-publication.v1",
+  "status": "FIXED_90_KERNEL_QUALIFICATION_COMPLETE_INDEPENDENT_REVIEW_PASS",
+  "source_freeze_sha256": "e257e416c455da60f43fce9bd83ddd8862c766e53a6ad81df0ab9fbab916b82e",
+  "root_dispatch_phases": [
+    {
+      "name": "metadata",
+      "provider": {
+        "job_id": "1a2d147fc7b-5600-9ef",
+        "state": "succeeded",
+        "exit_code": 0,
+        "output_complete": true,
+        "output_durable": true,
+        "terminal_publication_confirmed": true,
+        "timed_out": false,
+        "cancelled": false,
+        "at_unix_ms": 1798807489653
+      }
+    },
+    {
+      "name": "qualification_first_rejected",
+      "provider": {
+        "job_id": "1a2d14b9114-5600-a31",
+        "state": "failed",
+        "exit_code": 1,
+        "output_complete": true,
+        "output_durable": true,
+        "terminal_publication_confirmed": true,
+        "timed_out": false,
+        "cancelled": false,
+        "at_unix_ms": 1798807720717
+      }
+    },
+    {
+      "name": "qualification_second_complete",
+      "provider": {
+        "job_id": "1a2d1511a16-5600-a89",
+        "state": "succeeded",
+        "exit_code": 0,
+        "output_complete": true,
+        "output_durable": true,
+        "terminal_publication_confirmed": true,
+        "timed_out": false,
+        "cancelled": false,
+        "at_unix_ms": 1798808107074
+      }
+    }
+  ],
+  "result": {
+    "bytes": 78089,
+    "member": "qualification/phase/RESULT.private.json",
+    "sha256": "58ca087c04128db7d7e98c3376f0f45a6e92ddd77bde8f987f4c2489e931ce37"
+  },
+  "actual_review": {
+    "bytes": 50235,
+    "sha256": "076d520882a438b1670326023410cb42a8ac71d32896a77ddb84d6bc92e7dd2f"
+  },
+  "physical_counts": {
+    "VM_batch_returns": 4,
+    "VM_cases": 180,
+    "active_leases": 0,
+    "compile_returns": 4,
+    "distinct_fixed_cases": 90,
+    "journal_rows": 114,
+    "native_batch_returns": 4,
+    "native_entries": 180,
+    "qualification_acquires": 2,
+    "qualification_constructor": 1,
+    "qualification_path_captures": 2,
+    "qualification_releases": 2,
+    "saved_observations_compared": 360,
+    "tool_calls": 40,
+    "unreturned_recorded_tool_calls": 0
+  },
+  "oracle_coverage": {
+    "discard_only_no_numeric_output_oracle": 8,
+    "full_integer_outputs": 63,
+    "full_or_unchanged_output_hash_matches": 328,
+    "oracles_regenerated": false,
+    "same_program_VM_native_agreement_not_independent_oracle": true,
+    "status_input_discard_only_observations": 32,
+    "unchanged_sentinel_plus_discard": 19
+  },
+  "earlier_preflight_failure": {
+    "exit_code": 1,
+    "job_id": "1a2d14b9114-5600-a31",
+    "new_attempt_metadata_execution_admitted": true,
+    "original_failed_scope_replayed_or_retired": false,
+    "original_null_fields_unchanged": true,
+    "original_outer_all_target_children_known_terminal": null,
+    "original_outer_result": null,
+    "phase_directory_absent_in_complete_custody": true,
+    "reason": "NEW_ROOT_SCOPE_ONLY",
+    "source_unchanged": true,
+    "state": "failed",
+    "target_count_basis": "frozen Boundary rejection before SDK construction/phase; no fabricated missing counters",
+    "wrong_metadata_execution_admitted": false
+  },
+  "source_input_unchanged": true,
+  "cumulative_r3_r4_target_counts": {
+    "compile_returns": 6,
+    "VM_cases": 246,
+    "native_entries": 246,
+    "lease_acquisitions": 3,
+    "lease_releases": 3,
+    "scope": "norm90 r3 and r4 target qualification only"
+  },
+  "scope": {
+    "Pocket_forward_or_norm_executed": false,
+    "complete_original_parent_image_custody_qualified": false,
+    "full_image582_executed": false,
+    "model_quality_or_NDU_or_profit_claimed": false,
+    "production_adoption_count": 0,
+    "universal_native_refinement_proved": false
+  },
+  "whole_A_actual_float_domain_qualified": false,
+  "same_image_582_executed": false,
+  "original_SDK_v3_unknown_history_unchanged": true,
+  "archive_bindings": [
+    {
+      "revision": "r2",
+      "bytes": 850180,
+      "sha256": "78c541dcc5dce5efba05eb98309044c6bbfde6db06b6f84a3a5dd5938fbab648",
+      "members": 169,
+      "library_file_id": "libfile_fde3_f-e41e113f11c08191b1d81623072e86b2_8da960a3c0b48191a74898256d846263"
+    },
+    {
+      "revision": "r3",
+      "bytes": 1038852,
+      "sha256": "ea4340c221d8c476f38bb3031c62f6229e5501e7ed4618185bcd8cc6229f3277",
+      "members": 207,
+      "library_file_id": "libfile_fde3_f-931ae565d68c819193b9c95711cbc0b3_8da960a3c0b48191a74898256d846263"
+    },
+    {
+      "revision": "r4",
+      "all_member_hashes_and_CRC_verified": true,
+      "bytes": 1410817,
+      "members": 269,
+      "non_atomic_independent_file_snapshot": true,
+      "original_bytes": 9044207,
+      "original_files": 266,
+      "private_not_for_public_Git": true,
+      "sha256": "31ad41c08a99361c47e48eed62dc96e58214a4691b1e1d29c7cf8c6e8f584408",
+      "library_file_id": "libfile_fde3_f-d4ba908d36c08191803f9367a0c547a4_8da960a3c0b48191a74898256d846263"
+    }
+  ]
+}

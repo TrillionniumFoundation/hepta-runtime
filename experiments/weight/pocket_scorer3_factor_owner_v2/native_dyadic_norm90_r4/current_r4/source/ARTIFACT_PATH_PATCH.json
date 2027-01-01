@@ -1,0 +1,98 @@
+{
+  "schema": "hepta.future-exact-norm.r4-path-artifact-patch.v1",
+  "source_only": true,
+  "previous_source_tree": "0231a46fa6982523b98df4aa269ec9b0d8da7f93",
+  "previous_source_freeze_sha256": "7cf73cc8d8d87f19222a272024931cbdfb908605576168c0296acbc718d33856",
+  "root_cause": {
+    "tool": "hia_artifact",
+    "code": "E_HIA_SCHEMA",
+    "phase": "admission",
+    "message": "arguments.source.text: string length is outside limits",
+    "source_kind": "utf8",
+    "source_text_bytes": 97914,
+    "source_content": "merge workload JSON, not assembly",
+    "request_SQL_state": "completed; returned rejection"
+  },
+  "official_input_contract": {
+    "sdk_commit": "329f2fa161091262ae6f24bff91256a66047e4f5",
+    "catalog_blob": "8a5c26f3af9f3a706c6f0bbb2cbff58db2271b0b",
+    "kind": "path",
+    "absolute_path_required": true,
+    "expected_sha256_required_for_this_adapter": true,
+    "max_bytes_exact_file_length": true,
+    "profile_max_bytes": 8388608
+  },
+  "canonical_workload_bindings": [
+    {
+      "path": "page.WORKLOAD.canonical.json",
+      "bytes": 26320,
+      "sha256": "92e4f776e90403543b8ed70bd7e9c105a8a86cc39cebaa496bd64a866888850e"
+    },
+    {
+      "path": "merge.WORKLOAD.canonical.json",
+      "bytes": 97914,
+      "sha256": "66a46c4616cd2aa526a9b0c1530ad1a05003bfc6571f6eccd7a1b1c47aa31171"
+    }
+  ],
+  "changed_adapter_sources": [
+    "source/norm90_phase.py",
+    "source/norm90_common.py",
+    "source/bound_open_guard.py"
+  ],
+  "unchanged_adapter_sources": [
+    "source/norm90_supervisor.py",
+    "source/norm90_worker.py"
+  ],
+  "unchanged_scientific_material": [
+    "declaration_r3/dyadic_norm_page.hepta",
+    "declaration_r3/dyadic_norm_merge.hepta",
+    "all 23 upstream_exact_norm files",
+    "all 90 ordered case inputs/expected states/output policies",
+    "official 492 SDK sources and 198 resources"
+  ],
+  "new_namespace": "wsp-dyadic-norm90-bd719729-20261231-v4",
+  "byte_transport_only": true,
+  "official_session_freeze_body_modified": false,
+  "official_artifact_roots_changed": false,
+  "audit_extension": {
+    "arbitrary_relative_open": false,
+    "verified_official_caller_code_and_namespace": true,
+    "actual_dir_fd_identity": true,
+    "only_two_frozen_top_level_leaf_files": true,
+    "original_bound_source_loader_still_enforced": true,
+    "OS_sandbox_claimed": false
+  },
+  "old_failure_status_changed": false,
+  "new_science_dispatched": false,
+  "cumulative_plan": {
+    "historical_r2": {
+      "VM": 0,
+      "native": 0,
+      "compile": 0
+    },
+    "historical_r3_confirmed": {
+      "VM": 66,
+      "native": 66,
+      "compile": 2,
+      "acquire": 1,
+      "release": 1
+    },
+    "new_r4_if_full_success": {
+      "VM": 180,
+      "native": 180,
+      "compile": 4,
+      "acquire": 2,
+      "release": 2
+    },
+    "combined_if_r4_success": {
+      "VM": 246,
+      "native": 246,
+      "compile": 6,
+      "acquire": 3,
+      "release": 3
+    },
+    "unique_cases": 90,
+    "historical_failure_status_unchanged": true,
+    "declared_plan_not_actual_r4_result": true
+  }
+}
