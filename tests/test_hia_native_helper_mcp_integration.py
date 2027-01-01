@@ -665,13 +665,14 @@ class SourceImportBindingTests(unittest.TestCase):
             **{name: sha256(raw).hexdigest() for name, raw in values.items()
                if not name.startswith("vendor/")},
         }
-        original_stat = Path.stat
+        original_lstat = Path.lstat
         observations = []
-        def observed_stat(path, *args, **kwargs):
+        def observed_lstat(path):
             if path == self.source:
-                observations.append(kwargs.get("follow_symlinks", True))
-            return original_stat(path, *args, **kwargs)
-        with mock.patch.object(Path, "stat", observed_stat):
+                # The observed public lstat operation explicitly does not follow links.
+                observations.append(False)
+            return original_lstat(path)
+        with mock.patch.object(Path, "lstat", observed_lstat):
             first = integration.source_import_inventory(self.repo)
             second = integration.source_import_inventory(self.repo)
         self.assertEqual(first, {"files": len(expected),

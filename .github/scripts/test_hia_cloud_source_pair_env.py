@@ -10,6 +10,8 @@ spec = importlib.util.spec_from_file_location("cloud_pair", ROOT / ".github/scri
 driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 BASE = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+# Complete pre-migration source retained by the full-history generation checkout.
+MIGRATION_EXPORTER_BLOB = "7ac1cf4b0d2a9118ade8cf45f39931422ae0cac6"
 class CloudEnvironmentTests(unittest.TestCase):
     def test_exact_observed_key_projection(self):
         given = {**BASE, "LD_LIBRARY_PATH": "/observed/library", "PKG_CONFIG_PATH": "/observed/pkg",
@@ -57,7 +59,7 @@ class CloudEnvironmentTests(unittest.TestCase):
 
     def test_arm_source_projection_preserves_complete_original_code(self):
         import ast
-        raw = (ROOT / driver.ARM_EXPORTER).read_bytes()
+        raw = driver.git(ROOT, "cat-file", "blob", MIGRATION_EXPORTER_BLOB)
         after = driver.project_arm_sources(raw)
         before_tree, after_tree = ast.parse(raw), ast.parse(after)
         def choices(tree):
@@ -69,7 +71,7 @@ class CloudEnvironmentTests(unittest.TestCase):
         added = prefix + ('    "' + driver.CORE + '",\n').encode()
         self.assertEqual(after.replace(added, prefix, 1), raw)
     def test_arm_source_projection_refuses_mutated_preimages(self):
-        raw = (ROOT / driver.ARM_EXPORTER).read_bytes()
+        raw = driver.git(ROOT, "cat-file", "blob", MIGRATION_EXPORTER_BLOB)
         cases = [raw + b"\n", raw.replace(driver.OLD_CORE.encode(), b"0"*40, 1),
                  driver.project_arm_sources(raw)]
         for changed in cases:
