@@ -8,6 +8,7 @@ It is not a cold/default/whole-product qualification or a target execution.
 """
 from __future__ import annotations
 import base64
+from contextlib import contextmanager
 from hashlib import sha256
 import importlib
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import threading
 import zlib
 
 HERE = Path(__file__).resolve().parent
@@ -283,6 +285,590 @@ class CurrentG3:
 def check_context(context):
     require(type(context) is CurrentG3, "actual independently admitted current-G3 context required")
     context.recheck()
+
+
+# Larger complete domains keep the original digest reader. No failed read or
+# native producer is retried with a different validation path.
+MAX_RETAINED_EVIDENCE_BYTES = 2 << 30
+
+
+class RetainedEvidenceBytes:
+    """Full rereads compared with bytes admitted during this construction."""
+
+    def __init__(self, original):
+        require(type(original) is EvidenceTree, "original complete evidence tree required")
+        original.recheck()
+        metadata = tuple(sorted(original.files.items()))
+        rows = []
+        for name, (identity, size, expected) in metadata:
+            item = original.selection.capture_file(original.root / name, size)
+            require(item.identity == identity and len(item.raw) == size and digest(item.raw) == expected,
+                    "original generation file bytes or custody changed: " + str(original.root / name))
+            require(type(item.identity) is tuple and len(item.identity) == 9
+                    and all(type(value) is int for value in item.identity),
+                    "immutable original physical identity required")
+            require(type(item.raw) is bytes, "immutable complete evidence bytes required")
+            rows.append((name, identity, size, expected, item.raw))
+        original.recheck()
+        self.original = original
+        self.source = (original.root, original.selection, metadata)
+        self.rows = tuple(rows)
+        self._bound = (self.original, self.source, self.rows)
+        self.parallel = self._parallel_bound = None
+        self.recheck()
+
+    def recheck(self):
+        require(self.original is self._bound[0] and self.source is self._bound[1]
+                and self.rows is self._bound[2]
+                and all(type(row) is tuple and len(row) == 5 and type(row[4]) is bytes
+                        for row in self.rows),
+                "retained evidence byte binding changed")
+        original = self.original
+        require((original.root, original.selection, tuple(sorted(original.files.items()))) == self.source,
+                "retained original evidence tree binding changed")
+        paths = original._paths()
+        require({path.relative_to(original.root).as_posix() for path in paths} == set(original.files),
+                "admitted generation evidence file inventory changed")
+        require(self.parallel is self._parallel_bound,
+                "retained evidence read owner changed")
+        if self.parallel is not None:
+            require(type(self.parallel) is CompleteEvidenceReadPool,
+                    "actual complete evidence read owner required")
+            self.parallel.recheck(self, paths)
+            return
+        retained = {name: (identity, size, expected, raw)
+                    for name, identity, size, expected, raw in self.rows}
+        # Preserve sorted failure order and the same complete capture_file read.
+        for path in paths:
+            identity, size, _expected, raw = retained[path.relative_to(original.root).as_posix()]
+            item = original.selection.capture_file(path, size)
+            require(item.identity == identity and len(item.raw) == size and item.raw == raw,
+                    "original generation file bytes or custody changed: " + str(path))
+
+
+
+class FrozenFileReadBatch:
+    """Keep every original frozen-file call, in its original sequence."""
+
+    def __init__(self, selection, captures):
+        require(type(captures) is tuple and captures,
+                "nonempty complete frozen-file sequence required")
+        kind = selection.FrozenFile
+        require(type(kind) is type and kind.__dataclass_params__.frozen is True,
+                "original immutable FrozenFile reader required")
+        rows = []
+        for item in captures:
+            require(type(item) is kind and type(item.raw) is bytes
+                    and type(item.identity) is tuple and len(item.identity) == 9
+                    and all(type(value) is int for value in item.identity),
+                    "complete immutable original frozen-file witness required")
+            rows.append((item, item.path, item.raw, item.identity))
+        self.selection, self.kind, self.rows = selection, kind, tuple(rows)
+        self.reader, self.capture_reader = kind.recheck, selection.capture_file
+        self.equality = kind.__eq__
+        require(all(type(function) is type(_read_complete_slice)
+                    for function in (self.reader, self.capture_reader, self.equality)),
+                "original complete frozen-file functions required")
+        self._bound = (self.selection, self.kind, self.rows, self.reader,
+                       self.reader.__code__, self.capture_reader, self.capture_reader.__code__,
+                       self.equality, self.equality.__code__)
+        self.parallel = self._parallel_bound = None
+        self.check_binding()
+
+    def check_binding(self, *, defer_witnesses=False):
+        require(type(defer_witnesses) is bool,
+                "explicit frozen-file binding refusal policy required")
+        require(self.selection is self._bound[0] and self.kind is self._bound[1]
+                and self.rows is self._bound[2] and self.reader is self._bound[3]
+                and self.reader.__code__ is self._bound[4]
+                and self.capture_reader is self._bound[5]
+                and self.capture_reader.__code__ is self._bound[6]
+                and self.equality is self._bound[7] and self.equality.__code__ is self._bound[8]
+                and self.selection.FrozenFile is self.kind
+                and self.kind.recheck is self.reader and self.kind.__eq__ is self.equality
+                and self.selection.capture_file is self.capture_reader
+                and self.reader.__globals__.get("capture_file") is self.capture_reader
+                and self.capture_reader.__globals__.get("FrozenFile") is self.kind,
+                "original frozen-file reader binding changed")
+        for position, (item, path, raw, identity) in enumerate(self.rows):
+            matches = (type(item) is self.kind and item.path is path and item.raw is raw
+                       and type(raw) is bytes and item.identity is identity
+                       and type(identity) is tuple and len(identity) == 9
+                       and all(type(value) is int for value in identity))
+            if not matches:
+                require(defer_witnesses, "original frozen-file witness binding changed")
+                # The parent keeps the first invalid witness's original position.
+                # Earlier complete reads retain their original refusal priority.
+                return position
+        return len(self.rows)
+
+    def recheck(self):
+        valid_prefix = self.check_binding(defer_witnesses=True)
+        require(valid_prefix > 0, "original frozen-file witness binding changed")
+        require(self.parallel is self._parallel_bound,
+                "original frozen-file read owner changed")
+        if self.parallel is None:
+            for position, (item, _path, _raw, _identity) in enumerate(self.rows):
+                require(position < valid_prefix, "original frozen-file witness binding changed")
+                self.reader(item)
+            return
+        require(type(self.parallel) is CompleteEvidenceReadPool,
+                "actual complete frozen-file read owner required")
+        self.parallel.recheck_frozen(self)
+
+
+def frozen_file_batches(captures, selection):
+    """Group only adjacent original files; never deduplicate or move a check."""
+    require(type(captures) is tuple, "complete ordered construction captures required")
+    result, batches, pending = [], [], []
+    def flush():
+        if pending:
+            batch = FrozenFileReadBatch(selection, tuple(pending))
+            batches.append(batch)
+            result.append(batch)
+            pending.clear()
+    for item in captures:
+        if type(item) is selection.FrozenFile:
+            pending.append(item)
+        else:
+            flush()
+            result.append(item)
+    flush()
+    return tuple(result), tuple(batches)
+
+_READ_WORKER_INPUTS = None
+_READ_SOURCE_INPUTS = None
+_READ_FROZEN_INPUTS = None
+
+
+def _initialize_complete_reads(inputs, source_inputs, parent, frozen_inputs=()):
+    global _READ_WORKER_INPUTS, _READ_SOURCE_INPUTS, _READ_FROZEN_INPUTS
+    require(os.getppid() == parent, "evidence reader has a different process owner")
+    _READ_WORKER_INPUTS = inputs
+    _READ_SOURCE_INPUTS = source_inputs
+    _READ_FROZEN_INPUTS = frozen_inputs
+
+
+def _read_complete_slice(index, indices):
+    root, selection, rows = _READ_WORKER_INPUTS[index]
+    count, size = 0, 0
+    for position in indices:
+        name, identity, expected_size, _expected_digest, raw = rows[position]
+        path = root / name
+        item = selection.capture_file(path, expected_size)
+        require(item.identity == identity and len(item.raw) == expected_size and item.raw == raw,
+                "original generation file bytes or custody changed: " + str(path))
+        count += 1
+        size += len(item.raw)
+    return index, indices, count, size
+
+
+def _read_complete_frozen_slice(index, indices):
+    reader, rows = _READ_FROZEN_INPUTS[index]
+    count, size = 0, 0
+    for position in indices:
+        item, _path, raw, _identity = rows[position]
+        # This is the original FrozenFile.recheck, including its complete
+        # capture_file read, nine physical fields, and exact original error.
+        reader(item)
+        count += 1
+        size += len(raw)
+    return index, indices, count, size
+
+
+def _read_complete_sources(rows, kind_reason, source_reason):
+    root, reader, _bindings = _READ_SOURCE_INPUTS
+    return tuple(reader(root, row, kind_reason, source_reason) for row in rows)
+
+
+class CompleteEvidenceReadPool:
+    """Process-owned fresh reads of immutable witnesses, with ordered failures.
+
+    Workers inherit only this construction's admitted immutable witnesses.
+    Every boundary still runs the original inventory and complete capture_file
+    reader. No context, compiler, native owner, receipt or compiled member is
+    admitted in a worker; only these independent read-only file checks run there.
+    """
+    def __init__(self, trees, workers, *, source_inputs=None, frozen_batches=()):
+        from concurrent.futures import ProcessPoolExecutor
+        import multiprocessing
+        require(type(workers) is int and 2 <= workers <= 4
+                and sys.platform == "linux" and threading.active_count() == 1,
+                "bounded single-owner Linux evidence readers required")
+        require(type(trees) is tuple and len(trees) == 2
+                and all(type(tree) is RetainedEvidenceBytes for tree in trees),
+                "two complete retained evidence domains required")
+        for tree in trees:
+            require(tree.parallel is None, "evidence tree already has a read owner")
+            tree.recheck()
+        self.owner = os.getpid(), threading.get_ident()
+        self.trees, self.workers = trees, workers
+        self.inputs = tuple((tree.original.root, tree.original.selection, tree.rows) for tree in trees)
+        self.readers = tuple((selection.capture_file, selection.capture_file.__code__)
+                             for _root, selection, _rows in self.inputs)
+        if source_inputs is not None:
+            require(type(source_inputs) is tuple and len(source_inputs) == 3
+                    and isinstance(source_inputs[0], Path) and source_inputs[0].is_absolute()
+                    and type(source_inputs[1]) is type(_read_complete_sources)
+                    and type(source_inputs[2]) is tuple
+                    and all(type(row) is tuple and len(row) == 3
+                            and type(row[1]) is type(_read_complete_sources)
+                            and row[1].__code__ is row[2] for row in source_inputs[2])
+                    and tuple(row[0] for row in source_inputs[2])
+                        == ('read_source_member', 'read_regular', 'require', 'identity'),
+                    "explicit complete compiler source reader binding required")
+        self.source_inputs = source_inputs
+        require(type(frozen_batches) is tuple
+                and all(type(batch) is FrozenFileReadBatch for batch in frozen_batches),
+                "closed original frozen-file batches required")
+        for batch in frozen_batches:
+            batch.check_binding()
+            require(batch.parallel is None and batch._parallel_bound is None,
+                    "original frozen-file batch already has a read owner")
+        self.frozen_batches = frozen_batches
+        self.frozen_inputs = tuple((batch.reader, batch.rows) for batch in frozen_batches)
+        self._bound = (self.owner, self.trees, self.workers, self.inputs, self.readers,
+                       self.source_inputs, self.frozen_batches, self.frozen_inputs)
+        self.closed, self.active, self.failed, self.started = False, False, False, False
+        self.executor = ProcessPoolExecutor(max_workers=workers,
+            mp_context=multiprocessing.get_context("fork"),
+            initializer=_initialize_complete_reads,
+            initargs=(self.inputs, self.source_inputs, os.getpid(), self.frozen_inputs))
+        self._executor = self.executor
+        for tree in trees:
+            tree.parallel = tree._parallel_bound = self
+        for batch in frozen_batches:
+            batch.parallel = batch._parallel_bound = self
+
+    def check_scope(self):
+        require(self.owner == self._bound[0] == (os.getpid(), threading.get_ident())
+                and self.trees is self._bound[1] and self.workers == self._bound[2]
+                and self.inputs is self._bound[3] and self.readers is self._bound[4]
+                and self.source_inputs is self._bound[5]
+                and self.frozen_batches is self._bound[6] and self.frozen_inputs is self._bound[7]
+                and self.executor is self._executor and not self.closed and not self.failed,
+                "complete evidence read pool is not live in its original owner")
+
+    def recheck(self, tree, paths):
+        self.check_scope()
+        require(not self.active, "complete evidence reads are already active")
+        indices = [index for index, item in enumerate(self.trees) if item is tree]
+        require(len(indices) == 1, "foreign complete evidence tree")
+        index = indices[0]
+        root, selection, rows = self.inputs[index]
+        reader, code = self.readers[index]
+        require(tree.original.root == root and tree.original.selection is selection
+                and tree.rows is rows and selection.capture_file is reader
+                and reader.__code__ is code and tree.parallel is self,
+                "complete evidence worker input binding changed")
+        positions = {row[0]: position for position, row in enumerate(rows)}
+        indices = tuple(positions[path.relative_to(root).as_posix()] for path in paths)
+        require(len(indices) == len(rows) and len(set(indices)) == len(rows),
+                "complete evidence reader inventory differs")
+        # Contiguous groups preserve the original first failing path, even when
+        # later readers finish first. Every submitted reader is collected.
+        count = len(rows)
+        groups = tuple((part * count // self.workers, (part + 1) * count // self.workers)
+                       for part in range(self.workers))
+        futures, first_error, submission_error = [], None, None
+        self.active = True
+        try:
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for start, stop in groups:
+                try:
+                    selected = indices[start:stop]
+                    futures.append((selected, self.executor.submit(_read_complete_slice, index, selected)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            for selected, future in futures:
+                try:
+                    result = future.result()
+                    require(result == (index, selected, len(selected),
+                            sum(rows[position][2] for position in selected)),
+                            "complete evidence worker did not read its exact domain")
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = submission_error
+            if first_error is not None:
+                raise first_error
+            self.check_scope()
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def recheck_frozen(self, batch):
+        self.check_scope()
+        require(not self.active, "complete frozen-file reads are already active")
+        indices = [index for index, item in enumerate(self.frozen_batches) if item is batch]
+        require(len(indices) == 1, "foreign original frozen-file batch")
+        index = indices[0]
+        reader, rows = self.frozen_inputs[index]
+        count = batch.check_binding(defer_witnesses=True)
+        require(count > 0, "original frozen-file witness binding changed")
+        require(batch.reader is reader and batch.rows is rows and batch.parallel is self,
+                "original frozen-file worker input binding changed")
+        # Forked workers may hold an older immutable object. Only the parent's
+        # currently bound prefix is dispatched; a later witness refusal is
+        # reported after every earlier original read and submitted result.
+        groups = tuple(tuple(range(part * count // self.workers,
+                                   (part + 1) * count // self.workers))
+                       for part in range(self.workers))
+        futures, first_error, submission_error = [], None, None
+        self.active = True
+        try:
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for selected in groups:
+                try:
+                    futures.append((selected, self.executor.submit(
+                        _read_complete_frozen_slice, index, selected)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            for selected, future in futures:
+                try:
+                    result = future.result()
+                    require(type(result) is tuple and len(result) == 4
+                            and type(result[0]) is int and result[0] == index
+                            and type(result[1]) is tuple and result[1] == selected
+                            and all(type(position) is int for position in result[1])
+                            and type(result[2]) is int and result[2] == len(selected)
+                            and type(result[3]) is int
+                            and result[3] == sum(len(rows[position][2]) for position in selected),
+                            "original frozen-file worker omitted or changed a complete read")
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = submission_error
+            if first_error is not None:
+                raise first_error
+            require(count == len(rows), "original frozen-file witness binding changed")
+            self.check_scope()
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def read_sources(self, root, rows, kind_reason, source_reason):
+        self.check_scope()
+        require(not self.active and self.source_inputs is not None,
+                "complete compiler source reads require an idle bound owner")
+        source_root, reader, bindings = self.source_inputs
+        require(root == source_root and type(rows) is tuple
+                and all(type(row) is bytes for row in rows)
+                and type(kind_reason) is str and type(source_reason) is str,
+                "complete compiler source read domain changed")
+        for name, function, code in bindings:
+            require(reader.__globals__.get(name) is function and function.__code__ is code,
+                    "complete compiler source reader execution changed")
+        require(reader is bindings[0][1], "complete compiler source reader changed")
+        groups = tuple(rows[part * len(rows) // self.workers:(part + 1) * len(rows) // self.workers]
+                       for part in range(self.workers))
+        futures, results, first_error, submission_error = [], [], None, None
+        self.active = True
+        try:
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for group in groups:
+                try:
+                    futures.append((len(group), self.executor.submit(
+                        _read_complete_sources, group, kind_reason, source_reason)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            for count, future in futures:
+                try:
+                    result = future.result()
+                    require(type(result) is tuple and len(result) == count,
+                            "complete compiler source worker omitted a member")
+                    results.extend(result)
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = submission_error
+            if first_error is not None:
+                raise first_error
+            self.check_scope()
+            return tuple(results)
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def close(self):
+        require(self.owner == (os.getpid(), threading.get_ident()),
+                "only the original owner may close evidence readers")
+        if self.closed:
+            return
+        self.closed = True
+        self.executor.shutdown(wait=True, cancel_futures=False)
+
+
+def retain_context_evidence(context):
+    captures = tuple(context.captures)
+    evidence = [item for item in captures if type(item) in (EvidenceTree, RetainedEvidenceBytes)]
+    originals = [item.original if type(item) is RetainedEvidenceBytes else item for item in evidence]
+    require(len(evidence) == 2 and {item.root for item in originals}
+            == {context.baseline, context.generations},
+            "the complete baseline and generation evidence trees are required")
+    total = sum(size for item in originals for _identity, size, _expected in item.files.values())
+    if total > MAX_RETAINED_EVIDENCE_BYTES:
+        require(all(type(item) is EvidenceTree for item in evidence),
+                "retained evidence memory policy changed")
+        return captures, ("complete-original-digest", total)
+    replacement = tuple(
+        RetainedEvidenceBytes(item.original if type(item) is RetainedEvidenceBytes else item)
+        if type(item) in (EvidenceTree, RetainedEvidenceBytes) else item
+        for item in captures)
+    return replacement, ("complete-reread-exact-bytes", total)
+
+
+class CurrentG3Session:
+    """One construction's admitted lineage; every request rereads its custody.
+
+    This object contains no compiled-member or PASS cache. Its process, thread,
+    output root and exact source tuple are bound once. Closing or failing a
+    request permanently revokes it; native owners remain separate processes.
+    """
+    def __init__(self, context, output_root):
+        check_context(context)
+        root = Path(output_root).resolve(strict=True)
+        require(root.is_dir() and not root.is_relative_to(context.root)
+                and not root.is_relative_to(HERE),
+                "private construction session root required")
+        self.context, self.output_root = context, root
+        self.owner = (os.getpid(), threading.get_ident())
+        self.inputs = (context.root, context.baseline, context.baseline_sha,
+                       context.generations, context.generations_sha)
+        self.modules = (context.observer, context.transport, context.selection,
+                        context.pipeline, context.chain, context.behavior)
+        # The original cold admission also validates this complete Core domain,
+        # which is larger than the explicit workspace/driver source snapshot.
+        self.cold = context.selection.capture_file(context.baseline / "seed/cold-report.json", 8 << 20)
+        self.cold_sources = json.dumps(document(self.cold.raw)["source_manifest"],
+                                      sort_keys=True, separators=(",", ":")).encode()
+        self.captures = context.captures
+        self.evidence_policy = ("original-admission-pending-retention",)
+        self._bound = (self.context, self.output_root, self.owner, self.inputs,
+                       self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
+        self.closed, self.active, self.failed = False, False, False
+        self.read_pool = self._read_pool_bound = None
+        # Execute every original session refusal before retaining any bytes.
+        self.recheck()
+        captures, policy = retain_context_evidence(context)
+        context.captures = captures
+        self.captures, self.evidence_policy = captures, policy
+        self._bound = (self.context, self.output_root, self.owner, self.inputs,
+                       self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
+        self.recheck()
+
+    def check_scope(self):
+        require((self.context, self.output_root, self.owner, self.inputs,
+                 self.modules, self.cold, self.cold_sources) == self._bound[:7]
+                and self.captures is self._bound[7] and self.evidence_policy is self._bound[8]
+                and self.context.captures is self.captures
+                and self.read_pool is self._read_pool_bound,
+                "current G3 construction session binding changed")
+        require(self.owner == (os.getpid(), threading.get_ident())
+                and not self.closed and not self.failed,
+                "current G3 construction session is not live in its original owner")
+
+    def enable_parallel_reads(self, workers, *, source_inputs=None):
+        self.check_scope()
+        require(type(workers) is int and 2 <= workers <= 4
+                and not self.active and self.read_pool is None,
+                "read workers require a fresh idle construction session")
+        trees = tuple(item for item in self.captures if type(item) is RetainedEvidenceBytes)
+        # The original size policy is selected before any read failure. Domains
+        # above the retention bound continue using their original digest reader.
+        if not trees:
+            require(self.evidence_policy[0] == "complete-original-digest",
+                    "complete original evidence policy required")
+            return
+        captures, batches = frozen_file_batches(self.captures, self.context.selection)
+        pool = CompleteEvidenceReadPool(trees, workers, source_inputs=source_inputs,
+                                        frozen_batches=batches)
+        self.read_pool = self._read_pool_bound = pool
+        self.context.captures = self.captures = captures
+        self._bound = (self.context, self.output_root, self.owner, self.inputs,
+                       self.modules, self.cold, self.cold_sources, self.captures, self.evidence_policy)
+
+    def recheck(self):
+        self.check_scope()
+        context = self.context
+        admitted = bootstrap(context.root, self.output_root)
+        require(admitted == (context.root, *self.modules),
+                "current G3 construction import or original budget selection changed")
+        check_context(context)
+        self.cold.recheck()
+        from tools.build_hia_json_preflight import current_sources
+        require(json.dumps(current_sources(), sort_keys=True, separators=(",", ":")).encode()
+                == self.cold_sources,
+                "cold qualification source identity does not match current source")
+
+    @contextmanager
+    def request(self):
+        self.check_scope()
+        require(not self.active, "current G3 construction request is already active")
+        self.active = True
+        try:
+            yield self
+            self.check_scope()
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def admit(self, compiler_root, baseline, baseline_sha, generations, generations_sha, output):
+        self.check_scope()
+        require(self.active, "current G3 construction request must own its session")
+        expected = (Path(compiler_root).resolve(strict=True),
+                    Path(baseline).resolve(strict=True), baseline_sha,
+                    Path(generations).resolve(strict=True), generations_sha)
+        require(expected == self.inputs, "current G3 construction request lineage differs")
+        output = Path(output).resolve(strict=True)
+        require(output != self.output_root and output.is_relative_to(self.output_root),
+                "current G3 construction request escaped its output root")
+        self.recheck()
+        return self.context
+
+    def close(self):
+        self.closed = True
+        if self.read_pool is not None:
+            pending = sys.exc_info()[1]
+            try:
+                self.read_pool.close()
+            except BaseException as error:
+                if pending is None:
+                    raise
+                pending.add_note("evidence reader shutdown also failed: " + repr(error))
+
+
+def current_context(compiler_root, baseline, baseline_sha, generations, generations_sha,
+                    output, session=None):
+    if session is None:
+        return CurrentG3(compiler_root, baseline, baseline_sha, generations, generations_sha, output)
+    require(type(session) is CurrentG3Session,
+            "actual current G3 construction session required")
+    return session.admit(compiler_root, baseline, baseline_sha, generations, generations_sha, output)
+
 
 def validate_child(observed, request, request_raw, observer):
     require(type(observed) is dict and observed["schema"] == CHILD_SCHEMA

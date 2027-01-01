@@ -130,7 +130,16 @@ def child(compiler_root, request_path, expected_sha):
         print(json.dumps({"status": status, "completed_native_calls": len(observations)}), flush=True)
 
 def run(compiler_root, baseline, baseline_sha, generations, generations_sha,
-        consumer_folder, consumer_sha, packer_folder, packer_sha, output):
+        consumer_folder, consumer_sha, packer_folder, packer_sha, output, *, session=None):
+    a = admission_module()
+    if session is None:
+        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, consumer_folder, consumer_sha, packer_folder, packer_sha, output)
+    a.require(type(session) is a.CurrentG3Session, "actual current G3 construction session required")
+    with session.request():
+        return _run(compiler_root, baseline, baseline_sha, generations, generations_sha, consumer_folder, consumer_sha, packer_folder, packer_sha, output, session=session)
+
+def _run(compiler_root, baseline, baseline_sha, generations, generations_sha,
+        consumer_folder, consumer_sha, packer_folder, packer_sha, output, *, session=None):
     started, parent_cpu = time.monotonic_ns(), time.process_time_ns()
     children_start = resource.getrusage(resource.RUSAGE_CHILDREN)
     a = admission_module()
@@ -139,7 +148,7 @@ def run(compiler_root, baseline, baseline_sha, generations, generations_sha,
             and output != HERE and HERE not in output.parents,
             "fresh source bridge evidence must be outside compiler and driver source directories")
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
-    context = a.CurrentG3(root, baseline, baseline_sha, generations, generations_sha, output)
+    context = a.current_context(root, baseline, baseline_sha, generations, generations_sha, output, session)
     observer, selection = context.observer, context.selection
     consumer_folder, packer_folder = consumer_folder.resolve(strict=True), packer_folder.resolve(strict=True)
     image, abi, consumer_captures = a.admit_consumer(context, consumer_folder, consumer_sha)
@@ -230,6 +239,7 @@ def run(compiler_root, baseline, baseline_sha, generations, generations_sha,
         child_user = child_end.ru_utime - children_start.ru_utime
         child_system = child_end.ru_stime - children_start.ru_stime
         report["complete_request_observation"] = {
+            "lineage_admission": ("fresh-complete" if session is None else "same-construction-full-recheck"),
             "scope": "run entry through current lineage/product admission and final physical reconciliation; excludes CLI startup",
             "wall_ns": time.monotonic_ns() - started, "parent_CPU_ns": parent_elapsed_cpu,
             "waited_children_user_seconds": child_user, "waited_children_system_seconds": child_system,
@@ -238,9 +248,7 @@ def run(compiler_root, baseline, baseline_sha, generations, generations_sha,
         observer.save(output / "bridge.json", observer.canonical(report))
     return report
 
-def main():
-    a = admission_module()
-    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, "isolated Python without bytecode writes required")
+def parse_arguments(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler-root", type=Path, required=True)
     parser.add_argument("--baseline", type=Path)
@@ -254,7 +262,28 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--child", type=Path)
     parser.add_argument("--request-sha256")
-    args = parser.parse_args()
+    return parser.parse_args(arguments)
+
+def run_in_session(session, arguments):
+    a = admission_module()
+    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode,
+              "isolated Python without bytecode writes required")
+    args = parse_arguments(arguments)
+    a.require(args.child is None and args.request_sha256 is None,
+              "construction session selects only the parent driver")
+    a.require(all(value is not None for value in (args.baseline, args.baseline_report_sha256, args.generations, args.generations_report_sha256,
+            args.consumer, args.consumer_report_sha256, args.packer, args.packer_report_sha256, args.output)),
+              "complete explicit construction request required")
+    result = run(args.compiler_root, args.baseline, args.baseline_report_sha256,
+        args.generations, args.generations_report_sha256, args.consumer, args.consumer_report_sha256,
+        args.packer, args.packer_report_sha256, args.output, session=session)
+    print(json.dumps({key: result[key] for key in ("status", "image_sha256", "image_bytes", "completed_native_calls", "classic_entry_offset")}, sort_keys=True), flush=True)
+    return result
+
+def main():
+    a = admission_module()
+    a.require(sys.flags.isolated == 1 and sys.dont_write_bytecode, "isolated Python without bytecode writes required")
+    args = parse_arguments()
     if args.child is not None:
         child(args.compiler_root, args.child, args.request_sha256)
     else:

@@ -237,6 +237,175 @@ class ProducerProgress:
             self.bytes += len(raw)
 
 
+class ProducerTiming:
+    """Best-effort caller observations, never a Worker or qualification clock.
+
+    A missing end remains unknown. Saturation or unsafe output stops only this
+    observer; it never retries a call, changes its result, or resets a deadline.
+    Only fixed labels are serialized, never arguments, responses or exceptions.
+    """
+
+    SCHEMA = "hepta.runtime.arm64-producer-timing.v1"
+    MAX_EVENTS = 4096
+    MAX_BYTES = 768 << 10
+    SCOPES = frozenset({"transport_open", "transport_close", "discovery", "tool", "rpc"})
+    TOOLS = frozenset({"none", "other", "initialize", "tools/list", "hia_describe",
+        "hia_read", "hia_artifact", "hia_context", "hia_candidate", "hia_verify", "hia_emit",
+        "process_status", "process_read", "process_observe_hia"})
+    STATUSES = frozenset({"completed", "accepted", "rejected", "unknown", "succeeded",
+                         "failed", "running", "queued", "cancelled", "not_applicable"})
+
+    def __init__(self, path, target, started, deadline_ns, *, clock=None):
+        self.path, self.target = Path(path), target
+        self.started, self.deadline_ns = started, deadline_ns
+        self.clock = time.monotonic_ns if clock is None else clock
+        self.events = self.bytes = self.calls = 0
+        self.lock = Lock()
+        self.enabled = False
+        try:
+            require(target in ("arm64-apple-macos13", "aarch64-linux-android")
+                    and type(started) is int and started >= 0
+                    and (deadline_ns is None or type(deadline_ns) is int), "timing identity")
+            create_file(self.path, b"")
+            self.identity = stamp(self.path.lstat())[:5]
+            self.enabled = True
+        except Exception:
+            # The separate diagnostic can be absent; original product guards
+            # and original failures remain authoritative.
+            pass
+
+    @classmethod
+    def tool(cls, value):
+        return value if type(value) is str and value in cls.TOOLS else "other"
+
+    @classmethod
+    def status(cls, value, scope):
+        if scope not in ("tool", "rpc"):
+            return "not_applicable"
+        if type(value) is dict:
+            if value.get("isError") is True:
+                return "unknown"
+            if type(value.get("structuredContent")) is dict:
+                value = value["structuredContent"]
+            status = value.get("status", value.get("state"))
+            if type(status) is str and status in cls.STATUSES:
+                return status
+        # Text-only, absent, malformed or future envelopes are not interpreted.
+        return "unknown"
+
+    def _row(self, event, now, **fields):
+        elapsed = now - self.started
+        require(type(now) is int and 0 <= elapsed < 1 << 64, "timing clock")
+        return {"schema": self.SCHEMA, "target": self.target, "sequence": self.events + 1,
+                "event": event, "elapsed_ns": str(elapsed), **fields}
+
+    def _write(self, row):
+        raw = wire(row)
+        require(self.events < self.MAX_EVENTS and self.bytes + len(raw) <= self.MAX_BYTES,
+                "timing bound")
+        before = self.path.lstat()
+        require(stamp(before)[:5] == self.identity and stat.S_ISREG(before.st_mode)
+                and before.st_uid == os.geteuid() and before.st_nlink == 1
+                and not before.st_mode & 0o022 and before.st_size == self.bytes,
+                "timing output changed")
+        descriptor = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW |
+                              os.O_CLOEXEC | os.O_NONBLOCK)
+        try:
+            require(stamp(os.fstat(descriptor)) == stamp(before), "timing output changed before write")
+            require(os.write(descriptor, raw) == len(raw), "timing write incomplete")
+        finally:
+            os.close(descriptor)
+        self.events += 1
+        self.bytes += len(raw)
+
+    def _append(self, row):
+        # Reserve a complete stop marker so finite saturation is visible even
+        # when the original owner later kills the producer.
+        if self.events >= self.MAX_EVENTS - 1 or self.bytes + len(wire(row)) + 512 > self.MAX_BYTES:
+            reason = "event_bound" if self.events >= self.MAX_EVENTS - 1 else "byte_bound"
+            self._write({key: row[key] for key in ("schema", "target", "sequence", "elapsed_ns")} |
+                        {"event": "stopped", "reason": reason})
+            self.enabled = False
+            return False
+        self._write(row)
+        return True
+
+    def begin(self, scope, tool, lane, parent):
+        if not self.enabled:
+            return None
+        try:
+            with self.lock:
+                if not self.enabled:
+                    return None
+                require(scope in self.SCOPES and type(lane) is int and 0 <= lane < LANES
+                        and type(parent) is int and 0 <= parent <= self.calls, "timing scope")
+                now = self.clock()
+                self.calls += 1
+                fields = {"call": self.calls, "parent": parent, "scope": scope,
+                          "tool": self.tool(tool), "lane": lane}
+                if self._append(self._row("start", now, **fields)):
+                    return fields, now
+        except Exception:
+            self.enabled = False
+        return None
+
+    def end(self, token, *, value=None, error=None):
+        if token is None or not self.enabled:
+            return
+        try:
+            with self.lock:
+                if not self.enabled:
+                    return
+                fields, start = token
+                now = self.clock()
+                require(type(now) is int and 0 <= now - start < 1 << 64, "timing duration")
+                state = ("unknown" if self.deadline_ns is None else
+                         "before" if now < self.deadline_ns else "at_or_after")
+                self._append(self._row("return" if error is None else "raise", now, **fields,
+                    duration_ns=str(now - start), deadline_state=state,
+                    status=self.status(value, fields["scope"]) if error is None else "unknown",
+                    error="none" if error is None else "timeout" if isinstance(error, TimeoutError) else "exception"))
+        except Exception:
+            self.enabled = False
+
+
+def observed_transport(base, timing, lane):
+    """Observe exact inherited invocations; preserve parameters and exception identity."""
+    class ObservedTransport(base):
+        def _observed(self, scope, tool, method, *args, **kwargs):
+            parent = getattr(self, "_producer_timing_parent", 0)
+            token = timing.begin(scope, tool, lane, parent)
+            self._producer_timing_parent = parent if token is None else token[0]["call"]
+            try:
+                result = method(*args, **kwargs)
+            except BaseException as error:
+                timing.end(token, error=error)
+                raise
+            else:
+                timing.end(token, value=result)
+                return result
+            finally:
+                self._producer_timing_parent = parent
+
+        def __init__(self, *args, **kwargs):
+            self._observed("transport_open", "none", super().__init__, *args, **kwargs)
+
+        def rpc(self, method, params, *, deadline=None):
+            tool = (params.get("name") if method == "tools/call" and type(params) is dict else method)
+            return self._observed("rpc", tool, super().rpc, method, params, deadline=deadline)
+
+        def call(self, tool, arguments):
+            return self._observed("tool", tool, super().call, tool, arguments)
+
+        def list_tools(self):
+            return self._observed("discovery", "none", super().list_tools)
+
+        def close(self):
+            return self._observed("transport_close", "none", super().close)
+
+    return ObservedTransport
+
+
 def put_bundle(root, name, raw):
     parts = PurePosixPath(name).parts
     require(parts and name == "/".join(parts) and not name.startswith("/")
@@ -1286,6 +1455,8 @@ def produce_target(argv):
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
     progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
+    timing = ProducerTiming(output / "timing.jsonl", request["selection"]["target"],
+                            progress.started, deadline_ns)
     progress.record("target_started")
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
@@ -1358,7 +1529,8 @@ def produce_target(argv):
                 "original lane Runtime configuration changed before opening or recovery")
         arguments, selected_environment = runtime_invocation(runtime, output, selected["config_path"],
             selected["config"], environment, observation)
-        return MCPStdio(arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
+        return observed_transport(MCPStdio, timing, index)(
+            arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
         progress.record("lane_started", lane=index)

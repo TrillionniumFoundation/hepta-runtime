@@ -272,7 +272,20 @@ fn parse_observation<'input, const BORROWED: bool>(
 	name: &OriginalName<'_>,
 ) -> Result<RecordObservation<'input>> {
 	if BORROWED {
+		#[cfg(not(hia_audit_codec_native))]
 		let record: RecordFields<BorrowedText<'input>> = serde_json::from_slice(bytes)?;
+		#[cfg(hia_audit_codec_native)]
+		let record = {
+			let native = super::super::record_native_codec::from_slice(bytes)?;
+			RecordFields {
+				request_id: BorrowedText(native.request_id),
+				owner: BorrowedText(native.owner),
+				tool_name: BorrowedText(native.tool_name),
+				state: native.state,
+				accepted_unix_ms: native.accepted_unix_ms,
+				elapsed_ms: native.elapsed_ms,
+			}
+		};
 		// This is the actual decoded JSON, not an expected ROW. Equality with
 		// the current canonical filename proves its identity domain; only then
 		// may its already decoded filename Id stand for this same observation.
@@ -289,7 +302,10 @@ fn parse_observation<'input, const BORROWED: bool>(
 	} else {
 		// Selected-page/cursor callers still deserialize the original String
 		// fields and receive an owned Record that outlives this read buffer.
+		#[cfg(not(hia_audit_codec_native))]
 		let record: Record = serde_json::from_slice(bytes)?;
+		#[cfg(hia_audit_codec_native)]
+		let record = super::super::record_native_codec::from_slice_owned(bytes)?;
 		if !valid_id(&record.request_id)
 			|| !valid_id(&record.owner)
 			|| !valid_tool(&record.tool_name)

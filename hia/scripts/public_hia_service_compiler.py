@@ -25,6 +25,15 @@ import types
 PROFILE = 'native/public_hia_service_compiler.json'
 BUILDER = 'scripts/public_hia_service_external.py'
 SELF = 'scripts/public_hia_service_compiler.py'
+CURRENT_1419_EXTERNAL = 'native/public_hia_service_current_1419_sources.json'
+CURRENT_1419_BUILDER = 'scripts/public_hia_service_external_1419.py'
+CURRENT_1419_SOURCE = {
+    'reviewed_source': '1419c7764ec2dbcb469ed55aa0055104289b3b2a',
+    'reviewed_source_tree': '85021805cc3e41da710240f8bab73e0318441852',
+    'retained_prefix': 'authoring/public_hia_service_current_1419',
+    'schema': 'hepta.runtime.public-hia-service-external-sources.v2',
+    'profile': 'current-core-twelve-tool-v1',
+}
 
 
 def require(value, reason):
@@ -72,6 +81,23 @@ def read_regular(path):
         return raw
     finally:
         os.close(descriptor)
+
+
+def read_source_member(root, row, kind_reason, source_reason):
+    metadata, raw_name = row.split(b'\t', 1)
+    mode, kind, blob = metadata.split()
+    require(kind == b'blob' and mode in (b'100644', b'100755'), kind_reason)
+    name = raw_name.decode('utf-8')
+    raw = read_regular(root / name)
+    require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
+            and bool((root / name).stat().st_mode & 0o111) == (mode == b'100755'),
+            source_reason + name)
+    return name, {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+
+
+def source_reader_binding():
+    return tuple((name, globals()[name], globals()[name].__code__)
+                 for name in ('read_source_member', 'read_regular', 'require', 'identity'))
 
 
 def write_json(path, value):
@@ -146,6 +172,21 @@ def selected_profile_path(runtime, name):
             and re.fullmatch(r'native/[a-z][a-z0-9_]{0,127}\.json', name) is not None,
             'compiler profile must be a named native source file')
     return Path(runtime) / name
+
+
+def selected_service_builder(runtime, external_sources):
+    """Select the separately named 1419 domain before any native construction."""
+    selected_profile_path(runtime, external_sources)
+    if external_sources != CURRENT_1419_EXTERNAL:
+        return BUILDER
+    path = selected_profile_path(runtime, external_sources)
+    raw = read_regular(path)
+    manifest = json.loads(raw, object_pairs_hook=unique)
+    require(type(manifest) is dict
+            and all(manifest.get(key) == value for key, value in CURRENT_1419_SOURCE.items()),
+            'explicit 1419 service source domain differs')
+    require(read_regular(path) == raw, 'selected service source changed during selection')
+    return CURRENT_1419_BUILDER
 
 
 class CurrentServiceCompiler:
@@ -257,22 +298,21 @@ class CurrentServiceCompiler:
                         contract_path, 'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json',
                         *(':(literal)' + name for name in closure))
         result = {}
-        for row in tree.split(b'\0'):
-            if not row:
-                continue
-            metadata, raw_name = row.split(b'\t', 1)
-            mode, kind, blob = metadata.split()
-            require(kind == b'blob' and mode in (b'100644', b'100755'), 'compiler source tree kind differs')
-            name = raw_name.decode('utf-8')
-            raw = read_regular(self.hepta / name)
-            require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
-                    and bool((self.hepta / name).stat().st_mode & 0o111) == (mode == b'100755'),
-                    'compiler physical source or mode differs from Git: ' + name)
-            result[name] = {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+        for name, member in self.read_source_rows(tree, 'compiler source tree kind differs',
+                'compiler physical source or mode differs from Git: '):
+            result[name] = member
         require(result and all(result.get(name, {}).get('sha256') == expected
                                for name, expected in closure.items()),
                 'complete current compiler contract source closure differs')
         return result
+
+    def read_source_rows(self, tree, kind_reason, source_reason):
+        rows = tuple(row for row in tree.split(b'\0') if row)
+        if hasattr(self, '_source_read_pool'):
+            require(self._source_read_pool is self._source_read_pool_bound,
+                    'compiler source read owner changed')
+            return self._source_read_pool.read_sources(self.hepta, rows, kind_reason, source_reason)
+        return tuple(read_source_member(self.hepta, row, kind_reason, source_reason) for row in rows)
 
     def loaded_sources(self):
         result = {}
@@ -349,7 +389,8 @@ def current_g3_module(runtime):
 def compiler_api():
     return types.SimpleNamespace(CurrentServiceCompiler=CurrentServiceCompiler,
         SourceBoundCompilerModules=SourceBoundCompilerModules, PROFILE=PROFILE,
-        selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json)
+        selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json,
+        read_source_member=read_source_member, source_reader_binding=source_reader_binding)
 
 
 def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree,
@@ -455,7 +496,11 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
     started = time.monotonic_ns()
     outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',
                'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}
+    compiler = None
     try:
+        builder_name = selected_service_builder(Path(runtime).absolute(), external_sources)
+        builder_path = Path(runtime).absolute() / builder_name
+        builder_raw = read_regular(builder_path)
         selected = json.loads(read_regular(selected_profile_path(Path(runtime).absolute(), compiler_profile)),
                               object_pairs_hook=unique)
         if selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':
@@ -469,9 +514,12 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
                     'legacy single-compiler profile cannot consume G3 lineage')
             compiler = CurrentServiceCompiler(
                 runtime, source, cold, output, compiler_profile=compiler_profile)
-        builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)
+        require(compiler.runtime / builder_name == builder_path, 'selected service builder root differs')
+        builder = load_module('hia_current_complete_service_builder', builder_path)
+        require(read_regular(builder_path) == builder_raw, 'selected service builder changed during loading')
         target, report = builder.build_service(compiler.runtime, compiler, output,
                                               external_sources=external_sources)
+        require(read_regular(builder_path) == builder_raw, 'selected service builder changed during construction')
         compiler._recheck()
         write_json(output / 'LOADED_COMPILER_SOURCES.json', compiler.loaded_sources())
         outcome.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', executable=str(target),
@@ -486,6 +534,8 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
         outcome['error'] = traceback.format_exc()
         raise
     finally:
+        if compiler is not None and selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':
+            compiler.close_session()
         outcome['elapsed_ns'] = time.monotonic_ns() - started
         write_json(output / 'RESULT.json', outcome)
 
@@ -503,6 +553,9 @@ def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_p
             'fresh current service compiler dependency output required')
     area.mkdir(mode=0o700)
     names = (SELF, BUILDER, compiler_profile)
+    builder_name = selected_service_builder(root, external_sources)
+    if builder_name != BUILDER:
+        names += (builder_name,)
     if external_sources != 'native/public_hia_service_external_sources.json':
         names += (external_sources,)
     if g3_baseline is not None:

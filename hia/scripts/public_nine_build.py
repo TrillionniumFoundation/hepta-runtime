@@ -812,375 +812,379 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     folder = output / name
     folder.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
-    members, images, processes = [], {}, []
-    for member, source, profile in MEMBERS:
-        reused = manifests is not None and member in manifests
-        manifest = Path(manifests[member]).resolve(strict=True) if reused else build.compile(
-            name + '-' + member.replace('_', '-'), root / 'native' / (source + '.hepta'),
-            standalone=None, buffer_profile=profile)
-        row, images[member] = checked_member(build, root, member, source, profile, manifest)
-        row['fresh_compile'] = not reused
-        members.append(row)
-    package = bellman_port_package.resolve(strict=True)
-    port_build = bellman_port_build.resolve(strict=True)
-    worker_build = bellman_worker_build.resolve(strict=True)
-    sys.path.insert(0, str(package / 'recipe'))
-    from qualify_port import source_evidence
-    from port_build_evidence import verify_build as verify_port_build
-    port_sources = source_evidence(package, PORT_PACKAGE_SHA256)
-    port_evidence = verify_port_build(port_build, package / 'source', worker_build, package / 'worker-source')
-    images['bellman_port'] = port_build / 'bellman-port-packed.elf'
-    component = json.loads((root / 'native/bellman_port_component.json').read_bytes())
-    port_bytes = images['bellman_port'].read_bytes()
-    if component['executable'] != {'bytes': len(port_bytes), 'sha256': sha(port_bytes)}:
-        raise ValueError('fixed Bellman capability differs')
-    authority_admission = None
-    if authority_image_profile is None:
-        authority_profile = json.loads((root / 'native/caller_owner_export_profile.json').read_bytes())
-        authority_names = ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader']
-        if len(authority_profile['members']) != 9:
-            raise ValueError('fixed authority profile member count differs')
-        for expected, authority_name in zip(authority_profile['members'], authority_names, strict=True):
-            actual = next(row for row in members if row['name'] == authority_name)
-            if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):
-                raise ValueError('fixed authority source/image identity differs: ' + authority_name)
-    else:
-        from public_current_authority_images import admit_members as admit_authority_members
-        authority_admission = admit_authority_members(root, build, authority_image_profile, members, images)
-    retained_helper = retained_build = None
-    if current_compiler is None:
-        read_images, read_build = build_prior_public_dependencies(
-            root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(
-                old, native, area, read_build_images, verify_public_base), verify_current_catalog)
-        images.update(read_images)
-        images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
-    else:
-        from public_retained_dependencies import build_retained_dependencies
-        retained_images, retained_helper, retained_build = build_retained_dependencies(root, hepta, output, folder,
-            include_service_helper=service_helper_image_profile is None)
-        if retained_build['source_binding_sha256'] != binding['manifest_sha256']:
-            raise ValueError('retained dependency source binding differs from the current graph')
-        images.update(retained_images)
-        read_build, catalog_build = retained_build['read'], retained_build['catalog']
-    service_g3 = {}
-    if service_g3_baseline is not None:
-        service_g3 = dict(service_g3_baseline=service_g3_baseline,
-                          service_g3_generations=service_g3_generations)
-    public_images, public_build = build_public_dependencies(
-        root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
-        service_compiler_profile=service_compiler_profile, service_external_sources=service_external_sources,
-        retained_helper=retained_helper, service_helper_image_profile=service_helper_image_profile,
-        **service_g3)
-    images.update(public_images)
-    host_images, host_build = build_host_processes_dependencies(root, build, folder)
-    images.update(host_images)
-    observation_images, observation_build = build_observation_dependencies(root, build, folder, images, members)
-    images.update(observation_images)
-    assembly = adapter_source(root, private_fixture=private_fixture,
-                              private_pump_fixture=private_pump_fixture,
-                              private_pump_trace=private_pump_trace,
-                              private_publication_trace=private_publication_trace)
-    write_new(folder / 'combined.S', assembly.encode())
+    import public_linux_elf_toolchain as elf_toolchain
+    with elf_toolchain.construction(root, folder, binding) as linker_evidence:
+        members, images, processes = [], {}, []
+        for member, source, profile in MEMBERS:
+            reused = manifests is not None and member in manifests
+            manifest = Path(manifests[member]).resolve(strict=True) if reused else build.compile(
+                name + '-' + member.replace('_', '-'), root / 'native' / (source + '.hepta'),
+                standalone=None, buffer_profile=profile)
+            row, images[member] = checked_member(build, root, member, source, profile, manifest)
+            row['fresh_compile'] = not reused
+            members.append(row)
+        package = bellman_port_package.resolve(strict=True)
+        port_build = bellman_port_build.resolve(strict=True)
+        worker_build = bellman_worker_build.resolve(strict=True)
+        sys.path.insert(0, str(package / 'recipe'))
+        from qualify_port import source_evidence
+        from port_build_evidence import verify_build as verify_port_build
+        port_sources = source_evidence(package, PORT_PACKAGE_SHA256)
+        port_evidence = verify_port_build(port_build, package / 'source', worker_build, package / 'worker-source')
+        images['bellman_port'] = port_build / 'bellman-port-packed.elf'
+        component = json.loads((root / 'native/bellman_port_component.json').read_bytes())
+        port_bytes = images['bellman_port'].read_bytes()
+        if component['executable'] != {'bytes': len(port_bytes), 'sha256': sha(port_bytes)}:
+            raise ValueError('fixed Bellman capability differs')
+        authority_admission = None
+        if authority_image_profile is None:
+            authority_profile = json.loads((root / 'native/caller_owner_export_profile.json').read_bytes())
+            authority_names = ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader']
+            if len(authority_profile['members']) != 9:
+                raise ValueError('fixed authority profile member count differs')
+            for expected, authority_name in zip(authority_profile['members'], authority_names, strict=True):
+                actual = next(row for row in members if row['name'] == authority_name)
+                if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):
+                    raise ValueError('fixed authority source/image identity differs: ' + authority_name)
+        else:
+            from public_current_authority_images import admit_members as admit_authority_members
+            authority_admission = admit_authority_members(root, build, authority_image_profile, members, images)
+        retained_helper = retained_build = None
+        if current_compiler is None:
+            read_images, read_build = build_prior_public_dependencies(
+                root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(
+                    old, native, area, read_build_images, verify_public_base), verify_current_catalog)
+            images.update(read_images)
+            images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
+        else:
+            from public_retained_dependencies import build_retained_dependencies
+            retained_images, retained_helper, retained_build = build_retained_dependencies(root, hepta, output, folder,
+                include_service_helper=service_helper_image_profile is None)
+            if retained_build['source_binding_sha256'] != binding['manifest_sha256']:
+                raise ValueError('retained dependency source binding differs from the current graph')
+            images.update(retained_images)
+            read_build, catalog_build = retained_build['read'], retained_build['catalog']
+        service_g3 = {}
+        if service_g3_baseline is not None:
+            service_g3 = dict(service_g3_baseline=service_g3_baseline,
+                              service_g3_generations=service_g3_generations)
+        public_images, public_build = build_public_dependencies(
+            root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
+            service_compiler_profile=service_compiler_profile, service_external_sources=service_external_sources,
+            retained_helper=retained_helper, service_helper_image_profile=service_helper_image_profile,
+            **service_g3)
+        images.update(public_images)
+        host_images, host_build = build_host_processes_dependencies(root, build, folder)
+        images.update(host_images)
+        observation_images, observation_build = build_observation_dependencies(root, build, folder, images, members)
+        images.update(observation_images)
+        assembly = adapter_source(root, private_fixture=private_fixture,
+                                  private_pump_fixture=private_pump_fixture,
+                                  private_pump_trace=private_pump_trace,
+                                  private_publication_trace=private_publication_trace)
+        write_new(folder / 'combined.S', assembly.encode())
 
-    def execute(out, label, command, timeout):
-        before = time.monotonic()
-        timed = False
-        with (out / (label + '.stdout')).open('xb') as stdout, (out / (label + '.stderr')).open('xb') as stderr:
-            try:
-                process = subprocess.run(command, cwd=root, stdout=stdout, stderr=stderr, timeout=timeout)
-                code = process.returncode
-            except subprocess.TimeoutExpired:
-                code, timed = None, True
-        receipt = {'name': label, 'command': command, 'cwd': str(root),
-                   'timeout_seconds': timeout, 'elapsed_seconds': time.monotonic() - before,
-                   'exit_code': code, 'timed_out': timed}
-        for stream in ('stdout', 'stderr'):
-            data = (out / (label + '.' + stream)).read_bytes()
-            receipt[stream] = {'bytes': len(data), 'sha256': sha(data)}
-        write_new(out / (label + '.process.json'), json_bytes(receipt))
-        if code != 0 or timed:
-            raise RuntimeError(label + ' failed; full streams were retained')
-        return receipt
+        def execute(out, label, command, timeout):
+            before = time.monotonic()
+            timed = False
+            with (out / (label + '.stdout')).open('xb') as stdout, (out / (label + '.stderr')).open('xb') as stderr:
+                try:
+                    process = subprocess.run(command, cwd=root, stdout=stdout, stderr=stderr, timeout=timeout)
+                    code = process.returncode
+                except subprocess.TimeoutExpired:
+                    code, timed = None, True
+            receipt = {'name': label, 'command': command, 'cwd': str(root),
+                       'timeout_seconds': timeout, 'elapsed_seconds': time.monotonic() - before,
+                       'exit_code': code, 'timed_out': timed}
+            for stream in ('stdout', 'stderr'):
+                data = (out / (label + '.' + stream)).read_bytes()
+                receipt[stream] = {'bytes': len(data), 'sha256': sha(data)}
+            write_new(out / (label + '.process.json'), json_bytes(receipt))
+            if code != 0 or timed:
+                raise RuntimeError(label + ' failed; full streams were retained')
+            return receipt
 
-    processes.append(execute(folder, 'assemble', ['as', '--64', '-o', str(folder / 'bridge.o'), str(folder / 'combined.S')], 60))
-    configuration = {symbol: images[member] for symbol, member in zip(CONFIG_SYMBOLS, CONFIG)}
-    configuration.update({name: images[name] for name in FENCE})
-    configuration.update(text_publication_body=images['publisher_body'],
-                         text_publication_codec=images['rf_sha'],
-                         text_publication_errno=images['publisher_errno'],
-                         publication_worker_pool=images['publisher_worker'])
-    configuration.update(jobs_audit_owner=images['jobs_audit'],
-                         jobs_audit_namespace=images['jobs_audit_namespace'],
-                         jobs_audit_canonical=images['jobs_audit_canonical'],
-                         jobs_audit_sha=images['rf_sha'],
-                         jobs_audit_errno=images['publisher_errno'],
-                         hia_config_digest=images['hia_config_digest'],
-                         hia_service_image=images['hia_service_image'])
-    extra = {slot: images[member] for slot, member in enumerate(EXTRA) if member is not None}
-    extra[57] = images['bellman_port']
-    view_images = {member: images[member] for member in VIEW}
-    physical = {}
-    for slot, image in extra.items():
-        physical.setdefault(image, []).append('grow_image_' + str(slot))
-    physical.setdefault(images['hia_service_image'], []).append('embedded_hia_service')
-    for member, source, profile in MEMBERS:
-        physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 166
-        or list(physical)[-5:] != [images[name] for name in FENCE]):
-        raise ValueError('fixed public graph physical images or fence signal range differ')
-    paired_audit = verify_paired_native_build(root, build, images, members, public_build,
-                                             service_compiler_profile=service_compiler_profile)
-    physical = extend_observation_physical(physical, images, FENCE, observation_build)
-    recheck_observation_dependencies(build, observation_build)
-    if authority_image_profile is not None:
-        if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:
-            raise ValueError('current authority physical products changed before public packing')
-    selected_pack = pack_observation
-    elf, link, packed, steps = selected_pack(folder, build, physical, configuration, extra,
-                                    view_images, VIEW, execute, root,
-                                    create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],
-                                    body_images=[images[n] for n in ('tb_body','lc_read','key','tb_lock','tb_edit','tb_match','tb_history','tb_atomic','cache','tb_render','tb_unlink','view_error')],
-                                    authority_images=[images[n] for n in ('authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader')],
-                                    batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],
-                                    extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')],
-                                    observation_build=observation_build)
-    processes.extend(steps)
-    if authority_image_profile is not None:
-        if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:
-            raise ValueError('current authority physical products changed during public packing')
-    if verify_paired_native_build(root, build, images, members, public_build,
-                                  service_compiler_profile=service_compiler_profile) != paired_audit:
-        raise ValueError('paired physical native construction changed during public packing')
-    binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')
-    write_new(binary, elf, 0o500)
-    processes.append(execute(folder, 'readelf', ['readelf', '-lW', str(binary)], 30))
-    headers = (folder / 'readelf.stdout').read_bytes()
-    if b'INTERP' in headers or b'RWE' in headers or b'GNU_STACK' not in headers:
-        raise ValueError('public executable segment permissions differ')
-    build._recheck()
-    if source_check(root) != binding:
-        raise ValueError('source closure changed during the actual build')
-    for member, source, profile in MEMBERS:
-        old = next(row for row in members if row['name'] == member)
-        row, _ = checked_member(build, root, member, source, profile, Path(old['manifest']))
-        if any(old[key] != value for key, value in row.items()):
-            raise ValueError('public member changed during link')
-    manifest = folder / 'manifest.json'
-    result = {'schema': 'hepta.runtime.public-task-batch-extract-build.v1', 'status': 'PASS',
-              'members': members, 'physical_images': len(physical),
-              'runtime_hia_images': (len(MEMBERS) + 8 + read_build['runtime_hia_image_instances']
-                  + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']
-                  + host_build['runtime_hia_image_instances'] + observation_build['runtime_hia_image_instances']),
-              'public_hia_service_dependencies': public_build,
-              'host_processes_dependencies': host_build,
-              'process_observation_dependencies': observation_build,
-              'process_observation_selectors': [42,43], 'process_observation_globals': [142,143],
-              'process_wait_selector': 45, 'process_wait_shared_gateway': 142,
-              'process_wait_source_registered': True, 'process_wait_public_qualified': False,
-              'process_observation_process_image_entries': 57,
-              'process_observation_public_source_registered': True,
-              'process_observation_public_qualified': False,
-              'process_observation_pending_kind': 9, 'process_observation_node_wait_kind': 13,
-              'process_observation_pending_node_span': [4416,4728],
-              'process_observation_process_cell_offset': 28720,
-              'host_processes_public_selector': 44,
-              'host_processes_globals': [126,127,135,136,137,138,139,140,141],
-              'host_processes_gateway_children': [135,11,136,127,138],
-              'host_processes_result_children': [81,10,140,139],
-              'host_processes_pending_edges': [[18,126],[126,127]],
-              'host_processes_public_source_registered': True,
-              'host_processes_public_qualified': False,
-              'host_processes_current_unix_master_qualified': False,
-              'paired_audit_construction': paired_audit,
-              'paired_audit_native_execution_qualified': False,
-              'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
-              'service_status_public_selector': 40, 'service_status_globals': list(range(120,126)),
-              'process_list_public_selector': 41, 'process_list_globals': list(range(128,135)),
-              'process_list_gateway_children': [130,11,129],
-              'process_list_pending_edges': [[18,128],[128,129]],
-              'process_list_public_source_registered': True, 'process_list_public_qualified': False,
-              'public_hia_service_source_registered': True, 'public_hia_service_qualified': False,
-              'darwin_service_qualified': False, 'arm64_service_native_qualified': False,
-              'public_io_dependencies': read_build,
-              'public_read_dependencies': read_build['read'],
-              'public_catalog_dependency': catalog_build,
-              'catalog_member_image_retained_inside_composite': True,
-              'packed_capabilities': {'57': {'sources': port_sources, 'build': port_evidence,
-                  'package': str(package), 'build_root': str(port_build),
-                  'worker_build_root': str(worker_build), 'runtime_hia_images': 8,
-                  'elf_bytes': len(port_bytes), 'elf_sha256': sha(port_bytes)}},
-              'task_registry_slot': 58, 'task_registry_operation15_integrated': not private_fixture,
-              'task_event_pump_integrated': not private_fixture, 'task_event_pump_qualified': False,
-              'private_task_pump_fixture': private_pump_fixture,
-              'fixed_journal_fd': 3 if private_pump_fixture else None,
-              'private_task_pump_trace': private_pump_trace,
-              'fixed_host_trace_fd': 4 if private_pump_trace else None,
-              'journal_fd_caller_owned': private_pump_fixture,
-              'ordinary_notification_drops_handler_future': False,
-              'async_eof_policy_owner': None if private_fixture else 58, 'historical_shutdown53_retained': True,
-              **compiler_report(build, compiler_bootstrap),
-              'source_root': str(root), 'build_root': str(output.resolve()), 'manifest_path': str(manifest.resolve()),
-              'elf': binary.name, 'elf_sha256': sha(elf), 'elf_bytes': len(elf),
-              'source_binding': binding, 'boundary_sources': {path: binding['files'][path]['sha256'] for path in [BASE, *(FIXTURE_BOUNDARIES if private_fixture else [TRANSPORT]), *(name for name in BOUNDARIES if not private_fixture or not name.startswith('scripts/runtime_mcp_task_'))]},
-              'assembled_source_sha256': sha(assembly.encode()), 'object_sha256': sha((folder / 'bridge.o').read_bytes()),
-              'link': link, 'pack': packed, 'boundary_processes': processes,
-              'config_table': CONFIG, 'extra_table': EXTRA, 'view_table': VIEW, 'fence_table': FENCE,
-              'private_instance_fixture': private_fixture, 'fixture_sessions': 2 if private_fixture else None,
-              'fixture_pseudo_selectors': [33, 34, 41, 57, 58, 64] if private_fixture else [],
-              'authority_slot': 56, 'authority_context_offset': 432,
-              'extract_private_slots': [59,60,61,62,63],
-              'extract_public_route_registered': True, 'extract_public_route_qualified': False,
-              'extract_context_offset': 456, 'extract_install_offset': 464,
-              'extract_actual_lock_wait_retention': True,
-              'extract_wait_chain_slots': [18,59,61,62,63],
-              'extract_wait_uses_actual_hia_reserved_lease': True,
-              'extract_wait_future_drop_after_transport_close': True,
-              'extract_wait_source_registered_but_qualified': False,
-              'extract_shared_hub_offset': 400, 'extract_body_image_count': 14,
-              'extract_callable_scope_borrow_maximum': 1048672,
-              'extract_local_body_only': True, 'extract_remote_qualified': False,
-              'extract_catalog_policy_qualified': False,
-              'batch_private_slots': [47,48,49,50,51,52],
-              'publication_fixed_descriptors': [64,65,66,67,68],
-              'publication_forget_capability': {'slot': 68, 'parent': 66, 'local': 6, 'scope_output_loan': 96},
-              'publication_callable_context': 'descriptor67+8',
-              'publication_worker_hub_offset': 216,
-              'publication_actual_blocking_pool_limit': 512,
-              'publication_wait_chain_slots': [18,64,66,67],
-              'publication_wait_request_rows': [64,65,66,67,68],
-              'publication_pending_node_span': [1184,1896],
-              'publication_worker_source': 'native/publication_worker.hepta',
-              'publication_worker_source_qualified_independently': True,
-              'publication_public_async_qualified': False,
-              'publication_worker_observer_fd': 6 if private_publication_trace else None,
-              'private_publication_trace': private_publication_trace,
-              'publication_borrow_retained_until_parent_delivery': True,
-              'publication_gateway_caller_qualified': False,
-              'publication_public_route_registered': True,
-              'batch_public_route_registered': True, 'batch_public_route_qualified': False,
-              'batch_gateway_caller_qualified': False, 'batch_callable_scope_borrow_maximum': 1048672,
-              'advertised_catalog_tools': 113,
-              'advertised_catalog_tools_by_presence': {'0':10,'1':113,'3':124,'5':118,'7':129,'9':119,'11':130,'13':125,'15':136},
-              'installed_catalog_query': 15, 'installed_catalog_profile': 136,
-              'original_catalog_declaration_input_count': 136,
-              'candidate_extra_registered_tools': ['batch_edit', 'weight_bellman_plan'],
-              'combined_installed102_task_pump_qualified': False,
-              'authority_fixed_local_members': ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader'],
-              'authority_transport_mode': 'stdio', 'authority_public_http_qualified': False,
-              'authority_projection_from_current_call': True, 'request_audit_integrated': False,
-              'annotation_integrated': False, 'private_descriptor_base': 16384, 'private_engine_bytes': 32768,
-              'filesystem_gateway_slot': 21, 'filesystem_caller_slot': 23, 'filesystem_io_slot': 24,
-              'filesystem_fence_slot': 27, 'native_fence_slot': 28,
-              'view_scope_cache_alias_slots': {'29': 6, '30': 5, '31': 7, '32': 8},
-              'config_span_owner_control_offsets': [1024, 1032],
-              'config_span_footer_from_capacity': 256,
-              'physical_image_members': [next(member for member, image in images.items() if image == path) for path in physical],
-              'binary_write_params_slot': 69, 'binary_call_plan_slot': 70,
-              'binary_owner_private_graph_installed': True, 'public_binary_write_registered': True,
-              'jobs_audit_slot': 82, 'jobs_audit_process_cell_offset': 1224,
-              'jobs_audit_engine_cell_borrow_offset': 488,
-              'jobs_audit_native_syscalls_integrated': True,
-              'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
-              'binary_write_lifecycle_qualified': False,
-              'private_slots': 144, 'private_work_high': 28672, 'private_output_high': 28688,
-              'private_high_bitmap_bytes': 16, 'service_process_cell_offset': 28704,
-              'process_list_pending_node_span': [3280,3576],
-              'host_processes_pending_node_span': [4096,4408],
-              'host_processes_process_cell_offset': 28712,
-              'pending_node_capacity': 8192, 'pending_node_guard_bytes': 4096,
-              'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
-              'host_health_pending_node_span': [2272,2584],
-              'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
-              'weight_profiles_slots': [89,90,91], 'weight_profiles_query': 14,
-              'weight_profiles_public_route_registered': True, 'weight_profiles_public_route_qualified': False,
-              'rea_profiles_slots': [92,93], 'rea_profiles_params_slot': 91, 'rea_profiles_query': 16,
-              'rea_profiles_public_route_registered': True, 'rea_profiles_public_route_qualified': False,
-              'binary_upload_params_slot': 94, 'binary_upload_gateway_slot': 73,
-              'binary_upload_owned_ssh_slot': 74, 'binary_upload_helper_kind': 5,
-              'binary_upload_audit_slot': 82, 'binary_upload_public_selector': 21,
-              'binary_upload_public_route_registered': True, 'binary_upload_public_route_qualified': False,
-              'binary_patch_inode_params_slot': 95, 'binary_patch_inode_gateway_slot': 73,
-              'binary_patch_inode_gateway_image_slot': 96, 'binary_patch_inode_selector_slot': 97,
-              'binary_patch_inode_owned_ssh_slot': 74, 'binary_patch_inode_helper_kind': 6,
-              'binary_patch_inode_audit_slot': 82, 'binary_patch_inode_public_selector': 22,
-              'binary_patch_inode_public_route_registered': True, 'binary_patch_inode_public_route_qualified': False,
-              'deep_json_resource_semantics_qualified': False,
-              'file_info_params_slot': 71, 'binary_read_params_slot': 72,
-              'configured_ssh_target_operation': 10, 'public_read_routes_qualified': False,
-              'shared_session_slot': 6, 'shared_installed_config_owner_slot': 11,
-              'public_frontend_slot': 18, 'protocol_slot': 19,
-              'frontend_transport_fixed_input_limit': 16777216, 'frontend_reply_fixed_byte_limit': None,
-              'json_nesting_depth_policy': 128, 'result_publication_grows': True,
-              'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
-              'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'process_read', 'process_status', 'process_wait', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'process_read', 'process_status', 'process_wait', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'source_registered_route_count': 39,
-              'source_unregistered_route_count': 97,
-              'filesystem_sdk_semantic_qualification': 'NOT_RUN',
-              'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
-              'public_text_editor_route_registered_in_candidate_source': True,
-              'public_text_editor_route_qualified': False,
-              'target_call_request_projection_integrated': True,
-              'target_canonical49_source_integrated': True,
-              'target_connection_identity_integrated': True,
-              'target_connection_lifecycle_integrated': True,
-              'target_connection_slot': 55,
-              'target_connection_public_semantics_qualified': False,
-              'target_response_owner_integrated': False,
-              'target_text_constructor_integrated': True,
-              'target_text_constructor_slot': 46,
-              'target_text_constructor_source_sha256': '785315acd60821313e4683df67e0b83c59c572d798ad3849efaa3108a9e36d58',
-              'target_get_info_integrated': True,
-              'target_get_info_slot': 54,
-              'target_get_info_source_sha256': 'e2c4829a305593938202a5bf00e6411c5f4ba095167ff6a0603882e32fc5c89c',
-              'target_get_info_public_handshake_qualified': False,
-              'target_constructor_public_semantics_qualified': False,
-              'typed_result_publication_uses_raw_owned_mode': True,
-              'target_async_transport_integrated': False,
-              'target_serial_async_rw_framing_integrated': True,
-              'target_eof_shutdown_owner_integrated': True,
-              'target_shutdown_slot': 53,
-              'target_input_line_limit_includes_lf': True,
-              'target_eof_unterminated_tail_discarded': True,
-              'target_serial_transport_semantics_qualified': False,
-              'native_pending_handler_registry_qualified': False,
-              'native_future_cancellation_qualified': False,
-              'native_shutdown_timeout_timing_qualified': False,
-              'catalog_source_qualified_separately': False,
-              'catalog_target_policy_assets_admitted': True,
-              'full_sdk_qualified': False, 'full_136_route_qualified': False,
-              'production_activated': False, 'old_path_removed': False,
-              'private_text_editor_call_slot': 35, 'private_local_create_slot': 36,
-              'private_text_editor_gateway_slot': 37, 'private_text_editor_params_slot': 38,
-              'private_text_editor_local_body_slot': 39, 'private_local_body_callable_slot': 40,
-              'shared_text_history_and_lock_hub': True,
-              'complete_async_text_editor_qualified': False,
-              'scope_cache_input_window_closed': False,
-              'actual_current_session_cache_attachment': True,
-              'cancellation_fence_publication_timing_qualified': False,
-              'process_wide_statx_cache_qualified': False,
-              'elapsed_seconds': time.monotonic() - started,
-              **{flag: False for flag in FALSE_FLAGS}}
-    if current_compiler is not None:
-        result.update(current_compiler_profile=service_compiler_profile,
-            current_service_external_sources=service_external_sources,
-            whole_public_graph_current=False, retained_compiler_dependencies=retained_build,
-            compiler_owners={
-                'direct_members': build.identity, 'host_processes_helper': build.identity,
-                'hia_service': public_build['embedded_hia_service']['compiler_dependency'],
-                'link_and_pack': build.identity,
-                'bellman_worker_port': retained_build['compiler_dependency'],
-                'retained_io_catalog_service_helper': retained_build['compiler_dependency']})
-        if service_helper_image_profile is not None:
-            result['current_service_helper_image_profile'] = service_helper_image_profile
-            result['compiler_owners']['retained_io_catalog'] = result['compiler_owners'].pop('retained_io_catalog_service_helper')
-            result['compiler_owners']['service_status_helper'] = public_build['service_status_helper']['compiler_dependency']
-    if authority_image_profile is not None:
-        result['current_authority_image_profile'] = authority_image_profile
-        result['current_authority_images'] = authority_admission
-        result['compiler_owners']['authority'] = build.identity
+        processes.append(execute(folder, 'assemble', ['as', '--64', '-o', str(folder / 'bridge.o'), str(folder / 'combined.S')], 60))
+        configuration = {symbol: images[member] for symbol, member in zip(CONFIG_SYMBOLS, CONFIG)}
+        configuration.update({name: images[name] for name in FENCE})
+        configuration.update(text_publication_body=images['publisher_body'],
+                             text_publication_codec=images['rf_sha'],
+                             text_publication_errno=images['publisher_errno'],
+                             publication_worker_pool=images['publisher_worker'])
+        configuration.update(jobs_audit_owner=images['jobs_audit'],
+                             jobs_audit_namespace=images['jobs_audit_namespace'],
+                             jobs_audit_canonical=images['jobs_audit_canonical'],
+                             jobs_audit_sha=images['rf_sha'],
+                             jobs_audit_errno=images['publisher_errno'],
+                             hia_config_digest=images['hia_config_digest'],
+                             hia_service_image=images['hia_service_image'])
+        extra = {slot: images[member] for slot, member in enumerate(EXTRA) if member is not None}
+        extra[57] = images['bellman_port']
+        view_images = {member: images[member] for member in VIEW}
+        physical = {}
+        for slot, image in extra.items():
+            physical.setdefault(image, []).append('grow_image_' + str(slot))
+        physical.setdefault(images['hia_service_image'], []).append('embedded_hia_service')
+        for member, source, profile in MEMBERS:
+            physical.setdefault(images[member], []).append('member_' + member)
+        if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 166
+            or list(physical)[-5:] != [images[name] for name in FENCE]):
+            raise ValueError('fixed public graph physical images or fence signal range differ')
+        paired_audit = verify_paired_native_build(root, build, images, members, public_build,
+                                                 service_compiler_profile=service_compiler_profile)
+        physical = extend_observation_physical(physical, images, FENCE, observation_build)
+        recheck_observation_dependencies(build, observation_build)
+        if authority_image_profile is not None:
+            if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:
+                raise ValueError('current authority physical products changed before public packing')
+        selected_pack = pack_observation
+        elf, link, packed, steps = selected_pack(folder, build, physical, configuration, extra,
+                                        view_images, VIEW, execute, root,
+                                        create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],
+                                        body_images=[images[n] for n in ('tb_body','lc_read','key','tb_lock','tb_edit','tb_match','tb_history','tb_atomic','cache','tb_render','tb_unlink','view_error')],
+                                        authority_images=[images[n] for n in ('authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader')],
+                                        batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],
+                                        extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')],
+                                        observation_build=observation_build)
+        processes.extend(steps)
+        if authority_image_profile is not None:
+            if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:
+                raise ValueError('current authority physical products changed during public packing')
+        if verify_paired_native_build(root, build, images, members, public_build,
+                                      service_compiler_profile=service_compiler_profile) != paired_audit:
+            raise ValueError('paired physical native construction changed during public packing')
+        binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')
+        write_new(binary, elf, 0o500)
+        processes.append(execute(folder, 'readelf', ['readelf', '-lW', str(binary)], 30))
+        headers = (folder / 'readelf.stdout').read_bytes()
+        if b'INTERP' in headers or b'RWE' in headers or b'GNU_STACK' not in headers:
+            raise ValueError('public executable segment permissions differ')
+        build._recheck()
+        if source_check(root) != binding:
+            raise ValueError('source closure changed during the actual build')
+        for member, source, profile in MEMBERS:
+            old = next(row for row in members if row['name'] == member)
+            row, _ = checked_member(build, root, member, source, profile, Path(old['manifest']))
+            if any(old[key] != value for key, value in row.items()):
+                raise ValueError('public member changed during link')
+        manifest = folder / 'manifest.json'
+        result = {'schema': 'hepta.runtime.public-task-batch-extract-build.v1', 'status': 'PASS',
+                  'members': members, 'physical_images': len(physical),
+                  'runtime_hia_images': (len(MEMBERS) + 8 + read_build['runtime_hia_image_instances']
+                      + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']
+                      + host_build['runtime_hia_image_instances'] + observation_build['runtime_hia_image_instances']),
+                  'public_hia_service_dependencies': public_build,
+                  'host_processes_dependencies': host_build,
+                  'process_observation_dependencies': observation_build,
+                  'process_observation_selectors': [42,43], 'process_observation_globals': [142,143],
+                  'process_wait_selector': 45, 'process_wait_shared_gateway': 142,
+                  'process_wait_source_registered': True, 'process_wait_public_qualified': False,
+                  'process_observation_process_image_entries': 57,
+                  'process_observation_public_source_registered': True,
+                  'process_observation_public_qualified': False,
+                  'process_observation_pending_kind': 9, 'process_observation_node_wait_kind': 13,
+                  'process_observation_pending_node_span': [4416,4728],
+                  'process_observation_process_cell_offset': 28720,
+                  'host_processes_public_selector': 44,
+                  'host_processes_globals': [126,127,135,136,137,138,139,140,141],
+                  'host_processes_gateway_children': [135,11,136,127,138],
+                  'host_processes_result_children': [81,10,140,139],
+                  'host_processes_pending_edges': [[18,126],[126,127]],
+                  'host_processes_public_source_registered': True,
+                  'host_processes_public_qualified': False,
+                  'host_processes_current_unix_master_qualified': False,
+                  'paired_audit_construction': paired_audit,
+                  'paired_audit_native_execution_qualified': False,
+                  'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
+                  'service_status_public_selector': 40, 'service_status_globals': list(range(120,126)),
+                  'process_list_public_selector': 41, 'process_list_globals': list(range(128,135)),
+                  'process_list_gateway_children': [130,11,129],
+                  'process_list_pending_edges': [[18,128],[128,129]],
+                  'process_list_public_source_registered': True, 'process_list_public_qualified': False,
+                  'public_hia_service_source_registered': True, 'public_hia_service_qualified': False,
+                  'darwin_service_qualified': False, 'arm64_service_native_qualified': False,
+                  'public_io_dependencies': read_build,
+                  'public_read_dependencies': read_build['read'],
+                  'public_catalog_dependency': catalog_build,
+                  'catalog_member_image_retained_inside_composite': True,
+                  'packed_capabilities': {'57': {'sources': port_sources, 'build': port_evidence,
+                      'package': str(package), 'build_root': str(port_build),
+                      'worker_build_root': str(worker_build), 'runtime_hia_images': 8,
+                      'elf_bytes': len(port_bytes), 'elf_sha256': sha(port_bytes)}},
+                  'task_registry_slot': 58, 'task_registry_operation15_integrated': not private_fixture,
+                  'task_event_pump_integrated': not private_fixture, 'task_event_pump_qualified': False,
+                  'private_task_pump_fixture': private_pump_fixture,
+                  'fixed_journal_fd': 3 if private_pump_fixture else None,
+                  'private_task_pump_trace': private_pump_trace,
+                  'fixed_host_trace_fd': 4 if private_pump_trace else None,
+                  'journal_fd_caller_owned': private_pump_fixture,
+                  'ordinary_notification_drops_handler_future': False,
+                  'async_eof_policy_owner': None if private_fixture else 58, 'historical_shutdown53_retained': True,
+                  **compiler_report(build, compiler_bootstrap),
+                  'source_root': str(root), 'build_root': str(output.resolve()), 'manifest_path': str(manifest.resolve()),
+                  'elf': binary.name, 'elf_sha256': sha(elf), 'elf_bytes': len(elf),
+                  'source_binding': binding, 'boundary_sources': {path: binding['files'][path]['sha256'] for path in [BASE, *(FIXTURE_BOUNDARIES if private_fixture else [TRANSPORT]), *(name for name in BOUNDARIES if not private_fixture or not name.startswith('scripts/runtime_mcp_task_'))]},
+                  'assembled_source_sha256': sha(assembly.encode()), 'object_sha256': sha((folder / 'bridge.o').read_bytes()),
+                  'link': link, 'pack': packed, 'boundary_processes': processes,
+                  'config_table': CONFIG, 'extra_table': EXTRA, 'view_table': VIEW, 'fence_table': FENCE,
+                  'private_instance_fixture': private_fixture, 'fixture_sessions': 2 if private_fixture else None,
+                  'fixture_pseudo_selectors': [33, 34, 41, 57, 58, 64] if private_fixture else [],
+                  'authority_slot': 56, 'authority_context_offset': 432,
+                  'extract_private_slots': [59,60,61,62,63],
+                  'extract_public_route_registered': True, 'extract_public_route_qualified': False,
+                  'extract_context_offset': 456, 'extract_install_offset': 464,
+                  'extract_actual_lock_wait_retention': True,
+                  'extract_wait_chain_slots': [18,59,61,62,63],
+                  'extract_wait_uses_actual_hia_reserved_lease': True,
+                  'extract_wait_future_drop_after_transport_close': True,
+                  'extract_wait_source_registered_but_qualified': False,
+                  'extract_shared_hub_offset': 400, 'extract_body_image_count': 14,
+                  'extract_callable_scope_borrow_maximum': 1048672,
+                  'extract_local_body_only': True, 'extract_remote_qualified': False,
+                  'extract_catalog_policy_qualified': False,
+                  'batch_private_slots': [47,48,49,50,51,52],
+                  'publication_fixed_descriptors': [64,65,66,67,68],
+                  'publication_forget_capability': {'slot': 68, 'parent': 66, 'local': 6, 'scope_output_loan': 96},
+                  'publication_callable_context': 'descriptor67+8',
+                  'publication_worker_hub_offset': 216,
+                  'publication_actual_blocking_pool_limit': 512,
+                  'publication_wait_chain_slots': [18,64,66,67],
+                  'publication_wait_request_rows': [64,65,66,67,68],
+                  'publication_pending_node_span': [1184,1896],
+                  'publication_worker_source': 'native/publication_worker.hepta',
+                  'publication_worker_source_qualified_independently': True,
+                  'publication_public_async_qualified': False,
+                  'publication_worker_observer_fd': 6 if private_publication_trace else None,
+                  'private_publication_trace': private_publication_trace,
+                  'publication_borrow_retained_until_parent_delivery': True,
+                  'publication_gateway_caller_qualified': False,
+                  'publication_public_route_registered': True,
+                  'batch_public_route_registered': True, 'batch_public_route_qualified': False,
+                  'batch_gateway_caller_qualified': False, 'batch_callable_scope_borrow_maximum': 1048672,
+                  'advertised_catalog_tools': 113,
+                  'advertised_catalog_tools_by_presence': {'0':10,'1':113,'3':124,'5':118,'7':129,'9':119,'11':130,'13':125,'15':136},
+                  'installed_catalog_query': 15, 'installed_catalog_profile': 136,
+                  'original_catalog_declaration_input_count': 136,
+                  'candidate_extra_registered_tools': ['batch_edit', 'weight_bellman_plan'],
+                  'combined_installed102_task_pump_qualified': False,
+                  'authority_fixed_local_members': ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader'],
+                  'authority_transport_mode': 'stdio', 'authority_public_http_qualified': False,
+                  'authority_projection_from_current_call': True, 'request_audit_integrated': False,
+                  'annotation_integrated': False, 'private_descriptor_base': 16384, 'private_engine_bytes': 32768,
+                  'filesystem_gateway_slot': 21, 'filesystem_caller_slot': 23, 'filesystem_io_slot': 24,
+                  'filesystem_fence_slot': 27, 'native_fence_slot': 28,
+                  'view_scope_cache_alias_slots': {'29': 6, '30': 5, '31': 7, '32': 8},
+                  'config_span_owner_control_offsets': [1024, 1032],
+                  'config_span_footer_from_capacity': 256,
+                  'physical_image_members': [next(member for member, image in images.items() if image == path) for path in physical],
+                  'binary_write_params_slot': 69, 'binary_call_plan_slot': 70,
+                  'binary_owner_private_graph_installed': True, 'public_binary_write_registered': True,
+                  'jobs_audit_slot': 82, 'jobs_audit_process_cell_offset': 1224,
+                  'jobs_audit_engine_cell_borrow_offset': 488,
+                  'jobs_audit_native_syscalls_integrated': True,
+                  'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
+                  'binary_write_lifecycle_qualified': False,
+                  'private_slots': 144, 'private_work_high': 28672, 'private_output_high': 28688,
+                  'private_high_bitmap_bytes': 16, 'service_process_cell_offset': 28704,
+                  'process_list_pending_node_span': [3280,3576],
+                  'host_processes_pending_node_span': [4096,4408],
+                  'host_processes_process_cell_offset': 28712,
+                  'pending_node_capacity': 8192, 'pending_node_guard_bytes': 4096,
+                  'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
+                  'host_health_pending_node_span': [2272,2584],
+                  'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
+                  'weight_profiles_slots': [89,90,91], 'weight_profiles_query': 14,
+                  'weight_profiles_public_route_registered': True, 'weight_profiles_public_route_qualified': False,
+                  'rea_profiles_slots': [92,93], 'rea_profiles_params_slot': 91, 'rea_profiles_query': 16,
+                  'rea_profiles_public_route_registered': True, 'rea_profiles_public_route_qualified': False,
+                  'binary_upload_params_slot': 94, 'binary_upload_gateway_slot': 73,
+                  'binary_upload_owned_ssh_slot': 74, 'binary_upload_helper_kind': 5,
+                  'binary_upload_audit_slot': 82, 'binary_upload_public_selector': 21,
+                  'binary_upload_public_route_registered': True, 'binary_upload_public_route_qualified': False,
+                  'binary_patch_inode_params_slot': 95, 'binary_patch_inode_gateway_slot': 73,
+                  'binary_patch_inode_gateway_image_slot': 96, 'binary_patch_inode_selector_slot': 97,
+                  'binary_patch_inode_owned_ssh_slot': 74, 'binary_patch_inode_helper_kind': 6,
+                  'binary_patch_inode_audit_slot': 82, 'binary_patch_inode_public_selector': 22,
+                  'binary_patch_inode_public_route_registered': True, 'binary_patch_inode_public_route_qualified': False,
+                  'deep_json_resource_semantics_qualified': False,
+                  'file_info_params_slot': 71, 'binary_read_params_slot': 72,
+                  'configured_ssh_target_operation': 10, 'public_read_routes_qualified': False,
+                  'shared_session_slot': 6, 'shared_installed_config_owner_slot': 11,
+                  'public_frontend_slot': 18, 'protocol_slot': 19,
+                  'frontend_transport_fixed_input_limit': 16777216, 'frontend_reply_fixed_byte_limit': None,
+                  'json_nesting_depth_policy': 128, 'result_publication_grows': True,
+                  'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
+                  'actual_fixture_private_selectors': private_fixture,
+                  'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'process_read', 'process_status', 'process_wait', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+                  'implemented_tools_is_source_registration_only': True,
+                  'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'process_read', 'process_status', 'process_wait', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+                  'source_registered_route_count': 39,
+                  'source_unregistered_route_count': 97,
+                  'filesystem_sdk_semantic_qualification': 'NOT_RUN',
+                  'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
+                  'public_text_editor_route_registered_in_candidate_source': True,
+                  'public_text_editor_route_qualified': False,
+                  'target_call_request_projection_integrated': True,
+                  'target_canonical49_source_integrated': True,
+                  'target_connection_identity_integrated': True,
+                  'target_connection_lifecycle_integrated': True,
+                  'target_connection_slot': 55,
+                  'target_connection_public_semantics_qualified': False,
+                  'target_response_owner_integrated': False,
+                  'target_text_constructor_integrated': True,
+                  'target_text_constructor_slot': 46,
+                  'target_text_constructor_source_sha256': '785315acd60821313e4683df67e0b83c59c572d798ad3849efaa3108a9e36d58',
+                  'target_get_info_integrated': True,
+                  'target_get_info_slot': 54,
+                  'target_get_info_source_sha256': 'e2c4829a305593938202a5bf00e6411c5f4ba095167ff6a0603882e32fc5c89c',
+                  'target_get_info_public_handshake_qualified': False,
+                  'target_constructor_public_semantics_qualified': False,
+                  'typed_result_publication_uses_raw_owned_mode': True,
+                  'target_async_transport_integrated': False,
+                  'target_serial_async_rw_framing_integrated': True,
+                  'target_eof_shutdown_owner_integrated': True,
+                  'target_shutdown_slot': 53,
+                  'target_input_line_limit_includes_lf': True,
+                  'target_eof_unterminated_tail_discarded': True,
+                  'target_serial_transport_semantics_qualified': False,
+                  'native_pending_handler_registry_qualified': False,
+                  'native_future_cancellation_qualified': False,
+                  'native_shutdown_timeout_timing_qualified': False,
+                  'catalog_source_qualified_separately': False,
+                  'catalog_target_policy_assets_admitted': True,
+                  'full_sdk_qualified': False, 'full_136_route_qualified': False,
+                  'production_activated': False, 'old_path_removed': False,
+                  'private_text_editor_call_slot': 35, 'private_local_create_slot': 36,
+                  'private_text_editor_gateway_slot': 37, 'private_text_editor_params_slot': 38,
+                  'private_text_editor_local_body_slot': 39, 'private_local_body_callable_slot': 40,
+                  'shared_text_history_and_lock_hub': True,
+                  'complete_async_text_editor_qualified': False,
+                  'scope_cache_input_window_closed': False,
+                  'actual_current_session_cache_attachment': True,
+                  'cancellation_fence_publication_timing_qualified': False,
+                  'process_wide_statx_cache_qualified': False,
+                  'elapsed_seconds': time.monotonic() - started,
+                  **{flag: False for flag in FALSE_FLAGS}}
+        if current_compiler is not None:
+            result.update(current_compiler_profile=service_compiler_profile,
+                current_service_external_sources=service_external_sources,
+                whole_public_graph_current=False, retained_compiler_dependencies=retained_build,
+                compiler_owners={
+                    'direct_members': build.identity, 'host_processes_helper': build.identity,
+                    'hia_service': public_build['embedded_hia_service']['compiler_dependency'],
+                    'link_and_pack': build.identity,
+                    'bellman_worker_port': retained_build['compiler_dependency'],
+                    'retained_io_catalog_service_helper': retained_build['compiler_dependency']})
+            if service_helper_image_profile is not None:
+                result['current_service_helper_image_profile'] = service_helper_image_profile
+                result['compiler_owners']['retained_io_catalog'] = result['compiler_owners'].pop('retained_io_catalog_service_helper')
+                result['compiler_owners']['service_status_helper'] = public_build['service_status_helper']['compiler_dependency']
+        if authority_image_profile is not None:
+            result['current_authority_image_profile'] = authority_image_profile
+            result['current_authority_images'] = authority_admission
+            result['compiler_owners']['authority'] = build.identity
+    result['elf_toolchain'] = {'closure': elf_toolchain.read_file(linker_evidence / 'CLOSED.json')[1],
+                               'scope': 'linker-custody-only'}
     write_new(manifest, json_bytes(result))
     return manifest
 

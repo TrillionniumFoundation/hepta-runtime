@@ -1409,6 +1409,8 @@ fn assert_same_json_error(expected: &serde_json::Error, actual: &serde_json::Err
 }
 
 fn assert_frozen_json_equivalence(raw: &[u8]) -> bool {
+	#[cfg(hia_audit_codec_native)]
+	super::super::super::record_native_codec::assert_original_parity(raw);
 	let frozen = serde_json::from_slice::<FrozenA58Record>(raw);
 	let owned = serde_json::from_slice::<Record>(raw);
 	let borrowed = serde_json::from_slice::<RecordFields<BorrowedText<'_>>>(raw);

@@ -6,6 +6,7 @@ cold admission, all 160 G3 calls, module limits and process budgets are retained
 Generated images do not qualify or activate the whole service.
 """
 from __future__ import annotations
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import json
 import os
@@ -28,9 +29,9 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
-    'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
-    'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',
+    'current_consumer_admission.py': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd',
+    'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',
+    'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
 }
 LOWERING_PINS = {
@@ -346,6 +347,229 @@ def source_module_type(base):
     return AllSourceModules
 
 
+FRESH_PROFILE_FIELD = 'external_profile_author'
+FRESH_PROFILE_BASE = {
+    'path': 'native/public_hia_service_compiler_1419_v1.json',
+    'bytes': 1496,
+    'sha256': 'd443780115bdbd8888b572b1aa925418a9e31bdcafac28d52888c09ab271167e',
+    'git_blob': '723a60db3923291937ce9215a2a3931934526d0a',
+}
+FRESH_PROFILE_DOMAIN = {
+    'schema': 'hepta.runtime.current-g3-external-profile-domain.v1',
+    'original_profile': FRESH_PROFILE_BASE,
+    'author_entry': 'scripts/public_hia_service_compiler.py --author-profile',
+    'relative_output_from_cold_parent': 'current-service-profile-author',
+    'candidate_file': 'candidate-profile.json',
+    'profile_file': 'public_hia_service_compiler.json',
+    'report_file': 'PROFILE_AUTHOR.json',
+    'rebound_records': ['baseline', 'generations', 'cold.report', 'cold.qualification'],
+    'native_qualification_transferred': False,
+}
+FRESH_PROFILE_NAMES = {
+    4: 'native/public_hia_service_compiler_1419_fresh_v1.json',
+    1: 'native/public_hia_service_compiler_1419_fresh_serial_v1.json',
+}
+
+
+def encoded_profile(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+
+
+def fresh_profile_recipe(original, workers=4):
+    require(type(original) is bytes and pin(original) == {
+        key: FRESH_PROFILE_BASE[key] for key in ('bytes', 'sha256')}
+        and hashlib.sha1(b'blob ' + str(len(original)).encode() + b'\0' + original).hexdigest()
+            == FRESH_PROFILE_BASE['git_blob'], 'complete reviewed fresh-profile predecessor differs')
+    require(type(workers) is int and workers in (1, 4), 'exact one or four complete readers required')
+    value = read_json(original)
+    require(type(value) is dict and encoded_profile(value) == original
+            and FRESH_PROFILE_FIELD not in value and 'evidence_read_workers' not in value,
+            'canonical original compiler profile required')
+    value[FRESH_PROFILE_FIELD] = read_json(encoded_profile(FRESH_PROFILE_DOMAIN))
+    if workers == 1:
+        value['evidence_read_workers'] = 1
+    return encoded_profile(value)
+
+
+def restore_fresh_profile_recipe(raw):
+    require(type(raw) is bytes, 'immutable complete profile recipe required')
+    value = read_json(raw)
+    require(type(value) is dict and encoded_profile(value) == raw
+            and encoded_profile(value.get(FRESH_PROFILE_FIELD)) == encoded_profile(FRESH_PROFILE_DOMAIN),
+            'explicit complete fresh-profile author domain differs')
+    workers = selected_read_workers(value)
+    del value[FRESH_PROFILE_FIELD]
+    value.pop('evidence_read_workers', None)
+    original = encoded_profile(value)
+    require(fresh_profile_recipe(original, workers) == raw,
+            'whole original fresh-profile recipe inverse differs')
+    return original, workers
+
+
+class FreshProfileFile(PhysicalFile):
+    """Bind all nine physical fields for new external author inputs."""
+    def stamp(self):
+        value = self.path.lstat()
+        return tuple(getattr(value, key) for key in
+            ('st_dev', 'st_ino', 'st_mode', 'st_uid', 'st_gid', 'st_nlink',
+             'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+
+
+class AuthoredProfile:
+    """Admit one fresh original-author output without rewriting Runtime source.
+
+The four producer records are the only dynamic fields. The real constructor
+still performs every original cold and 160-call lineage admission afterward.
+The entire external author directory remains in physical custody.
+    """
+    def __init__(self, base, runtime, source, cold, area, named, raw,
+                 baseline, generations, evidence_type, selection):
+        runtime, source, cold, area, named, baseline, generations = (
+            Path(value).absolute() for value in
+            (runtime, source, cold, area, named, baseline, generations))
+        original, workers = restore_fresh_profile_recipe(raw)
+        require(named == runtime / FRESH_PROFILE_NAMES[workers],
+                'fresh external profile requires its explicit named source domain')
+        self.named = FreshProfileFile(named, base.read_regular)
+        self.original = FreshProfileFile(runtime / FRESH_PROFILE_BASE['path'], base.read_regular)
+        require(self.named.raw == raw and self.original.raw == original,
+                'named fresh recipe or complete predecessor changed')
+        self.root = cold.parent / FRESH_PROFILE_DOMAIN['relative_output_from_cold_parent']
+        require(self.root.resolve(strict=True) == self.root
+                and all(not self.root.is_relative_to(path) and not path.is_relative_to(self.root)
+                        for path in (runtime, source, area, baseline, generations)),
+                'fresh author directory must be canonical and separate from sources and producers')
+        self.tree = evidence_type(self.root, selection)
+        self.candidate_file = FreshProfileFile(self.root / FRESH_PROFILE_DOMAIN['candidate_file'], base.read_regular)
+        self.profile_file = FreshProfileFile(self.root / FRESH_PROFILE_DOMAIN['profile_file'], base.read_regular)
+        self.report_file = FreshProfileFile(self.root / FRESH_PROFILE_DOMAIN['report_file'], base.read_regular)
+        require(self.profile_file.raw == self.candidate_file.raw,
+                'fresh profile differs from the original author admitted candidate')
+        self.profile = read_json(self.profile_file.raw)
+        retained = read_json(original)
+        require(type(self.profile) is dict and set(self.profile) == set(retained)
+                and encoded_profile(self.profile) == self.profile_file.raw,
+                'complete canonical original-author profile required')
+
+        def immutable_fields(value):
+            result = read_json(encoded_profile(value))
+            for key in ('baseline', 'generations'):
+                result[key] = None
+            for key in ('report', 'qualification'):
+                result['cold'][key] = None
+            return encoded_profile(result)
+
+        require(immutable_fields(self.profile) == immutable_fields(retained),
+                'fresh author changed an immutable compiler profile field')
+        records = [self.profile['baseline'], self.profile['generations'],
+                   self.profile['cold']['report'], self.profile['cold']['qualification']]
+        for record in records:
+            require(type(record) is dict and set(record) == {'path', 'bytes', 'sha256'}
+                    and type(record['path']) is str and Path(record['path']).is_absolute()
+                    and type(record['bytes']) is int and record['bytes'] > 0
+                    and type(record['sha256']) is str
+                    and re.fullmatch('[0-9a-f]{64}', record['sha256']),
+                    'complete original-author producer record required')
+        require([row['path'] for row in records[:3]] ==
+                [str(baseline / 'chain.json'), str(generations / 'chain.json'), str(cold)],
+                'fresh author selected another cold or complete G3 lineage')
+        self.report = read_json(self.report_file.raw)
+        require(type(self.report) is dict and set(self.report) == {
+            'schema', 'status', 'profile', 'source_identity', 'compiler_custody_inputs',
+            'target_executed', 'whole_public_runtime_qualified', 'production_activated'}
+            and self.report['schema'] == 'hepta.runtime.current-service-compiler-profile-author.v2'
+            and self.report['status'] == 'COMPLETE_CURRENT_COLD_AND_G3_PROFILE_ADMITTED'
+            and encoded_profile(self.report['profile']) == encoded_profile(self.profile_file.record())
+            and self.report['target_executed'] is False
+            and self.report['whole_public_runtime_qualified'] is False
+            and self.report['production_activated'] is False,
+            'complete original profile author receipt required')
+        for captured in (self.candidate_file, self.profile_file, self.report_file):
+            relative = captured.path.relative_to(self.root).as_posix()
+            item = self.tree.files[relative]
+            require(item == (captured.identity, captured.pin['bytes'], captured.pin['sha256']),
+                    'author file was not read from its initial complete physical inventory')
+        self._profile_raw = self.profile_file.raw
+        self._report_raw = self.report_file.raw
+        self._bound_files = tuple(sorted(self.tree.files.items()))
+        self._bound_readers = (self.named, self.original, self.tree,
+            self.candidate_file, self.profile_file, self.report_file, self.tree.selection)
+        self._bound_file_fields = tuple(
+            (captured, captured.path, captured.read, captured.identity, captured.raw,
+             captured.pin, tuple(sorted(captured.pin.items())))
+            for captured in (self.named, self.original, self.candidate_file,
+                             self.profile_file, self.report_file))
+        self._bound_root = self.root
+        self.recheck()
+
+    def recheck(self):
+        require(all(current is original for current, original in zip(
+            (self.named, self.original, self.tree, self.candidate_file,
+             self.profile_file, self.report_file, self.tree.selection), self._bound_readers))
+            and self.root == self._bound_root == self.tree.root
+            and tuple(sorted(self.tree.files.items())) == self._bound_files
+            and all(type(row[0]) is tuple and len(row[0]) == 9
+                    and all(type(value) is int for value in row[0])
+                    and type(row[1]) is int and type(row[2]) is str
+                    for row in self.tree.files.values()),
+            'original external-author physical readers or inventory were rebound')
+        for captured, path, read, identity, raw, digest, digest_items in self._bound_file_fields:
+            require(type(captured) is FreshProfileFile
+                    and captured.path is path and captured.read is read
+                    and captured.identity is identity and captured.raw is raw
+                    and captured.pin is digest
+                    and type(identity) is tuple and len(identity) == 9
+                    and all(type(value) is int for value in identity)
+                    and type(raw) is bytes and type(digest) is dict
+                    and set(digest) == {'bytes', 'sha256'}
+                    and type(digest['bytes']) is int and type(digest['sha256']) is str
+                    and tuple(sorted(digest.items())) == digest_items,
+                    'original external-author file reader fields were rebound')
+        self.named.recheck()
+        self.original.recheck()
+        self.tree.recheck()
+        for captured in (self.candidate_file, self.profile_file, self.report_file):
+            captured.recheck()
+            relative = captured.path.relative_to(self.root).as_posix()
+            require(self.tree.files[relative] ==
+                    (captured.identity, captured.pin['bytes'], captured.pin['sha256']),
+                    'author file no longer matches its initial complete physical inventory')
+        require(encoded_profile(self.profile) == self._profile_raw
+                and encoded_profile(self.report) == self._report_raw,
+                'admitted external profile or author metadata changed')
+
+    def admit_authority(self, authority, context):
+        self.recheck()
+        require(self.tree.selection is context.selection,
+                'fresh profile inventory used another original physical reader')
+        require(type(authority) is dict
+                and encoded_profile(authority.get('profile')) == encoded_profile(self.named.record()),
+                'actual compiler authority did not retain the named source recipe')
+        expected = read_json(encoded_profile(authority))
+        expected['profile'] = self.candidate_file.record()
+        require(encoded_profile(self.report['source_identity']) == encoded_profile(authority['source_identity'])
+                and encoded_profile(self.report['compiler_custody_inputs']) == encoded_profile(expected),
+                'original profile author did not admit this complete current compiler authority')
+        return {
+            'schema': 'hepta.runtime.current-g3-authored-profile-custody.v1',
+            'named_source': self.named.record(), 'complete_original_profile': self.original.record(),
+            'candidate': self.candidate_file.record(), 'profile': self.profile_file.record(),
+            'author_report': self.report_file.record(), 'author_root': str(self.root),
+            'author_files': {name: {'physical': list(row[0]), 'bytes': row[1], 'sha256': row[2]}
+                             for name, row in sorted(self.tree.files.items())},
+            'native_qualification_transferred': False,
+        }
+
+
+def selected_read_workers(profile):
+    """Select the complete read strategy from an explicit source-bound profile."""
+    require(type(profile) is dict, 'complete compiler profile object required')
+    workers = profile.get('evidence_read_workers', 4)
+    require(type(workers) is int and workers in (1, 4),
+            'explicit one or four complete evidence readers required')
+    return workers
+
+
 def compiler_type(base):
     AllSourceModules = source_module_type(base)
 
@@ -369,6 +593,7 @@ def compiler_type(base):
                     and self.profile['compile_entry'] == 'tools.qualify_hia_selfhost.compile_stage'
                     and [self.profile[key] for key in ('source_capacity', 'output_capacity', 'workspace_capacity')]
                         == [LIMIT] * 3, 'explicit complete current compiler profile required')
+            read_workers = selected_read_workers(self.profile)
             self.source_identity = self.git_identity()
             self.sources = self.read_source_tree()
             self.source_loader = AllSourceModules(self.hepta, self.sources)
@@ -395,9 +620,16 @@ def compiler_type(base):
                 self.adapters['service_bulk/' + name] = capture
             self.driver_root = scripts / 'service_current_g3'
             driver = self.driver_root / 'current_consumer_admission.py'
-            self.admission = execute_captured('_hia_service_current_g3_admission', driver,
+            self.admission = execute_captured('_hia_current_g3_consumer_admission', driver,
                 self.adapters['service_current_g3/current_consumer_admission.py'].raw)
             self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))
+            if FRESH_PROFILE_FIELD in self.profile:
+                from experiments.hia_compiler_modules_v5_workspace import owner_selection as profile_selection
+                self.profile_author = AuthoredProfile(base, self.runtime, self.hepta, self.cold, self.area,
+                    self.profile_path, self.profile_raw, self.baseline, self.generations,
+                    self.admission.EvidenceTree, profile_selection)
+                self.retained.append(self.profile_author)
+                self.profile = self.profile_author.profile
             for name, folder in (('baseline', self.baseline), ('generations', self.generations)):
                 require(folder.resolve(strict=True) == folder, 'canonical generation directory required')
                 require(self.record(folder / 'chain.json') == self.profile[name],
@@ -440,9 +672,14 @@ def compiler_type(base):
                 'owner_memory_bytes': 256 << 20, 'owner_stack_bytes': 8 << 20,
                 'all_original_16_stages_160_calls_admitted': True,
                 'whole_public_runtime_qualified': False, 'production_activated': False}
+            if hasattr(self, 'profile_author'):
+                self.authority['external_profile_author'] = self.profile_author.admit_authority(
+                    self.authority, self.context)
             if _author_only:
                 self._check_inputs()
                 return
+            self.driver_session = self.admission.CurrentG3Session(self.context, self.area)
+            self.driver_modules = {}
             packer_source = self.hepta / 'experiments/hia_compiler_owners_modular/slot_bridge.hepta'
             self.packer = self.area / 'current-slot-packer'
             self.run_consumer(packer_source, 'service_packer', 2, self.packer)
@@ -464,6 +701,31 @@ def compiler_type(base):
             self.identity.update(admission=dict(self.custody.pin),
                 compiler_custody_sha256=self.custody.pin['sha256'], mode=MODE)
             self._recheck()
+            self.start_read_workers(read_workers)
+
+        def start_read_workers(self, workers):
+            """Select complete reads before replay; a failed pool never falls back.
+
+            The retained authority replay forks a read-only native consumer. Its
+            child rechecks every inherited witness but cannot use a parent's
+            process pool. That author explicitly selects the serial reader at
+            construction through its named profile; ordinary service builds
+            retain four read workers.
+            """
+            require(type(workers) is int and workers in (1, 4)
+                    and not hasattr(self, 'read_workers'),
+                    'complete read strategy must be selected once before execution')
+            require(type(self.driver_session) is self.admission.CurrentG3Session,
+                    'actual complete construction session required')
+            self.driver_session.check_scope()
+            require(not self.driver_session.active and self.driver_session.read_pool is None,
+                    'complete read strategy requires a fresh idle session')
+            if workers == 4:
+                self.driver_session.enable_parallel_reads(4,
+                    source_inputs=(self.hepta, base.read_source_member, base.source_reader_binding()))
+                if self.driver_session.read_pool is not None:
+                    self._source_read_pool = self._source_read_pool_bound = self.driver_session.read_pool
+            self.read_workers = workers
 
         def capture(self, path):
             value = PhysicalFile(path, base.read_regular)
@@ -476,18 +738,9 @@ def compiler_type(base):
         def read_source_tree(self):
             result = super().read_source_tree()
             tree = self.git('ls-tree', '-rz', 'HEAD', '--', 'experiments')
-            for row in tree.split(b'\0'):
-                if not row:
-                    continue
-                metadata, raw_name = row.split(b'\t', 1)
-                mode, kind, blob = metadata.split()
-                require(kind == b'blob' and mode in (b'100644', b'100755'), 'nonordinary compiler source member')
-                name = raw_name.decode()
-                raw = base.read_regular(self.hepta / name)
-                require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
-                        and bool((self.hepta / name).stat().st_mode & 0o111) == (mode == b'100755'),
-                        'compiler source or executable mode differs: ' + name)
-                result[name] = {**pin(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+            for name, member in self.read_source_rows(tree, 'nonordinary compiler source member',
+                    'compiler source or executable mode differs: '):
+                result[name] = member
             return result
 
         def loaded_sources(self):
@@ -551,14 +804,29 @@ def compiler_type(base):
                 *arguments, '--output', str(output)]
             command = self.admission.captured_driver_command(name, arguments,
                 {filename: self.adapters['service_current_g3/' + filename].raw for filename in DRIVER_PINS})
-            with (output.parent / (output.name + '.stdout')).open('xb') as stdout, \
-                    (output.parent / (output.name + '.stderr')).open('xb') as stderr:
-                outcome = subprocess.run(command, cwd=self.area, stdin=subprocess.DEVNULL,
-                    stdout=stdout, stderr=stderr, env={'PATH': os.defpath, 'PYTHONDONTWRITEBYTECODE': '1'}, check=False)
-            base.write_json(output.parent / (output.name + '.process.json'),
-                {'command': command, 'returncode': outcome.returncode, 'original_owner_budgets': self.admission.BUDGETS})
-            require(outcome.returncode == 0, 'selected current G3 producer failed; no fallback: ' + name)
+            observed = {'parent_execution': 'captured-driver-in-same-construction',
+                'equivalent_fresh_driver_command': command,
+                'original_owner_budgets': self.admission.BUDGETS, 'returned': False}
+            try:
+                if name not in self.driver_modules:
+                    self.driver_modules[name] = execute_captured(
+                        '_hia_service_session_' + name.removesuffix('.py'), executable,
+                        self.adapters['service_current_g3/' + name].raw)
+                driver = self.driver_modules[name]
+                with (output.parent / (output.name + '.stdout')).open('x', encoding='utf-8') as stdout, \
+                        (output.parent / (output.name + '.stderr')).open('x', encoding='utf-8') as stderr:
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        driver.run_in_session(self.driver_session, arguments)
+                observed['returned'] = True
+            except BaseException as error:
+                observed['error'] = {'type': type(error).__name__, 'message': str(error)}
+                raise ValueError('selected current G3 producer failed; no fallback: ' + name) from error
+            finally:
+                base.write_json(output.parent / (output.name + '.process.json'), observed)
             self._check_inputs()
+
+        def close_session(self):
+            self.driver_session.close()
 
         def run_consumer(self, source, namespace, parts, output):
             raw = base.read_regular(source)

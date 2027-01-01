@@ -36,8 +36,16 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
     for target in ("macos", "android")
     for name in ("owned-return.json", "owner-receipt.json", "producer.stdout.json",
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
-                 "installation.stdout", "installation.stderr", "progress.jsonl")
+                 "installation.stdout", "installation.stderr", "progress.jsonl", "timing.jsonl")
 )
+TIMING_EVENTS = 4096
+TIMING_BYTES = 768 << 10
+TIMING_SCOPES = frozenset({"transport_open", "transport_close", "discovery", "tool", "rpc"})
+TIMING_TOOLS = frozenset({"none", "other", "initialize", "tools/list", "hia_describe",
+    "hia_read", "hia_artifact", "hia_context", "hia_candidate", "hia_verify", "hia_emit",
+    "process_status", "process_read", "process_observe_hia"})
+TIMING_STATUSES = frozenset({"completed", "accepted", "rejected", "unknown", "succeeded",
+                           "failed", "running", "queued", "cancelled", "not_applicable"})
 PROGRESS_EVENTS = 128
 PROGRESS_BYTES = 64 << 10
 PROGRESS_PHASES = {
@@ -55,7 +63,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: '5ae47295cfcce1393812047fa8f6523d7ee964ab425a5ca4cb5409fdf4755f99',
+        EXPORTER: '84679ee86355d1d0706c9eede3f8be49dfc5b7d42c741900fd907222c42f1a2e',
         "tests/hia_native_helper_mcp_integration.py": "34567ace29e423551195b94a2de4f2bb9fc0b99b9a7df0f8df2fc47cdd53fd43",
         "tests/hia_complete_pipeline_mcp_integration.py": "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f",
     },
@@ -322,6 +330,117 @@ def summarize_producer_progress(raw, target):
                 last_observed=last, lanes=lanes)
 
 
+def summarize_producer_timing(raw, target):
+    """Count only closed caller observations, not internal Worker durations.
+
+    RPC intervals are nested inside inherited call intervals and must not be
+    added as disjoint costs. Absent ends, stopped writers and incomplete final
+    lines retain an unknown outcome. This projection grants no qualification.
+    """
+    unknown = {scope: {"state": "unknown"} for scope in sorted(TIMING_SCOPES)}
+    result = {"schema": "hepta.runtime.arm64-producer-timing-observation.v1",
+        "source_bytes": len(raw), "source_sha256": digest(raw), "stages": unknown,
+        "worker_internal_timing": "unknown", "original_worker_count": "unknown",
+        "interval_scope": "caller wall including nested observation writes",
+        "nested_durations_are_disjoint": False, "producer_qualification_accepted": False}
+    if not raw:
+        return dict(result, state="unknown", reason="empty")
+    if len(raw) > TIMING_BYTES:
+        return dict(result, state="unavailable", reason="timing_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    if len(lines) > TIMING_EVENTS:
+        return dict(result, state="unavailable", reason="timing_event_bound")
+    stages, segments, opened, children = {}, {}, {}, {}
+    previous_elapsed = -1
+    calls = 0
+    stopped = None
+
+    def count():
+        return {"state": "observed", "starts": 0, "returns": 0, "raises": 0,
+                "unfinished": 0, "observed_duration_ns": "0",
+                "deadline_counts": {key: 0 for key in ("unknown", "before", "at_or_after")},
+                "exception_counts": {key: 0 for key in ("none", "timeout", "exception")},
+                "status_counts": {status: 0 for status in sorted(TIMING_STATUSES)}}
+
+    def integer(value):
+        require(type(value) is str and re.fullmatch("0|[1-9][0-9]{0,19}", value)
+                and int(value) < 1 << 64, "bounded timing clock")
+        return int(value)
+
+    try:
+        require(target in TARGETS, "closed timing target")
+        for sequence, line in enumerate(lines, 1):
+            row = document(line)
+            require(type(row) is dict and row.get("schema") == "hepta.runtime.arm64-producer-timing.v1"
+                    and row.get("target") == target and type(row.get("sequence")) is int
+                    and row["sequence"] == sequence and stopped is None, "ordered timing identity")
+            elapsed = integer(row.get("elapsed_ns"))
+            require(previous_elapsed <= elapsed, "monotonic timing clock")
+            previous_elapsed = elapsed
+            common = {"schema", "target", "sequence", "event", "elapsed_ns"}
+            event = row.get("event")
+            if event == "stopped":
+                require(set(row) == common | {"reason"} and row["reason"] in ("event_bound", "byte_bound"),
+                        "closed timing stop")
+                stopped = row["reason"]
+                continue
+            fields = common | {"call", "parent", "scope", "tool", "lane"}
+            require(type(event) is str and event in ("start", "return", "raise")
+                    and type(row.get("scope")) is str and row["scope"] in TIMING_SCOPES
+                    and type(row.get("tool")) is str and row["tool"] in TIMING_TOOLS
+                    and type(row.get("lane")) is int and 0 <= row["lane"] < 3
+                    and type(row.get("call")) is int and 1 <= row["call"] <= TIMING_EVENTS
+                    and type(row.get("parent")) is int and 0 <= row["parent"] < row["call"],
+                    "closed timing segment")
+            identity = {key: row[key] for key in ("call", "parent", "scope", "tool", "lane")}
+            segment = (row["lane"], row["scope"], row["tool"])
+            if event == "start":
+                require(set(row) == fields and row["call"] == calls + 1, "complete timing start")
+                if row["parent"]:
+                    require(row["parent"] in opened and
+                            opened[row["parent"]][0]["lane"] == row["lane"], "original timing parent")
+                    children[row["parent"]] += 1
+                calls += 1
+                opened[row["call"]] = identity, elapsed
+                children[row["call"]] = 0
+                for item in (stages.setdefault(row["scope"], count()), segments.setdefault(segment, count())):
+                    item["starts"] += 1
+                    item["unfinished"] += 1
+            else:
+                require(set(row) == fields | {"duration_ns", "deadline_state", "status", "error"}
+                        and row["call"] in opened and opened[row["call"]][0] == identity
+                        and children[row["call"]] == 0, "original timing end")
+                duration = integer(row["duration_ns"])
+                require(duration == elapsed - opened[row["call"]][1]
+                        and row["deadline_state"] in ("unknown", "before", "at_or_after")
+                        and type(row["status"]) is str and row["status"] in TIMING_STATUSES
+                        and ((event == "return" and row["error"] == "none") or
+                             (event == "raise" and row["error"] in ("timeout", "exception")
+                              and row["status"] == "unknown")), "bounded timing result")
+                for item in (stages[row["scope"]], segments[segment]):
+                    item["returns" if event == "return" else "raises"] += 1
+                    item["unfinished"] -= 1
+                    item["status_counts"][row["status"]] += 1
+                    item["deadline_counts"][row["deadline_state"]] += 1
+                    item["exception_counts"][row["error"]] += 1
+                    item["observed_duration_ns"] = str(int(item["observed_duration_ns"]) + duration)
+                del opened[row["call"]]
+                del children[row["call"]]
+                if row["parent"]:
+                    children[row["parent"]] -= 1
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record")
+    for item in (*stages.values(), *segments.values()):
+        item["unfinished_result"] = "unknown" if item["unfinished"] else "not_applicable"
+    return dict(result, state="observed" if lines else "unknown", stages={**unknown, **stages},
+        complete_records=len(lines), complete_record_bytes=boundary,
+        incomplete_trailing_bytes=len(raw) - boundary, stopped_reason=stopped,
+        open_calls=[identity for identity, _ in opened.values()],
+        segments=[dict(lane=lane, scope=scope, tool=tool, **counts)
+                  for (lane, scope, tool), counts in sorted(segments.items())])
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
@@ -349,7 +468,7 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         "schema": "hepta.runtime.arm64-github-producer-diagnostics.v1",
         "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
         "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
-        "maximum_files": len(DIAGNOSTIC_FILES), "files": {}, "producer_progress": {},
+        "maximum_files": len(DIAGNOSTIC_FILES), "files": {}, "producer_progress": {}, "producer_timing": {},
         "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
         "target_execution_qualified": False, "processes_started_or_signalled": False,
         "private_state_or_request_environments_read": False,
@@ -369,11 +488,24 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
                 label = name.split("/")[1]
                 target = TARGETS[("macos", "android").index(label)]
                 report["producer_progress"][label] = dict(summarize_producer_progress(raw, target), source=name)
+            elif name.endswith("/timing.jsonl"):
+                label = name.split("/")[1]
+                target = TARGETS[("macos", "android").index(label)]
+                report["producer_timing"][label] = dict(summarize_producer_timing(raw, target), source=name)
     for label in ("macos", "android"):
         name = "targets/" + label + "/progress.jsonl"
         if label not in report["producer_progress"]:
             report["producer_progress"][label] = dict(report["files"][name], source=name,
                                                        producer_qualification_accepted=False)
+        timing_name = "targets/" + label + "/timing.jsonl"
+        if label not in report["producer_timing"]:
+            missing_timing = dict(
+                summarize_producer_timing(b"", TARGETS[("macos", "android").index(label)]),
+                source=timing_name, source_state=report["files"][timing_name]["state"])
+            # No file was read: do not invent an empty-file content identity.
+            del missing_timing["source_bytes"]
+            del missing_timing["source_sha256"]
+            report["producer_timing"][label] = missing_timing
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report

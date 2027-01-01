@@ -7,6 +7,75 @@ use std::env;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_REQUEST_HISTORY_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_page_v1_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_native_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_history_page_v1.hepta");
+	println!("cargo:rustc-check-cfg=cfg(hia_request_history_native)");
+	match env::var("HEPTA_HIA_REQUEST_HISTORY_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-history-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_request_history_native");
+		}
+		_ => {
+			eprintln!(
+				"HEPTA_HIA_REQUEST_HISTORY_PROFILE must be absent, reference, or native-history-v1 on Linux x86_64"
+			);
+			return ExitCode::FAILURE;
+		}
+	}
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_AUDIT_CODEC_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_audit_record_json_v1_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_audit_native_codec_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_audit_record_json_v1.hepta");
+	println!("cargo:rustc-check-cfg=cfg(hia_audit_codec_native)");
+	match env::var("HEPTA_HIA_AUDIT_CODEC_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-record-json-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_audit_codec_native");
+		}
+		_ => {
+			eprintln!(
+				"HEPTA_HIA_AUDIT_CODEC_PROFILE must be absent, reference, or native-record-json-v1 on Linux x86_64"
+			);
+			return ExitCode::FAILURE;
+		}
+	}
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_ARCHIVE_CODEC_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_archive_har1_v1_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_archive_native_codec_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_archive_har1_v1.hepta");
+	println!("cargo:rustc-check-cfg=cfg(hia_archive_codec_native)");
+	match env::var("HEPTA_HIA_ARCHIVE_CODEC_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-har1-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_archive_codec_native");
+		}
+		_ => {
+			eprintln!(
+				"HEPTA_HIA_ARCHIVE_CODEC_PROFILE must be absent, reference, or native-har1-v1 on Linux x86_64"
+			);
+			return ExitCode::FAILURE;
+		}
+	}
 	println!("cargo:rerun-if-env-changed=HEPTA_HIA_PENDING_VIEW_PROFILE");
 	println!("cargo:rerun-if-changed=src/mcp/runtime/request_pending_transition_x86_64.bin");
 	println!("cargo:rustc-check-cfg=cfg(hia_pending_view_native)");

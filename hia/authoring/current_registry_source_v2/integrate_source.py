@@ -37,8 +37,8 @@ FROZEN_RETAINED = (
     "authoring/public_hia_service_current/tools/generate_hia_mcp_service_sealed_config.py",
     "native/public_hia_service_current_sources.json",
 )
-BASELINE_PIN = {'bytes': 4514, 'sha256': '2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d'}
-INPUTS_PIN = {'bytes': 67358, 'sha256': '2446474b6c725d840907811f290f25e76d48d904d9f5fe5a2efdb6885538b263'}
+BASELINE_PIN = {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'}
+INPUTS_PIN = {'bytes': 144554, 'sha256': '4a366d915bf111d983be0a61a9322d84be7fbaa1d8def061679bd15fa89f31bf'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -60,9 +60,9 @@ MIGRATION = "native/migration.json"
 BUILDER = "scripts/public_nine_build.py"
 ENTRY = "scripts/hia_native_runtime_mcp_build.py"
 REGISTRY = "scripts/hia_native_compact_dispatch_registry.py"
-CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'tests/test_hia_current_service_helper_g3.py')
-PRIMARY_RETAINED = ('native/runtime_mcp_sources.json', '.github/scripts/hia_runtime_public_source_relation.json', 'scripts/hia_native_public_source.py', '.github/scripts/hia_native_prepare.py', 'native/README.md', 'native/migration.json', 'authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'tests/test_hia_current_service_helper_g3.py')
-EXTRA_RETAINED = ('authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py')
+CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_hia_service_g3.py', 'scripts/public_nine_build.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py', 'tests/test_hia_current_service_helper_g3.py')
+PRIMARY_RETAINED = ('native/runtime_mcp_sources.json', '.github/scripts/hia_runtime_public_source_relation.json', 'scripts/hia_native_public_source.py', '.github/scripts/hia_native_prepare.py', 'native/README.md', 'native/migration.json', 'authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'tests/test_hia_current_service_helper_g3.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_nine_build.py')
+EXTRA_RETAINED = ('authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'scripts/public_hia_service_g3.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py')
 RETAINED = PRIMARY_RETAINED + EXTRA_RETAINED
 FRAMEWORK = tuple(sorted((SELF, RELATION, INPUTS, BASELINE, HERE + "source_controls.py",
                          HERE + "README.md",
@@ -747,6 +747,58 @@ def preparation(api, old, binding, mapping, owner):
     return replace(old[PREPARE], [[anchor, anchor + added]])[0]
 
 
+MAIN_DOCUMENTATION_PUBLICATION = ('authoring/main_documentation_merge_v1/PUBLICATION.json', {'bytes': 3619, 'sha256': '50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1'})
+
+
+def documentation_publication(api, capture, old_readme):
+    require(MAIN_DOCUMENTATION_PUBLICATION == ('authoring/main_documentation_merge_v1/PUBLICATION.json', {'bytes': 3619, 'sha256': '50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1'}),
+            "fixed main documentation declaration differs")
+    publication = capture.take(MAIN_DOCUMENTATION_PUBLICATION[0])
+    require(type(publication) is bytes
+            and pin(publication) == MAIN_DOCUMENTATION_PUBLICATION[1],
+            "complete main documentation publication differs")
+    document = api.decode(publication)
+    base = capture.take(document["base"]["path"])
+    current = capture.take(document["main"]["path"])
+
+    def identity(raw):
+        require(type(raw) is bytes, "immutable complete documentation bytes required")
+        return {**pin(raw), "git_blob": hashlib.sha1(
+            b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    require(identity(base) == document["base"]["identity"],
+            "complete base documentation differs")
+    require(identity(current) == document["main"]["identity"],
+            "complete main documentation differs")
+    require(identity(old_readme) == document["retained"]["identity"],
+            "complete retained documentation differs")
+    replayed, proof = replace(base, document["changes"])
+    require(replayed == current and proof["whole_original_source_inverse_exact"] is True,
+            "whole main documentation publication inverse differs")
+    result, proof = replace(old_readme, document["changes"])
+    require(proof["whole_original_source_inverse_exact"] is True,
+            "whole retained documentation publication inverse differs")
+
+    def parts(raw):
+        begin = b"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"
+        end = b"<!-- END CURRENT HIA SOURCE REGISTRATION -->"
+        require(raw.count(begin) == raw.count(end) == 1,
+                "unique documentation registration block required")
+        start, stop = raw.index(begin), raw.index(end) + len(end)
+        require(start < stop, "documentation registration block order differs")
+        return raw[:start], raw[start:stop], raw[stop:]
+
+    before, upstream, retained, published = map(parts, (base, current, old_readme, result))
+    require(before[1] == upstream[1],
+            "main documentation changed the retained registration block")
+    require((before[0], before[2]) == (retained[0], retained[2]),
+            "retained documentation context differs from the main base")
+    require(retained[1] == published[1]
+            and (published[0], published[2]) == (upstream[0], upstream[2]),
+            "main documentation publication changed an undeclared byte")
+    return result
+
+
 def generate(root, write=False):
     root = Path(root).resolve(strict=True)
     api = api_at(root)
@@ -786,6 +838,8 @@ def generate(root, write=False):
     require(api.read(root, MIGRATION) == old[MIGRATION], "source author changed migration qualification")
     registry = api.module(root, REGISTRY)
     documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)
+    require(documentation == documentation_publication(api, capture, old[README]),
+            "current and main documentation publications differ")
     documentation = documentation.decode("utf-8")
     start, end = documentation.index(registry.BEGIN), documentation.index(registry.END) + len(registry.END)
     section = registry.readme_registration(current["source_registration"], current["current_layout"],

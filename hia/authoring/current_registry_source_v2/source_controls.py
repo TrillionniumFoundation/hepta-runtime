@@ -53,6 +53,164 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_worker_diagnostics_merge(source, testcase, reviewed_inputs):
+    """Reverse only the three exact retained R4 worker-diagnostic inputs."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    current_pin = {'bytes': 144554, 'sha256': '4a366d915bf111d983be0a61a9322d84be7fbaa1d8def061679bd15fa89f31bf'}
+    prior_pin = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}
+    testcase.assertEqual(identity(reviewed_inputs), current_pin)
+    value = json.loads(reviewed_inputs)
+    encode = lambda document: (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
+    testcase.assertEqual(encode(value), reviewed_inputs)
+    changes = {'authoring/worker_terminal_failure_v1/kernel_denial_index.py': ({'bytes': 12595, 'git_blob': '438b6ddefd8f6282785d90a74d5ea9fd8888963a', 'mode': 420, 'sha256': '41bf4ce72047b7cecf088c68d00e2daa5b19f8594cf9a55930f4b32faaacd407'}, {'bytes': 13636, 'git_blob': 'fe6480d1ff6f1bb935338a6f2384f20df0bcace7', 'mode': 420, 'sha256': '01c443397f8faf7599e4382e77bab98b5ab9cee6319c6f2403a6553f114a31bb'}), 'authoring/worker_terminal_failure_v1/kernel_denial_index_tests.py': ({'bytes': 16634, 'git_blob': '3ae778ba951170ac3d6b4bd5d8a591ac23433aab', 'mode': 420, 'sha256': '28ac223bb9b76d54f7f4a7cf4239c41a23b49c9bd7a2502e8f73d49498422566'}, {'bytes': 19348, 'git_blob': '06e2e050524e5a3a8b35a8f18bcdd1a7e6c08cbe', 'mode': 420, 'sha256': '65739f73a0a84a390e554b33d5972188b0efdfaf8737e16d97d9becbc4b66c25'}), 'authoring/worker_terminal_failure_v1/source_profiles.py': ({'bytes': 3411, 'git_blob': '5729a28d9ff32508ba0acf83d061c288fa379d67', 'mode': 420, 'sha256': 'd318d7ff469184b49584e86a48e54b0c640d9e033c3f6c20ab8b3e65ece21f68'}, {'bytes': 3411, 'git_blob': '613428cdbb22db0d22484905e0ec28a7ed733ade', 'mode': 420, 'sha256': '91f60d15e74e7607ecddce58d530ce8de5d7186a6bade0461625406122d3a7f6'})}
+    for name, (before, after) in changes.items():
+        testcase.assertEqual(value["files"][name], after)
+        value["files"][name] = before
+    restored_inputs = encode(value)
+    testcase.assertEqual(identity(restored_inputs), prior_pin)
+    declarations = []
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+        if any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN" for target in targets):
+            declarations.append(node)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    current = "INPUTS_PIN = " + repr(current_pin)
+    testcase.assertEqual(ast.get_source_segment(source, declarations[0]), current)
+    testcase.assertEqual(source.count(current), 1)
+    return source.replace(current, "INPUTS_PIN = " + repr(prior_pin), 1), restored_inputs
+
+
+def inverse_frozen_read_author(source, testcase, reviewed_inputs):
+    """Reverse ordered reads and both complete original-source inverse bindings."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
+    current = json.loads(reviewed_inputs)
+    new_rows = {'authoring/current_g3_fresh_profile_v1/source_controls.py': {'bytes': 31248, 'sha256': 'f7d075cfd38f853049f5d99d42c55979147150120b3fffa28ddc94e3bd57b0dd', 'git_blob': '30aa222a030009433a0c7efc2a86ec3f09b58a37', 'mode': 420}, 'authoring/current_g3_session_v1/SOURCE_INVERSE.json': {'bytes': 653849, 'sha256': '3d362bc23af24d428453a51a8c53244423b2abe7466fa121dc40332d4669ed79', 'git_blob': 'f18ea3baea21fe9fa8f9731c16cd854e4c3b9cd3', 'mode': 420}, 'authoring/current_g3_session_v1/test_parallel_frozen_reads.py': {'bytes': 25801, 'sha256': '3807226f91bec6e3e5aed0206557d60b0c144b7371d751adf7abdac944e4e2cb', 'git_blob': '26c721c4ac4bbcd17834821a575aba034293cb25', 'mode': 420}, 'authoring/current_service_helper_g3/SOURCE_INVERSE.json': {'bytes': 146522, 'sha256': 'd2d4880a0889aad6555d9af3227d835f6b5ab657666386d5ca4513c92e84eff2', 'git_blob': '9780a0b387e74bfbc49836f904584b0d264cc10b', 'mode': 420}, 'native/request_history_page_v1.hepta': {'bytes': 122315, 'sha256': 'f4d2b36a89bf353a216f98deec8089e5491aa11187711e945b8e5a76b55bc354', 'git_blob': '01b65800034dc7e38a88b2f4a3c1b49511a1e461', 'mode': 420}, 'scripts/public_hia_service_g3.py': {'bytes': 60375, 'sha256': '41b11eb33ec6f1219425a2e48227b05cceed27b031f1a00262a031a0efdce411', 'git_blob': '204d2c91220d9b1d914caa1f1151cdf6a30d56a8', 'mode': 420}, 'scripts/service_current_g3/current_consumer_admission.py': {'bytes': 64379, 'sha256': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd', 'git_blob': '918b0b9c2586872e85b19027e12eb9b365292b37', 'mode': 420}}
+    old_rows = {'authoring/current_g3_fresh_profile_v1/source_controls.py': {'bytes': 28366, 'git_blob': 'fb43c5cf5a2da775dcfec3063c2952708a174c08', 'mode': 420, 'sha256': 'e9963413705956898e084ef8f0a8e04388ae3b33db4a617a060ab7e583d0e59c'}, 'authoring/current_g3_session_v1/SOURCE_INVERSE.json': {'bytes': 512364, 'git_blob': '93b4bfd08b309bc7ed123868a2d034f87b6d3fb0', 'mode': 420, 'sha256': 'ef4c73ac50241f920aa6208dbbd04d460387848c91922572f2c14d69b4705ce3'}, 'authoring/current_service_helper_g3/SOURCE_INVERSE.json': {'bytes': 85187, 'git_blob': 'bb463c2fae7872d02d1815e5725525a18078fe37', 'mode': 420, 'sha256': 'b39a71096874299d5837fd16b50f5cd40d0d5a90e78a59d1e5dac8ae9a5119c5'}, 'scripts/public_hia_service_g3.py': {'bytes': 60375, 'git_blob': '49130ec72c9edb78d6542910e7ab2a3e12debc6d', 'mode': 420, 'sha256': 'debb07086f04bec9b85467c056cb62b8e062a165dd7ccafb30241cfe1894cd7f'}, 'scripts/service_current_g3/current_consumer_admission.py': {'bytes': 54707, 'git_blob': '83a620a162e8d72fae55831d5cd6db9005315f25', 'mode': 420, 'sha256': '0bd6f7e878c97f112fdf4e76adb9848924c387aa0dbd991b688d71f9882e470e'}}
+    testcase.assertEqual((current["source_file_count"], current["added_source_count"],
+                          current["current_source_count"]), (508, 486, 3841))
+    for name, row in new_rows.items():
+        testcase.assertEqual(current["files"][name], row)
+    prior = copy.deepcopy(current)
+    del prior["files"]['authoring/current_g3_session_v1/test_parallel_frozen_reads.py']
+    del prior["files"]['native/request_history_page_v1.hepta']
+    prior["files"].update(old_rows)
+    prior["source_file_count"] -= 2
+    prior["added_source_count"] -= 2
+    prior["current_source_count"] -= 2
+    prior_raw = (json.dumps(prior, sort_keys=True, indent=2) + "\n").encode()
+    testcase.assertEqual(identity(prior_raw), {'bytes': 144049, 'sha256': '376c59490ac5372215c0017102adb9929a34060d03024a9d19f59bd409512bda'})
+    declarations = [node for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                    and any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN"
+                            for target in node.targets)]
+    testcase.assertEqual(len(declarations), 1)
+    declaration = ast.get_source_segment(source, declarations[0])
+    testcase.assertEqual(declaration, "INPUTS_PIN = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}")
+    testcase.assertEqual(source.count(declaration), 1)
+    restored = source.replace(declaration, "INPUTS_PIN = {'bytes': 144049, 'sha256': '376c59490ac5372215c0017102adb9929a34060d03024a9d19f59bd409512bda'}", 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52336, 'sha256': 'db9e256dbbf75e8abf8c92e1397df795111835b4731aee1a9d4169293ae3a90b'})
+    return restored, prior_raw
+
+
+def inverse_elf_toolchain_author(source, testcase, reviewed_inputs, reviewed_baseline):
+    """Reverse only the fully pinned ELF toolchain source metadata addition."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertIs(type(reviewed_baseline), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    encode = lambda value: (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 144049, 'sha256': '376c59490ac5372215c0017102adb9929a34060d03024a9d19f59bd409512bda'})
+    testcase.assertEqual(identity(reviewed_baseline), {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'})
+    current_inputs = json.loads(reviewed_inputs)
+    current_baseline = json.loads(reviewed_baseline)
+    testcase.assertEqual(current_inputs["retained_baseline"], identity(reviewed_baseline))
+    new_rows = {'scripts/public_nine_build.py': {'bytes': 80688, 'sha256': '725ed8e485732e25553399c3e217523c3fc972be391f15ce05966a2d00a6686a', 'git_blob': '75a8bce85e99c4a21a8d1fbe15953948ebb1f98c', 'mode': 420}, 'scripts/public_linux_elf_toolchain.py': {'bytes': 19742, 'sha256': 'd6ceff39267b3cac2b59676154412075c9e2859c0ad2b9ead6de686a9043b5ae', 'git_blob': '7239d27678581c02264b65d954fadf54f09d2821', 'mode': 420}, 'tests/test_hia_public_linux_elf_toolchain.py': {'bytes': 26001, 'sha256': 'f44511cd3705d5b28c1a6e25959ecb37267512135a334fe312f1c6a8af432481', 'git_blob': 'ed8059a241bacc71344a1581e17ca1bb5c2e7463', 'mode': 420}}
+    testcase.assertEqual({name: current_inputs["files"][name] for name in new_rows}, new_rows)
+    testcase.assertEqual(current_baseline["files"]["scripts/public_nine_build.py"], {'bytes': 78920, 'sha256': 'fcb150db82c1ee0d0d849bc89dd7c8c071fb5700619d852a1f0c06691a716fcb', 'git_blob': 'd28f4c5b0561699a8657997617f461900ac5588c', 'mode': 420})
+    testcase.assertEqual(current_inputs["changed_bound_paths"], ['authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_hia_service_g3.py', 'scripts/public_nine_build.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py', 'tests/test_hia_current_service_helper_g3.py'])
+    testcase.assertEqual((current_inputs["source_file_count"], current_inputs["added_source_count"],
+                          current_inputs["current_source_count"]), (506, 484, 3839))
+    prior_inputs = copy.deepcopy(current_inputs)
+    for name in new_rows:
+        del prior_inputs["files"][name]
+    prior_inputs["changed_bound_paths"].remove("scripts/public_nine_build.py")
+    prior_inputs["source_file_count"] -= 3
+    prior_inputs["added_source_count"] -= 2
+    prior_inputs["current_source_count"] -= 3
+    prior_baseline = copy.deepcopy(current_baseline)
+    del prior_baseline["files"]["scripts/public_nine_build.py"]
+    prior_baseline_raw = encode(prior_baseline)
+    testcase.assertEqual(identity(prior_baseline_raw), {'bytes': 4755, 'sha256': 'edfcf63be9e347d54bd770a55b3f7c7a0e26887a232751c9cb6b2246ec3b460f'})
+    prior_inputs["retained_baseline"] = identity(prior_baseline_raw)
+    prior_inputs_raw = encode(prior_inputs)
+    testcase.assertEqual(identity(prior_inputs_raw), {'bytes': 143295, 'sha256': '70f6b9c93dde4d2613bb6438124540de42054f08886c115fe86bbb6ad55b1af3'})
+    definitions = {'BASELINE_PIN': ("BASELINE_PIN = {'bytes': 4755, 'sha256': 'edfcf63be9e347d54bd770a55b3f7c7a0e26887a232751c9cb6b2246ec3b460f'}", "BASELINE_PIN = {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'}"), 'INPUTS_PIN': ("INPUTS_PIN = {'bytes': 143295, 'sha256': '70f6b9c93dde4d2613bb6438124540de42054f08886c115fe86bbb6ad55b1af3'}", "INPUTS_PIN = {'bytes': 144049, 'sha256': '376c59490ac5372215c0017102adb9929a34060d03024a9d19f59bd409512bda'}"), 'CHANGED': ("CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_hia_service_g3.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py', 'tests/test_hia_current_service_helper_g3.py')", "CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/public_hia_slot_status_v1/current_protocol_executor.py', 'authoring/public_hia_slot_status_v1/qualify_current_protocol.py', 'authoring/public_hia_slot_status_v1/qualify_protocol_transactions.py', 'authoring/public_hia_slot_status_v1/test_current_protocol_custody.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_hia_service_g3.py', 'scripts/public_nine_build.py', 'scripts/service_current_g3/current_consumer_admission.py', 'scripts/service_current_g3/run_current_consumer.py', 'scripts/service_current_g3/run_current_source_slot_bridge.py', 'tests/test_hia_current_service_helper_g3.py')"), 'PRIMARY_RETAINED': ("PRIMARY_RETAINED = ('native/runtime_mcp_sources.json',\n '.github/scripts/hia_runtime_public_source_relation.json',\n 'scripts/hia_native_public_source.py',\n '.github/scripts/hia_native_prepare.py',\n 'native/README.md',\n 'native/migration.json',\n 'authoring/current_service_helper_g3/SOURCE_INVERSE.json',\n 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py',\n 'authoring/current_service_helper_g3/run_source_controls.py',\n 'authoring/worker_terminal_failure_v1/HOSTED_CI.md',\n 'authoring/worker_terminal_failure_v1/qualify_ci.py',\n 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py',\n 'authoring/worker_terminal_failure_v1/qualify_worker.py',\n 'authoring/worker_terminal_failure_v1/support.py',\n 'scripts/public_current_service_helper_g3.py',\n 'scripts/public_hia_service_build.py',\n 'tests/test_hia_current_service_helper_g3.py',\n 'scripts/public_hia_service_compiler.py')", "PRIMARY_RETAINED = ('native/runtime_mcp_sources.json', '.github/scripts/hia_runtime_public_source_relation.json', 'scripts/hia_native_public_source.py', '.github/scripts/hia_native_prepare.py', 'native/README.md', 'native/migration.json', 'authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'authoring/worker_terminal_failure_v1/qualify_ci.py', 'authoring/worker_terminal_failure_v1/qualify_ci_tests.py', 'authoring/worker_terminal_failure_v1/qualify_worker.py', 'authoring/worker_terminal_failure_v1/support.py', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'tests/test_hia_current_service_helper_g3.py', 'scripts/public_hia_service_compiler.py', 'scripts/public_nine_build.py')")}
+    restored = source
+    tree = ast.parse(source)
+    for name, (before, after) in definitions.items():
+        nodes = []
+        for node in tree.body:
+            if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+                    nodes.append(node)
+        testcase.assertEqual(len(nodes), 1)
+        testcase.assertIsInstance(nodes[0], ast.Assign)
+        testcase.assertEqual(len(nodes[0].targets), 1)
+        testcase.assertEqual(ast.get_source_segment(source, nodes[0]), after)
+        testcase.assertEqual(restored.count(after), 1)
+        restored = restored.replace(after, before, 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52289, 'sha256': 'c0a1077cec089c3a26f34bed796b01630aef6805b24da4b74e66298594cf2e0a'})
+    return restored, prior_inputs_raw
+
+
+def inverse_main_documentation_author(source, testcase, reviewed_inputs):
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    reviewed_pin = {"bytes": len(reviewed_inputs),
+                    "sha256": hashlib.sha256(reviewed_inputs).hexdigest()}
+    testcase.assertEqual(reviewed_pin, {'bytes': 143295, 'sha256': '70f6b9c93dde4d2613bb6438124540de42054f08886c115fe86bbb6ad55b1af3'})
+    tree = ast.parse(source)
+    declarations = []
+    inputs_declarations = []
+    helpers = []
+    for node in tree.body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(target, ast.Name)
+                   and target.id == "MAIN_DOCUMENTATION_PUBLICATION" for target in targets):
+                declarations.append(node)
+            if any(isinstance(target, ast.Name)
+                   and target.id == "INPUTS_PIN" for target in targets):
+                inputs_declarations.append(node)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name == "documentation_publication":
+                helpers.append(node)
+    testcase.assertEqual(len(inputs_declarations), 1)
+    testcase.assertIsInstance(inputs_declarations[0], ast.Assign)
+    current_inputs = ast.get_source_segment(source, inputs_declarations[0])
+    testcase.assertEqual(current_inputs, "INPUTS_PIN = " + repr(reviewed_pin))
+    original_inputs = "INPUTS_PIN = {'bytes': 138675, 'sha256': 'ca09231a8d5118ceeb9895326eb46b1cf2e32b373a28912eb0be6ee41f6934ec'}"
+    testcase.assertEqual(source.count(current_inputs), 1)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    testcase.assertEqual(ast.get_source_segment(source, declarations[0]), "MAIN_DOCUMENTATION_PUBLICATION = ('authoring/main_documentation_merge_v1/PUBLICATION.json', {'bytes': 3619, 'sha256': '50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1'})")
+    testcase.assertEqual(len(helpers), 1)
+    testcase.assertIsInstance(helpers[0], ast.FunctionDef)
+    testcase.assertEqual(ast.get_source_segment(source, helpers[0]), 'def documentation_publication(api, capture, old_readme):\n    require(MAIN_DOCUMENTATION_PUBLICATION == (\'authoring/main_documentation_merge_v1/PUBLICATION.json\', {\'bytes\': 3619, \'sha256\': \'50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1\'}),\n            "fixed main documentation declaration differs")\n    publication = capture.take(MAIN_DOCUMENTATION_PUBLICATION[0])\n    require(type(publication) is bytes\n            and pin(publication) == MAIN_DOCUMENTATION_PUBLICATION[1],\n            "complete main documentation publication differs")\n    document = api.decode(publication)\n    base = capture.take(document["base"]["path"])\n    current = capture.take(document["main"]["path"])\n\n    def identity(raw):\n        require(type(raw) is bytes, "immutable complete documentation bytes required")\n        return {**pin(raw), "git_blob": hashlib.sha1(\n            b"blob " + str(len(raw)).encode() + b"\\0" + raw).hexdigest()}\n\n    require(identity(base) == document["base"]["identity"],\n            "complete base documentation differs")\n    require(identity(current) == document["main"]["identity"],\n            "complete main documentation differs")\n    require(identity(old_readme) == document["retained"]["identity"],\n            "complete retained documentation differs")\n    replayed, proof = replace(base, document["changes"])\n    require(replayed == current and proof["whole_original_source_inverse_exact"] is True,\n            "whole main documentation publication inverse differs")\n    result, proof = replace(old_readme, document["changes"])\n    require(proof["whole_original_source_inverse_exact"] is True,\n            "whole retained documentation publication inverse differs")\n\n    def parts(raw):\n        begin = b"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"\n        end = b"<!-- END CURRENT HIA SOURCE REGISTRATION -->"\n        require(raw.count(begin) == raw.count(end) == 1,\n                "unique documentation registration block required")\n        start, stop = raw.index(begin), raw.index(end) + len(end)\n        require(start < stop, "documentation registration block order differs")\n        return raw[:start], raw[start:stop], raw[stop:]\n\n    before, upstream, retained, published = map(parts, (base, current, old_readme, result))\n    require(before[1] == upstream[1],\n            "main documentation changed the retained registration block")\n    require((before[0], before[2]) == (retained[0], retained[2]),\n            "retained documentation context differs from the main base")\n    require(retained[1] == published[1]\n            and (published[0], published[2]) == (upstream[0], upstream[2]),\n            "main documentation publication changed an undeclared byte")\n    return result')
+    addition = 'MAIN_DOCUMENTATION_PUBLICATION = (\'authoring/main_documentation_merge_v1/PUBLICATION.json\', {\'bytes\': 3619, \'sha256\': \'50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1\'})\n\n\ndef documentation_publication(api, capture, old_readme):\n    require(MAIN_DOCUMENTATION_PUBLICATION == (\'authoring/main_documentation_merge_v1/PUBLICATION.json\', {\'bytes\': 3619, \'sha256\': \'50aff313813af1d88315933d0ee78dcefd7c403ef9e7641b563c30af0a3385e1\'}),\n            "fixed main documentation declaration differs")\n    publication = capture.take(MAIN_DOCUMENTATION_PUBLICATION[0])\n    require(type(publication) is bytes\n            and pin(publication) == MAIN_DOCUMENTATION_PUBLICATION[1],\n            "complete main documentation publication differs")\n    document = api.decode(publication)\n    base = capture.take(document["base"]["path"])\n    current = capture.take(document["main"]["path"])\n\n    def identity(raw):\n        require(type(raw) is bytes, "immutable complete documentation bytes required")\n        return {**pin(raw), "git_blob": hashlib.sha1(\n            b"blob " + str(len(raw)).encode() + b"\\0" + raw).hexdigest()}\n\n    require(identity(base) == document["base"]["identity"],\n            "complete base documentation differs")\n    require(identity(current) == document["main"]["identity"],\n            "complete main documentation differs")\n    require(identity(old_readme) == document["retained"]["identity"],\n            "complete retained documentation differs")\n    replayed, proof = replace(base, document["changes"])\n    require(replayed == current and proof["whole_original_source_inverse_exact"] is True,\n            "whole main documentation publication inverse differs")\n    result, proof = replace(old_readme, document["changes"])\n    require(proof["whole_original_source_inverse_exact"] is True,\n            "whole retained documentation publication inverse differs")\n\n    def parts(raw):\n        begin = b"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"\n        end = b"<!-- END CURRENT HIA SOURCE REGISTRATION -->"\n        require(raw.count(begin) == raw.count(end) == 1,\n                "unique documentation registration block required")\n        start, stop = raw.index(begin), raw.index(end) + len(end)\n        require(start < stop, "documentation registration block order differs")\n        return raw[:start], raw[start:stop], raw[stop:]\n\n    before, upstream, retained, published = map(parts, (base, current, old_readme, result))\n    require(before[1] == upstream[1],\n            "main documentation changed the retained registration block")\n    require((before[0], before[2]) == (retained[0], retained[2]),\n            "retained documentation context differs from the main base")\n    require(retained[1] == published[1]\n            and (published[0], published[2]) == (upstream[0], upstream[2]),\n            "main documentation publication changed an undeclared byte")\n    return result\n\n\n'
+    before, after = '    documentation = old[README].decode()\n', '    documentation = documentation_publication(api, capture, old[README]).decode()\n'
+    testcase.assertEqual(source.count(addition), 1)
+    testcase.assertEqual(source.count(after), 1)
+    restored = source.replace(addition, "", 1).replace(after, before, 1)
+    restored = restored.replace(current_inputs, original_inputs, 1)
+    testcase.assertEqual(len(restored.encode()), 49327)
+    testcase.assertEqual(hashlib.sha256(restored.encode()).hexdigest(),
+                         "3d03b77d945bb423904fd913451d47d17c323189ca22a6c7c72540be765fbffd")
+    return restored
+
 def inverse_publication_author(source, testcase):
     tree = ast.parse(source)
     selected = [node for node in tree.body
@@ -74,12 +232,7 @@ def inverse_publication_author(source, testcase):
 
 
 # The reviewed current README scope is an exact, reversible source extension.
-README_AUTHOR_EDITS = (
-    ("README = \"native/README.md\"\n",
-     "README = \"native/README.md\"\n\n# Retain the reviewed main documentation when the registry writer replays its frozen input.\nREADME_CURRENT_SCOPE_CHANGES = (\n    (\"This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The production target has **136 MCP\\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\\n`production_activated` and `old_stack_removal_qualified` remain **false**.\",\n     \"This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The retained migration target has **136 MCP\\nhandlers**; this is not today's production declaration count. No production\\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\\nand `old_stack_removal_qualified` remain **false**.\"),\n    (\"| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |\",\n     \"| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |\"),\n    (\"<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->\",\n     \"### Frozen registration and current production declarations\\n\\nThe generated block below describes the retained 136-name declaration input\\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\\nunregistered routes are snapshot counts, not today's production denominator.\\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\\nretained declaration input. These are source counts, not an installed tool\\nlisting or a production replacement qualification.\\n\\nFor the current checkout, run from the repository root:\\n\\n```sh\\npython3 -B scripts/check_hia_rewrite_coverage.py\\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\\n```\\n\\nThe second command returns 2 while current source registration is incomplete.\\nThe compact registration gate below still checks its original frozen domain;\\nits recorded declarations, qualification flags and evidence remain unchanged.\\n\\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->\"),\n)\n"),
-    ("    documentation = old[README].decode()\n",
-     "    documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)\n    documentation = documentation.decode(\"utf-8\")\n"),
-)
+README_AUTHOR_EDITS = (('README = "native/README.md"\n', 'README = "native/README.md"\n\n# Retain the reviewed main documentation when the registry writer replays its frozen input.\nREADME_CURRENT_SCOPE_CHANGES = (\n    ("This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The production target has **136 MCP\\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\\n`production_activated` and `old_stack_removal_qualified` remain **false**.",\n     "This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The retained migration target has **136 MCP\\nhandlers**; this is not today\'s production declaration count. No production\\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\\nand `old_stack_removal_qualified` remain **false**."),\n    ("| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |",\n     "| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |"),\n    ("<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->",\n     "### Frozen registration and current production declarations\\n\\nThe generated block below describes the retained 136-name declaration input\\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\\nunregistered routes are snapshot counts, not today\'s production denominator.\\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\\nretained declaration input. These are source counts, not an installed tool\\nlisting or a production replacement qualification.\\n\\nFor the current checkout, run from the repository root:\\n\\n```sh\\npython3 -B scripts/check_hia_rewrite_coverage.py\\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\\n```\\n\\nThe second command returns 2 while current source registration is incomplete.\\nThe compact registration gate below still checks its original frozen domain;\\nits recorded declarations, qualification flags and evidence remain unchanged.\\n\\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"),\n)\n'), ('    documentation = documentation_publication(api, capture, old[README]).decode()\n', '    documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)\n    require(documentation == documentation_publication(api, capture, old[README]),\n            "current and main documentation publications differ")\n    documentation = documentation.decode("utf-8")\n'))
 
 
 def inverse_readme_author(source, testcase):
@@ -222,6 +375,53 @@ class CurrentServiceSourceControls(unittest.TestCase):
                 self.assertNotEqual(mutated, admitted_documentation)
                 with self.assertRaises((AssertionError, ValueError, SyntaxError)):
                     inverse_readme_author(mutated, self)
+        merged_inputs = (self.source / self.author.INPUTS).read_bytes()
+        admitted_merge = current
+        current, reviewed_inputs = inverse_worker_diagnostics_merge(current, self, merged_inputs)
+        self.assertEqual((current, reviewed_inputs),
+                         inverse_worker_diagnostics_merge(admitted_merge, self, merged_inputs))
+        for changed in (admitted_merge.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                        admitted_merge + "\nINPUTS_PIN = {}\n"):
+            with self.subTest(worker_source_inverse=changed[-120:]):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_diagnostics_merge(changed, self, merged_inputs)
+        changed_inputs = json.loads(merged_inputs)
+        mutations = [merged_inputs + b"\n", reviewed_inputs]
+        for name in ('authoring/worker_terminal_failure_v1/kernel_denial_index.py', 'authoring/worker_terminal_failure_v1/kernel_denial_index_tests.py', 'authoring/worker_terminal_failure_v1/source_profiles.py'):
+            for key in ("bytes", "git_blob", "mode", "sha256"):
+                changed = copy.deepcopy(changed_inputs)
+                changed["files"][name][key] = None
+                mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+            changed = copy.deepcopy(changed_inputs)
+            del changed["files"][name]
+            mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        changed = copy.deepcopy(changed_inputs)
+        changed["files"]["unreviewed/worker.py"] = dict(next(iter(changed["files"].values())))
+        mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        for changed in mutations:
+            with self.subTest(worker_input_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_diagnostics_merge(admitted_merge, self, changed)
+        admitted_source = current
+        current, frozen_prior_inputs = inverse_frozen_read_author(current, self, reviewed_inputs)
+        self.assertEqual(frozen_prior_inputs,
+                         inverse_frozen_read_author(admitted_source, self, reviewed_inputs)[1])
+        for changed in (admitted_source.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                        admitted_source + "\nINPUTS_PIN = {}\n",
+                        admitted_source.replace("def inputs(", "def other_inputs(", 1)):
+            with self.subTest(frozen_source_inverse=changed[-120:]):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_frozen_read_author(changed, self, reviewed_inputs)
+        changed_inputs = json.loads(reviewed_inputs)
+        del changed_inputs["files"]["authoring/current_g3_session_v1/test_parallel_frozen_reads.py"]
+        for changed in (reviewed_inputs + b"\n",
+                        (json.dumps(changed_inputs, sort_keys=True, indent=2) + "\n").encode()):
+            with self.subTest(frozen_input_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_frozen_read_author(admitted_source, self, changed)
+        current, prior_inputs = inverse_elf_toolchain_author(current, self,
+            frozen_prior_inputs, (self.source / self.author.BASELINE).read_bytes())
+        current = inverse_main_documentation_author(current, self, prior_inputs)
         admitted_publication = current
         current = inverse_publication_author(current, self)
         altered = admitted_publication.replace(
