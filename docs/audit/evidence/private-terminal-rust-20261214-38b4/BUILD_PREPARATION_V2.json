@@ -1,0 +1,215 @@
+{
+  "build_env": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_TARGET_DIR": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-target-38b4-v1",
+    "HEPTA_HIA_BUILD_CONTRACT_PROFILE": "c703-native-v1",
+    "PATH": "/home/qian-qi/.cargo/bin:/usr/local/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/tmp"
+  },
+  "clean_after": true,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 15967500,
+      "name": "head",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/head.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/head.stdout",
+        "sha256": "1ba91e047d942f808f8fd776448340e649bd4fc62f1c3c3c11ba8cc616bb7968"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 1651818,
+      "name": "tree",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/tree.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/tree.stdout",
+        "sha256": "48dea2021931e7e9cd97626bdecf0a6dcd33279733f59956eed9188acf041c00"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 32826047,
+      "name": "clean-before",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/clean-before.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/clean-before.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 15875878,
+      "name": "source-before-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-before-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 725807,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-before-index.stdout",
+        "sha256": "8d929a92feafa3f802fa18fd22b48b0b8cb63f8553bf5fc7430f1b5714902c04"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "-E",
+        "test(hia_release_terminal)"
+      ],
+      "budget_seconds": 1800,
+      "elapsed_ns": 37946059,
+      "name": "two-terminal-controls",
+      "rc": 101,
+      "stderr": {
+        "bytes": 217,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/two-terminal-controls.stderr",
+        "sha256": "8559d1788a5a8109267d3a59a5a4f3ac1f238d6e7200a974a472d6b72b8deb8f"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/two-terminal-controls.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3653113,
+      "name": "source-after-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-after-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 725807,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-after-index.stdout",
+        "sha256": "8d929a92feafa3f802fa18fd22b48b0b8cb63f8553bf5fc7430f1b5714902c04"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 16514309,
+      "name": "clean-after",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/clean-after.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/clean-after.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    }
+  ],
+  "elapsed_seconds": 1.0670525829773396,
+  "error": "two-terminal-controls failed rc=101 timeout=False",
+  "schema": "hepta.audit.rust-terminal-build.v1",
+  "scope": "ordinary Cargo compilation and two private terminal source controls; no Worker launch or permission probes",
+  "source_after": {
+    "bytes": 1571550,
+    "count": 5427,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-after.json",
+    "sha256": "622a170e0fef46ff569dd1130f86f6c341a3144494c6ae0e59c379021d80a199"
+  },
+  "source_before": {
+    "bytes": 1571550,
+    "count": 5427,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2/source-before.json",
+    "sha256": "622a170e0fef46ff569dd1130f86f6c341a3144494c6ae0e59c379021d80a199"
+  },
+  "source_unchanged": true,
+  "spec": {
+    "branch": "audit/hia-terminal-lease-consumer-20261214-38b4",
+    "cache": "/home/qian-qi/hia-audit-38b4-20261211/runtime-worker-release-owner-core06-target-38b4/debug",
+    "commit": "b1107e3427144a38c5a1904c3306fe66c1d1e03e",
+    "evidence": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v2",
+    "filter": "test(hia_release_terminal)",
+    "outer_seconds": 2400,
+    "preparation_v1_result_sha256": "60d4abe55f8ba89c3f42eee5791566c88f4a505190d812ce3ea815ec78e31fcd",
+    "profile": "c703-native-v1",
+    "repo": "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+    "stage_seconds": 1800,
+    "target": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-target-38b4-v1",
+    "tree": "2ab25f8cf1845d6239ce9e136e8f2c47ffea3762",
+    "work": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-38b4-v1"
+  },
+  "status": "HOLD",
+  "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 55, in <module>\n  File \"<stdin>\", line 28, in run\nRuntimeError: two-terminal-controls failed rc=101 timeout=False\n"
+}
