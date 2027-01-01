@@ -1,0 +1,152 @@
+{
+  "schema": "hepta.moment-guard-c1.external-source-independent-review.v1",
+  "revision": "external-v2",
+  "review_pass": true,
+  "scope": "Independent static review of the complete v1 supervisor followed by the exact v2 increment, protocol, false admission template and source freeze. No supervisor/worker import, parse, compile, process launch or scientific execution by this reviewer.",
+  "source_root": "/workspace/scratch/bd719729a748/recovery_2243/moment_guard_c1_external_v2",
+  "source_freeze_sha256": "895f70ef72d8ef320663f56c24dbd741319f0219303d73809c17a9b4d4af5e27",
+  "outer_source_freeze": {
+    "path": "OUTER_SOURCE_FREEZE.json",
+    "bytes": 1196,
+    "sha256": "b2959a66115ca8ab12b0d116836decd9941dc30d41bac921a82c9a450a6e34f8"
+  },
+  "outer_source_freeze_sha256": "b2959a66115ca8ab12b0d116836decd9941dc30d41bac921a82c9a450a6e34f8",
+  "outer_supervisor_sha256": "8d6c3823678e8821c475657c0319597425f5531261944b0461199100874e7855",
+  "execution_id": "bd719729-moment-guard-c1-native-v1-once",
+  "source_files": [
+    {
+      "path": "run_guard_external_once.py",
+      "bytes": 20085,
+      "sha256": "8d6c3823678e8821c475657c0319597425f5531261944b0461199100874e7855"
+    },
+    {
+      "path": "PROTOCOL_ZH.md",
+      "bytes": 4846,
+      "sha256": "b738e28aac641dfaed7fb61c384ba678faea76633f384a56bb318c364cfeb1c4"
+    },
+    {
+      "path": "EXTERNAL_ADMISSION_TEMPLATE.json",
+      "bytes": 832,
+      "sha256": "66385c1c349e319085241e55662213265493bcc44e1ab837362b23da9c6c39c9"
+    },
+    {
+      "path": "SOURCE_ONLY_STATUS.json",
+      "bytes": 560,
+      "sha256": "a44fcc5584e288691e63e4a407c93fb9a59d1f49e4e6199a1966a11660b6ed8a"
+    }
+  ],
+  "source_identity_checks": {
+    "all_four_bound_files_rehashed": true,
+    "source_freeze_content_read": true,
+    "v2_source_only_change": "One post-cleanup, post-flush/fsync check that each final stdout/stderr file is <=65536 bytes.",
+    "v2_code_added_bytes": 156,
+    "admission_template_unchanged_and_false": true,
+    "original_r2_worker_and_fixtures_unchanged": true,
+    "all_other_supervisor_code_matches_read_v1": true,
+    "prior_v1_source_sha256": "e60888ddcd6d6861c567ec17042fa6945713f22f014cb54407febb8a59c05db3",
+    "prior_v1_freeze_sha256": "61907d74a1644d0dd0dde9f0b25e3b55285c129da1770be75fa6d269fed242cf",
+    "prior_v1_preserved": true
+  },
+  "resolved_findings": [
+    {
+      "id": "final-log-byte-bound",
+      "found_in": "external-v1",
+      "status": "resolved-in-external-v2",
+      "original_issue": "The loop checked log sizes before observing terminal state, allowing final output between that check and exit to escape the success gate.",
+      "resolution": "After cleanup/reap and flush/fsync, fstat checks both final sizes <=65536 before any success qualification. The new source and freeze have independent identities."
+    }
+  ],
+  "static_checks": [
+    {
+      "topic": "Target scope",
+      "pass": true,
+      "details": "The supervisor never imports the worker, HIA or ctypes and has no generation/compiler/ELF-load/native/head/model/optimizer path. It launches exactly the frozen worker once; the worker owns the original synthetic 101-call transaction suite."
+    },
+    {
+      "topic": "Input and execution identity",
+      "pass": true,
+      "details": "The outer admission must bind execution ID, r2 freeze, 101 calls, target root and outer freeze. The frozen worker admission, actual environment, build receipt, library and final review are read by exact path/size/SHA. The final review must additionally bind this outer source/freeze, execution ID, library and environment. All templates remain false."
+    },
+    {
+      "topic": "Actual whole-startup OS deadline",
+      "pass": true,
+      "details": "Before dispatch, /proc parent executable bytes, resolved path and exact argv must match the admitted GNU timeout command: TERM at20s, KILL after2s, then the exact Python -I -B supervisor and admission arguments. This binds an actual parent rather than trusting a claimed command string. Root must still preserve the actual wrapper process exit."
+    },
+    {
+      "topic": "Internal timing and resource accounting",
+      "pass": true,
+      "details": "ENTRY begins immediately after import time. Deadline20s includes subsequent imports, identity reads, worker startup, calls, cleanup, rereads and receipt fsync; hard cleanup ceiling22s is absolute. Both owner and child have CPU10s and AS256MiB, explicitly accounting CPU20s/AS512MiB as summed process limits. Worker remains its original15s; the supervisor cannot infer success from a before-fsync receipt."
+    },
+    {
+      "topic": "One child and PID ownership",
+      "pass": true,
+      "details": "Create-only outer actual_once and absent worker actual_once are required. The intent is durable before launch. ALRM/TERM are blocked over Popen and PID registration, then unblocked; child preexec unblocks its inherited signal mask. waitid(WNOWAIT) observes the still-owned leader; no poll/wait releases it before the final group signal."
+    },
+    {
+      "topic": "Bounded single cleanup",
+      "pass": true,
+      "details": "cleanup_owned is entered once. A still-live group receives TERM, with grace bounded by0.75s and the same absolute hard deadline minus reserved time. The sole final numeric-PGID KILL occurs while the leader identity is retained; only afterward may direct child kill/wait reap. Cleanup errors, unconfirmed reap or nonzero exit reject. No second numeric group signal is made after ownership consumption."
+    },
+    {
+      "topic": "Log and artifact closure",
+      "pass": true,
+      "details": "The polling size checks and new final reaped-child size checks qualify each log<=64KiB. Success requires one ELF load attempt/return,101 native attempts/returns,53 candidate and106 coordinate certificates, host emergency restores0, and source identity true. The exact flat namespace is202 per-call intent/return files+53 certificates+4 metadata files=259, all regular files, with full hashes and total bytes<=2MiB."
+    },
+    {
+      "topic": "Real target restoration",
+      "pass": true,
+      "details": "The outer records worker host-emergency restoration separately and never claims to restore another process's private memory. Missing worker results remain unknown. Destruction of a killed private address space is expressly not evidence that native restore completed. Successful qualification requires the worker's full normal restore path and no emergency host restore."
+    },
+    {
+      "topic": "End-to-end source reread",
+      "pass": true,
+      "details": "Consumed worker and outer inputs, both source freezes and both admissions are re-read against exact original bytes after worker completion. The outer result includes actual child return/reap and manifest identity. Final success additionally requires elapsed<20 after receipt fsync and a real external wrapper exit0."
+    },
+    {
+      "topic": "Failure and unknown handling",
+      "pass": true,
+      "details": "Failure does not relaunch. A saved completed field without the real external process result is insufficient. Create-only output and intent prohibit treating unknown previous dispatches as safe to rerun."
+    }
+  ],
+  "required_next_bindings": [
+    "Actual completed no-load build receipt, exact new ELF bytes and official verifier/frame results.",
+    "Actual Python interpreter bytes/version, Linux x86_64 little-endian host and an available selected CPU.",
+    "Exact GNU timeout executable identity and root's externally observed command/exit.",
+    "A new final independent execution review binding source freeze, outer freeze/source, library, environment and execution ID.",
+    "New explicit worker and outer admissions under root's sole scientific dispatch lease."
+  ],
+  "science_status": {
+    "source_review_pass": true,
+    "eligible_for_final_actual_input_binding_review": true,
+    "final_source_review_schema_issued_by_this_document": false,
+    "science_admitted": false,
+    "worker_launches_by_reviewer": 0,
+    "target_elf_loads_by_reviewer": 0,
+    "native_calls_by_reviewer": 0,
+    "supervisor_python_parse_or_compile_by_reviewer": 0,
+    "model_calls_by_reviewer": 0,
+    "production_adoption_count": 0,
+    "git_ref_updates": 0
+  },
+  "protocol_limits": {
+    "successful_outer_seconds": 20,
+    "absolute_cleanup_seconds": 22,
+    "original_worker_seconds": 15,
+    "owner_cpu_seconds": 10,
+    "worker_cpu_seconds": 10,
+    "owner_AS_bytes": 268435456,
+    "worker_AS_bytes": 268435456,
+    "stdout_bytes": 65536,
+    "stderr_bytes": 65536,
+    "worker_artifact_bytes": 2097152,
+    "planned_native_calls": 101,
+    "planned_candidate_certificates": 53,
+    "planned_coordinate_certificates": 106,
+    "planned_artifact_files": 259
+  },
+  "limitations": [
+    "This is source review, not evidence that the new worker has run or that the target library is correct.",
+    "The outer's hashes/counts qualify saved evidence identity; the subsequent independent result audit must inspect actual returns/certificates without repeating the scientific run.",
+    "The suite demonstrates only synthetic F32 moment guard/projection/restore behavior. It does not certify neural/checkpoint/trading quality or production adoption."
+  ]
+}

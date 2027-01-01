@@ -1,0 +1,167 @@
+{
+  "schema": "hepta.moment-guard-c1.protocol.v1",
+  "status": "DRAFT_SOURCE_ONLY_NOT_EXECUTION_ADMISSION",
+  "execution_id": "bd719729-moment-guard-c1-native-v1-once",
+  "scope": "New C=1, n=2 negative-payoff F32 moment-head parameter guard, coherent projection, exact-parent restore; synthetic component qualification only.",
+  "target": "x86_64-unknown-linux-gnu",
+  "core_schema": "hepta.hia.program.v8",
+  "toolchain_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+  "foreign_byte_export": {
+    "function": "moment_guard_c1",
+    "extent_bytes": 224,
+    "arguments": [
+      [
+        "parent",
+        "readbuf",
+        48
+      ],
+      [
+        "command",
+        "readbuf",
+        16
+      ],
+      [
+        "state",
+        "mutbuf",
+        224
+      ]
+    ],
+    "return": "u64 ABI status in high32, Core status in low32"
+  },
+  "state": {
+    "report": [
+      0,
+      128
+    ],
+    "stable_target": [
+      128,
+      176
+    ],
+    "candidate_scratch": [
+      176,
+      224
+    ]
+  },
+  "modes": {
+    "GUARD": 0,
+    "PROJECT": 1,
+    "RESTORE": 2
+  },
+  "core_statuses": {
+    "PASS": 0,
+    "NEEDS_REPAIR": 1,
+    "RESTORED": 2,
+    "BAD_LENGTH": 3,
+    "BAD_COMMAND": 4,
+    "STALE_PARENT": 5,
+    "INVALID_DOMAIN": 6,
+    "OVER_BUDGET": 7
+  },
+  "max_changed_f32_words": 8,
+  "edit_budget_is_not_L1_or_RMS": true,
+  "predeclared_native_calls_on_success": 101,
+  "predeclared_valid_candidate_certificates": 53,
+  "predeclared_coordinate_certificates": 106,
+  "full_success_counts_derived_not_instrumented": {
+    "guard_requests": 58,
+    "project_requests": 20,
+    "restore_requests": 20,
+    "boundary_rejections": 3,
+    "project_target_copies": 12,
+    "restore_target_copies": 20,
+    "native_payload_bytes_read": 21216,
+    "native_payload_bytes_written": 16624,
+    "target_bytes_written": 1536,
+    "scratch_bytes_written": 2544,
+    "report_bytes_written": 12544,
+    "domain_inspected_f32_words": 924,
+    "ceil_square_c1_calls": 106
+  },
+  "resource_limits": {
+    "source_preparation_only_now": true,
+    "build_later": {
+      "cpu_seconds": 60,
+      "wall_seconds": 80,
+      "address_space_bytes": 536870912,
+      "max_core_bytes": 2097152,
+      "max_elf_bytes": 1048576,
+      "elf_loads": 0,
+      "wall_origin": "main entry before admission/freeze/review/git metadata; alarm remains active through receipt fsync; actual total elapsed is checked again",
+      "child_cleanup": "f33 clang_capture.run_bounded retains waitid(WNOWAIT) ownership, makes one group termination attempt before direct-child reaping; failures retain cleanup failure evidence",
+      "external_owner_requirement": "Root must bind a real outer timeout covering interpreter startup and all cleanup; a saved BUILD_PREPARATION body alone is not an observed successful process exit."
+    },
+    "science_later": {
+      "cpu_seconds": 10,
+      "worker_wall_seconds": 15,
+      "outer_wall_seconds": 20,
+      "termination_grace_seconds": 2,
+      "address_space_bytes": 268435456,
+      "max_artifact_bytes": 2097152,
+      "max_worker_source_bytes": 262144,
+      "max_input_bytes": 8388608
+    },
+    "generation_later": {
+      "wall_seconds": 10,
+      "cleanup_seconds": 2,
+      "owner_cpu_seconds": 5,
+      "child_cpu_seconds": 5,
+      "maximum_cpu_process_sum_seconds": 10,
+      "owner_address_space_bytes": 134217728,
+      "child_address_space_bytes": 134217728,
+      "maximum_address_space_process_sum_bytes": 268435456,
+      "maximum_core_bytes": 2097152,
+      "entry": "source/generate_core_bounded_once.py",
+      "compiler_calls": 0,
+      "native_calls": 0,
+      "actual_calls_now": 0
+    }
+  },
+  "resource_preference": "Normal HeptaRuntime Colab CPU via newly bound plan/execute/collect owned runtime. Root alone checks route and dispatches; no old runtime reuse or UNKNOWN replay.",
+  "required_before_build": [
+    "Independent draft source/mathematics/fixture review",
+    "Explicit source-generation preparation authorization",
+    "Single generation owner actual zero exit plus preserved terminal/Core; derived review is performed only after this receipt",
+    "Generated Core exact bytes and derived-Core review bound in new prepare admission"
+  ],
+  "required_before_science": [
+    "No-load build receipt and ELF hash",
+    "Actual new Linux x86_64/little-endian/Python environment binding",
+    "Final independent review binding draft freeze, generated Core and ELF",
+    "Root explicit one-shot execution admission and external deadline owner"
+  ],
+  "failure_rule": "Stop after first unexpected result. No retry, refit, new fixture, hidden native cleanup call or budget change. Host emergency byte restoration is separately counted.",
+  "input_safety": "Live, correctly sized, disjoint private allocations; immutable read inputs during each synchronous call; header alone is never sufficient without current return code.",
+  "scope_exclusions": [
+    "Current checkpoint improvement",
+    "Original Q29 input-domain enlargement",
+    "General signed/unbounded payoff or arbitrary C/n",
+    "Global optimal weight editing or automatic L1-budget satisfaction",
+    "Crash-atomic production mutation",
+    "Installed-v9 or selfhost execution"
+  ],
+  "production_adoption_count": 0,
+  "current_new_counts": {
+    "generator": 0,
+    "core_verifier": 0,
+    "compiler": 0,
+    "model": 0,
+    "native_load": 0,
+    "native_call": 0
+  },
+  "revision": "r2",
+  "original_r1_tree": "b8169aaa4bb2f3992441ff2d19937415477d6f34",
+  "original_r1_preserved_unmodified": true,
+  "loader_accounting": {
+    "scope": "Selected target ELF only; Python stdlib extension imports are not target-ELF attempts",
+    "prepare_attempts": 0,
+    "prepare_completed": 0,
+    "worker_success_attempts": 1,
+    "worker_success_completed": 1,
+    "failed_load_native_calls": 0,
+    "fields": [
+      "target_elf_load_attempts",
+      "target_elf_loads_completed"
+    ]
+  },
+  "freeze_integrity": "Each frozen input and SOURCE_FREEZE.json itself are checked before and after preparation/native consumption; source review, derived Core review and admission are immutable inputs."
+}

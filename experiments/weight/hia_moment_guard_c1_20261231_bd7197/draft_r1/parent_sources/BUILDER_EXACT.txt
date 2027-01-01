@@ -1,0 +1,65 @@
+class Builder:
+    def __init__(self):
+        self.functions = []
+        self.serial = 0
+
+    def fn(self, name, params, returns, effects):
+        self.function = dict(name=name, params=[dict(name=n, type=t) for n,t in params],
+                             returns=returns, effects=effects, entry="entry", blocks=[])
+        self.functions.append(self.function)
+        return self.block("entry", params, exact=True)
+
+    def block(self, name, params, exact=False):
+        values = [(n if exact else name + "_" + n, t) for n,t in params]
+        self.current = dict(id=name, params=[dict(name=n, type=t) for n,t in values], ops=[])
+        self.function["blocks"].append(self.current)
+        return tuple(n for n,t in values)
+
+    def op(self, typ, name, args=(), **attrs):
+        self.serial += 1
+        v = "v" + str(self.serial)
+        self.current["ops"].append(dict(op=name, args=list(args),
+            out=[] if typ is None else [dict(name=v,type=typ)], attrs=attrs))
+        return v if typ is not None else None
+
+    def c(self, value, typ="u64"):
+        return self.op(typ,"const",value=value)
+
+    def cast(self, value, typ):
+        return self.op(typ,"int.cast",[value],mode="wrap")
+
+    def call(self, typ, name, *args):
+        return self.op(typ,"call",args,function=name)
+
+    def ret(self, *args):
+        self.current["term"] = dict(op="ret",values=list(args))
+
+    def jump(self, name, *args):
+        self.current["term"] = dict(op="jump",target=name,args=list(args))
+
+    def branch(self, condition, yes, yargs, no, nargs=()):
+        self.current["term"] = dict(op="branch",cond=condition,
+             then=dict(target=yes,args=list(yargs)), **{"else":dict(target=no,args=list(nargs))})
+
+    def trap(self, code):
+        self.current["term"] = dict(op="trap",code=code)
+
+    def binary(self, typ, opcode, a, b):
+        return self.op(typ, opcode, [a,b])
+
+    def load_le(self, buffer, offset, width):
+        total = self.c(0)
+        for j in range(width):
+            where = self.binary("usize","int.add.checked",offset,self.c(j,"usize"))
+            byte = self.op("u8","buffer.load",[buffer,where])
+            wide = self.cast(byte,"u64")
+            shifted = self.binary("u64","int.shl.checked",wide,self.c(8*j))
+            total = self.binary("u64","bit.or",total,shifted)
+        return total
+
+    def store_le(self, buffer, offset, value):
+        for j in range(8):
+            where = self.binary("usize","int.add.checked",offset,self.c(j,"usize"))
+            shifted = self.binary("u64","int.shr.checked",value,self.c(8*j))
+            self.op(None,"buffer.store",[buffer,where,self.cast(shifted,"u8")])
+
