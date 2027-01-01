@@ -233,9 +233,12 @@ impl Page {
 					DurableState::Failed => 2,
 				},
 			);
-			packet[base + 208..base + 224]
-				.copy_from_slice(&record.accepted_unix_ms.to_le_bytes());
-			put(&mut packet, base + 224, u64::from(record.elapsed_ms.is_some()));
+			packet[base + 208..base + 224].copy_from_slice(&record.accepted_unix_ms.to_le_bytes());
+			put(
+				&mut packet,
+				base + 224,
+				u64::from(record.elapsed_ms.is_some()),
+			);
 			put(&mut packet, base + 232, record.elapsed_ms.unwrap_or(0));
 		}
 		let mut reply = self.invoke(&packet)?;

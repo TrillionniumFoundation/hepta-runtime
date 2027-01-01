@@ -2315,7 +2315,6 @@ fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<
 	Ok(serde_json::to_string(&output)?)
 }
 
-
 #[cfg(all(unix, hia_request_history_native))]
 fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<String> {
 	let page = history_native::Page::admit(owner, &params)?;
@@ -2325,9 +2324,8 @@ fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<
 	let output = page.render(&retained, is_dispatch_active)?;
 	// Keep the exact original MCP wire envelope and limit. HIA has already
 	// rendered the complete successful JSON; no Rust page projection is used.
-	let result = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
-		output.clone(),
-	)]);
+	let result =
+		rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(output.clone())]);
 	if serde_json::to_vec(&result)?.len() > MAX_PAGE_BYTES {
 		bail!("request history wire page limit exceeded");
 	}
