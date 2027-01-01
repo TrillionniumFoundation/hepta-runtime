@@ -53,6 +53,62 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_active_core_selection(source, testcase, reviewed_inputs, profile_source):
+    """Restore the exact C7 inputs before replaying the retained author inverses."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertIs(type(profile_source), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    encode = lambda document: (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
+    original_inputs_pin = {'bytes': 144554, 'sha256': '4a366d915bf111d983be0a61a9322d84be7fbaa1d8def061679bd15fa89f31bf'}
+    original_profile = {'bytes': 3411, 'git_blob': '613428cdbb22db0d22484905e0ec28a7ed733ade', 'mode': 420, 'sha256': '91f60d15e74e7607ecddce58d530ce8de5d7186a6bade0461625406122d3a7f6'}
+    value = json.loads(reviewed_inputs)
+    testcase.assertEqual(encode(value), reviewed_inputs)
+    profile = profile_source.decode("ascii")
+    declarations = [node for node in ast.parse(profile).body if isinstance(node, ast.Assign)
+                    and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == "SOURCE_PROFILES"]
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0].value, ast.Dict)
+    selections = [entry for key, entry in zip(declarations[0].value.keys, declarations[0].value.values)
+                  if isinstance(key, ast.Name) and key.id == "CURRENT"]
+    testcase.assertEqual(len(selections), 1)
+    testcase.assertIsInstance(selections[0], ast.Dict)
+    cores = [entry for key, entry in zip(selections[0].keys, selections[0].values)
+             if isinstance(key, ast.Constant) and key.value == "core"]
+    testcase.assertEqual(len(cores), 1)
+    selected = cores[0]
+    testcase.assertIsInstance(selected, ast.Constant)
+    testcase.assertIs(type(selected.value), str)
+    testcase.assertEqual(len(selected.value), 40)
+    testcase.assertTrue(all(char in "0123456789abcdef" for char in selected.value))
+    testcase.assertEqual(selected.lineno, selected.end_lineno)
+    testcase.assertEqual(ast.get_source_segment(profile, selected), '"' + selected.value + '"')
+    lines = profile.splitlines(keepends=True)
+    offset = sum(len(line) for line in lines[:selected.lineno - 1]) + selected.col_offset
+    end = offset + selected.end_col_offset - selected.col_offset
+    restored_profile = (profile[:offset] + '"0605017aae16820ec4dbb1a948b3d87914a5bd5f"' + profile[end:]).encode()
+    testcase.assertEqual(identity(restored_profile), {key: original_profile[key] for key in ("bytes", "sha256")})
+    git_blob = lambda raw: hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    testcase.assertEqual(git_blob(restored_profile), original_profile["git_blob"])
+    name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+    testcase.assertEqual(value["files"][name], {**identity(profile_source), "git_blob": git_blob(profile_source), "mode": 0o644})
+    value["files"][name] = original_profile
+    restored_inputs = encode(value)
+    testcase.assertEqual(identity(restored_inputs), original_inputs_pin)
+    declarations = []
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+        if any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN" for target in targets):
+            declarations.append(node)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    current = "INPUTS_PIN = " + repr(identity(reviewed_inputs))
+    testcase.assertEqual(ast.get_source_segment(source, declarations[0]), current)
+    testcase.assertEqual(source.count(current), 1)
+    return source.replace(current, "INPUTS_PIN = " + repr(original_inputs_pin), 1), restored_inputs
+
+
 def inverse_worker_diagnostics_merge(source, testcase, reviewed_inputs):
     """Reverse only the three exact retained R4 worker-diagnostic inputs."""
     testcase.assertIs(type(reviewed_inputs), bytes)
@@ -375,7 +431,38 @@ class CurrentServiceSourceControls(unittest.TestCase):
                 self.assertNotEqual(mutated, admitted_documentation)
                 with self.assertRaises((AssertionError, ValueError, SyntaxError)):
                     inverse_readme_author(mutated, self)
-        merged_inputs = (self.source / self.author.INPUTS).read_bytes()
+        selected_inputs = (self.source / self.author.INPUTS).read_bytes()
+        selected_profile = (self.source / "authoring/worker_terminal_failure_v1/source_profiles.py").read_bytes()
+        selected_author = current
+        current, merged_inputs = inverse_active_core_selection(
+            selected_author, self, selected_inputs, selected_profile)
+        self.assertEqual((current, merged_inputs), inverse_active_core_selection(
+            selected_author, self, selected_inputs, selected_profile))
+        for profile in (selected_profile + b"\n", selected_profile.replace(
+                b'"terminal_profile": "same-boot-native-terminal-development-v2"',
+                b'"terminal_profile": "unreviewed-profile"', 1)):
+            with self.subTest(core_profile=hashlib.sha256(profile).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(selected_author, self, selected_inputs, profile)
+        for altered in (selected_author.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                        selected_author + "\nINPUTS_PIN = {}\n"):
+            with self.subTest(core_author_inverse=altered[-120:]):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(altered, self, selected_inputs, selected_profile)
+        altered_inputs = json.loads(selected_inputs)
+        mutations = [selected_inputs + b"\n"]
+        profile_name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+        for key in ("bytes", "git_blob", "mode", "sha256"):
+            changed = copy.deepcopy(altered_inputs)
+            changed["files"][profile_name][key] = None
+            mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        changed = copy.deepcopy(altered_inputs)
+        changed["files"]["unreviewed/core-projection.py"] = dict(changed["files"][profile_name])
+        mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        for changed in mutations:
+            with self.subTest(core_input_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(selected_author, self, changed, selected_profile)
         admitted_merge = current
         current, reviewed_inputs = inverse_worker_diagnostics_merge(current, self, merged_inputs)
         self.assertEqual((current, reviewed_inputs),

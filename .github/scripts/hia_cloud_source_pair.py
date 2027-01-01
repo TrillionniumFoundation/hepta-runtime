@@ -8,10 +8,10 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "0713e0abe2b0cc0499f0d09b3e9b138a9cc22483"
-SEED_PARENT = "0713e0abe2b0cc0499f0d09b3e9b138a9cc22483"
-CORE = "20a93b1ee85b76ddc2ffd79c30a382182d3ed3a1"
-CORE_TREE = "7671ed8886f1f56c026184e67760152deb257723"
+BASE = "4f641fc4a317081895c79adb6d0e6afcddb9ea0a"
+SEED_PARENT = "4f641fc4a317081895c79adb6d0e6afcddb9ea0a"
+CORE = "b9319740f37d115735655490a5f3a89a5132cd19"
+CORE_TREE = "a12e52ce85da0ad483b8fc8b68351335323bb7b7"
 OLD_CORE = "0605017aae16820ec4dbb1a948b3d87914a5bd5f"
 BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
