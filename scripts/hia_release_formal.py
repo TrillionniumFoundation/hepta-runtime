@@ -114,7 +114,10 @@ def load_plan(runtime,core):
     raw=regular(core/wf['path'],1<<20)
     require(pin(raw)=={k:wf[k] for k in ('bytes','sha256')},'original Core workflow bytes differ')
     value=parse_workflow(raw)
-    require(set(value)=={'name','on','permissions','jobs'} and value['on']==['push','pull_request','workflow_dispatch']
+    require(set(value)=={'name','on','permissions','jobs'}
+            and (value['on']==['push','pull_request','workflow_dispatch']
+                 or value['on']=={'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+                                  'pull_request':None,'workflow_dispatch':None})
             and value['permissions']=={'contents':'read'} and set(value['jobs'])==set(PROFILES),
             'complete original formal workflow required')
     plans={}

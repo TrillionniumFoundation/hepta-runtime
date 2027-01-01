@@ -53,8 +53,8 @@ class FormalSourceControls(unittest.TestCase):
             self.workflow['jobs'][name]={'runs-on':'ubuntu-latest','timeout-minutes':budget,'steps':steps}
         self.rebind_fixture()
 
-    def rebind_fixture(self):
-        raw=release.canonical(self.workflow)
+    def rebind_fixture(self,raw=None):
+        if raw is None:raw=release.canonical(self.workflow)
         self.write(self.core/'.github/workflows/hia-formal.yml',raw)
         self.core_sha,self.core_tree=self.commit(self.core)
         selected=json.loads((self.runtime/release.CONTRACT).read_bytes())
@@ -154,6 +154,103 @@ class FormalSourceControls(unittest.TestCase):
                          formal.PROFILES)
         self.assertEqual(sum(len(p['steps']) for p in self.selected['profiles'].values()),36)
         self.assertFalse(self.selected['contract']['full_language_formally_proved'])
+
+    def test_exact_legacy_and_filtered_yaml_triggers_keep_original_plans(self):
+        import yaml
+        original=copy.deepcopy(self.workflow);plans=copy.deepcopy(self.selected['profiles'])
+        triggers=[['push','pull_request','workflow_dispatch'],
+                  {'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+                   'pull_request':None,'workflow_dispatch':None}]
+        for trigger in triggers:
+            with self.subTest(trigger=trigger):
+                self.workflow=copy.deepcopy(original);self.workflow['on']=copy.deepcopy(trigger)
+                raw=yaml.safe_dump(self.workflow,sort_keys=False).encode('utf-8')
+                parsed=formal.parse_workflow(raw)
+                self.assertEqual(parsed,self.workflow)
+                self.rebind_fixture(raw)
+                self.assertEqual(self.selected['workflow_raw'],raw)
+                self.assertEqual(self.selected['contract']['workflow'],
+                                 {'path':'.github/workflows/hia-formal.yml',**release.pin(raw)})
+                self.assertEqual(self.selected['profiles'],plans)
+                self.assertEqual(parsed['jobs'],original['jobs'])
+                self.assertEqual(parsed['permissions'],{'contents':'read'})
+                self.assertEqual({name:(len(plan['steps']),plan['timeout_minutes'])
+                                  for name,plan in self.selected['profiles'].items()},formal.PROFILES)
+
+    def test_only_the_two_exact_formal_trigger_shapes_are_admitted(self):
+        import yaml
+        branch='codex/hia-checked-shift-coordinator-vm39-a79e-r1'
+        filtered={'push':{'branches-ignore':[branch]},'pull_request':None,'workflow_dispatch':None}
+        bad=[None,True,'push',[],{},['push','pull_request'],
+             ['pull_request','push','workflow_dispatch'],
+             ['push','pull_request','workflow_dispatch','schedule'],
+             {'push':None,'pull_request':None,'workflow_dispatch':None}]
+        for value in ({},[],True,{'branches':[branch]},
+                      {'branches-ignore':[]},{'branches-ignore':branch},
+                      {'branches-ignore':[branch,branch]},
+                      {'branches-ignore':[branch,'main']},
+                      {'branches-ignore':['codex/*']},
+                      {'branches-ignore':[branch+'-other']},
+                      {'branches-ignore':[False]},
+                      {'branches-ignore':[branch],'paths':['**']}):
+            item=copy.deepcopy(filtered);item['push']=value;bad.append(item)
+        for name in ('pull_request','workflow_dispatch'):
+            item=copy.deepcopy(filtered);del item[name];bad.append(item)
+            for value in ({},False,[],{'inputs':{}}):
+                item=copy.deepcopy(filtered);item[name]=value;bad.append(item)
+        for name,value in (('schedule',[]),('pull_request_target',None),('workflow_call',None)):
+            item=copy.deepcopy(filtered);item[name]=value;bad.append(item)
+        original=copy.deepcopy(self.workflow)
+        for index,trigger in enumerate(bad):
+            with self.subTest(index=index,trigger=trigger):
+                self.workflow=copy.deepcopy(original);self.workflow['on']=copy.deepcopy(trigger)
+                raw=yaml.safe_dump(self.workflow,sort_keys=False).encode('utf-8')
+                self.assertEqual(formal.parse_workflow(raw),self.workflow)
+                with self.assertRaisesRegex(ValueError,'complete original formal workflow required'):
+                    self.rebind_fixture(raw)
+
+    def test_both_trigger_shapes_still_require_full_workflow_bytes_before_parse(self):
+        import yaml
+        original=copy.deepcopy(self.workflow)
+        triggers=[['push','pull_request','workflow_dispatch'],
+                  {'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+                   'pull_request':None,'workflow_dispatch':None}]
+        for trigger in triggers:
+            with self.subTest(trigger=trigger):
+                self.workflow=copy.deepcopy(original);self.workflow['on']=copy.deepcopy(trigger)
+                raw=yaml.safe_dump(self.workflow,sort_keys=False).encode('utf-8')
+                self.rebind_fixture(raw)
+                self.write(self.core/'.github/workflows/hia-formal.yml',raw+b'\n')
+                with patch.object(formal,'parse_workflow',side_effect=AssertionError('must refuse before parser')) as parser:
+                    with self.assertRaisesRegex(ValueError,'workflow bytes differ'):
+                        formal.load_plan(self.runtime,self.core)
+                parser.assert_not_called()
+
+    def test_both_trigger_shapes_keep_actions_budgets_and_unconditional_steps_closed(self):
+        import yaml
+        original=copy.deepcopy(self.workflow)
+        triggers=[['push','pull_request','workflow_dispatch'],
+                  {'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+                   'pull_request':None,'workflow_dispatch':None}]
+        mutations=[('platform',lambda w:w['jobs']['formal'].update({'runs-on':'self-hosted'})),
+                   ('budget',lambda w:w['jobs']['formal'].update({'timeout-minutes':16})),
+                   ('budget-bool',lambda w:w['jobs']['formal'].update({'timeout-minutes':True})),
+                   ('checkout',lambda w:w['jobs']['formal']['steps'][0].update({'uses':'actions/checkout@v3'})),
+                   ('checkout-ref',lambda w:w['jobs']['formal']['steps'][0]['with'].update({'ref':'${{ github.sha }}'})),
+                   ('setup',lambda w:w['jobs']['formal']['steps'][1].update({'uses':'actions/setup-python@v4'})),
+                   ('python',lambda w:w['jobs']['formal']['steps'][1]['with'].update({'python-version':'3.14.10'})),
+                   ('conditional',lambda w:w['jobs']['formal']['steps'][2].update({'if':'always()'})),
+                   ('shell',lambda w:w['jobs']['formal']['steps'][2].update({'shell':'python'})),
+                   ('upload',lambda w:w['jobs']['formal']['steps'][-1].update({'uses':'actions/upload-artifact@v3'})),
+                   ('retention',lambda w:w['jobs']['formal']['steps'][-1]['with'].update({'retention-days':6})),
+                   ('extra-job',lambda w:w['jobs'].update({'other':copy.deepcopy(w['jobs']['formal'])}))]
+        for trigger in triggers:
+            for label,mutate in mutations:
+                with self.subTest(trigger=trigger,mutation=label):
+                    self.workflow=copy.deepcopy(original);self.workflow['on']=copy.deepcopy(trigger);mutate(self.workflow)
+                    raw=yaml.safe_dump(self.workflow,sort_keys=False).encode('utf-8')
+                    self.assertEqual(formal.parse_workflow(raw),self.workflow)
+                    with self.assertRaises(ValueError):self.rebind_fixture(raw)
 
     def test_yaml_duplicate_alias_merge_and_unsafe_tag_are_rejected(self):
         for raw in (b'a: 1\na: 2\n',b'a: {b: 1, b: 2}\n',b'a: &x [1]\nb: *x\n',
