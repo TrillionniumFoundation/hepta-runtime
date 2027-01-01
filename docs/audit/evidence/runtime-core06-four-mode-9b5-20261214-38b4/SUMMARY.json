@@ -1,0 +1,135 @@
+{
+  "schema": "hepta.hia.runtime.original-four-mode-evidence.v1",
+  "source": {
+    "commit": "9b5aff51053ab040b474880d49955dbb606d2216",
+    "tree": "fc6024484f05049f7f199183f2275d7f0d603fec"
+  },
+  "job": {
+    "id": "1a2722955c1-10ced-15929",
+    "request_key": "hia-core06-common-9b5-exact-four-mode-release-v1-38b4",
+    "state": "failed",
+    "exit_code": 1,
+    "timed_out": false,
+    "output_complete": true,
+    "output_durable": true
+  },
+  "original_result": {
+    "status": "HOLD",
+    "bytes": 5880,
+    "sha256": "11511989c039885e9a28840018d1cc656785a0a00ae322bccceac09a28204858"
+  },
+  "commands": [
+    {
+      "tag": "c703-release",
+      "status": "PASS",
+      "rc": 0,
+      "elapsed_ns": 454962792708
+    },
+    {
+      "tag": "default-all",
+      "status": "PASS",
+      "rc": 0,
+      "passed": 119,
+      "failed": 0,
+      "skipped_as_reported": 2733,
+      "test_seconds": 3.996,
+      "elapsed_ns": 1356217297900
+    },
+    {
+      "tag": "default-no-default",
+      "status": "PASS",
+      "rc": 0,
+      "passed": 119,
+      "failed": 0,
+      "skipped_as_reported": 2676,
+      "test_seconds": 3.818,
+      "elapsed_ns": 1102527583871
+    },
+    {
+      "tag": "c703-native-v1-all",
+      "status": "FAIL",
+      "rc": 100,
+      "passed": 116,
+      "failed": 3,
+      "skipped_as_reported": 2733,
+      "test_seconds": 4.154,
+      "elapsed_ns": 1146455880079
+    },
+    {
+      "tag": "c703-native-v1-no-default",
+      "status": "NOT_RUN",
+      "reason": "Original driver stopped after the third configuration returned rc100."
+    }
+  ],
+  "scope": {
+    "original_filter": "test(hia_) | test(native_jobs) | test(native_job_)",
+    "test_threads": 1,
+    "retries": 0,
+    "command_timeout_seconds": 1800,
+    "skipped_counts_are_original_nextest_output": true,
+    "unfiltered_repository_suite": false,
+    "all_four_configurations_passed": false,
+    "actual_worker_business": false,
+    "permissions_experiment": false,
+    "followup_test_execution": false,
+    "lease_release_or_gc": false,
+    "source_readback_is_read_only": true,
+    "cargo_command_elapsed_includes_build_time": true
+  },
+  "source_custody": {
+    "before_bytes": 1636009,
+    "after_bytes": 1636009,
+    "before_sha256": "c9f44cb80ea6cdeb1229f17d442f603ae7e6557dfbe2cb11523a3a1ef13b9d15",
+    "after_sha256": "c9f44cb80ea6cdeb1229f17d442f603ae7e6557dfbe2cb11523a3a1ef13b9d15",
+    "complete_files_read": 2,
+    "all_original_bytes_equal": true,
+    "source_entries": 5406,
+    "every_git_blob_and_mode_matches_public_9b5_tree": true,
+    "git_mismatch_count": 0,
+    "unexpected_or_missing_paths": 0
+  },
+  "binary": {
+    "build_contract": "c703-native-v1",
+    "bytes": 24899256,
+    "catalog_sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+    "mode": "0o500",
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/core06-common-capture-38b4/four-mode-build-9b5aff51-v1/hepta-runtime-core06-common-c703",
+    "sha256": "ea002f51bcd950685ef9fe26ed61f27459383a669b0a751e6339d94dfdc162d8",
+    "source": "9b5aff51053ab040b474880d49955dbb606d2216",
+    "tree": "fc6024484f05049f7f199183f2275d7f0d603fec",
+    "elf_bytes_in_this_capsule": false
+  },
+  "failures": [
+    {
+      "name": "mcp::hia_contract::tests::versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas",
+      "location": "src/mcp/hia_contract_tests.rs:455",
+      "observed": "linker_used assertion",
+      "source_explanation": "The ordinary c703 emission schema permits linker_used=true; the ARM-specific restriction belongs to the unsupported ARM profile."
+    },
+    {
+      "name": "mcp::hia_provider::tests::hosted_scalar_proof_selection_binds_both_request_paths_without_changing_authority",
+      "location": "src/mcp/hia_provider_tests.rs:2581",
+      "observed": "index out of bounds: len0/index0",
+      "source_explanation": "The c703 branch completes the ordinary positive and ARM refusal controls then continues; only the default branch appends admitted ARM profile digests."
+    },
+    {
+      "name": "mcp::hia_provider::tests::hosted_scalar_selection_binds_query_and_mutation_identity_without_new_authority",
+      "location": "src/mcp/hia_provider_tests.rs:2407",
+      "observed": "index out of bounds: len0/index0",
+      "source_explanation": "The c703 branch completes the ordinary positive and ARM refusal controls then continues; only the default branch appends admitted ARM profile digests."
+    }
+  ],
+  "separate_source_only_repair": {
+    "commit": "bc6b69cf5cfce9f58ba4b332661d587c0d9acc3c",
+    "parent": "b1107e3427144a38c5a1904c3306fe66c1d1e03e",
+    "tests_executed": false,
+    "original_result_rewritten": false
+  },
+  "separate_worker_attempt": {
+    "job": "1a2723762e6-10ced-159f5",
+    "original_status": "HOLD",
+    "public_commit": "207ffc7529c76ce732226ba2e1825741c8ff0616",
+    "not_part_of_this_test_run": true,
+    "os_permission_cause": "UNDETERMINED"
+  }
+}
