@@ -1,0 +1,634 @@
+{
+  "changed_paths": [
+    "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+    "src/mcp/hia_contract_tests.rs",
+    "src/mcp/hia_provider_tests.rs",
+    "src/mcp/runtime/hia_release_terminal_tests.rs",
+    "src/mcp/server_tests.rs"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "init",
+        "--quiet",
+        "/home/qian-qi/hia-audit-38b4-20261211/runtime-typed-terminal-union-normalized-38b4-v1"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3589944,
+      "name": "init",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/init.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/init.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "fetch",
+        "--no-tags",
+        "--depth=1",
+        "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+        "audit/hia-typed-terminal-union-20261214-38b4"
+      ],
+      "budget_seconds": 120,
+      "elapsed_ns": 21993591032,
+      "name": "fetch",
+      "rc": 0,
+      "stderr": {
+        "bytes": 141,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/fetch.stderr",
+        "sha256": "1caa8530161fae4462b3398d24c8cb969b2fc123f8b7b1f9f7a6c15545e9509f"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/fetch.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "cat-file",
+        "commit",
+        "15228afc7843612bbc7753ec4f777ca44692b086"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3889734,
+      "name": "commit-object",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/commit-object.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 644,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/commit-object.stdout",
+        "sha256": "c6645188818055d40917ba1d353d46575d64ed5f55171cfecdd398391fe4e9cc"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "15228afc7843612bbc7753ec4f777ca44692b086^{tree}"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3679222,
+      "name": "tree",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/tree.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/tree.stdout",
+        "sha256": "bf9bb95887f109d0745070dd75f83e128ae502f5b9d5ecdebd32c40138058fe8"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "checkout",
+        "--detach",
+        "15228afc7843612bbc7753ec4f777ca44692b086"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 415156706,
+      "name": "checkout",
+      "rc": 0,
+      "stderr": {
+        "bytes": 97,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/checkout.stderr",
+        "sha256": "8b1d9e42a26264db9cede2215343acaf9d209e0ffe19629278571b70f8030e96"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/checkout.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 264727290,
+      "name": "clean-before",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/clean-before.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/clean-before.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3768308,
+      "name": "source-before-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-before-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 726485,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-before-index.stdout",
+        "sha256": "7d24f23875ff107a7a8359cc86ea5e28d1e5494bc1b0a5a588ff09b512a33436"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "budget_seconds": 120,
+      "elapsed_ns": 1466903333,
+      "name": "rustfmt",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/rustfmt.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/rustfmt.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 264605476,
+      "name": "changed-paths",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/changed-paths.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 182,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/changed-paths.stdout",
+        "sha256": "68adc2781ff6351eb6498d9cd080e62a26dc332ead677485418155e42ee75084"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping",
+        "--root",
+        "/home/qian-qi/hia-audit-38b4-20261211/runtime-typed-terminal-union-normalized-38b4-v1"
+      ],
+      "budget_seconds": 90,
+      "elapsed_ns": 114631668,
+      "name": "mapping-check",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/mapping-check.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1329,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/mapping-check.stdout",
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/rea_compatibility_ledger_tests.py",
+        "-v"
+      ],
+      "budget_seconds": 300,
+      "elapsed_ns": 414769293,
+      "name": "rea-tests",
+      "rc": 0,
+      "stderr": {
+        "bytes": 4786,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/rea-tests.stderr",
+        "sha256": "a4ba515c26d7db4302035e9105668a41393cd7aa2f59cbb602d442e400d9950d"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/rea-tests.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "budget_seconds": 120,
+      "elapsed_ns": 1416033533,
+      "name": "fmt-check",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/fmt-check.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/fmt-check.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 264859705,
+      "name": "diff-check",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/diff-check.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/diff-check.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+        "src/mcp/hia_contract_tests.rs",
+        "src/mcp/hia_provider_tests.rs",
+        "src/mcp/runtime/hia_release_terminal_tests.rs",
+        "src/mcp/server_tests.rs"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 265830667,
+      "name": "stage-normalized",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/stage-normalized.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/stage-normalized.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 16236090,
+      "name": "normalized-tree",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/normalized-tree.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/normalized-tree.stdout",
+        "sha256": "4ab6dcc6a9c402385233c5652fe1f69b532f5d6a2b762af638b18f4bf64a7357"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3352663,
+      "name": "source-after-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-after-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 726485,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-after-index.stdout",
+        "sha256": "9a0826264f8b2c3e3a2b1677642e64b22850eb4cd6d1d108bfc85a9e21b88f6e"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 4131385,
+      "name": "unstaged-check",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/unstaged-check.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/unstaged-check.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    }
+  ],
+  "elapsed_seconds": 27.53786247293465,
+  "export_manifest": {
+    "bytes": 8086,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT.json",
+    "sha256": "ace75aa1f1d4d298c6ad9311361bba43eb4e573eff0c4c42e38bb70f916b6c9d"
+  },
+  "exports": [
+    {
+      "bytes": 792075,
+      "git_blob": "a4821a1bf90434333872d437c4f000166a832f8a",
+      "mode": "100644",
+      "parts": [
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-000.b64",
+          "sha256": "2ec9b061b96a582ba605ea0d1149ad6ae36f5de9a172f723c68867f5b7abbffe"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-001.b64",
+          "sha256": "b7e3eb4ebe5ada42e809bf3de3c5bb1769896c2e4470307345bfac840a352dca"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-002.b64",
+          "sha256": "92a0b9498d85d446359178f1c94c3934214c1d5f7c8689a29421dd58336a2432"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-003.b64",
+          "sha256": "d643f6b7ca71e4e41dfd317c25496173a9566010ddecc7100e518f1b6776ef14"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-004.b64",
+          "sha256": "5f00d60c077af1a2c5e6e567a2de2199dfbdbfb3b04ee891edbf998cb6ba37d8"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-005.b64",
+          "sha256": "948b38258afdcea6dfd18b4956143bdcf6e71ad58accc440e7d20ff1f9dbc790"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-006.b64",
+          "sha256": "aed4e61a7398d1e8c04744176c4c3c58fa94695520e6475da0d35d7f17cbd7cf"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-007.b64",
+          "sha256": "0cf9ff8339310ee2759a3e2acb863222bca2aa3da771550e4e2f694a21215b10"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-008.b64",
+          "sha256": "5b66388cf08a877b3d3d1e01fb892f8200e0492a38171eb8b56e5bc618e8a16d"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-009.b64",
+          "sha256": "efdab555614ba05f85713de415735e239d71296ad0dca28ed3382e78195a2a5e"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-010.b64",
+          "sha256": "baa4af926b2a4db1ee9c1a5069a9c1acd76e1e1b8f6333bf48b3d4292b2c9a3d"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-011.b64",
+          "sha256": "7cc230890a25da0351feddff9cdfe67c5978c84a9f6393025feda82fdbf9002d"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-012.b64",
+          "sha256": "1db32bcadcaa728bbeac01d9f4ecbb29fa07df84b9395765b4795e042fe2b015"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-013.b64",
+          "sha256": "ecfed776dc2e78ec892ed1d87f7161e52a3bdf544c2f27fd716d008429984264"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-014.b64",
+          "sha256": "83139c00bc5f226db7728237e614c3d59cbce4e70c4b1e3ce4bab74a6145d312"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-015.b64",
+          "sha256": "035fd4dd43535cd39a7867e4f7406fc9935f3d3c9bbfe9b2da1342021f8c2be2"
+        },
+        {
+          "bytes": 32101,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-00-016.b64",
+          "sha256": "b10e568db4e018a2e0abfcb5e546b33ed637f8eb4afd52d5252e07920e0c69a5"
+        }
+      ],
+      "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+      "sha256": "4eb9a530626685e6ee82e03c0a559840f99b3ddbf4bc44e6eb6155ffccf8f0e1"
+    },
+    {
+      "bytes": 34916,
+      "git_blob": "d8061de6066e7f4a5a71d28aa63b4d1729693d7c",
+      "mode": "100644",
+      "parts": [
+        {
+          "bytes": 46557,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-01-000.b64",
+          "sha256": "4ed382e5b2133993ec2dc9be9bf53e8cf3a62df893802894af906b8b8e0c764d"
+        }
+      ],
+      "path": "src/mcp/hia_contract_tests.rs",
+      "sha256": "c4d64e3ea7796a15e5afffd667dcedf157bf3615d30bfe1b7a188c210084bdc7"
+    },
+    {
+      "bytes": 210534,
+      "git_blob": "974e6d68c03163fe37df6d86dfc76c7d4db17ae9",
+      "mode": "100644",
+      "parts": [
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-02-000.b64",
+          "sha256": "852cc9e3a254a7d005022732627b4cd9a30650f6d3939eddaf4b1d756b77f71e"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-02-001.b64",
+          "sha256": "3f90798b9f1fb022d2a571eedbda8ac5b2f9e43495d5bef82b68026d5bc3ac4e"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-02-002.b64",
+          "sha256": "cc970998fa20523337a13e4f78fd1687c84593af0ac4d67236247a66d9ea5eb5"
+        },
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-02-003.b64",
+          "sha256": "ae885d37ae3eb7e7f80c57112023e7fa89ccd987df28239bb7914e27ed87f83c"
+        },
+        {
+          "bytes": 24713,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-02-004.b64",
+          "sha256": "89c3ae11681f6ba996c36cac472afc6b952f1d481d1f32661bdb254b7faa7b65"
+        }
+      ],
+      "path": "src/mcp/hia_provider_tests.rs",
+      "sha256": "045f8161f5d692198c558b90fe91768c79c6effcf1c66ec87b50c455dab513c6"
+    },
+    {
+      "bytes": 12345,
+      "git_blob": "80d1ff7eec1b1ba4cd95f49cab0bc214726746fb",
+      "mode": "100644",
+      "parts": [
+        {
+          "bytes": 16461,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-03-000.b64",
+          "sha256": "30aaab5424542521bb37853b5827c0174c86f6455d264e0fdeaa58369ca33917"
+        }
+      ],
+      "path": "src/mcp/runtime/hia_release_terminal_tests.rs",
+      "sha256": "17d28806b9c7c6ef07167b9da00778e895bdd07597c786e1ec6ad95d9251f17c"
+    },
+    {
+      "bytes": 54482,
+      "git_blob": "47257b16742effc0f30a5f3040e8c309080fdae1",
+      "mode": "100644",
+      "parts": [
+        {
+          "bytes": 64001,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-04-000.b64",
+          "sha256": "02922bb109f746bb4c4ee2dd37c42bdb50e5fc16b6e958789f1d4c7e66b75d9b"
+        },
+        {
+          "bytes": 8645,
+          "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/EXPORT-04-001.b64",
+          "sha256": "5407a5ed179b29e4d7e5206cec64eb33fa4fd7a0a2d6ea67e80665a5abca34f3"
+        }
+      ],
+      "path": "src/mcp/server_tests.rs",
+      "sha256": "c25941ee0220443296f72a2904d8cd95d482573da9066ef594fcf6b63f7610dc"
+    }
+  ],
+  "normalized_tree": "d201b0a6f17b75d0b3395f4c58dbe97c8cb89e98",
+  "rea_projection": {
+    "ledger": {
+      "bytes": 792075,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-typed-terminal-union-normalized-38b4-v1/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+      "sha256": "4eb9a530626685e6ee82e03c0a559840f99b3ddbf4bc44e6eb6155ffccf8f0e1"
+    },
+    "method": "normal assemble_ledger with repository-pinned immutable snapshots",
+    "open_tools": 229,
+    "qualified_tools": 0,
+    "raw_reference_authentication": "NOT_REVERIFIED"
+  },
+  "schema": "hepta.audit.runtime-source-normalization.v1",
+  "scope": "ordinary rustfmt and pinned-snapshot REA projection with normal source controls; no Worker launch or permission probes",
+  "source_after": {
+    "bytes": 1573165,
+    "count": 5433,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-after.json",
+    "sha256": "9a41e54c09a7692254e2ad2965ae7311c784d9fe4472158e73d8579deb52576b"
+  },
+  "source_before": {
+    "bytes": 1573165,
+    "count": 5433,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1/source-before.json",
+    "sha256": "38eedea5a5073f3ab930fa576770deb7a4bfa7b2fba3f601cd953bb8065b69b0"
+  },
+  "spec": {
+    "allowed_paths": [
+      "src/mcp/hia_provider.rs",
+      "src/mcp/hia_provider_tests.rs",
+      "src/mcp/hia_contract_tests.rs",
+      "src/mcp/server_tests.rs",
+      "src/mcp/runtime/hia_release_terminal_tests.rs",
+      "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
+    ],
+    "branch": "audit/hia-typed-terminal-union-20261214-38b4",
+    "commit": "15228afc7843612bbc7753ec4f777ca44692b086",
+    "evidence": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-typed-terminal-normalization-38b4-v1",
+    "generator_sha256": "3e6ccb06e7a41f39e7a5ce1d27adff62e37fc3302ee585f514de350d7113478a",
+    "repo": "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+    "tool_path": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin:/home/qian-qi/.cargo/bin:/usr/bin:/bin",
+    "tree": "919108cc9e05a84700654184cd1f0b55be3f14bd",
+    "work": "/home/qian-qi/hia-audit-38b4-20261211/runtime-typed-terminal-union-normalized-38b4-v1"
+  },
+  "status": "NORMALIZED_SOURCE_CONTROLS_PASS"
+}
