@@ -270,12 +270,15 @@ class CurrentG3:
         require((self.root, self.baseline, self.generations, self.baseline_sha, self.generations_sha,
             self.pins, self.driver_pins, self.corpus, self.selected, tuple(sorted(self.images.items()))) == self._bound_state,
             "shared current-G3 context lineage or image bytes changed")
-        for capture in self.captures:
-            capture.recheck()
-        require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,
-                "admitted compiler inventory changed")
-        require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,
-                "current consumer driver inventory changed")
+        # No successful context leaves this boundary until every original read
+        # and both fresh source snapshots have completed in their original order.
+        with context_read_boundary(self.captures):
+            for capture in self.captures:
+                capture.recheck()
+            require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,
+                    "admitted compiler inventory changed")
+            require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,
+                    "current consumer driver inventory changed")
 
     def handoff(self):
         self.recheck()
@@ -313,13 +316,14 @@ class RetainedEvidenceBytes:
         self.original = original
         self.source = (original.root, original.selection, metadata)
         self.rows = tuple(rows)
-        self._bound = (self.original, self.source, self.rows)
+        self.paths = tuple(str(original.root / row[0]) for row in self.rows)
+        self._bound = (self.original, self.source, self.rows, self.paths)
         self.parallel = self._parallel_bound = None
         self.recheck()
 
     def recheck(self):
         require(self.original is self._bound[0] and self.source is self._bound[1]
-                and self.rows is self._bound[2]
+                and self.rows is self._bound[2] and self.paths is self._bound[3]
                 and all(type(row) is tuple and len(row) == 5 and type(row[4]) is bytes
                         for row in self.rows),
                 "retained evidence byte binding changed")
@@ -327,7 +331,7 @@ class RetainedEvidenceBytes:
         require((original.root, original.selection, tuple(sorted(original.files.items()))) == self.source,
                 "retained original evidence tree binding changed")
         paths = original._paths()
-        require({path.relative_to(original.root).as_posix() for path in paths} == set(original.files),
+        require({str(path) for path in paths} == set(self.paths),
                 "admitted generation evidence file inventory changed")
         require(self.parallel is self._parallel_bound,
                 "retained evidence read owner changed")
@@ -336,11 +340,11 @@ class RetainedEvidenceBytes:
                     "actual complete evidence read owner required")
             self.parallel.recheck(self, paths)
             return
-        retained = {name: (identity, size, expected, raw)
-                    for name, identity, size, expected, raw in self.rows}
+        retained = {path: (identity, size, expected, raw)
+                    for path, (_name, identity, size, expected, raw) in zip(self.paths, self.rows)}
         # Preserve sorted failure order and the same complete capture_file read.
         for path in paths:
-            identity, size, _expected, raw = retained[path.relative_to(original.root).as_posix()]
+            identity, size, _expected, raw = retained[str(path)]
             item = original.selection.capture_file(path, size)
             require(item.identity == identity and len(item.raw) == size and item.raw == raw,
                     "original generation file bytes or custody changed: " + str(path))
@@ -439,14 +443,16 @@ def frozen_file_batches(captures, selection):
 _READ_WORKER_INPUTS = None
 _READ_SOURCE_INPUTS = None
 _READ_FROZEN_INPUTS = None
+_READ_RUNTIME_INPUTS = None
 
 
-def _initialize_complete_reads(inputs, source_inputs, parent, frozen_inputs=()):
-    global _READ_WORKER_INPUTS, _READ_SOURCE_INPUTS, _READ_FROZEN_INPUTS
+def _initialize_complete_reads(inputs, source_inputs, parent, frozen_inputs=(), runtime_box=None):
+    global _READ_WORKER_INPUTS, _READ_SOURCE_INPUTS, _READ_FROZEN_INPUTS, _READ_RUNTIME_INPUTS
     require(os.getppid() == parent, "evidence reader has a different process owner")
     _READ_WORKER_INPUTS = inputs
     _READ_SOURCE_INPUTS = source_inputs
     _READ_FROZEN_INPUTS = frozen_inputs
+    _READ_RUNTIME_INPUTS = runtime_box[0] if runtime_box is not None else None
 
 
 def _read_complete_slice(index, indices):
@@ -479,6 +485,42 @@ def _read_complete_frozen_slice(index, indices):
 def _read_complete_sources(rows, kind_reason, source_reason):
     root, reader, _bindings = _READ_SOURCE_INPUTS
     return tuple(reader(root, row, kind_reason, source_reason) for row in rows)
+
+
+def _read_complete_runtime_sources(index, rows, source_bindings, binding_name):
+    root, reader, bindings, _binding_name, _binding_bytes = _READ_RUNTIME_INPUTS
+    for name, function, code in bindings:
+        require(reader.__globals__.get(name) is function and function.__code__ is code,
+                "complete Runtime source reader execution changed")
+    count, size = 0, 0
+    for name, mode, blob in rows:
+        size += reader(root, name, mode, blob, source_bindings, binding_name)
+        count += 1
+    return index, count, size
+
+
+@contextmanager
+def context_read_boundary(captures):
+    """Queue one boundary only when every capture is a known pure reader.
+
+    Arbitrary capture objects retain the original stop-before-next-call behavior.
+    Selection never calls them, consumes another iterable, or reports a missing
+    parallel field before the original earlier file checks have executed.
+    """
+    pool = None
+    if type(captures) is tuple and all(
+            type(item) in (FrozenFileReadBatch, RetainedEvidenceBytes)
+            for item in captures):
+        for item in captures:
+            selected = getattr(item, "parallel", None)
+            if type(selected) is CompleteEvidenceReadPool:
+                pool = selected
+                break
+    if pool is None:
+        yield
+        return
+    with pool.ordered_context_boundary():
+        yield
 
 
 class CompleteEvidenceReadPool:
@@ -527,13 +569,20 @@ class CompleteEvidenceReadPool:
                     "original frozen-file batch already has a read owner")
         self.frozen_batches = frozen_batches
         self.frozen_inputs = tuple((batch.reader, batch.rows) for batch in frozen_batches)
+        self.path_inputs = tuple(tree.paths for tree in trees)
+        # The exact public Runtime reader is attached once before any fork.
+        self.runtime_inputs = self._runtime_bound = None
+        self._runtime_box = [None]
         self._bound = (self.owner, self.trees, self.workers, self.inputs, self.readers,
-                       self.source_inputs, self.frozen_batches, self.frozen_inputs)
+                       self.source_inputs, self.frozen_batches, self.frozen_inputs, self.path_inputs,
+                       self._runtime_box)
         self.closed, self.active, self.failed, self.started = False, False, False, False
+        self._defer = self._defer_bound = None
         self.executor = ProcessPoolExecutor(max_workers=workers,
             mp_context=multiprocessing.get_context("fork"),
             initializer=_initialize_complete_reads,
-            initargs=(self.inputs, self.source_inputs, os.getpid(), self.frozen_inputs))
+            initargs=(self.inputs, self.source_inputs, os.getpid(), self.frozen_inputs,
+                      self._runtime_box))
         self._executor = self.executor
         for tree in trees:
             tree.parallel = tree._parallel_bound = self
@@ -546,11 +595,76 @@ class CompleteEvidenceReadPool:
                 and self.inputs is self._bound[3] and self.readers is self._bound[4]
                 and self.source_inputs is self._bound[5]
                 and self.frozen_batches is self._bound[6] and self.frozen_inputs is self._bound[7]
-                and self.executor is self._executor and not self.closed and not self.failed,
+                and self.path_inputs is self._bound[8]
+                and self._runtime_box is self._bound[9] and type(self._runtime_box) is list
+                and len(self._runtime_box) == 1 and self.runtime_inputs is self._runtime_bound
+                and self._runtime_box[0] is self.runtime_inputs
+                and self.executor is self._executor and self._defer is self._defer_bound
+                and not self.closed and not self.failed,
                 "complete evidence read pool is not live in its original owner")
+
+    @contextmanager
+    def ordered_context_boundary(self):
+        """Collect all submitted original checks before returning this boundary.
+
+        Entry intentionally does not move check_scope ahead of an original
+        frozen-file binding check. Each original read method retains its own
+        parent checks. Only independent file work is queued; no native owner,
+        loaded module, source inventory, or context admission runs in a worker.
+        """
+        require(self._defer is None and self._defer_bound is None,
+                "complete evidence context boundaries must not overlap")
+        pending = []
+
+        def finish(primary=None):
+            first_error = None
+            callbacks = tuple(pending)
+            pending.clear()
+            for complete in callbacks:
+                try:
+                    complete()
+                except BaseException as error:
+                    if first_error is None:
+                        first_error = error
+            if first_error is None:
+                first_error = primary
+            if first_error is None:
+                try:
+                    require(self._defer is defer and self._defer_bound is defer,
+                            "complete evidence context boundary binding changed")
+                    self.check_scope()
+                except BaseException as error:
+                    first_error = error
+            if first_error is not None:
+                self.failed = True
+                raise first_error
+
+        def defer(complete, submission_error):
+            # Retain ownership of already submitted futures before any mutable
+            # parent binding can refuse; the original results must be collected.
+            pending.append(complete)
+            if self._defer is not defer or self._defer_bound is not defer:
+                finish(ValueError("complete evidence context boundary binding changed"))
+            # An incomplete submission stops parent traversal at the same
+            # logical point, after all earlier submitted checks are collected.
+            if submission_error is not None:
+                finish()
+
+        self._defer = self._defer_bound = defer
+        primary = None
+        try:
+            yield
+        except BaseException as error:
+            primary = error
+        finally:
+            try:
+                finish(primary)
+            finally:
+                self._defer = self._defer_bound = None
 
     def recheck(self, tree, paths):
         self.check_scope()
+        deferred = self._defer
         require(not self.active, "complete evidence reads are already active")
         indices = [index for index, item in enumerate(self.trees) if item is tree]
         require(len(indices) == 1, "foreign complete evidence tree")
@@ -558,18 +672,20 @@ class CompleteEvidenceReadPool:
         root, selection, rows = self.inputs[index]
         reader, code = self.readers[index]
         require(tree.original.root == root and tree.original.selection is selection
-                and tree.rows is rows and selection.capture_file is reader
+                and tree.rows is rows and tree.paths is self.path_inputs[index]
+                and selection.capture_file is reader
                 and reader.__code__ is code and tree.parallel is self,
                 "complete evidence worker input binding changed")
-        positions = {row[0]: position for position, row in enumerate(rows)}
-        indices = tuple(positions[path.relative_to(root).as_posix()] for path in paths)
+        positions = {path: position for position, path in enumerate(self.path_inputs[index])}
+        indices = tuple(positions[str(path)] for path in paths)
         require(len(indices) == len(rows) and len(set(indices)) == len(rows),
                 "complete evidence reader inventory differs")
         # Contiguous groups preserve the original first failing path, even when
         # later readers finish first. Every submitted reader is collected.
         count = len(rows)
-        groups = tuple((part * count // self.workers, (part + 1) * count // self.workers)
-                       for part in range(self.workers))
+        parts = self.workers * 8 if count >= self.workers * 8 else self.workers
+        groups = tuple((part * count // parts, (part + 1) * count // parts)
+                       for part in range(parts))
         futures, first_error, submission_error = [], None, None
         self.active = True
         try:
@@ -584,20 +700,26 @@ class CompleteEvidenceReadPool:
                 except BaseException as error:
                     submission_error = error
                     break
-            for selected, future in futures:
-                try:
-                    result = future.result()
-                    require(result == (index, selected, len(selected),
-                            sum(rows[position][2] for position in selected)),
-                            "complete evidence worker did not read its exact domain")
-                except BaseException as error:
-                    if first_error is None:
-                        first_error = error
-            if first_error is None:
-                first_error = submission_error
-            if first_error is not None:
-                raise first_error
-            self.check_scope()
+            def complete():
+                first_error = None
+                for selected, future in futures:
+                    try:
+                        result = future.result()
+                        require(result == (index, selected, len(selected),
+                                sum(rows[position][2] for position in selected)),
+                                "complete evidence worker did not read its exact domain")
+                    except BaseException as error:
+                        if first_error is None:
+                            first_error = error
+                if first_error is None:
+                    first_error = submission_error
+                if first_error is not None:
+                    raise first_error
+                self.check_scope()
+            if deferred is None:
+                complete()
+            else:
+                deferred(complete, submission_error)
         except BaseException:
             self.failed = True
             raise
@@ -606,6 +728,7 @@ class CompleteEvidenceReadPool:
 
     def recheck_frozen(self, batch):
         self.check_scope()
+        deferred = self._defer
         require(not self.active, "complete frozen-file reads are already active")
         indices = [index for index, item in enumerate(self.frozen_batches) if item is batch]
         require(len(indices) == 1, "foreign original frozen-file batch")
@@ -618,9 +741,10 @@ class CompleteEvidenceReadPool:
         # Forked workers may hold an older immutable object. Only the parent's
         # currently bound prefix is dispatched; a later witness refusal is
         # reported after every earlier original read and submitted result.
-        groups = tuple(tuple(range(part * count // self.workers,
-                                   (part + 1) * count // self.workers))
-                       for part in range(self.workers))
+        parts = self.workers * 8 if count >= self.workers * 8 else self.workers
+        groups = tuple(tuple(range(part * count // parts,
+                                   (part + 1) * count // parts))
+                       for part in range(parts))
         futures, first_error, submission_error = [], None, None
         self.active = True
         try:
@@ -635,17 +759,111 @@ class CompleteEvidenceReadPool:
                 except BaseException as error:
                     submission_error = error
                     break
-            for selected, future in futures:
+            def complete():
+                first_error = None
+                for selected, future in futures:
+                    try:
+                        result = future.result()
+                        require(type(result) is tuple and len(result) == 4
+                                and type(result[0]) is int and result[0] == index
+                                and type(result[1]) is tuple and result[1] == selected
+                                and all(type(position) is int for position in result[1])
+                                and type(result[2]) is int and result[2] == len(selected)
+                                and type(result[3]) is int
+                                and result[3] == sum(len(rows[position][2]) for position in selected),
+                                "original frozen-file worker omitted or changed a complete read")
+                    except BaseException as error:
+                        if first_error is None:
+                            first_error = error
+                if first_error is None:
+                    first_error = submission_error
+                if first_error is not None:
+                    raise first_error
+                require(count == len(rows), "original frozen-file witness binding changed")
+                self.check_scope()
+            if deferred is None:
+                complete()
+            else:
+                deferred(complete, submission_error)
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.active = False
+
+    def bind_runtime_sources(self, root, reader, bindings, *, binding_name=None, binding_bytes=None):
+        self.check_scope()
+        require(not self.started and not self.active and self.runtime_inputs is None,
+                "Runtime source reader must be selected once before the first fork")
+        require(isinstance(root, Path) and root.is_absolute()
+                and root.resolve(strict=True) == root
+                and type(reader) is type(_read_complete_sources)
+                and type(bindings) is tuple
+                and all(type(row) is tuple and len(row) == 3
+                        and type(row[1]) is type(_read_complete_sources)
+                        and row[1].__code__ is row[2] for row in bindings)
+                and tuple(row[0] for row in bindings) ==
+                    ("read_runtime_source_member", "read", "require", "pin")
+                and reader is bindings[0][1]
+                and type(binding_name) is str and bool(binding_name)
+                and not Path(binding_name).is_absolute() and ".." not in Path(binding_name).parts
+                and Path(binding_name).as_posix() == binding_name
+                and type(binding_bytes) is int and binding_bytes >= 0,
+                "explicit complete Runtime source reader binding required")
+        for name, function, code in bindings:
+            require(reader.__globals__.get(name) is function and function.__code__ is code,
+                    "complete Runtime source reader execution changed")
+        self.runtime_inputs = self._runtime_bound = (root, reader, bindings, binding_name, binding_bytes)
+        self._runtime_box[0] = self.runtime_inputs
+        self.check_scope()
+
+    def read_runtime_sources(self, root, rows, source_bindings, binding_name):
+        self.check_scope()
+        require(not self.active and self.runtime_inputs is not None,
+                "complete Runtime source reads require an idle bound owner")
+        self.active = True
+        try:
+            source_root, reader, bindings, expected_binding_name, binding_bytes = self.runtime_inputs
+            require(root == source_root and type(rows) is tuple
+                    and type(source_bindings) is dict and type(binding_name) is str
+                    and binding_name == expected_binding_name,
+                    "complete Runtime source read domain changed")
+            for name, function, code in bindings:
+                require(reader.__globals__.get(name) is function and function.__code__ is code,
+                        "complete Runtime source reader execution changed")
+            require(reader is bindings[0][1], "complete Runtime source reader changed")
+            groups = tuple(rows[part * len(rows) // self.workers:
+                                (part + 1) * len(rows) // self.workers]
+                           for part in range(self.workers))
+            futures, first_error, submission_error = [], None, None
+            if not self.started:
+                require(threading.active_count() == 1,
+                        "evidence readers must fork before another parent thread starts")
+                self.started = True
+            for index, group in enumerate(groups):
+                try:
+                    futures.append((index, group, self.executor.submit(
+                        _read_complete_runtime_sources, index, group, source_bindings, binding_name)))
+                except BaseException as error:
+                    submission_error = error
+                    break
+            count = 0
+            for index, group, future in futures:
                 try:
                     result = future.result()
-                    require(type(result) is tuple and len(result) == 4
-                            and type(result[0]) is int and result[0] == index
-                            and type(result[1]) is tuple and result[1] == selected
-                            and all(type(position) is int for position in result[1])
-                            and type(result[2]) is int and result[2] == len(selected)
-                            and type(result[3]) is int
-                            and result[3] == sum(len(rows[position][2]) for position in selected),
-                            "original frozen-file worker omitted or changed a complete read")
+                    require(type(result) is tuple and len(result) == 3
+                            and all(type(value) is int for value in result)
+                            and result[0] == index and result[1] == len(group)
+                            and result[2] >= 0,
+                            "complete Runtime source worker omitted a member")
+                    # Resolve byte claims only at this original result position.
+                    # A later missing binding must not precede an earlier read failure.
+                    expected_bytes = sum(binding_bytes if name == binding_name
+                                         else source_bindings[name]["bytes"]
+                                         for name, _mode, _blob in group)
+                    require(result[2] == expected_bytes,
+                            "complete Runtime source worker omitted or changed complete bytes")
+                    count += result[1]
                 except BaseException as error:
                     if first_error is None:
                         first_error = error
@@ -653,7 +871,7 @@ class CompleteEvidenceReadPool:
                 first_error = submission_error
             if first_error is not None:
                 raise first_error
-            require(count == len(rows), "original frozen-file witness binding changed")
+            require(count == len(rows), "complete Runtime source worker omitted a member")
             self.check_scope()
         except BaseException:
             self.failed = True
@@ -674,8 +892,9 @@ class CompleteEvidenceReadPool:
             require(reader.__globals__.get(name) is function and function.__code__ is code,
                     "complete compiler source reader execution changed")
         require(reader is bindings[0][1], "complete compiler source reader changed")
-        groups = tuple(rows[part * len(rows) // self.workers:(part + 1) * len(rows) // self.workers]
-                       for part in range(self.workers))
+        parts = self.workers * 8 if len(rows) >= self.workers * 8 else self.workers
+        groups = tuple(rows[part * len(rows) // parts:(part + 1) * len(rows) // parts]
+                       for part in range(parts))
         futures, results, first_error, submission_error = [], [], None, None
         self.active = True
         try:
@@ -716,6 +935,8 @@ class CompleteEvidenceReadPool:
                 "only the original owner may close evidence readers")
         if self.closed:
             return
+        require(self._defer is None and self._defer_bound is None,
+                "complete evidence context boundary must finish before closing")
         self.closed = True
         self.executor.shutdown(wait=True, cancel_futures=False)
 

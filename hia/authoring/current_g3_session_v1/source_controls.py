@@ -40,6 +40,19 @@ def stamp(raw):
 def function(raw,name):
  node=next(x for x in ast.parse(raw).body if isinstance(x,(ast.FunctionDef,ast.ClassDef)) and x.name==name)
  return ast.get_source_segment(raw.decode(),node)
+def source_before_context_read_boundary(raw):
+ """Invert only the exact reviewed context scheduling block."""
+ if type(raw) is not bytes or stamp(raw)!={'bytes': 75527, 'sha256': 'f0d2c9703400db0c33d7d6734607e4ac79142bbf6a3b6fc5b377f9aecf5eb478'}:
+  raise ValueError("complete ordered-context admission source differs")
+ before=b"        for capture in self.captures:\n            capture.recheck()\n        require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,\n                \"admitted compiler inventory changed\")\n        require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,\n                \"current consumer driver inventory changed\")\n"
+ after=b"        # No successful context leaves this boundary until every original read\n        # and both fresh source snapshots have completed in their original order.\n        with context_read_boundary(self.captures):\n            for capture in self.captures:\n                capture.recheck()\n            require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,\n                    \"admitted compiler inventory changed\")\n            require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,\n                    \"current consumer driver inventory changed\")\n"
+ if raw.count(after)!=1:
+  raise ValueError("unique ordered-context boundary required")
+ restored=raw.replace(after,before,1)
+ if stamp(restored)!={'bytes': 75291, 'sha256': '7f1198cdc17854130fd67b0087512a4bf0c9a23d9919328f350e9337a4d39f51'}:
+  raise ValueError("complete context scheduling inverse differs")
+ return restored
+
 class ConstructionSessionControls(unittest.TestCase):
  def fixture(self,temporary):
   root=Path(temporary)
@@ -195,6 +208,7 @@ class ConstructionSessionControls(unittest.TestCase):
   proof=json.loads((Path(__file__).parent/"SOURCE_INVERSE.json").read_bytes())
   row=next(x for x in proof["files"] if x["current_path"].endswith("current_consumer_admission.py"))
   old=(ROOT/row["original_path"]).read_bytes();new=(ROOT/row["current_path"]).read_bytes()
+  new=source_before_context_read_boundary(new)
   for name in ("EvidenceTree","CurrentG3","bind_owner","admit_consumer","admit_bridge",
    "validate_child","reconcile_compile","reconcile_packer"):
    self.assertEqual(function(old,name),function(new,name),name)

@@ -173,6 +173,7 @@ class RetainedEvidenceControls(unittest.TestCase):
    second.close()
  def test_reference_classes_and_native_children_are_unchanged(self):
   current=(H/"scripts/service_current_g3/current_consumer_admission.py").read_bytes()
+  current=legacy.source_before_context_read_boundary(current)
   original=(H/"authoring/current_registry_source_v2/retained/scripts/service_current_g3/current_consumer_admission.py").read_bytes()
   for name in ("EvidenceTree","CurrentG3","bind_owner","admit_consumer","admit_bridge"):
    self.assertEqual(legacy.function(current,name),legacy.function(original,name),name)
