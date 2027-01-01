@@ -29,7 +29,7 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': '0bd6f7e878c97f112fdf4e76adb9848924c387aa0dbd991b688d71f9882e470e',
+    'current_consumer_admission.py': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd',
     'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',
     'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
