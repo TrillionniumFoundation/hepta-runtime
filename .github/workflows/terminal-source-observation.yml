@@ -1,0 +1,151 @@
+name: Terminal source observations
+
+on:
+  push:
+    branches:
+      - audit/cc317-terminal-source-observation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cc317-terminal-source-observation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original-and-current-source-projection:
+    name: Original 156 counterexamples and fixed d4 source observations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact candidate and three parent generations
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+
+      - name: Run original and fixed complete source gates with durable receipts
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/python3 -B scripts/validate_rea_source_projection_candidate.py \
+            --output "$RUNNER_TEMP/rea-source-projection-evidence"
+
+      - name: Retain original failures, current controls and complete generated outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rea-source-projection-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rea-source-projection-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  hepta-native-helper-ab:
+    name: Fixed 4b native helper A/B observation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout immutable Hepta baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 4b92404471e3a9e650d904b908134ee7091b4b55
+          path: hepta-baseline
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout separately reviewed experiment
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: b304e6432abdb48a32e61ccb23c50d05e0231c5e
+          path: hepta-helper-experiment
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select exact original Python version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+
+      - name: Verify immutable inputs and original native prerequisites
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-baseline" rev-parse HEAD)" = 4b92404471e3a9e650d904b908134ee7091b4b55
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-baseline" rev-parse 'HEAD^{tree}')" = 0e5123cc5155ad6eaf9bb19e8bf331eaeb107d82
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-helper-experiment" rev-parse HEAD)" = b304e6432abdb48a32e61ccb23c50d05e0231c5e
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-helper-experiment" rev-parse 'HEAD^{tree}')" = 34641aa19ab0fbcafc406a590dd4d795fd206cc2
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-helper-experiment" hash-object experiments/hia_state_get32_ab_4b/run_native_ab.py)" = 3a8c0763ad263ab38a3572d777f485fdd96e92cd
+          python -I -S -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10); print(sys.version)'
+          command -v ld
+          ld --version
+
+      - name: Observe the original 180-second helper A/B experiment
+        run: |
+          set -euo pipefail
+          python -I -S -B "$GITHUB_WORKSPACE/hepta-helper-experiment/experiments/hia_state_get32_ab_4b/run_native_ab.py" \
+            --root "$GITHUB_WORKSPACE/hepta-baseline" \
+            --output "$RUNNER_TEMP/hepta-state-get32-ab"
+
+      - name: Retain actual helper inputs, outputs and terminal receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hepta-state-get32-ab-4b
+          path: ${{ runner.temp }}/hepta-state-get32-ab/
+          if-no-files-found: warn
+          retention-days: 14
+
+  hepta-repaired-merge-source:
+    name: Fixed 657 original source generator and complete source controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact Runtime observation driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: runtime-observer
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout repaired immutable Hepta merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 6573519673094c1db3004ba5b16dd785a15f2a82
+          path: hepta-repaired-merge
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select exact original Python version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+
+      - name: Install the original source schema dependency
+        run: python -m pip install jsonschema==4.26.0
+
+      - name: Generate support and run every selected original source gate
+        run: |
+          set -euo pipefail
+          umask 022
+          python -B "$GITHUB_WORKSPACE/runtime-observer/scripts/observe_hepta_source_merge_candidate.py" \
+            --root "$GITHUB_WORKSPACE/hepta-repaired-merge" \
+            --output "$RUNNER_TEMP/hepta-merged-source-evidence"
+
+      - name: Retain original gate receipts and complete generated support
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hepta-merged-source-657-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hepta-merged-source-evidence/
+          if-no-files-found: warn
+          retention-days: 14
