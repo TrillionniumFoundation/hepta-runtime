@@ -1038,22 +1038,41 @@ fn hia_shared_selected_entry_source_gate_rejects_replaced_authority_or_relaunch(
 }
 
 fn assert_original_hia_terminal_gate(provider_source: &str) -> usize {
+	let policy = compact_owner_body(
+		owner_fence_impl_body(provider_source, "BoundWorkerObservation"),
+		"terminal_consumer(",
+	);
+	assert_eq!(
+        policy,
+        concat!(
+            "{if!contract.is_current(){returnNone;}matchself{",
+            "Self::TerminalReport(_)=>Some(false),",
+            "Self::Unconfirmed(_)=>terminal_selected.then_some(true),}}"
+        ),
+        "historical observations must never consume; an unconfirmed outcome still requires the captured terminal selection"
+    );
 	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let bound = frozen
+        .find("letobserved=observe_bound_worker_with_contract(contract,owner.prepared.clone(),raw).await?;")
+        .expect("terminal classification must use the original bound Worker observation");
+	let gate = concat!(
+		"ifletSome(prospective_failure)=",
+		"observed.terminal_consumer(contract,owner.terminal.is_some()){"
+	);
 	let selected_failure = frozen
-		.find(
-			"letprospective_failure=owner.terminal.is_some()&&response[\"status\"]!=\"completed\";",
-		)
-		.expect("failure consumption must require the original captured terminal selection");
-	let current_guard = frozen
-		.find(
-			"if(response[\"status\"]==\"completed\"||prospective_failure)&&contract.is_current(){",
-		)
-		.expect("both terminal outcomes must retain the current-only consumer gate");
+		.find(gate)
+		.expect("the captured terminal selection must reach the current-only typed policy");
 	let consumer = concat!(
 		"super::runtime::jobs::consume_hia_release_terminal(",
 		"owner,lock,prospective_failure,).await"
 	);
-	assert!(selected_failure < current_guard);
+	assert_eq!(
+		frozen
+			.matches("observe_bound_worker_with_contract(")
+			.count(),
+		1
+	);
+	assert_eq!(frozen.matches("observed.terminal_consumer(").count(), 1);
 	assert_eq!(
 		frozen
 			.matches("super::runtime::jobs::consume_hia_release_terminal(")
@@ -1061,38 +1080,74 @@ fn assert_original_hia_terminal_gate(provider_source: &str) -> usize {
 		1,
 		"only one original terminal consumer may be invoked"
 	);
-	let raw_frozen = owner_fence_named_body(provider_source, "observe_frozen(");
-	let predicate = raw_frozen.find("contract.is_current()").unwrap();
-	let gate_open = raw_frozen[predicate..].find('{').unwrap() + predicate;
-	let guarded: String = owner_fence_tool_body(raw_frozen, gate_open)
+	let frozen_raw = owner_fence_named_body(provider_source, "observe_frozen(");
+	let raw_gate = "if let Some(prospective_failure) =";
+	assert_eq!(frozen_raw.matches(raw_gate).count(), 1);
+	let raw_gate_start = frozen_raw.find(raw_gate).unwrap();
+	let raw_guard_start = frozen_raw[raw_gate_start..].find('{').unwrap() + raw_gate_start;
+	let guarded: String = owner_fence_tool_body(frozen_raw, raw_guard_start)
 		.chars()
-		.filter(|value| !value.is_ascii_whitespace())
+		.filter(|character| !character.is_ascii_whitespace())
 		.collect();
 	assert!(
 		guarded.contains(consumer),
-		"the sole consumer and original outcome flag must be inside the current-only gate"
+		"the sole consumer and original outcome flag must be inside the current-only policy gate"
 	);
+	let response = frozen
+		.find("Ok(observed.into_response())")
+		.expect("the same typed observation must supply the returned response");
+	assert!(bound < selected_failure && selected_failure < response);
 	selected_failure
 }
 
 #[test]
 fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer() {
+	let source = include_str!("../hia_provider.rs");
 	let original = format!(
-		"async fn observe_frozen() {}",
-		owner_fence_named_body(include_str!("../hia_provider.rs"), "observe_frozen(")
+		"impl BoundWorkerObservation {}\nasync fn observe_frozen() {}",
+		owner_fence_impl_body(source, "BoundWorkerObservation"),
+		owner_fence_named_body(source, "observe_frozen(")
 	);
 	assert_original_hia_terminal_gate(&original);
 	for (reason, before, after) in [
-		("historical authority", "&& contract.is_current()", ""),
-		("original selection", "owner.terminal.is_some() && ", ""),
+		(
+			"historical authority",
+			"if !contract.is_current() {",
+			"if false {",
+		),
+		("original selection", "owner.terminal.is_some()", "true"),
 		(
 			"duplicate consumer",
-			"let prospective_failure =",
+			"let observed =",
 			concat!(
 				"let _ = super::runtime::jobs::consume_hia_release_terminal(",
-				"owner.clone(), lock.clone(), true).await;\n",
-				"let prospective_failure ="
+				"owner.clone(), lock.clone(), true).await;\nlet observed ="
 			),
+		),
+		(
+			"bound terminal report",
+			"Self::TerminalReport(_) => Some(false)",
+			"Self::TerminalReport(_) => Some(true)",
+		),
+		(
+			"unconfirmed selection",
+			"terminal_selected.then_some(true)",
+			"Some(true)",
+		),
+		(
+			"unconfirmed outcome",
+			"terminal_selected.then_some(true)",
+			"terminal_selected.then_some(false)",
+		),
+		(
+			"selected contract",
+			"observed.terminal_consumer(contract, owner.terminal.is_some())",
+			"observed.terminal_consumer(ContractView::current(), owner.terminal.is_some())",
+		),
+		(
+			"same typed response",
+			"Ok(observed.into_response())",
+			"Ok(replacement.into_response())",
 		),
 	] {
 		assert_eq!(original.matches(before).count(), 1, "{reason}");
@@ -1107,7 +1162,13 @@ fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consum
 // The output owner may reuse only the original observation from this provider
 // call. It still receives the complete request and validates its final lookup.
 fn assert_original_hia_output_observation_gate(provider_source: &str) {
-	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	let forwarded = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	assert_eq!(
+		forwarded,
+		"{Ok(observe_bound_worker_with_contract(contract,prepared,raw).await?.into_response())}",
+		"the ordinary response adapter must forward the complete original observation exactly once"
+	);
+	let observation = compact_owner_body(provider_source, "observe_bound_worker_with_contract(");
 	let retained_contract = observation
 		.find("prepared.require_observation_contract(contract)?;")
 		.expect("output observation must retain its closed contract");
@@ -1120,11 +1181,11 @@ fn assert_original_hia_output_observation_gate(provider_source: &str) {
 			"&prepared.params,MAX_WORKER_BYTES,&raw,).await"
 		))
 		.expect("output must retain the exact original request, bound and initial observation");
-	let retained_report = observation
-		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
-		.expect("terminal report must use the same closed observation contract");
+	let classified = observation
+        .find("classify_original_worker_observation(contract,&prepared,original_operation,&raw,output)")
+        .expect("the same output and original observation must reach the typed classifier");
 	assert!(retained_contract < retained_operation && retained_operation < retained_output);
-	assert!(retained_output < retained_report);
+	assert!(retained_output < classified);
 	assert_eq!(
 		observation
 			.matches("crate::native::observe_terminal_output_after_observation(")
@@ -1133,70 +1194,124 @@ fn assert_original_hia_output_observation_gate(provider_source: &str) {
 		"only one output observation may consume the retained initial observation"
 	);
 	assert!(!observation.contains("crate::native::observe_terminal_output("));
-	assert!(observation.contains("output.matches_request(&prepared.params)?"));
-	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
+	assert_eq!(
+        compact_owner_body(provider_source, "classify_original_worker_observation("),
+        concat!(
+            "{matchoutput{Ok(Some(output))=>{",
+            "classify_original_worker_output(contract,prepared,original_operation,output)}",
+            "Ok(None)=>BoundWorkerObservation::unconfirmed(incomplete_observation_with_contract(",
+            "contract,prepared,original_operation,raw,)),",
+            "Err(error)=>BoundWorkerObservation::unconfirmed(observation_unavailable_with_contract(",
+            "contract,prepared,original_operation,&error,)),}}"
+        ),
+        "missing or failed output must preserve an unconfirmed original observation"
+    );
+	let report = compact_owner_body(provider_source, "classify_original_worker_output(");
+	let contract = report
+		.find("prepared.require_observation_contract(contract)?;")
+		.unwrap();
+	let binding = report
+        .find("if!output.matches_request(&prepared.params)?||output.job_id()!=original_operation[\"job_id\"]{returnBoundWorkerObservation::unconfirmed(")
+        .expect("the final full request and original job identity must be checked before classification");
+	let succeeded = report
+		.find("letsucceeded=output.outcome()==crate::native::NativeJobOutcome::Succeeded;")
+		.expect("only the original successful native outcome may carry a domain report");
+	let unsuccessful = report
+		.find("if!succeeded{returnBoundWorkerObservation::unconfirmed(")
+		.expect("an unsuccessful native outcome must remain unconfirmed");
+	let retained_report = report
+		.find("matchvalidate_report_with_contract(contract,prepared,&stdout,exit_code){")
+		.expect("terminal report must use the same closed observation contract");
+	let unknown = report
+		.find(concat!(
+			"Ok(response)ifresponse[\"status\"]==\"rejected\"&&matches!(",
+			"response[\"error\"][\"code\"].as_str(),Some(\"E_HIA_REQUEST_UNKNOWN\"|",
+			"\"E_HIA_TERMINATION_UNKNOWN\"))=>{BoundWorkerObservation::unconfirmed("
+		))
+		.expect("durable or termination uncertainty must not mint a terminal domain report");
+	let terminal = report
+		.find("Ok(response)=>Ok(BoundWorkerObservation::TerminalReport(response)),")
+		.expect("a complete validated report must carry the original response");
+	assert!(contract < binding && binding < succeeded && succeeded < unsuccessful);
+	assert!(unsuccessful < retained_report && retained_report < unknown && unknown < terminal);
+	assert_eq!(report.matches("validate_report_with_contract(").count(), 1);
+	assert_eq!(
+		report
+			.matches("BoundWorkerObservation::TerminalReport(")
+			.count(),
+		1
+	);
+	assert!(report.contains("Err(_)=>BoundWorkerObservation::unconfirmed("));
 }
 
 #[test]
 fn hia_output_observation_source_gate_rejects_replaced_or_duplicate_originals() {
+	let source = include_str!("../hia_provider.rs");
 	let original = format!(
-		"async fn observe_prepared_with_contract() {}",
-		owner_fence_named_body(
-			include_str!("../hia_provider.rs"),
-			"observe_prepared_with_contract("
-		)
-	);
+        "async fn observe_prepared_with_contract() {}\nasync fn observe_bound_worker_with_contract() {}\nfn classify_original_worker_observation() {}\nfn classify_original_worker_output() {}",
+        owner_fence_named_body(source, "observe_prepared_with_contract("),
+        owner_fence_named_body(source, "observe_bound_worker_with_contract("),
+        owner_fence_named_body(source, "classify_original_worker_observation("),
+        owner_fence_named_body(source, "classify_original_worker_output("),
+    );
 	assert_original_hia_output_observation_gate(&original);
-	for (reason, before, after) in [
-		(
-			"closed contract",
-			"prepared.require_observation_contract(contract)?;",
-			"",
-		),
-		(
-			"initial observation",
-			"MAX_WORKER_BYTES,\n\t\t&raw,",
-			"MAX_WORKER_BYTES,\n\t\t&Value::Null,",
-		),
-		(
-			"original request",
-			"&prepared.params,\n\t\tMAX_WORKER_BYTES,",
-			"&replacement.params,\n\t\tMAX_WORKER_BYTES,",
-		),
-		("output bound", "MAX_WORKER_BYTES,", "usize::MAX,"),
-		(
-			"duplicate observation",
-			"match crate::native::observe_terminal_output_after_observation(",
-			concat!(
-				"let _ = crate::native::observe_terminal_output_after_observation(",
-				"&prepared.params,MAX_WORKER_BYTES,&raw,).await;\n",
-				"match crate::native::observe_terminal_output_after_observation("
-			),
-		),
-		(
-			"final request binding",
-			"output.matches_request(&prepared.params)?",
-			"true",
-		),
-		(
-			"original job identity",
-			"output.job_id() != original_operation[\"job_id\"]",
-			"false",
-		),
-		(
-			"closed report contract",
-			"validate_report_with_contract(contract, &prepared, &stdout, exit_code)",
-			"validate_report_with_contract(ContractView::current(), &prepared, &stdout, exit_code)",
-		),
-	] {
-		assert_eq!(original.matches(before).count(), 1, "{reason}");
-		let changed = original.replacen(before, after, 1);
-		assert!(
-			std::panic::catch_unwind(|| assert_original_hia_output_observation_gate(&changed))
-				.is_err(),
-			"source audit admitted loss of {reason}"
-		);
-	}
+	for (reason, function, before, after) in [
+        ("closed contract", "observe_bound_worker_with_contract(",
+            "prepared.require_observation_contract(contract)?;", ""),
+        ("initial observation", "observe_bound_worker_with_contract(",
+            "MAX_WORKER_BYTES,\n\t\t&raw,", "MAX_WORKER_BYTES,\n\t\t&Value::Null,"),
+        ("original request", "observe_bound_worker_with_contract(",
+            "&prepared.params,\n\t\tMAX_WORKER_BYTES,", "&replacement.params,\n\t\tMAX_WORKER_BYTES,"),
+        ("output bound", "observe_bound_worker_with_contract(",
+            "MAX_WORKER_BYTES,", "usize::MAX,"),
+        ("duplicate observation", "observe_bound_worker_with_contract(",
+            "let output = crate::native::observe_terminal_output_after_observation(",
+            concat!(
+                "let _ = crate::native::observe_terminal_output_after_observation(",
+                "&prepared.params,MAX_WORKER_BYTES,&raw,).await;\n",
+                "let output = crate::native::observe_terminal_output_after_observation("
+            )),
+        ("final request binding", "classify_original_worker_output(",
+            "output.matches_request(&prepared.params)?", "true"),
+        ("original job identity", "classify_original_worker_output(",
+            "output.job_id() != original_operation[\"job_id\"]", "false"),
+        ("closed report contract", "classify_original_worker_output(",
+            "validate_report_with_contract(contract, prepared, &stdout, exit_code)",
+            "validate_report_with_contract(ContractView::current(), prepared, &stdout, exit_code)"),
+        ("ordinary forwarding", "observe_prepared_with_contract(",
+            "observe_bound_worker_with_contract(contract, prepared, raw)",
+            "observe_bound_worker_with_contract(contract, prepared, Value::Null)"),
+        ("same output classification", "observe_bound_worker_with_contract(",
+            "classify_original_worker_observation(contract, &prepared, original_operation, &raw, output)",
+            "classify_original_worker_observation(contract, &prepared, original_operation, &raw, Ok(None))"),
+        ("same successful output", "classify_original_worker_observation(",
+            "classify_original_worker_output(contract, prepared, original_operation, output)",
+            "classify_original_worker_output(contract, prepared, replacement, output)"),
+        ("missing output stays unknown", "classify_original_worker_observation(",
+            "Ok(None) => BoundWorkerObservation::unconfirmed(", "Ok(None) => BoundWorkerObservation::TerminalReport("),
+        ("output failure stays unknown", "classify_original_worker_observation(",
+            "Err(error) => BoundWorkerObservation::unconfirmed(", "Err(error) => BoundWorkerObservation::TerminalReport("),
+        ("classifier contract", "classify_original_worker_output(",
+            "prepared.require_observation_contract(contract)?;", ""),
+        ("successful native outcome", "classify_original_worker_output(",
+            "if !succeeded {", "if false {"),
+        ("unknown domain outcome", "classify_original_worker_output(",
+            "Some(\"E_HIA_REQUEST_UNKNOWN\" | \"E_HIA_TERMINATION_UNKNOWN\")",
+            "Some(\"E_HIA_REQUEST_UNKNOWN\")"),
+        ("validated domain response", "classify_original_worker_output(",
+            "Ok(response) => Ok(BoundWorkerObservation::TerminalReport(response))",
+            "Ok(response) => Ok(BoundWorkerObservation::TerminalReport(Value::Null))"),
+    ] {
+        let body = owner_fence_named_body(&original, function);
+        assert_eq!(body.matches(before).count(), 1, "{reason}");
+        let replacement = body.replacen(before, after, 1);
+        let changed = original.replacen(body, &replacement, 1);
+        assert!(
+            std::panic::catch_unwind(|| assert_original_hia_output_observation_gate(&changed))
+                .is_err(),
+            "source audit admitted loss of {reason}"
+        );
+    }
 }
 
 fn assert_original_hia_internal_observation_gate(
@@ -1370,11 +1485,7 @@ fn assert_original_hia_frozen_job_binding_gate(provider_source: &str) -> usize {
 		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
 		.unwrap();
 	let prepared = frozen
-		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
-		.or_else(|| {
-			frozen
-				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?")
-		})
+		.find("observe_bound_worker_with_contract(contract,owner.prepared.clone(),raw).await?")
 		.unwrap();
 	assert!(request < bound && bound < prepared);
 	bound
@@ -1412,11 +1523,14 @@ fn hia_frozen_binding_source_gate_rejects_lost_job_protocol_or_refusal() {
 	let start = original.find(call).unwrap();
 	let body = owner_fence_tool_body(&original, start + call.len());
 	let guarded = &original[start..start + call.len() + body.len()];
-	let moved = original.replacen(guarded, "", 1).replacen(
-		"observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;",
-		&format!("observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;{guarded}"),
-		1,
-	);
+	let observed =
+		"observe_bound_worker_with_contract(contract, owner.prepared.clone(), raw).await?;";
+	assert_eq!(original.matches(observed).count(), 1);
+	let moved =
+		original
+			.replacen(guarded, "", 1)
+			.replacen(observed, &format!("{observed}{guarded}"), 1);
+	assert_eq!(moved.matches(guarded).count(), 1);
 	assert!(
 		std::panic::catch_unwind(|| assert_original_hia_frozen_job_binding_gate(&moved)).is_err(),
 		"source audit admitted binding after result consumption"
@@ -1546,6 +1660,9 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		&dispatcher,
 		&compact_owner_body(provider_source, "observe_frozen("),
 		&compact_owner_body(provider_source, "observe_prepared_with_contract("),
+		&compact_owner_body(provider_source, "observe_bound_worker_with_contract("),
+		&compact_owner_body(provider_source, "classify_original_worker_observation("),
+		&compact_owner_body(provider_source, "classify_original_worker_output("),
 	] {
 		assert!(!body.contains("execute_or_observe"));
 		assert!(!body.contains("execute_hia_release("));
@@ -1561,11 +1678,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.expect("frozen observation must use the complete original process request");
 	let original_job = assert_original_hia_frozen_job_binding_gate(provider_source);
 	let original_prepared = frozen
-		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
-		.or_else(|| {
-			frozen
-				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?")
-		})
+		.find("observe_bound_worker_with_contract(contract,owner.prepared.clone(),raw).await?")
 		.expect("the entire original PreparedRequest and contract must reach report validation");
 	assert!(original_body < original_request && original_request < original_job);
 	assert!(original_job < original_prepared);
@@ -1584,16 +1697,16 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let selected_failure = assert_original_hia_terminal_gate(provider_source);
 	assert!(original_prepared < selected_failure);
 
-	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
 	assert_original_hia_output_observation_gate(provider_source);
-	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
-	assert!(
-		observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
-		) || observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error,)"
-		)
-	);
+	let classified = compact_owner_body(provider_source, "classify_original_worker_output(");
+	assert!(classified.contains("pending_with_contract(contract,prepared,original_operation,"));
+	let observation = compact_owner_body(provider_source, "classify_original_worker_observation(");
+	assert!(observation.contains(
+		"incomplete_observation_with_contract(contract,prepared,original_operation,raw,)"
+	));
+	assert!(observation.contains(
+		"observation_unavailable_with_contract(contract,prepared,original_operation,&error,)"
+	));
 	let selected = compact_owner_body(provider_source, "execute_selected(");
 	let any_original = selected
 		.find("jobs::hia_owner_present_any_host(&key).await?")
