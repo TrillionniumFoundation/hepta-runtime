@@ -2845,47 +2845,112 @@ fn incomplete_observation_with_contract(
 	)))
 }
 
+/// A terminal domain report is carried only after the original native output
+/// witness and the complete Worker report have both been validated. An arbitrary
+/// public rejection, pending response or physical failure cannot mint this state.
+enum BoundWorkerObservation {
+	TerminalReport(Value),
+	Unconfirmed(Value),
+}
+
+impl BoundWorkerObservation {
+	fn unconfirmed(response: Result<Value>) -> Result<Self> {
+		response.map(Self::Unconfirmed)
+	}
+
+	fn terminal_consumer(&self, contract: ContractView, terminal_selected: bool) -> Option<bool> {
+		if !contract.is_current() {
+			return None;
+		}
+		match self {
+			Self::TerminalReport(_) => Some(false),
+			Self::Unconfirmed(_) => terminal_selected.then_some(true),
+		}
+	}
+
+	fn into_response(self) -> Value {
+		match self {
+			Self::TerminalReport(response) | Self::Unconfirmed(response) => response,
+		}
+	}
+}
+
 async fn observe_prepared_with_contract(
 	contract: ContractView,
 	prepared: PreparedRequest,
 	raw: Value,
 ) -> Result<Value> {
+	Ok(observe_bound_worker_with_contract(contract, prepared, raw)
+		.await?
+		.into_response())
+}
+
+fn classify_original_worker_output(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	original_operation: Value,
+	output: crate::native::NativeTerminalOutput,
+) -> Result<BoundWorkerObservation> {
+	prepared.require_observation_contract(contract)?;
+	if !output.matches_request(&prepared.params)? || output.job_id() != original_operation["job_id"]
+	{
+		return BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it."))));
+	}
+	let exit_code = output.exit_code();
+	let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
+	let (stdout, _stderr) = output.into_streams();
+	if !succeeded {
+		return BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it."))));
+	}
+	match validate_report_with_contract(contract, prepared, &stdout, exit_code) {
+		Ok(response) if response["status"] == "rejected"
+			&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
+			BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key."))))
+		}
+		Ok(response) => Ok(BoundWorkerObservation::TerminalReport(response)),
+		Err(_) => BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job.")))),
+	}
+}
+
+async fn observe_bound_worker_with_contract(
+	contract: ContractView,
+	prepared: PreparedRequest,
+	raw: Value,
+) -> Result<BoundWorkerObservation> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output_after_observation(
+	let output = crate::native::observe_terminal_output_after_observation(
 		&prepared.params,
 		MAX_WORKER_BYTES,
 		&raw,
 	)
-	.await
-	{
+	.await;
+	classify_original_worker_observation(contract, &prepared, original_operation, &raw, output)
+}
+
+fn classify_original_worker_observation(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	original_operation: Value,
+	raw: &Value,
+	output: Result<Option<crate::native::NativeTerminalOutput>>,
+) -> Result<BoundWorkerObservation> {
+	match output {
 		Ok(Some(output)) => {
-			if !output.matches_request(&prepared.params)?
-				|| output.job_id() != original_operation["job_id"]
-			{
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it.")));
-			}
-			let exit_code = output.exit_code();
-			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
-			let (stdout, _stderr) = output.into_streams();
-			if !succeeded {
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
-			}
-			match validate_report_with_contract(contract, &prepared, &stdout, exit_code) {
-				Ok(response) if response["status"] == "rejected"
-					&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
-					pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key.")))
-				}
-				Ok(response) => Ok(response),
-				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
-			}
+			classify_original_worker_output(contract, prepared, original_operation, output)
 		}
-		Ok(None) => {
-			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
-		}
-		Err(error) => {
-			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
-		}
+		Ok(None) => BoundWorkerObservation::unconfirmed(incomplete_observation_with_contract(
+			contract,
+			prepared,
+			original_operation,
+			raw,
+		)),
+		Err(error) => BoundWorkerObservation::unconfirmed(observation_unavailable_with_contract(
+			contract,
+			prepared,
+			original_operation,
+			&error,
+		)),
 	}
 }
 
@@ -2956,12 +3021,13 @@ async fn observe_frozen(
 				return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
                     "The retained original owner has a different native job identity or execution protocol; do not execute or allocate another owner.")));
 			}
-			let response =
-				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
-			let prospective_failure = owner.terminal.is_some() && response["status"] != "completed";
-			if (response["status"] == "completed" || prospective_failure) && contract.is_current() {
+			let observed =
+				observe_bound_worker_with_contract(contract, owner.prepared.clone(), raw).await?;
+			if let Some(prospective_failure) =
+				observed.terminal_consumer(contract, owner.terminal.is_some())
+			{
 				// Historical observation never obtains terminal-consumer authority.
-				// Domain success does not itself authorize lease release. The
+				// A bound domain report does not itself authorize lease release. The
 				// private consumer independently binds original owner bytes,
 				// native job identity, kernel quiescence and durable proof.
 				if super::runtime::jobs::consume_hia_release_terminal(
@@ -2975,7 +3041,7 @@ async fn observe_frozen(
 					tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
 				}
 			}
-			Ok(response)
+			Ok(observed.into_response())
 		}
 		Ok(None) => {
 			// Historical catalogs remain observation-only without new helper authority.

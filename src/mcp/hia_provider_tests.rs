@@ -7328,3 +7328,6 @@ mod module;
 
 #[path = "hia_module_selfhost_provider_tests.rs"]
 mod module_selfhost;
+
+#[path = "hia_selected_terminal_provider_tests.rs"]
+mod selected_terminal;

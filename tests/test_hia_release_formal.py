@@ -598,6 +598,70 @@ class FormalSourceControls(unittest.TestCase):
         self.assertFalse(report['full_language_formally_proved'])
         self.admit(output,profile)
 
+    def test_final_receipt_serialization_respects_original_profile_deadline(self):
+        profile='selected-heap-models'
+        self.workflow['jobs'][profile]['steps'][-2]['run']=(
+            'mkdir "$RUNNER_TEMP/proof-selected-heap-models" "$RUNNER_TEMP/checker-selected-heap-models"\n'
+            'printf \'{"test_fixture":true,"full_language_formally_proved":false}\\n\' '
+            '> "$RUNNER_TEMP/proof-selected-heap-models/report.json"\n'
+            'printf \'{"test_fixture":true}\\n\' > "$RUNNER_TEMP/checker-selected-heap-models/installation.json"\n')
+        self.rebind_fixture()
+        original_clock=formal.time.monotonic
+        original_replace=formal._replace_receipt
+        seconds=self.selected['profiles'][profile]['timeout_minutes']*60
+        for boundary,offset in (('before',-0.001),('exact',0.0),('after',0.001)):
+            with self.subTest(boundary=boundary):
+                temp=self.root/('runner-seal-'+boundary);temp.mkdir()
+                parent=temp/'evidence';parent.mkdir();output=parent/profile
+                env={**self.github,**formal.RUNTIME_BUILD_ENV,'PATH':'/usr/bin:/bin','RUNNER_TEMP':str(temp)}
+                clock={'started':None,'sealed':None};published=[]
+
+                def now():
+                    observed=original_clock() if clock['sealed'] is None else clock['sealed']
+                    if clock['started'] is None:clock['started']=observed
+                    return observed
+
+                def retain_receipt(directory,value):
+                    original_replace(directory,value)
+                    if value['status']=='PASS':
+                        # Advance only after the original canonical bytes have
+                        # actually been written and atomically made visible.
+                        published.append((directory/'receipt.json').read_bytes())
+                        clock['sealed']=clock['started']+seconds+offset
+
+                with patch.dict(os.environ,env,clear=True), \
+                     patch.object(formal.sys,'version_info',(3,14,0,'final',0)), \
+                     patch.object(formal.time,'monotonic',side_effect=now), \
+                     patch.object(formal,'_replace_receipt',side_effect=retain_receipt):
+                    if offset>0:
+                        with self.assertRaisesRegex(ValueError,'final receipt publication'):
+                            formal.run_profile(self.runtime,self.core,self.runtime_sha,profile,output)
+                    else:
+                        result=formal.run_profile(self.runtime,self.core,self.runtime_sha,profile,output)
+                        self.assertEqual(result['status'],'PASS')
+                self.assertEqual(len(published),1)
+                original=json.loads(published[0])
+                self.assertEqual(original['status'],'PASS')
+                self.assertEqual(original['source_before'],original['source_after'])
+                self.assertEqual(len(original['steps']),3)
+                self.assertTrue(all(row['returncode']==0 and row['leader_reaped']
+                    and row['observed_echild'] and row['group_remaining'] is False
+                    for row in original['steps']))
+                self.assertEqual(clock['sealed'],clock['started']+seconds+offset)
+                retained=json.loads((output/'receipt.json').read_bytes())
+                self.assertFalse(retained['receipt_authorizes_execution'])
+                self.assertFalse(retained['full_language_formally_proved'])
+                if offset>0:
+                    self.assertEqual(retained['status'],'FAILED')
+                    self.assertIn('final receipt publication',retained['error'])
+                    self.assertGreater(retained['elapsed_seconds'],seconds)
+                    self.assertEqual(retained['steps'],original['steps'])
+                    self.assertEqual(retained['files'],original['files'])
+                    with self.assertRaises(ValueError):self.admit(output,profile)
+                else:
+                    self.assertEqual(retained,result)
+                    self.admit(output,profile)
+
     def test_six_job_workflow_cannot_package_before_original_formal_completion(self):
         value=formal.parse_workflow((ROOT/'.github/workflows/release.yml').read_bytes())
         jobs=value['jobs'];matrix=jobs['formal-replay']

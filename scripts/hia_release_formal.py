@@ -407,6 +407,14 @@ def run_profile(runtime,core,expected_runtime,profile,output):
         if report['status']=='PASS' and time.monotonic()>deadline:
             report['status']='FAILED';report['error']='original formal profile deadline exhausted while sealing evidence'
         _replace_receipt(output,report)
+        # The complete final receipt serialization and atomic replacement spend
+        # the same profile deadline as the original commands and retained files.
+        sealed_at=time.monotonic()
+        if report['status']=='PASS' and sealed_at>deadline:
+            report['status']='FAILED'
+            report['error']='original formal profile deadline exhausted during final receipt publication'
+            report['elapsed_seconds']=sealed_at-started
+            _replace_receipt(output,report)
     require(report['status']=='PASS','original formal profile refused: '+str(report['error']))
     return report
 
