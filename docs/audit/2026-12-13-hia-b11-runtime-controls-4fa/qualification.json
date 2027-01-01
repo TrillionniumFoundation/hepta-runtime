@@ -1,0 +1,169 @@
+{
+  "schema": "hepta.audit.runtime-leaf-source-controls.v1",
+  "status": "PASS_TARGETED_SOURCE_CONTROLS_ONLY",
+  "runtime": {
+    "head": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+    "tree": "aa58984770baaf4cb2219499d195400e73eed5a3",
+    "tracked_files": 5364,
+    "source_before_sha256": "3c2261e79b6afddecf8c4ee514a642945b8a840adfe947edde56fd76de78be63",
+    "source_after_sha256": "3c2261e79b6afddecf8c4ee514a642945b8a840adfe947edde56fd76de78be63",
+    "source_unchanged": true,
+    "git_status_after": "",
+    "head_after": "4fa469049b256c6e7be12107d37565fb1c340ab3"
+  },
+  "paired_hepta": {
+    "head": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+    "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a",
+    "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807"
+  },
+  "targeted_cargo": {
+    "job_id": "1a26e697992-10ced-12536",
+    "authoritative_final_state": {
+      "at_unix_ms": 1797149902342,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a26e697992-10ced-12536",
+      "launch_nonce": "9a1afc31d9c576f6520a2e147ad7c6b3",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 20868,
+          "stored": 20868
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "commands": [
+      {
+        "name": "all-features",
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "test",
+          "--locked",
+          "--all-features",
+          "hia_",
+          "--",
+          "--nocapture"
+        ],
+        "returncode": 0,
+        "wall_ns": 463775170248,
+        "bytes": 21251,
+        "sha256": "80116d04337915bb495bd0e807d373f8b797830ebea8f9b2dadd1365bf529b2c"
+      },
+      {
+        "name": "no-default-features",
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "test",
+          "--locked",
+          "--no-default-features",
+          "hia_",
+          "--",
+          "--nocapture"
+        ],
+        "returncode": 0,
+        "wall_ns": 533348249530,
+        "bytes": 12406,
+        "sha256": "137e9b1795f65e55898f8c7c0fc0bc1acdb6d66e5184b22a38cdef5e8317629f"
+      },
+      {
+        "name": "development-binary",
+        "argv": [
+          "/home/qian-qi/.cargo/bin/cargo",
+          "+1.95.0",
+          "build",
+          "--locked",
+          "--all-features",
+          "--bin",
+          "hepta-runtime"
+        ],
+        "returncode": 0,
+        "wall_ns": 166102889130,
+        "bytes": 586,
+        "sha256": "2405fe740c97dcf3b90e9dd53ec6279f097becb3380169fdc776aedc9bcb4040"
+      }
+    ],
+    "all_features": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0,
+      "main_library_filtered_out": 2620
+    },
+    "no_default_features": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0,
+      "main_library_filtered_out": 2605
+    },
+    "binary": {
+      "bytes": 57181992,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-target-38b4/debug/hepta-runtime",
+      "sha256": "33ae2be85762efb58a032969a69ac9bf4973fb172b0a81cab3fe153ce404517f"
+    },
+    "scope": "exact new source targeted Rust controls and development binary; not full CI or real joint",
+    "source_manifest_files": "Full original before/after manifests retained at evidence/runtime/b11-common-4fa/cargo-source-before-v1.json and cargo-source-after-v1.json on the task host. Only their identical full-file SHA256 and source identities are copied here; do not infer the full manifests are included."
+  },
+  "catalog_controls": {
+    "original_git_fetch_preflight": {
+      "job_id": "1a26e71b595-10ced-125a8",
+      "status": "HOLD",
+      "cause": "Git fetch of exact historical checker exceeded its original 120-second transport limit; no checker result was obtained in that operation.",
+      "retained": "catalog-and-driver-preflight-v1.json",
+      "replayed": false
+    },
+    "api_sourced_control": {
+      "job_id": "1a26e75e61b-10ced-12634",
+      "status": "PASS",
+      "historical_commit": "02c390876d4681ddfb90bb9dd6269bbf4e6f6419",
+      "historical_git_blob": "148f2f4eb5407d215c474ad9dbc1c851ecd5700f",
+      "historical_sha256": "e2b29f987d3aaa863d7bf6879d0d6a835a807c133c5c355b6a4e69bce9c3e216",
+      "current_commit": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+      "current_git_blob": "f44a5233e12816c0b641da080f947d7225dff0e1",
+      "current_sha256": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
+      "cases_per_source": 3,
+      "total_passed": 6,
+      "retained": "api-reviewed-catalog-controls-v1.json"
+    }
+  },
+  "pending": {
+    "official_common": 49084365631,
+    "official_audited": 49084365643,
+    "official_full": 49084365645,
+    "official_helper": 49084365664,
+    "official_hygiene": 49084365642,
+    "official_dynamic": 49084363659,
+    "local_mcp_job": "1a26e7d3ffe-10ced-1274e",
+    "scope": "Pending means not qualified by this snapshot. Consult later immutable evidence for actual terminal outcomes."
+  },
+  "scope_exclusions": [
+    "Full repository CI not claimed from filtered hia_ tests",
+    "No previous-source results relabeled",
+    "No actual MCP/native lifecycle result claimed here",
+    "No production deployment",
+    "No native global performance or absolute safety claim"
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "hepta.hia.runtime.source-recovery-evidence.v1",
+  "scope": "Recovered source and recorded lightweight development controls only; no new Cargo or real leaf MCP joint result",
+  "source": {
+    "runtime_head": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+    "runtime_tree": "aa58984770baaf4cb2219499d195400e73eed5a3",
+    "parent": "cb55ae1e941c4ecc14a1e7bd8132f2207253ffe4",
+    "hepta_pin": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+    "hepta_tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a",
+    "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+    "pull_request": 461
+  },
+  "recovery": {
+    "inventory_job": "1a26e439a6b-10ced-121d0",
+    "inventory_authoritative_state": {
+      "at_unix_ms": 1797146255878,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a26e439a6b-10ced-121d0",
+      "launch_nonce": "ffd825cfe0b8446d5094139460018091",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 2584,
+          "stored": 2584
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "source_files": 17,
+    "total_source_bytes": 1844986,
+    "version_pinned_chunks": true,
+    "all_chunk_sha256_verified": true,
+    "all_whole_file_sha256_verified": true,
+    "utf8_roundtrip_verified": true,
+    "published_all_files_byte_equal_readback": true,
+    "publication_transform": "Only the two original joint workflow pins change from 1a55c26233c0585b39e415d06e4ab65b79831916 to ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6. All other recovered bytes preserved.",
+    "unknown_operation": {
+      "job_id": "1a26e5b779b-10ced-123ed",
+      "idempotency_key": "hia-b11-common-ac8-source-freeze-payload-38b4-20261213",
+      "request_digest": "f790e70e209d296cdda359a0271dde4b45ed9c0e2f139e7ccd7702e961edd293",
+      "state": "launch_unknown",
+      "original_status_result": "INVALID_ARGUMENT",
+      "replayed": false,
+      "scope": "No assertion this operation did not execute. Independent GitHub snapshot published without replaying the remote source mutation."
+    }
+  },
+  "controls": [
+    {
+      "job_id": "1a26e409430-10ced-1217d",
+      "authoritative_state": {
+        "at_unix_ms": 1797146061162,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a26e409430-10ced-1217d",
+        "launch_nonce": "fe84414d94fe9eb59a2e33ec7dd19339",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 3598,
+            "stored": 3598
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "result": "PASS",
+      "scope": "Formatting, 47 synthetic harness controls on their original v1 bytes, 11 catalog controls, normal REA ledger generation. v1 harness bytes predate the final corrections.",
+      "report": "light-controls-v1.json"
+    },
+    {
+      "job_id": "1a26e42851c-10ced-121ab",
+      "authoritative_state": {
+        "at_unix_ms": 1797146185357,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a26e42851c-10ced-121ab",
+        "launch_nonce": "d166741b80e9fbdd40c22a5e53000f08",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 1100,
+            "stored": 1100
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "result": "PASS",
+      "scope": "47 synthetic harness controls on the exact two module hashes published in 4fa; no native execution.",
+      "report": "harness-controls-v2.json"
+    }
+  ],
+  "preserved_controls": {
+    "historical_02c390_controls": "Required by both original joint workflows; historical object absent from the shallow local-object clone, so not executed in these lightweight local records.",
+    "current_catalog_controls": "11 PASS original local controls; actual selected installed router requires the new Cargo and joint gates.",
+    "github_hosted_joint_guard": "unchanged",
+    "original_fixed_owner_budgets": "unchanged",
+    "old_object_shared_delivery_shared_execution": "retained; new-candidate qualification pending",
+    "rea_ledger": {
+      "open_tools": 229,
+      "qualified_tools": 0,
+      "raw_reference_authenticity": "NOT_REVERIFIED",
+      "interpretation": "REA operation compatibility mappings, not HIA whole-core blocker count"
+    }
+  },
+  "not_qualified_by_this_record": [
+    "new final-source Cargo hia_ tests",
+    "exact/prospective full CI",
+    "actual native leaf MCP/SSH lifecycle",
+    "new installation/profile deployment",
+    "whole-core self hosting",
+    "global optimization or Rust/C++ performance superiority",
+    "absolute safety"
+  ],
+  "previous_records": {
+    "rust_provider_development": "53b210876ea559ab28e07d41e7d625f0a7a22e15",
+    "b04_original_full_ci": "2faa24dd60fd99df9b274ee7214af51f02bb5122"
+  }
+}

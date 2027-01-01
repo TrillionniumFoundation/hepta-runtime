@@ -1,0 +1,24 @@
+{
+  "checks": {},
+  "elapsed_ns": 164790904,
+  "error": {
+    "message": "compiled Python cache or extension shadow in source tree: hepta/__pycache__/hia_program.cpython-314.pyc",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v1.py\", line 68, in <module>\n    report[\"sources_before\"]=sources()\n                             ~~~~~~~^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v1.py\", line 52, in sources\n    \"hepta\":helpers.source_identity(HEPTA,HEPTA_HEAD)}\n            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 162, in source_identity\n    source_import_inventory(root)\n    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 114, in source_import_inventory\n    require(path.suffix.lower() not in {\".pyc\", \".pyo\", \".so\", \".pyd\"},\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            \"compiled Python cache or extension shadow in source tree: \" + str(path.relative_to(root)))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 41, in require\n    raise RuntimeError(message)\nRuntimeError: compiled Python cache or extension shadow in source tree: hepta/__pycache__/hia_program.cpython-314.pyc\n",
+    "type": "RuntimeError"
+  },
+  "original_operation_jobs": [],
+  "schema": "hepta.audit.runtime-local-leaf-lifecycle.v1",
+  "scope": {
+    "development_local": true,
+    "fresh_model_learning_test": false,
+    "net_optimization_benefit_proved": false,
+    "official_github_joint": false,
+    "production_deployed": false,
+    "source_harness_main_called": false,
+    "ssh": "existing configured localhost authentication; no key or sshd changes",
+    "whole_worker_self_hosted": false
+  },
+  "sessions": {},
+  "status": "HOLD",
+  "transports": []
+}
