@@ -1,0 +1,13 @@
+{
+  "before": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+  "after": "92241bbc2b2f18a6c246d4c80fc85857d7fa16cc",
+  "files": [
+    {
+      "path": "src/mcp/hia_provider_tests.rs",
+      "git_blob": "737018c7f01f9b7996902649a1225b49450ad044",
+      "additions": 24,
+      "deletions": 5,
+      "patch": "@@ -6063,19 +6063,38 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests()\n \tlet (core, core_report) = typed_workspace_verification_report();\n \tvalidate_report(&core, &serde_json::to_vec(&core_report).unwrap(), 0).unwrap();\n \tlet mut verify_cases = Vec::new();\n-\tfor claim in [\n-\t\t\"encoding_check\",\n-\t\t\"behavior_equivalence\",\n-\t\t\"lowering_refinement\",\n+\tlet native = c703_supplied_object_arguments(true);\n+\t// Each claim must satisfy the ordinary schema before the narrower\n+\t// Typed scope can be tested. Keep the original incomplete cases as refusals.\n+\tfor (claim, subject, base_program) in [\n+\t\t(\"encoding_check\", native[\"subject\"].clone(), Value::Null),\n+\t\t(\n+\t\t\t\"behavior_equivalence\",\n+\t\t\tcore.worker.arguments[\"subject\"].clone(),\n+\t\t\tcore.worker.arguments[\"candidate\"].clone(),\n+\t\t),\n+\t\t(\n+\t\t\t\"lowering_refinement\",\n+\t\t\tjson!({\"kind\":\"canonical_lowering\",\n+\t\t\t\t\"backend_profile\":{\"id\":\"backend\", \"sha256\":\"2\".repeat(64)},\n+\t\t\t\t\"lowering_profile\":{\"id\":\"lowering\", \"sha256\":\"3\".repeat(64)}}),\n+\t\t\tValue::Null,\n+\t\t),\n \t] {\n \t\tlet mut args = core.worker.arguments.clone();\n \t\targs[\"claims\"] = json!([claim]);\n+\t\tassert!(\n+\t\t\thia_contract::validate_input(\"hia_verify\", &args).is_err(),\n+\t\t\t\"the incomplete {claim} request must remain schema-invalid\"\n+\t\t);\n+\t\targs[\"subject\"] = subject;\n+\t\targs[\"base_program\"] = base_program;\n \t\tverify_cases.push(args);\n \t}\n \tlet mut base = core.worker.arguments.clone();\n \tbase[\"base_program\"] = core.worker.arguments[\"candidate\"].clone();\n \tverify_cases.push(base);\n-\tverify_cases.push(c703_supplied_object_arguments(true));\n+\tverify_cases.push(native);\n \tfor arguments in verify_cases {\n \t\thia_contract::validate_input(\"hia_verify\", &arguments).unwrap();\n \t\tprepare_request("
+    }
+  ]
+}
