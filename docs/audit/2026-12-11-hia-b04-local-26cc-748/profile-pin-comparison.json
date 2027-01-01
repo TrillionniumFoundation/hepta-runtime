@@ -1,0 +1,89 @@
+{
+  "schema": "hepta.runtime.b04-installation-pin-observation.v1",
+  "head": "7486880f39d0b422bf724475ac9d61ed9ebdc82b",
+  "tree": "6f45fc642d03dc3500229b86b32540424cc42929",
+  "runtime_inputs_installation": {
+    "backend_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+    "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+    "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+  },
+  "execution_selected_original": {
+    "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+    "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+    "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+  },
+  "observations": [
+    {
+      "name": "default_hosted",
+      "argv": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-B",
+        "-E",
+        "-s",
+        "-m",
+        "hepta.hia_agent_worker",
+        "--installation-manifest"
+      ],
+      "returncode": 0,
+      "stdout": "{\"backend_sha256\":\"a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862\",\"catalog_sha256\":\"93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4\",\"worker_sha256\":\"26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d\"}\n",
+      "stderr": "",
+      "installation": {
+        "backend_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+        "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+        "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+      }
+    },
+    {
+      "name": "selfhost_object",
+      "argv": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-B",
+        "-E",
+        "-s",
+        "-m",
+        "hepta.hia_agent_worker",
+        "--installation-manifest",
+        "--selfhost-compiler-manifest",
+        "/home/qian-qi/hia-audit-38b4-20261211/evidence/native-backend/b04-final-7486880f/compiler/compiler-manifest.json",
+        "--selfhost-compiler-sha256",
+        "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111"
+      ],
+      "returncode": 0,
+      "stdout": "{\"backend_sha256\":\"89dbb721feeb4aea51152ac9aeb152f28cbaaeba419db2be3d71378e064ecd76\",\"catalog_sha256\":\"93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4\",\"worker_sha256\":\"26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d\"}\n",
+      "stderr": "",
+      "installation": {
+        "backend_sha256": "89dbb721feeb4aea51152ac9aeb152f28cbaaeba419db2be3d71378e064ecd76",
+        "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+        "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+      }
+    },
+    {
+      "name": "selfhost_shared_delivery_only",
+      "argv": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-B",
+        "-E",
+        "-s",
+        "-m",
+        "hepta.hia_agent_worker",
+        "--installation-manifest",
+        "--selfhost-compiler-manifest",
+        "/home/qian-qi/hia-audit-38b4-20261211/evidence/native-backend/b04-final-7486880f/compiler/compiler-manifest.json",
+        "--selfhost-compiler-sha256",
+        "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+        "--selfhost-delivery-profile",
+        "selfhost-scalar-shared-v1"
+      ],
+      "returncode": 0,
+      "stdout": "{\"backend_sha256\":\"9d184721f0735c2150d22abf93755f9d52bf1c98b3a2c0c76326388681dee59f\",\"catalog_sha256\":\"93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4\",\"worker_sha256\":\"26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d\"}\n",
+      "stderr": "",
+      "installation": {
+        "backend_sha256": "9d184721f0735c2150d22abf93755f9d52bf1c98b3a2c0c76326388681dee59f",
+        "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+        "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+      }
+    }
+  ],
+  "state_created": false,
+  "production_modified": false
+}

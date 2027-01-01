@@ -1,0 +1,149 @@
+{
+  "backend": {
+    "adopt_supported": true,
+    "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+    "codegen_kinds": [
+      "canonical"
+    ],
+    "core_schemas": [
+      "hepta.hia.program.v8"
+    ],
+    "core_scope": "primitive v8; one straight-line block; const, wrapping add/sub/mul and bitwise operations",
+    "delivery_profile": "selfhost-scalar-shared-v1",
+    "evaluate_supported": true,
+    "execution_abi": "complete u64 RAX; one logical u8 argument/result; no external buffers",
+    "execution_authority": "operator selection plus same-child fresh supplied-byte proof and sealed complete-RX binding",
+    "execution_profile": "selfhost-scalar-shared-execution-v1",
+    "external_abi": "exactly one pure u8 argument/result; complete RAX normalized",
+    "external_assembler_used": false,
+    "foreign_buffer_exports": false,
+    "fresh_independent_proof_before_publication": true,
+    "future_calls": "each lease invocation repeats proof/load binding within its own existing native call cap",
+    "hosted_admission_and_publication": true,
+    "implementation": {
+      "backend_sha256": "cc86fd14ea701c3b69ac019dfc00c260b5ebd39b2bafecd79ab38dec6abd74ec",
+      "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+      "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+    },
+    "machine_plans": false,
+    "max_exports": 1,
+    "object_emission_external_tool": true,
+    "object_emission_tool": "operator-pinned HIA selfhost compiler",
+    "output_kinds": [
+      "shared"
+    ],
+    "producer": {
+      "compiler_cold_report_sha256": "c940a18662a1fe2fc2d23ac0b84442ebaaba74407cf30f3357587c37eba4c5e6",
+      "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+      "compiler_manifest_sha256": "f2f7803ad175eb6aa80704a98d5dbd8431863a834f6e91d33b9fc2505b77c200",
+      "compiler_provenance": {
+        "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+        "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+        "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+      },
+      "compiler_source_sha256": {
+        "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+        "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+        "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+        "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+      },
+      "delivery_profile": "selfhost-scalar-shared-v1",
+      "execution_profile": "selfhost-scalar-shared-execution-v1",
+      "kind": "selfhost",
+      "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+      "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+      "qualification": "operator_pinned_cold_report_identity_not_independent_replay",
+      "schema": "hepta.hia.agent.compiler-producer.v1",
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    },
+    "profile": "hepta.hia.selfhost-pure-u8-scalar-shared.x86_64.v1",
+    "runtime_imports": [],
+    "schema": "hepta.hia.agent.backend-profile.v1",
+    "self_hosted": true,
+    "shared_linker": "GNU ld only",
+    "structured_inputs": false,
+    "target": "x86_64-unknown-linux-gnu",
+    "universal_backend_refinement_proved": false,
+    "whole_native_delivery_qualified": false,
+    "whole_worker_self_hosted": false
+  },
+  "baseline_build": {
+    "adopted": false,
+    "backend_profile": {
+      "id": "hia-backend-v1",
+      "sha256": "ccba7d75cc336bc5c0009aa52fbb7ec8148c726a6588ab4070266ea642120a87"
+    },
+    "build_receipt": {
+      "id": "a-b3e6a82edf7047f394cc30a137bf5c96",
+      "sha256": "d84394644dbb029a0d5377ab92d140d94ec4b1fdeb6bf73a63b47456c240ad00",
+      "uri": "hia://artifacts/4ab97ec65f994a158080e411f70d3af8"
+    },
+    "candidate": {
+      "id": "a-5f98df40f52c4583a8fd6050c42c99fd",
+      "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+      "uri": "hia://artifacts/9b3598a32dae465f924acf932d997225"
+    },
+    "codegen_backend": "hia-selfhost",
+    "external_assembler_used": false,
+    "linker_used": true,
+    "llvm_codegen_used": false,
+    "native_artifact": {
+      "id": "a-d3a98a3a33d541c4a58fb00165be2dd1",
+      "sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+      "uri": "hia://artifacts/f61886ee2be24acb9581e8e1d7b22517"
+    },
+    "native_execution_observed": false,
+    "selfhost_delivery_profile": "selfhost-scalar-shared-v1",
+    "target_profile": {
+      "id": "hia-target-v1",
+      "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+    }
+  },
+  "candidate_build": {
+    "adopted": false,
+    "backend_profile": {
+      "id": "hia-backend-v1",
+      "sha256": "ccba7d75cc336bc5c0009aa52fbb7ec8148c726a6588ab4070266ea642120a87"
+    },
+    "build_receipt": {
+      "id": "a-35987562336d481f877d02812ee542e5",
+      "sha256": "01813ca0f146285abe531f78aee896b18cdd27f1e5c28ff9e30da3ef8a0fdd54",
+      "uri": "hia://artifacts/e664f0e91b87454ba51c8a7fe9c80049"
+    },
+    "candidate": {
+      "id": "a-0e8047fe88c741b2b0267449f542e1bb",
+      "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+      "uri": "hia://artifacts/0c4fea113fee4517a2587c9ee6eb3d8e"
+    },
+    "codegen_backend": "hia-selfhost",
+    "external_assembler_used": false,
+    "linker_used": true,
+    "llvm_codegen_used": false,
+    "native_artifact": {
+      "id": "a-7a7abc053c444936bb2d86bffa2680fc",
+      "sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+      "uri": "hia://artifacts/48f42469481e4ed195c70ee8a21e85fc"
+    },
+    "native_execution_observed": false,
+    "selfhost_delivery_profile": "selfhost-scalar-shared-v1",
+    "target_profile": {
+      "id": "hia-target-v1",
+      "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+    }
+  },
+  "compiler_manifest_sha256": "f2f7803ad175eb6aa80704a98d5dbd8431863a834f6e91d33b9fc2505b77c200",
+  "installation": {
+    "backend_sha256": "cc86fd14ea701c3b69ac019dfc00c260b5ebd39b2bafecd79ab38dec6abd74ec",
+    "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+    "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+  },
+  "scope": {
+    "delivery_profile": "selfhost-scalar-shared-v1",
+    "execution_profile": "selfhost-scalar-shared-execution-v1",
+    "fresh_model_learning_test": false,
+    "net_optimization_benefit_proved": false,
+    "production_deployed": false,
+    "whole_worker_self_hosted": false
+  }
+}

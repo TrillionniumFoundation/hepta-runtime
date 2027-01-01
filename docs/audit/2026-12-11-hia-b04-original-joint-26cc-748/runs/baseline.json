@@ -1,0 +1,4125 @@
+{
+  "execution_queries": [
+    {
+      "artifact": {
+        "id": "a-c1361143454e4c0181ffb07e9643e14e",
+        "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+        "uri": "hia://artifacts/595a737b67084d09abe57a0f886947b5"
+      },
+      "name": "00-caller_contract_nonvacuous.smt2",
+      "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f"
+    },
+    {
+      "artifact": {
+        "id": "a-b4315fe26a66459b84a039e6f3503677",
+        "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+        "uri": "hia://artifacts/910dcea9fcfd4bcea32786d202e9cb81"
+      },
+      "name": "01-machine_memory_access_bounds.smt2",
+      "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83"
+    },
+    {
+      "artifact": {
+        "id": "a-0ac2104775ee4e418728be10c367d932",
+        "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1",
+        "uri": "hia://artifacts/b8750426d6c64a4ebc6718d571fa8c1d"
+      },
+      "name": "02-sysv_stack_alignment_and_preservation.smt2",
+      "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1"
+    },
+    {
+      "artifact": {
+        "id": "a-559635de29ab4cc7bf6ad5b97756a35c",
+        "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849",
+        "uri": "hia://artifacts/52367d31a20a4ecc927220fb9b5b631c"
+      },
+      "name": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+      "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849"
+    },
+    {
+      "artifact": {
+        "id": "a-cbe6f5339a7945b5aedd692fe53a9aec",
+        "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7",
+        "uri": "hia://artifacts/d52afac069b5440396eed524e06714cf"
+      },
+      "name": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+      "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7"
+    }
+  ],
+  "execution_subject": {
+    "id": "a-38dcb228fac24773ba4b27a2f6516be4",
+    "sha256": "8a23536b488fe16ca0fc2dbb4379c2cdbf251bb92d29fe3967b4adfe85199d52",
+    "uri": "hia://artifacts/f25000b365684b2c8d04dac02a10fe08"
+  },
+  "report": {
+    "abi_probe_calls": 1024,
+    "admitted": true,
+    "argument_high_bit_patterns": [
+      "0",
+      "256",
+      "9223372036854775808",
+      "18446744073709551360"
+    ],
+    "artifact_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+    "complete": true,
+    "completed_cases": 256,
+    "core_dump_disabled": true,
+    "execution_subject": {
+      "id": "a-38dcb228fac24773ba4b27a2f6516be4",
+      "sha256": "8a23536b488fe16ca0fc2dbb4379c2cdbf251bb92d29fe3967b4adfe85199d52",
+      "uri": "hia://artifacts/f25000b365684b2c8d04dac02a10fe08"
+    },
+    "fresh_execution_process": true,
+    "fresh_supplied_byte_validation": true,
+    "full_rax_observed": true,
+    "loaded_after": {
+      "entry_file_offset": 4249,
+      "exact_live_executable_bytes_observed": true,
+      "exact_sealed_file_bytes_observed": true,
+      "executable_ranges": [
+        {
+          "bytes": 214,
+          "file_offset": 4096,
+          "permissions": "r-xp",
+          "start_offset": 0
+        }
+      ],
+      "image_binding": {
+        "dynamic_binding": "NOW",
+        "dynamic_imports": [],
+        "effective_relro_vaddr": [
+          8192,
+          12288
+        ],
+        "entry_offset": 153,
+        "entry_symbol": "transform",
+        "external_semantics": "no imported calls or loader hooks",
+        "final_image_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+        "instruction_profile": "selfhost-scalar-exact-stack-probe-and-rax-mask.v1",
+        "internal_body_range": [
+          0,
+          153
+        ],
+        "internal_calls": [
+          {
+            "offset": 194,
+            "target": 0
+          }
+        ],
+        "layout": "hia.safe-core.pure-u8-selfhost-scalar.elf.x86_64.v1",
+        "linked_text_file_offset": 4096,
+        "linked_text_sha256": "db5b9eae99ba1d028d10181d1263d8a08ace8063eca7764bf35121a4a55d64e5",
+        "linked_text_vaddr": 4096,
+        "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+        "public_wrapper_range": [
+          153,
+          214
+        ],
+        "relocations": []
+      },
+      "loaded_executable_bytes": 214,
+      "loaded_executable_sha256": "db5b9eae99ba1d028d10181d1263d8a08ace8063eca7764bf35121a4a55d64e5",
+      "loaded_mapping": {
+        "basis": "actual entry address in kernel executable mapping of the sealed descriptor",
+        "device_major": 0,
+        "device_minor": 1,
+        "file_bytes": 13168,
+        "inode": 9744,
+        "schema": "hepta.native.loaded-symbol-identity.v1",
+        "seals": 15,
+        "serialized_evidence_is_authority": false,
+        "symbols": {
+          "transform": {
+            "file_offset": 4249,
+            "permissions": "r-xp"
+          }
+        }
+      },
+      "native_function_invoked": false,
+      "schema": "hepta.hia.safe-core-loaded-binding.v1",
+      "semantic_validation_performed": false,
+      "serialized_evidence_is_authority": false,
+      "whole_language_soundness_proved": false
+    },
+    "loaded_before": {
+      "entry_file_offset": 4249,
+      "exact_live_executable_bytes_observed": true,
+      "exact_sealed_file_bytes_observed": true,
+      "executable_ranges": [
+        {
+          "bytes": 214,
+          "file_offset": 4096,
+          "permissions": "r-xp",
+          "start_offset": 0
+        }
+      ],
+      "image_binding": {
+        "dynamic_binding": "NOW",
+        "dynamic_imports": [],
+        "effective_relro_vaddr": [
+          8192,
+          12288
+        ],
+        "entry_offset": 153,
+        "entry_symbol": "transform",
+        "external_semantics": "no imported calls or loader hooks",
+        "final_image_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+        "instruction_profile": "selfhost-scalar-exact-stack-probe-and-rax-mask.v1",
+        "internal_body_range": [
+          0,
+          153
+        ],
+        "internal_calls": [
+          {
+            "offset": 194,
+            "target": 0
+          }
+        ],
+        "layout": "hia.safe-core.pure-u8-selfhost-scalar.elf.x86_64.v1",
+        "linked_text_file_offset": 4096,
+        "linked_text_sha256": "db5b9eae99ba1d028d10181d1263d8a08ace8063eca7764bf35121a4a55d64e5",
+        "linked_text_vaddr": 4096,
+        "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+        "public_wrapper_range": [
+          153,
+          214
+        ],
+        "relocations": []
+      },
+      "loaded_executable_bytes": 214,
+      "loaded_executable_sha256": "db5b9eae99ba1d028d10181d1263d8a08ace8063eca7764bf35121a4a55d64e5",
+      "loaded_mapping": {
+        "basis": "actual entry address in kernel executable mapping of the sealed descriptor",
+        "device_major": 0,
+        "device_minor": 1,
+        "file_bytes": 13168,
+        "inode": 9744,
+        "schema": "hepta.native.loaded-symbol-identity.v1",
+        "seals": 15,
+        "serialized_evidence_is_authority": false,
+        "symbols": {
+          "transform": {
+            "file_offset": 4249,
+            "permissions": "r-xp"
+          }
+        }
+      },
+      "native_function_invoked": false,
+      "schema": "hepta.hia.safe-core-loaded-binding.v1",
+      "semantic_validation_performed": false,
+      "serialized_evidence_is_authority": false,
+      "whole_language_soundness_proved": false
+    },
+    "measured_calls": 256,
+    "memory_observation": "read-only-current-process-descriptor",
+    "native_code_executed": true,
+    "observations": [
+      {
+        "abi_probe_rax": [
+          "7",
+          "7",
+          "7",
+          "7"
+        ],
+        "elapsed_ns": "1011",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          7
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "8",
+          "8",
+          "8",
+          "8"
+        ],
+        "elapsed_ns": "891",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          8
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "9",
+          "9",
+          "9",
+          "9"
+        ],
+        "elapsed_ns": "701",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          9
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "10",
+          "10",
+          "10",
+          "10"
+        ],
+        "elapsed_ns": "631",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          10
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "11",
+          "11",
+          "11",
+          "11"
+        ],
+        "elapsed_ns": "570",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          11
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "12",
+          "12",
+          "12",
+          "12"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          12
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "13",
+          "13",
+          "13",
+          "13"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          13
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "14",
+          "14",
+          "14",
+          "14"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          14
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "15",
+          "15",
+          "15",
+          "15"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          15
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "16",
+          "16",
+          "16",
+          "16"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          16
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "17",
+          "17",
+          "17",
+          "17"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          17
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "18",
+          "18",
+          "18",
+          "18"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          18
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "19",
+          "19",
+          "19",
+          "19"
+        ],
+        "elapsed_ns": "611",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          19
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "20",
+          "20",
+          "20",
+          "20"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          20
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "21",
+          "21",
+          "21",
+          "21"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          21
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "22",
+          "22",
+          "22",
+          "22"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          22
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "23",
+          "23",
+          "23",
+          "23"
+        ],
+        "elapsed_ns": "621",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          23
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "24",
+          "24",
+          "24",
+          "24"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          24
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "25",
+          "25",
+          "25",
+          "25"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          25
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "26",
+          "26",
+          "26",
+          "26"
+        ],
+        "elapsed_ns": "621",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          26
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "27",
+          "27",
+          "27",
+          "27"
+        ],
+        "elapsed_ns": "641",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          27
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "28",
+          "28",
+          "28",
+          "28"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          28
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "29",
+          "29",
+          "29",
+          "29"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          29
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "30",
+          "30",
+          "30",
+          "30"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          30
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "31",
+          "31",
+          "31",
+          "31"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          31
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "32",
+          "32",
+          "32",
+          "32"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          32
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "33",
+          "33",
+          "33",
+          "33"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          33
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "34",
+          "34",
+          "34",
+          "34"
+        ],
+        "elapsed_ns": "520",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          34
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "35",
+          "35",
+          "35",
+          "35"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          35
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "36",
+          "36",
+          "36",
+          "36"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          36
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "37",
+          "37",
+          "37",
+          "37"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          37
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "38",
+          "38",
+          "38",
+          "38"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          38
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "39",
+          "39",
+          "39",
+          "39"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          39
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "40",
+          "40",
+          "40",
+          "40"
+        ],
+        "elapsed_ns": "570",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          40
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "41",
+          "41",
+          "41",
+          "41"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          41
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "42",
+          "42",
+          "42",
+          "42"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          42
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "43",
+          "43",
+          "43",
+          "43"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          43
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "44",
+          "44",
+          "44",
+          "44"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          44
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "45",
+          "45",
+          "45",
+          "45"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          45
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "46",
+          "46",
+          "46",
+          "46"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          46
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "47",
+          "47",
+          "47",
+          "47"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          47
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "48",
+          "48",
+          "48",
+          "48"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          48
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "49",
+          "49",
+          "49",
+          "49"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          49
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "50",
+          "50",
+          "50",
+          "50"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          50
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "51",
+          "51",
+          "51",
+          "51"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          51
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "52",
+          "52",
+          "52",
+          "52"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          52
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "53",
+          "53",
+          "53",
+          "53"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          53
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "54",
+          "54",
+          "54",
+          "54"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          54
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "55",
+          "55",
+          "55",
+          "55"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          55
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "56",
+          "56",
+          "56",
+          "56"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          56
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "57",
+          "57",
+          "57",
+          "57"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          57
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "58",
+          "58",
+          "58",
+          "58"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          58
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "59",
+          "59",
+          "59",
+          "59"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          59
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "60",
+          "60",
+          "60",
+          "60"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          60
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "61",
+          "61",
+          "61",
+          "61"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          61
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "62",
+          "62",
+          "62",
+          "62"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          62
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "63",
+          "63",
+          "63",
+          "63"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          63
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "64",
+          "64",
+          "64",
+          "64"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          64
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "65",
+          "65",
+          "65",
+          "65"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          65
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "66",
+          "66",
+          "66",
+          "66"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          66
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "67",
+          "67",
+          "67",
+          "67"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          67
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "68",
+          "68",
+          "68",
+          "68"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          68
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "69",
+          "69",
+          "69",
+          "69"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          69
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "70",
+          "70",
+          "70",
+          "70"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          70
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "71",
+          "71",
+          "71",
+          "71"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          71
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "72",
+          "72",
+          "72",
+          "72"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          72
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "73",
+          "73",
+          "73",
+          "73"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          73
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "74",
+          "74",
+          "74",
+          "74"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          74
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "75",
+          "75",
+          "75",
+          "75"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          75
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "76",
+          "76",
+          "76",
+          "76"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          76
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "77",
+          "77",
+          "77",
+          "77"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          77
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "78",
+          "78",
+          "78",
+          "78"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          78
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "79",
+          "79",
+          "79",
+          "79"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          79
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "80",
+          "80",
+          "80",
+          "80"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          80
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "81",
+          "81",
+          "81",
+          "81"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          81
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "82",
+          "82",
+          "82",
+          "82"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          82
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "83",
+          "83",
+          "83",
+          "83"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          83
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "84",
+          "84",
+          "84",
+          "84"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          84
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "85",
+          "85",
+          "85",
+          "85"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          85
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "86",
+          "86",
+          "86",
+          "86"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          86
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "87",
+          "87",
+          "87",
+          "87"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          87
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "88",
+          "88",
+          "88",
+          "88"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          88
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "89",
+          "89",
+          "89",
+          "89"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          89
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "90",
+          "90",
+          "90",
+          "90"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          90
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "91",
+          "91",
+          "91",
+          "91"
+        ],
+        "elapsed_ns": "570",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          91
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "92",
+          "92",
+          "92",
+          "92"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          92
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "93",
+          "93",
+          "93",
+          "93"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          93
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "94",
+          "94",
+          "94",
+          "94"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          94
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "95",
+          "95",
+          "95",
+          "95"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          95
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "96",
+          "96",
+          "96",
+          "96"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          96
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "97",
+          "97",
+          "97",
+          "97"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          97
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "98",
+          "98",
+          "98",
+          "98"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          98
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "99",
+          "99",
+          "99",
+          "99"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          99
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "100",
+          "100",
+          "100",
+          "100"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          100
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "101",
+          "101",
+          "101",
+          "101"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          101
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "102",
+          "102",
+          "102",
+          "102"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          102
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "103",
+          "103",
+          "103",
+          "103"
+        ],
+        "elapsed_ns": "721",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          103
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "104",
+          "104",
+          "104",
+          "104"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          104
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "105",
+          "105",
+          "105",
+          "105"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          105
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "106",
+          "106",
+          "106",
+          "106"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          106
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "107",
+          "107",
+          "107",
+          "107"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          107
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "108",
+          "108",
+          "108",
+          "108"
+        ],
+        "elapsed_ns": "611",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          108
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "109",
+          "109",
+          "109",
+          "109"
+        ],
+        "elapsed_ns": "570",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          109
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "110",
+          "110",
+          "110",
+          "110"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          110
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "111",
+          "111",
+          "111",
+          "111"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          111
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "112",
+          "112",
+          "112",
+          "112"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          112
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "113",
+          "113",
+          "113",
+          "113"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          113
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "114",
+          "114",
+          "114",
+          "114"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          114
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "115",
+          "115",
+          "115",
+          "115"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          115
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "116",
+          "116",
+          "116",
+          "116"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          116
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "117",
+          "117",
+          "117",
+          "117"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          117
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "118",
+          "118",
+          "118",
+          "118"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          118
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "119",
+          "119",
+          "119",
+          "119"
+        ],
+        "elapsed_ns": "600",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          119
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "120",
+          "120",
+          "120",
+          "120"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          120
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "121",
+          "121",
+          "121",
+          "121"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          121
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "122",
+          "122",
+          "122",
+          "122"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          122
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "123",
+          "123",
+          "123",
+          "123"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          123
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "124",
+          "124",
+          "124",
+          "124"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          124
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "125",
+          "125",
+          "125",
+          "125"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          125
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "126",
+          "126",
+          "126",
+          "126"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          126
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "127",
+          "127",
+          "127",
+          "127"
+        ],
+        "elapsed_ns": "570",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          127
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "128",
+          "128",
+          "128",
+          "128"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          128
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "129",
+          "129",
+          "129",
+          "129"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          129
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "130",
+          "130",
+          "130",
+          "130"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          130
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "131",
+          "131",
+          "131",
+          "131"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          131
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "132",
+          "132",
+          "132",
+          "132"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          132
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "133",
+          "133",
+          "133",
+          "133"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          133
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "134",
+          "134",
+          "134",
+          "134"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          134
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "135",
+          "135",
+          "135",
+          "135"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          135
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "136",
+          "136",
+          "136",
+          "136"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          136
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "137",
+          "137",
+          "137",
+          "137"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          137
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "138",
+          "138",
+          "138",
+          "138"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          138
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "139",
+          "139",
+          "139",
+          "139"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          139
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "140",
+          "140",
+          "140",
+          "140"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          140
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "141",
+          "141",
+          "141",
+          "141"
+        ],
+        "elapsed_ns": "530",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          141
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "142",
+          "142",
+          "142",
+          "142"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          142
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "143",
+          "143",
+          "143",
+          "143"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          143
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "144",
+          "144",
+          "144",
+          "144"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          144
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "145",
+          "145",
+          "145",
+          "145"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          145
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "146",
+          "146",
+          "146",
+          "146"
+        ],
+        "elapsed_ns": "681",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          146
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "147",
+          "147",
+          "147",
+          "147"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          147
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "148",
+          "148",
+          "148",
+          "148"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          148
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "149",
+          "149",
+          "149",
+          "149"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          149
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "150",
+          "150",
+          "150",
+          "150"
+        ],
+        "elapsed_ns": "511",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          150
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "151",
+          "151",
+          "151",
+          "151"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          151
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "152",
+          "152",
+          "152",
+          "152"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          152
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "153",
+          "153",
+          "153",
+          "153"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          153
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "154",
+          "154",
+          "154",
+          "154"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          154
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "155",
+          "155",
+          "155",
+          "155"
+        ],
+        "elapsed_ns": "611",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          155
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "156",
+          "156",
+          "156",
+          "156"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          156
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "157",
+          "157",
+          "157",
+          "157"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          157
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "158",
+          "158",
+          "158",
+          "158"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          158
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "159",
+          "159",
+          "159",
+          "159"
+        ],
+        "elapsed_ns": "521",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          159
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "160",
+          "160",
+          "160",
+          "160"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          160
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "161",
+          "161",
+          "161",
+          "161"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          161
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "162",
+          "162",
+          "162",
+          "162"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          162
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "163",
+          "163",
+          "163",
+          "163"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          163
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "164",
+          "164",
+          "164",
+          "164"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          164
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "165",
+          "165",
+          "165",
+          "165"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          165
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "166",
+          "166",
+          "166",
+          "166"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          166
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "167",
+          "167",
+          "167",
+          "167"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          167
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "168",
+          "168",
+          "168",
+          "168"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          168
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "169",
+          "169",
+          "169",
+          "169"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          169
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "170",
+          "170",
+          "170",
+          "170"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          170
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "171",
+          "171",
+          "171",
+          "171"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          171
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "172",
+          "172",
+          "172",
+          "172"
+        ],
+        "elapsed_ns": "530",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          172
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "173",
+          "173",
+          "173",
+          "173"
+        ],
+        "elapsed_ns": "560",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          173
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "174",
+          "174",
+          "174",
+          "174"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          174
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "175",
+          "175",
+          "175",
+          "175"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          175
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "176",
+          "176",
+          "176",
+          "176"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          176
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "177",
+          "177",
+          "177",
+          "177"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          177
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "178",
+          "178",
+          "178",
+          "178"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          178
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "179",
+          "179",
+          "179",
+          "179"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          179
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "180",
+          "180",
+          "180",
+          "180"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          180
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "181",
+          "181",
+          "181",
+          "181"
+        ],
+        "elapsed_ns": "511",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          181
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "182",
+          "182",
+          "182",
+          "182"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          182
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "183",
+          "183",
+          "183",
+          "183"
+        ],
+        "elapsed_ns": "621",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          183
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "184",
+          "184",
+          "184",
+          "184"
+        ],
+        "elapsed_ns": "530",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          184
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "185",
+          "185",
+          "185",
+          "185"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          185
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "186",
+          "186",
+          "186",
+          "186"
+        ],
+        "elapsed_ns": "520",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          186
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "187",
+          "187",
+          "187",
+          "187"
+        ],
+        "elapsed_ns": "521",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          187
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "188",
+          "188",
+          "188",
+          "188"
+        ],
+        "elapsed_ns": "521",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          188
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "189",
+          "189",
+          "189",
+          "189"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          189
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "190",
+          "190",
+          "190",
+          "190"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          190
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "191",
+          "191",
+          "191",
+          "191"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          191
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "192",
+          "192",
+          "192",
+          "192"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          192
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "193",
+          "193",
+          "193",
+          "193"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          193
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "194",
+          "194",
+          "194",
+          "194"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          194
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "195",
+          "195",
+          "195",
+          "195"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          195
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "196",
+          "196",
+          "196",
+          "196"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          196
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "197",
+          "197",
+          "197",
+          "197"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          197
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "198",
+          "198",
+          "198",
+          "198"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          198
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "199",
+          "199",
+          "199",
+          "199"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          199
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "200",
+          "200",
+          "200",
+          "200"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          200
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "201",
+          "201",
+          "201",
+          "201"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          201
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "202",
+          "202",
+          "202",
+          "202"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          202
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "203",
+          "203",
+          "203",
+          "203"
+        ],
+        "elapsed_ns": "621",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          203
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "204",
+          "204",
+          "204",
+          "204"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          204
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "205",
+          "205",
+          "205",
+          "205"
+        ],
+        "elapsed_ns": "752",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          205
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "206",
+          "206",
+          "206",
+          "206"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          206
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "207",
+          "207",
+          "207",
+          "207"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          207
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "208",
+          "208",
+          "208",
+          "208"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          208
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "209",
+          "209",
+          "209",
+          "209"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          209
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "210",
+          "210",
+          "210",
+          "210"
+        ],
+        "elapsed_ns": "540",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          210
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "211",
+          "211",
+          "211",
+          "211"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          211
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "212",
+          "212",
+          "212",
+          "212"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          212
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "213",
+          "213",
+          "213",
+          "213"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          213
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "214",
+          "214",
+          "214",
+          "214"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          214
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "215",
+          "215",
+          "215",
+          "215"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          215
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "216",
+          "216",
+          "216",
+          "216"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          216
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "217",
+          "217",
+          "217",
+          "217"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          217
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "218",
+          "218",
+          "218",
+          "218"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          218
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "219",
+          "219",
+          "219",
+          "219"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          219
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "220",
+          "220",
+          "220",
+          "220"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          220
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "221",
+          "221",
+          "221",
+          "221"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          221
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "222",
+          "222",
+          "222",
+          "222"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          222
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "223",
+          "223",
+          "223",
+          "223"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          223
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "224",
+          "224",
+          "224",
+          "224"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          224
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "225",
+          "225",
+          "225",
+          "225"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          225
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "226",
+          "226",
+          "226",
+          "226"
+        ],
+        "elapsed_ns": "580",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          226
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "227",
+          "227",
+          "227",
+          "227"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          227
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "228",
+          "228",
+          "228",
+          "228"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          228
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "229",
+          "229",
+          "229",
+          "229"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          229
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "230",
+          "230",
+          "230",
+          "230"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          230
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "231",
+          "231",
+          "231",
+          "231"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          231
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "232",
+          "232",
+          "232",
+          "232"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          232
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "233",
+          "233",
+          "233",
+          "233"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          233
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "234",
+          "234",
+          "234",
+          "234"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          234
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "235",
+          "235",
+          "235",
+          "235"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          235
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "236",
+          "236",
+          "236",
+          "236"
+        ],
+        "elapsed_ns": "540",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          236
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "237",
+          "237",
+          "237",
+          "237"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          237
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "238",
+          "238",
+          "238",
+          "238"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          238
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "239",
+          "239",
+          "239",
+          "239"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          239
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "240",
+          "240",
+          "240",
+          "240"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          240
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "241",
+          "241",
+          "241",
+          "241"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          241
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "242",
+          "242",
+          "242",
+          "242"
+        ],
+        "elapsed_ns": "550",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          242
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "243",
+          "243",
+          "243",
+          "243"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          243
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "244",
+          "244",
+          "244",
+          "244"
+        ],
+        "elapsed_ns": "581",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          244
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "245",
+          "245",
+          "245",
+          "245"
+        ],
+        "elapsed_ns": "601",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          245
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "246",
+          "246",
+          "246",
+          "246"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          246
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "247",
+          "247",
+          "247",
+          "247"
+        ],
+        "elapsed_ns": "541",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          247
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "248",
+          "248",
+          "248",
+          "248"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          248
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "249",
+          "249",
+          "249",
+          "249"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          249
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "250",
+          "250",
+          "250",
+          "250"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          250
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "251",
+          "251",
+          "251",
+          "251"
+        ],
+        "elapsed_ns": "721",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          251
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "252",
+          "252",
+          "252",
+          "252"
+        ],
+        "elapsed_ns": "681",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          252
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "253",
+          "253",
+          "253",
+          "253"
+        ],
+        "elapsed_ns": "671",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          253
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "254",
+          "254",
+          "254",
+          "254"
+        ],
+        "elapsed_ns": "631",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          254
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "255",
+          "255",
+          "255",
+          "255"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          255
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "elapsed_ns": "571",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          0
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "elapsed_ns": "531",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          1
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "2",
+          "2",
+          "2",
+          "2"
+        ],
+        "elapsed_ns": "561",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          2
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "elapsed_ns": "611",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          3
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "4",
+          "4",
+          "4",
+          "4"
+        ],
+        "elapsed_ns": "590",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          4
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "5",
+          "5",
+          "5",
+          "5"
+        ],
+        "elapsed_ns": "591",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          5
+        ]
+      },
+      {
+        "abi_probe_rax": [
+          "6",
+          "6",
+          "6",
+          "6"
+        ],
+        "elapsed_ns": "551",
+        "mismatch": false,
+        "status": "returned",
+        "values": [
+          6
+        ]
+      }
+    ],
+    "original_child_deadline_met": true,
+    "planned_cases": 256,
+    "repetitions": 1,
+    "retained_receipt_authorizes_execution": false,
+    "schema": "hepta.hia.agent.selfhost-scalar-shared-execution-observation.v1",
+    "selfhost_execution_profile": "selfhost-scalar-shared-execution-v1",
+    "source_identity": {
+      "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+      "checker_source_identity": {
+        "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+        "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+        "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+        "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+        "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+        "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+        "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+        "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+        "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+        "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+        "hia_core_admission_native.py": "6e1d39ce90531645f7e5db1324b7de9e909fdd2f595188d734b2799333dade7c",
+        "hia_core_admission_sources.py": "ab67e454020e1ad621c9489f6f4cec4b0644e6b89633897bbc84203eb2e0adc1",
+        "hia_function_shape_native.py": "c13520b9aa18f0fb52167e0d35f4cf67e5c57cf5b3156c881847141eb32b3bed",
+        "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+        "hia_json_canonical_native.py": "78c595b1cc59f6bb4c9afb371b116264a7afe623debb2d1f8172ee9da16b165d",
+        "hia_json_decode.py": "7abc295b7a64502f71e410dce8903a917d431527b3fb627958cd08e3b23f43d4",
+        "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+        "hia_json_preflight.py": "a416fd10b755bbc0ae106e57076a940ee9c4732bd6a156ccf6bd50872d7b6f30",
+        "hia_json_preflight_native.py": "18fb7c914eee26f24a0a8600e75a15e91a95469ca5bfc3e9793e2246b48932ea",
+        "hia_native_helpers.py": "04f00ded86b3106a4a4843ef16497e2e150c7b0440baeaf6817dd85c08315c2a",
+        "hia_opcodes.py": "05d09dad1057b9a929389ac80de1fddf533652e63160434ace41818c22f0289b",
+        "hia_program.py": "76a222745e13fe29825a661be206243f137ada7b57292b07ab7513a40146fb92",
+        "hia_program_composite.py": "cc5ab4c8dc68214e8868aab30405820c3662572de63952dec5f1fd1aaf180951",
+        "hia_program_shape_native.py": "e69825796cea37b008f585d589f597cd40efa74e42ba4d8ea6dfecb8a1cffb0a",
+        "hia_safe_core.py": "48457d4dbedda017bf841484c4b9baf429adc2b214cdf7cb65af839ef2442cca",
+        "hia_safe_core_elf.py": "2f6ef7c6ade26d54d3d02ba1f35e450086a4c1ea81b60dbeb3f1f0b30a07cb6f",
+        "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+        "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+        "hia_safe_core_x64.py": "765eb15c829524b96179f6cc52d55784aca97bde890214d4b5ba4485d2f50581",
+        "hia_schema.py": "b6bd0864fbe2a90e8f2f705da1d81c8b1afae001d8608f54f8f1fca477cdf253",
+        "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+        "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+        "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+        "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+        "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c"
+      },
+      "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+    },
+    "successor_process_reuse": false,
+    "timing_scope": "ctypes full-RAX calls only; fresh proof, load binding, ABI probes and cleanup are included in child wall cost",
+    "total_native_ns": "146483",
+    "validation": {
+      "artifact_input_profile": "hia.safe-core.pure-u8-selfhost-scalar.supplied-elf.x86_64.v1",
+      "assumptions": [
+        "The caller obeys SysV AMD64, provides a live nonwrapping stack with 16 KiB available below RSP, and uses a conforming return address.",
+        "The conforming loader maps the checked closed zero-import ELF with the inspected permissions; no external call semantics are assumed.",
+        "The independent Python Core/x86/ELF models, canonical Core verifier and the identified Z3 implementation are trusted; their refinement to the complete hardware ISA is not kernel-proved.",
+        "No concurrency, signals, hardware faults, stack exhaustion, timing, side-channel or arbitrary native-caller safety claim is made."
+      ],
+      "backend_implementation_sha256": null,
+      "checker": {
+        "name": "hepta.hia_safe_core.validate_safe_core_artifact",
+        "producer_reemission_used": false,
+        "solver": {
+          "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+          "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+          "name": "Z3",
+          "version": "4.15.4"
+        },
+        "source_identity": {
+          "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+          "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+          "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+          "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+          "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+          "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+          "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+          "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+          "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+          "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+          "hia_core_admission_native.py": "6e1d39ce90531645f7e5db1324b7de9e909fdd2f595188d734b2799333dade7c",
+          "hia_core_admission_sources.py": "ab67e454020e1ad621c9489f6f4cec4b0644e6b89633897bbc84203eb2e0adc1",
+          "hia_function_shape_native.py": "c13520b9aa18f0fb52167e0d35f4cf67e5c57cf5b3156c881847141eb32b3bed",
+          "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+          "hia_json_canonical_native.py": "78c595b1cc59f6bb4c9afb371b116264a7afe623debb2d1f8172ee9da16b165d",
+          "hia_json_decode.py": "7abc295b7a64502f71e410dce8903a917d431527b3fb627958cd08e3b23f43d4",
+          "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+          "hia_json_preflight.py": "a416fd10b755bbc0ae106e57076a940ee9c4732bd6a156ccf6bd50872d7b6f30",
+          "hia_json_preflight_native.py": "18fb7c914eee26f24a0a8600e75a15e91a95469ca5bfc3e9793e2246b48932ea",
+          "hia_native_helpers.py": "04f00ded86b3106a4a4843ef16497e2e150c7b0440baeaf6817dd85c08315c2a",
+          "hia_opcodes.py": "05d09dad1057b9a929389ac80de1fddf533652e63160434ace41818c22f0289b",
+          "hia_program.py": "76a222745e13fe29825a661be206243f137ada7b57292b07ab7513a40146fb92",
+          "hia_program_composite.py": "cc5ab4c8dc68214e8868aab30405820c3662572de63952dec5f1fd1aaf180951",
+          "hia_program_shape_native.py": "e69825796cea37b008f585d589f597cd40efa74e42ba4d8ea6dfecb8a1cffb0a",
+          "hia_safe_core.py": "48457d4dbedda017bf841484c4b9baf429adc2b214cdf7cb65af839ef2442cca",
+          "hia_safe_core_elf.py": "2f6ef7c6ade26d54d3d02ba1f35e450086a4c1ea81b60dbeb3f1f0b30a07cb6f",
+          "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+          "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+          "hia_safe_core_x64.py": "765eb15c829524b96179f6cc52d55784aca97bde890214d4b5ba4485d2f50581",
+          "hia_schema.py": "b6bd0864fbe2a90e8f2f705da1d81c8b1afae001d8608f54f8f1fca477cdf253",
+          "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+          "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+          "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+          "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+          "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c"
+        }
+      },
+      "claims": {
+        "acyclic_model_termination_checked": true,
+        "all_input_refinement_in_independent_model": true,
+        "core_abort_and_foreign_memory_effects_preserved": true,
+        "exact_final_image_and_relocations_bound": true,
+        "foreign_memory_access_bounds_checked": true,
+        "foreign_pointer_provenance_or_liveness_proved": false,
+        "full_rax_result_normalized_for_arbitrary_argument_high_bits": true,
+        "machine_checked_isa_refinement_proved": false,
+        "one_internal_call_with_exact_body_wrapper_partition": true,
+        "python_checker_soundness_proved": false,
+        "serialized_receipt_authorizes_execution": false,
+        "stack_accesses_checked_in_independent_model": true,
+        "sysv_saved_registers_and_stack_checked": true,
+        "timing_or_side_channels_proved": false,
+        "whole_language_soundness_proved": false,
+        "zero_imports_and_relocations": true
+      },
+      "complete": true,
+      "core_schema": "hepta.hia.program.v8",
+      "core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+      "elapsed_seconds": 0.03794966300006308,
+      "foreign_buffer_exports": [],
+      "function": "transform",
+      "image_binding": {
+        "dynamic_binding": "NOW",
+        "dynamic_imports": [],
+        "effective_relro_vaddr": [
+          8192,
+          12288
+        ],
+        "entry_offset": 153,
+        "entry_symbol": "transform",
+        "external_semantics": "no imported calls or loader hooks",
+        "final_image_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+        "instruction_profile": "selfhost-scalar-exact-stack-probe-and-rax-mask.v1",
+        "internal_body_range": [
+          0,
+          153
+        ],
+        "internal_calls": [
+          {
+            "offset": 194,
+            "target": 0
+          }
+        ],
+        "layout": "hia.safe-core.pure-u8-selfhost-scalar.elf.x86_64.v1",
+        "linked_text_file_offset": 4096,
+        "linked_text_sha256": "db5b9eae99ba1d028d10181d1263d8a08ace8063eca7764bf35121a4a55d64e5",
+        "linked_text_vaddr": 4096,
+        "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+        "public_wrapper_range": [
+          153,
+          214
+        ],
+        "relocations": []
+      },
+      "input_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+      "limits": {
+        "abi_argument_words": 6,
+        "blocks": 16,
+        "borrowed_ranges": 1,
+        "core_paths": 1024,
+        "foreign_extent": 1048576,
+        "functions": 1,
+        "machine_paths": 4096,
+        "machine_steps_across_paths": 65536,
+        "machine_text_bytes": 65536,
+        "operations": 64,
+        "stack_bytes": 16384
+      },
+      "model_counts": {
+        "core_terminal_paths": 1,
+        "decoded_instructions": 39,
+        "machine_terminal_paths": 1,
+        "maximum_observed_stack_bytes": 776,
+        "symbolic_machine_steps": 39
+      },
+      "obligations": [
+        {
+          "elapsed_seconds": 0.004203406999977233,
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous",
+          "query_file": "00-caller_contract_nonvacuous.smt2",
+          "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+          "result": "sat"
+        },
+        {
+          "elapsed_seconds": 8.680000007643685e-05,
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds",
+          "query_file": "01-machine_memory_access_bounds.smt2",
+          "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+          "result": "unsat"
+        },
+        {
+          "elapsed_seconds": 9.81160000037562e-05,
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation",
+          "query_file": "02-sysv_stack_alignment_and_preservation.smt2",
+          "query_sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1",
+          "result": "unsat"
+        },
+        {
+          "elapsed_seconds": 9.428000009847892e-05,
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome",
+          "query_file": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+          "query_sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849",
+          "result": "unsat"
+        },
+        {
+          "elapsed_seconds": 8.037999998578016e-05,
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes",
+          "query_file": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+          "query_sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7",
+          "result": "unsat"
+        }
+      ],
+      "ok": true,
+      "profile": "hia.safe-core.pure-u8-selfhost-scalar.supplied-elf.x86_64.v1",
+      "property": "all-input Core-to-final-image return/abort/caller-bytes refinement, memory bounds and SysV preservation",
+      "schema": "hepta.hia.safe-core-machine-validation.v1",
+      "solver": {
+        "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+        "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+        "name": "Z3",
+        "version": "4.15.4"
+      },
+      "source_identity": {
+        "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+        "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+        "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+        "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+        "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+        "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+        "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+        "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+        "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+        "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+        "hia_core_admission_native.py": "6e1d39ce90531645f7e5db1324b7de9e909fdd2f595188d734b2799333dade7c",
+        "hia_core_admission_sources.py": "ab67e454020e1ad621c9489f6f4cec4b0644e6b89633897bbc84203eb2e0adc1",
+        "hia_function_shape_native.py": "c13520b9aa18f0fb52167e0d35f4cf67e5c57cf5b3156c881847141eb32b3bed",
+        "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+        "hia_json_canonical_native.py": "78c595b1cc59f6bb4c9afb371b116264a7afe623debb2d1f8172ee9da16b165d",
+        "hia_json_decode.py": "7abc295b7a64502f71e410dce8903a917d431527b3fb627958cd08e3b23f43d4",
+        "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+        "hia_json_preflight.py": "a416fd10b755bbc0ae106e57076a940ee9c4732bd6a156ccf6bd50872d7b6f30",
+        "hia_json_preflight_native.py": "18fb7c914eee26f24a0a8600e75a15e91a95469ca5bfc3e9793e2246b48932ea",
+        "hia_native_helpers.py": "04f00ded86b3106a4a4843ef16497e2e150c7b0440baeaf6817dd85c08315c2a",
+        "hia_opcodes.py": "05d09dad1057b9a929389ac80de1fddf533652e63160434ace41818c22f0289b",
+        "hia_program.py": "76a222745e13fe29825a661be206243f137ada7b57292b07ab7513a40146fb92",
+        "hia_program_composite.py": "cc5ab4c8dc68214e8868aab30405820c3662572de63952dec5f1fd1aaf180951",
+        "hia_program_shape_native.py": "e69825796cea37b008f585d589f597cd40efa74e42ba4d8ea6dfecb8a1cffb0a",
+        "hia_safe_core.py": "48457d4dbedda017bf841484c4b9baf429adc2b214cdf7cb65af839ef2442cca",
+        "hia_safe_core_elf.py": "2f6ef7c6ade26d54d3d02ba1f35e450086a4c1ea81b60dbeb3f1f0b30a07cb6f",
+        "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+        "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+        "hia_safe_core_x64.py": "765eb15c829524b96179f6cc52d55784aca97bde890214d4b5ba4485d2f50581",
+        "hia_schema.py": "b6bd0864fbe2a90e8f2f705da1d81c8b1afae001d8608f54f8f1fca477cdf253",
+        "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+        "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+        "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+        "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+        "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c"
+      },
+      "status": "smt_validated",
+      "subject": {
+        "artifact_layout": "hia.safe-core.pure-u8-selfhost-scalar.elf.x86_64.v1",
+        "core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+        "entry_symbol": "transform",
+        "final_image_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+        "foreign_buffer_exports": [],
+        "input_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+        "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96"
+      },
+      "unproved_obligations": [
+        {
+          "property": "complete_x86_hardware_refinement",
+          "reason": "The independent instruction semantics and ELF/loader model are trusted Python implementations.",
+          "status": "unproved"
+        },
+        {
+          "property": "whole_HIA_language_refinement",
+          "reason": "Only the declared finite Safe Core profile is admitted.",
+          "status": "unproved"
+        },
+        {
+          "property": "foreign_pointer_provenance_and_liveness",
+          "reason": "The synchronous caller supplies the live private allocation and stack.",
+          "status": "assumed"
+        },
+        {
+          "property": "concurrency_signals_faults_and_side_channels",
+          "reason": "These observations lie outside the sequential return/abort/byte model.",
+          "status": "unproved"
+        },
+        {
+          "property": "execution_authorization",
+          "reason": "A mathematical validation receipt does not authorize loading, execution or adoption.",
+          "status": "not_granted"
+        }
+      ],
+      "validation_mode": "independent_supplied_bytes"
+    },
+    "warmup": 0,
+    "worker_pid": 62209
+  },
+  "returncode": 0,
+  "selfhost_execution_profile": "selfhost-scalar-shared-execution-v1",
+  "started": true,
+  "status": "returned",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "dd70aa1faf31e61b3ea26dda3a307eeeabd69b32b6cce466d7f2990492f14342",
+  "termination_confirmed": true,
+  "wall_ns": "582942121"
+}
