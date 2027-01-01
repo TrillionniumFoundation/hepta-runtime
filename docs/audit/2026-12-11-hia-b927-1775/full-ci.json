@@ -1,0 +1,797 @@
+{
+  "schema": "hepta.runtime.original-full-ci-retention.v1",
+  "source_commit": "b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f",
+  "source_tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+  "workflow_run": {
+    "id": 48870000397,
+    "name": "Hepta Runtime CI",
+    "head_sha": "b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "run_started_at": "2026-12-11T20:33:11Z",
+    "updated_at": "2026-12-11T22:00:24Z",
+    "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397"
+  },
+  "prospective": {
+    "commit": "802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73",
+    "tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+    "parents": [
+      "5953493e7da60a2b1a8c3a0675162a4766a01fce",
+      "b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f"
+    ]
+  },
+  "paired_hepta": {
+    "pinned_commit": "1775befa43cdb540e5083e4201cb906ad9ad28e8",
+    "tree": "bbbeb7a46971a24c865aeb847f33d11d6dce9456",
+    "merged_main_commit": "3a418e4cd05aab4fd255be9631b013bb2244eb31",
+    "merged_tree_is_identical": true,
+    "workflow_pin_changed": false
+  },
+  "jobs": {
+    "exact": {
+      "job": {
+        "id": 150283760611,
+        "name": "Rust exact-head validation",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/job/150283760611",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-11T20:33:29Z",
+        "completed_at": "2026-12-11T21:44:18Z"
+      },
+      "actual_source_commit": "b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f",
+      "actual_source_tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+      "identity_lines": [
+        "2026-12-11T20:33:32.8378991Z SOURCE_HEAD_SHA=b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f"
+      ],
+      "nextest_summaries": [
+        "2026-12-11T21:13:21.0297628Z      Summary [ 261.721s] 2736 tests run: 2736 passed, 46 skipped",
+        "2026-12-11T21:36:33.7854574Z      Summary [ 256.862s] 2691 tests run: 2691 passed, 34 skipped"
+      ],
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:29Z",
+          "completed_at": "2026-12-11T20:33:30Z"
+        },
+        {
+          "number": 2,
+          "name": "Checkout exact source HEAD",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:30Z",
+          "completed_at": "2026-12-11T20:33:32Z"
+        },
+        {
+          "number": 3,
+          "name": "Verify checked-out source identity",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:32Z",
+          "completed_at": "2026-12-11T20:33:32Z"
+        },
+        {
+          "number": 4,
+          "name": "Install pinned Rust toolchain",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:32Z",
+          "completed_at": "2026-12-11T20:33:39Z"
+        },
+        {
+          "number": 5,
+          "name": "Local qualification guard regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:39Z",
+          "completed_at": "2026-12-11T20:33:45Z"
+        },
+        {
+          "number": 6,
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:45Z",
+          "completed_at": "2026-12-11T20:33:47Z"
+        },
+        {
+          "number": 7,
+          "name": "Check all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:47Z",
+          "completed_at": "2026-12-11T20:35:52Z"
+        },
+        {
+          "number": 8,
+          "name": "Check all targets without remote filesystem",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:35:52Z",
+          "completed_at": "2026-12-11T20:36:54Z"
+        },
+        {
+          "number": 9,
+          "name": "Clippy",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:36:54Z",
+          "completed_at": "2026-12-11T20:37:53Z"
+        },
+        {
+          "number": 10,
+          "name": "Clippy without remote filesystem",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:37:53Z",
+          "completed_at": "2026-12-11T20:38:51Z"
+        },
+        {
+          "number": 11,
+          "name": "Install pinned nextest",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:38:51Z",
+          "completed_at": "2026-12-11T20:45:47Z"
+        },
+        {
+          "number": 12,
+          "name": "Install integration test tools",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:45:47Z",
+          "completed_at": "2026-12-11T20:45:56Z"
+        },
+        {
+          "number": 13,
+          "name": "Test in isolated processes",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:45:56Z",
+          "completed_at": "2026-12-11T21:13:21Z"
+        },
+        {
+          "number": 14,
+          "name": "Descriptor-relative file safety",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:13:21Z",
+          "completed_at": "2026-12-11T21:13:21Z"
+        },
+        {
+          "number": 15,
+          "name": "Frozen REA local mapping checks",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:13:21Z",
+          "completed_at": "2026-12-11T21:13:21Z"
+        },
+        {
+          "number": 16,
+          "name": "REA qualification evidence regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:13:21Z",
+          "completed_at": "2026-12-11T21:13:29Z"
+        },
+        {
+          "number": 17,
+          "name": "Control-plane regression",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:13:29Z",
+          "completed_at": "2026-12-11T21:14:31Z"
+        },
+        {
+          "number": 18,
+          "name": "X230 qualification evidence regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:14:31Z",
+          "completed_at": "2026-12-11T21:14:35Z"
+        },
+        {
+          "number": 19,
+          "name": "Unbounded ingress and collector regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:14:35Z",
+          "completed_at": "2026-12-11T21:14:50Z"
+        },
+        {
+          "number": 20,
+          "name": "Test without remote filesystem in isolated processes",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:14:50Z",
+          "completed_at": "2026-12-11T21:36:33Z"
+        },
+        {
+          "number": 21,
+          "name": "Release build",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:36:33Z",
+          "completed_at": "2026-12-11T21:44:13Z"
+        },
+        {
+          "number": 22,
+          "name": "Release JavaScript MCP cancellation and recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:13Z",
+          "completed_at": "2026-12-11T21:44:13Z"
+        },
+        {
+          "number": 23,
+          "name": "Retain JavaScript cancellation evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:13Z",
+          "completed_at": "2026-12-11T21:44:14Z"
+        },
+        {
+          "number": 24,
+          "name": "Release binary REA parser and Linux syscall-denial smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:14Z",
+          "completed_at": "2026-12-11T21:44:14Z"
+        },
+        {
+          "number": 25,
+          "name": "Independent Python ZIP writer to shipped Rust worker static checks",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:14Z",
+          "completed_at": "2026-12-11T21:44:14Z"
+        },
+        {
+          "number": 26,
+          "name": "Retain independent static ZIP fixtures and result",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:14Z",
+          "completed_at": "2026-12-11T21:44:15Z"
+        },
+        {
+          "number": 27,
+          "name": "Release MCP replies under stderr backpressure",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:15Z",
+          "completed_at": "2026-12-11T21:44:15Z"
+        },
+        {
+          "number": 28,
+          "name": "Retain original stderr backpressure evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:15Z",
+          "completed_at": "2026-12-11T21:44:16Z"
+        },
+        {
+          "number": 56,
+          "name": "Post Checkout exact source HEAD",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:16Z",
+          "completed_at": "2026-12-11T21:44:16Z"
+        },
+        {
+          "number": 57,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:44:16Z",
+          "completed_at": "2026-12-11T21:44:16Z"
+        }
+      ],
+      "retained_complete_log": {
+        "filename": "qualified-runtime-b927-full-exact-job-150283760611.log",
+        "bytes": 1312412,
+        "sha256": "f3d20fe3fd7aa072eea6d8684d07d8606a0bfd48f8a4c9558394ab92c63aaa09"
+      },
+      "artifacts": [
+        {
+          "id": 16572303684,
+          "name": "mcp-diagnostic-backpressure-runtime-head-ci-802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73-1",
+          "digest": "sha256:25dabfcdb5fe573117bb4766106fff6b813851976976a638b303167615eb22b6",
+          "archive_bytes": 5389,
+          "created_at": "2026-12-11T21:44:16Z",
+          "expires_at": "2026-12-25T21:44:16Z",
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/artifacts/16572303684",
+          "reports": [
+            {
+              "name": "report.json",
+              "bytes": 5613,
+              "sha256": "c3ef05efe20985e376defce492cb325969154f63eb9ce7fe8ef9a2698f56c824",
+              "keys": [
+                "all_replies_before_stderr_release",
+                "cases",
+                "image_sha256",
+                "installed_image_unchanged",
+                "original_error_responses_equal",
+                "production_modified",
+                "qualification_scope",
+                "schema",
+                "source_commit",
+                "source_script_sha256",
+                "source_tree",
+                "status",
+                "tracked_status",
+                "whole_release_qualified"
+              ],
+              "scalars": {
+                "all_replies_before_stderr_release": true,
+                "image_sha256": "ce4fbd45382636dd14f2dc2fe3c7e63dc15d488cd4f27d33a8a6633fbd813dd5",
+                "installed_image_unchanged": true,
+                "original_error_responses_equal": true,
+                "production_modified": false,
+                "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+                "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+                "source_commit": "b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f",
+                "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+                "source_tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+                "status": "PASS",
+                "tracked_status": "",
+                "whole_release_qualified": false
+              }
+            }
+          ]
+        },
+        {
+          "id": 16571364278,
+          "name": "rea-js-cancellation-runtime-head-ci-802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73-1",
+          "digest": "sha256:6b6792cf2e4d7b44d28f8fc9abdd680e9c93f4f4eab6a30f81fa680271a4e1d1",
+          "archive_bytes": 12356,
+          "created_at": "2026-12-11T21:44:14Z",
+          "expires_at": "2026-12-25T21:44:13Z",
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/artifacts/16571364278",
+          "reports": [
+            {
+              "name": "qualification.json",
+              "bytes": 9668,
+              "sha256": "1b9dce58d61902b4c5cca9ad27f3a5a6dba1a87634cad27e25cfaa0060b3d5cf",
+              "keys": [
+                "artifacts",
+                "cancellation",
+                "cancellation_notification",
+                "cancellation_observation_seconds",
+                "cleanup",
+                "config",
+                "events",
+                "finished",
+                "fixture",
+                "gates",
+                "harness",
+                "initialize",
+                "large_request",
+                "owner",
+                "production_worker_deadline_seconds",
+                "qualified",
+                "runtime",
+                "runtime_copy_sha256_after",
+                "schema",
+                "scope",
+                "source_bytes_unchanged",
+                "started",
+                "worker"
+              ],
+              "scalars": {
+                "cancellation_observation_seconds": 5,
+                "production_worker_deadline_seconds": 20,
+                "qualified": true,
+                "runtime_copy_sha256_after": "ce4fbd45382636dd14f2dc2fe3c7e63dc15d488cd4f27d33a8a6633fbd813dd5",
+                "schema": "hepta.javascript-mcp-cancellation-qualification.v1",
+                "scope": "one owned Linux MCP parent and its actual stopped direct JavaScript worker; cancellation and same-owner recovery",
+                "source_bytes_unchanged": true
+              }
+            }
+          ]
+        },
+        {
+          "id": 16571334304,
+          "name": "rea-zip-preview-802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73-1",
+          "digest": "sha256:489748f38347c2cc057f4971e0c31963fc1e89edf7a31472f07d07e1fbc2c2a1",
+          "archive_bytes": 5374,
+          "created_at": "2026-12-11T21:44:15Z",
+          "expires_at": "2026-12-25T21:44:14Z",
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/artifacts/16571334304",
+          "reports": [
+            {
+              "name": "observed.json",
+              "bytes": 1518,
+              "sha256": "3aa60a977721b507f7f01d1bb264147e0c62c4ffc293def009040906cd38c060",
+              "keys": [
+                "analysis_profile",
+                "coverage",
+                "limitations",
+                "native_evidence_id",
+                "normalized_result",
+                "operation",
+                "rea_evidence_compatible",
+                "record_format",
+                "subject",
+                "upstream_reference"
+              ],
+              "scalars": {
+                "analysis_profile": null,
+                "native_evidence_id": "hepta_rea_preview_v1_f5b55653cd7631a7062bb582a4b7a0bbda9d6710494cb00872e2a0bada3f3397",
+                "operation": "rea_inspect_artifact",
+                "rea_evidence_compatible": false,
+                "record_format": "hepta.rea.preview.v1"
+              }
+            },
+            {
+              "name": "signing-block-structure.json",
+              "bytes": 1519,
+              "sha256": "6c01c8e7990b5c54e85680e9c84ff5c7a61afa8ba52c4a23c19c67dc007a3310",
+              "keys": [
+                "analysis_profile",
+                "coverage",
+                "limitations",
+                "native_evidence_id",
+                "normalized_result",
+                "operation",
+                "rea_evidence_compatible",
+                "record_format",
+                "subject",
+                "upstream_reference"
+              ],
+              "scalars": {
+                "analysis_profile": null,
+                "native_evidence_id": "hepta_rea_preview_v1_b59c8f07cd9049e3375b6295a8839487bf27c2db271a62a73162b37a7c32354b",
+                "operation": "rea_inspect_artifact",
+                "rea_evidence_compatible": false,
+                "record_format": "hepta.rea.preview.v1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "prospective": {
+      "job": {
+        "id": 150283759370,
+        "name": "Rust prospective-merge validation",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/job/150283759370",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-11T20:33:30Z",
+        "completed_at": "2026-12-11T22:00:23Z"
+      },
+      "actual_source_commit": "802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73",
+      "actual_source_tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+      "identity_lines": [
+        "2026-12-11T20:33:34.8179975Z PROSPECTIVE_MERGE_SHA=802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73 SOURCE_HEAD_SHA=b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f"
+      ],
+      "nextest_summaries": [
+        "2026-12-11T21:22:21.7209690Z      Summary [ 295.450s] 2736 tests run: 2736 passed, 46 skipped",
+        "2026-12-11T21:48:57.4827691Z      Summary [ 291.525s] 2691 tests run: 2691 passed, 34 skipped"
+      ],
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:30Z",
+          "completed_at": "2026-12-11T20:33:31Z"
+        },
+        {
+          "number": 2,
+          "name": "Checkout GitHub prospective merge",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:31Z",
+          "completed_at": "2026-12-11T20:33:34Z"
+        },
+        {
+          "number": 3,
+          "name": "Verify checked-out merge identity",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:34Z",
+          "completed_at": "2026-12-11T20:33:34Z"
+        },
+        {
+          "number": 4,
+          "name": "Install pinned Rust toolchain",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:34Z",
+          "completed_at": "2026-12-11T20:33:43Z"
+        },
+        {
+          "number": 5,
+          "name": "Local qualification guard regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:43Z",
+          "completed_at": "2026-12-11T20:33:49Z"
+        },
+        {
+          "number": 6,
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:49Z",
+          "completed_at": "2026-12-11T20:33:52Z"
+        },
+        {
+          "number": 7,
+          "name": "Check all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:33:52Z",
+          "completed_at": "2026-12-11T20:36:35Z"
+        },
+        {
+          "number": 8,
+          "name": "Check all targets without remote filesystem",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:36:35Z",
+          "completed_at": "2026-12-11T20:37:56Z"
+        },
+        {
+          "number": 9,
+          "name": "Clippy",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:37:56Z",
+          "completed_at": "2026-12-11T20:39:12Z"
+        },
+        {
+          "number": 10,
+          "name": "Clippy without remote filesystem",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:39:12Z",
+          "completed_at": "2026-12-11T20:40:24Z"
+        },
+        {
+          "number": 11,
+          "name": "Install pinned nextest",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:40:24Z",
+          "completed_at": "2026-12-11T20:48:47Z"
+        },
+        {
+          "number": 12,
+          "name": "Install integration test tools",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:48:47Z",
+          "completed_at": "2026-12-11T20:48:57Z"
+        },
+        {
+          "number": 13,
+          "name": "Test in isolated processes",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T20:48:57Z",
+          "completed_at": "2026-12-11T21:22:21Z"
+        },
+        {
+          "number": 14,
+          "name": "Test without remote filesystem in isolated processes",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:22:21Z",
+          "completed_at": "2026-12-11T21:48:57Z"
+        },
+        {
+          "number": 15,
+          "name": "Descriptor-relative file safety",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:48:57Z",
+          "completed_at": "2026-12-11T21:48:58Z"
+        },
+        {
+          "number": 16,
+          "name": "Frozen REA local mapping checks",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:48:58Z",
+          "completed_at": "2026-12-11T21:48:58Z"
+        },
+        {
+          "number": 17,
+          "name": "REA qualification evidence regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:48:58Z",
+          "completed_at": "2026-12-11T21:49:06Z"
+        },
+        {
+          "number": 18,
+          "name": "Control-plane regression",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:49:06Z",
+          "completed_at": "2026-12-11T21:50:12Z"
+        },
+        {
+          "number": 19,
+          "name": "X230 qualification evidence regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:50:12Z",
+          "completed_at": "2026-12-11T21:50:16Z"
+        },
+        {
+          "number": 20,
+          "name": "Release build",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T21:50:16Z",
+          "completed_at": "2026-12-11T22:00:18Z"
+        },
+        {
+          "number": 21,
+          "name": "Release JavaScript MCP cancellation and recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:18Z",
+          "completed_at": "2026-12-11T22:00:18Z"
+        },
+        {
+          "number": 22,
+          "name": "Retain JavaScript cancellation evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:18Z",
+          "completed_at": "2026-12-11T22:00:20Z"
+        },
+        {
+          "number": 23,
+          "name": "Release MCP replies under stderr backpressure",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:20Z",
+          "completed_at": "2026-12-11T22:00:20Z"
+        },
+        {
+          "number": 24,
+          "name": "Retain original stderr backpressure evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:20Z",
+          "completed_at": "2026-12-11T22:00:21Z"
+        },
+        {
+          "number": 48,
+          "name": "Post Checkout GitHub prospective merge",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:21Z",
+          "completed_at": "2026-12-11T22:00:21Z"
+        },
+        {
+          "number": 49,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-11T22:00:21Z",
+          "completed_at": "2026-12-11T22:00:21Z"
+        }
+      ],
+      "retained_complete_log": {
+        "filename": "qualified-runtime-b927-full-prospective-job-150283759370.log",
+        "bytes": 1294786,
+        "sha256": "6d8349ba1da00b8f3a63d43af9a1bb77170653ee918ce7a971a39d674edfdf91"
+      },
+      "artifacts": [
+        {
+          "id": 16574485749,
+          "name": "mcp-diagnostic-backpressure-runtime-merge-ci-802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73-1",
+          "digest": "sha256:ced9378ae5a9f052f608563bc99151ce4d33502f10e06fc42c9b5d824bf53157",
+          "archive_bytes": 5387,
+          "created_at": "2026-12-11T22:00:21Z",
+          "expires_at": "2026-12-25T22:00:20Z",
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/artifacts/16574485749",
+          "reports": [
+            {
+              "name": "report.json",
+              "bytes": 5614,
+              "sha256": "d0254582c9e3c699f25908e37c393db8525ecd22a186b85faf77254f2ad63798",
+              "keys": [
+                "all_replies_before_stderr_release",
+                "cases",
+                "image_sha256",
+                "installed_image_unchanged",
+                "original_error_responses_equal",
+                "production_modified",
+                "qualification_scope",
+                "schema",
+                "source_commit",
+                "source_script_sha256",
+                "source_tree",
+                "status",
+                "tracked_status",
+                "whole_release_qualified"
+              ],
+              "scalars": {
+                "all_replies_before_stderr_release": true,
+                "image_sha256": "ce4fbd45382636dd14f2dc2fe3c7e63dc15d488cd4f27d33a8a6633fbd813dd5",
+                "installed_image_unchanged": true,
+                "original_error_responses_equal": true,
+                "production_modified": false,
+                "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+                "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+                "source_commit": "802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73",
+                "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+                "source_tree": "74b69169476bc46bcfff00640363e1a89c72c734",
+                "status": "PASS",
+                "tracked_status": "",
+                "whole_release_qualified": false
+              }
+            }
+          ]
+        },
+        {
+          "id": 16573951074,
+          "name": "rea-js-cancellation-runtime-merge-ci-802c5cc82f84cbdeeeaf1f4a7bfe2e7545363a73-1",
+          "digest": "sha256:0ec546453c3dc25f06519ada44ce85e6a48a8ec70074d624c8e6a79be47e7ff9",
+          "archive_bytes": 12342,
+          "created_at": "2026-12-11T22:00:19Z",
+          "expires_at": "2026-12-25T22:00:19Z",
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48870000397/artifacts/16573951074",
+          "reports": [
+            {
+              "name": "qualification.json",
+              "bytes": 9664,
+              "sha256": "038baa07451544444af014e85fe5938c323a88e5b58db34d9ec0409a4166b495",
+              "keys": [
+                "artifacts",
+                "cancellation",
+                "cancellation_notification",
+                "cancellation_observation_seconds",
+                "cleanup",
+                "config",
+                "events",
+                "finished",
+                "fixture",
+                "gates",
+                "harness",
+                "initialize",
+                "large_request",
+                "owner",
+                "production_worker_deadline_seconds",
+                "qualified",
+                "runtime",
+                "runtime_copy_sha256_after",
+                "schema",
+                "scope",
+                "source_bytes_unchanged",
+                "started",
+                "worker"
+              ],
+              "scalars": {
+                "cancellation_observation_seconds": 5,
+                "production_worker_deadline_seconds": 20,
+                "qualified": true,
+                "runtime_copy_sha256_after": "ce4fbd45382636dd14f2dc2fe3c7e63dc15d488cd4f27d33a8a6633fbd813dd5",
+                "schema": "hepta.javascript-mcp-cancellation-qualification.v1",
+                "scope": "one owned Linux MCP parent and its actual stopped direct JavaScript worker; cancellation and same-owner recovery",
+                "source_bytes_unchanged": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "source_or_gate_changes_during_runs": false,
+  "production_deployed": false,
+  "b04_new_execution_profile_qualified": false,
+  "scope": "The original full Runtime CI qualifies its recorded source and actual prospective merge under the unchanged repository gates. It does not extend the existing shared delivery to execution/adoption, qualify production deployment, or transfer the older fresh-Agent experiment."
+}
