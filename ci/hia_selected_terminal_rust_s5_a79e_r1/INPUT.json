@@ -1,0 +1,178 @@
+{
+  "schema": "hepta.runtime.selected-terminal-rust-observation.ordinary-s5.v1.input",
+  "ready": true,
+  "source": {
+    "commit": "f869c3e7aa496af683b6d7ab12fb750eb87ba559",
+    "tree": "da14f417dd0795edaddcf74cad91df72b13e64d9",
+    "parents": [
+      "8b599f30f4438e64eca3b6c861c149d06e60a07d"
+    ],
+    "files": 12222,
+    "bytes": 481313357,
+    "raw_commit": {
+      "bytes": 1045,
+      "sha256": "68d3f039e38e91236d6205f07921c0dc9c3e60ef013e53f9bb9bf5ff71682271",
+      "git_blob": "9679fc99ac066067966ad3c9c3d54d475894f9d9"
+    },
+    "changed_leaves": [
+      {
+        "path": "src/mcp/hia_provider.rs",
+        "mode": "100644",
+        "bytes": 116889,
+        "git_blob": "430b745bf5525b89ba14e226aed3e8ab36c33484",
+        "sha256": "3959062dd1b7ebe0edafbeecbc664906aeab803c0152b37797508d00374b58ff"
+      },
+      {
+        "path": "src/mcp/hia_provider_tests.rs",
+        "mode": "100644",
+        "bytes": 248365,
+        "git_blob": "6a1dc4653813f6418073e5eddd938d8a69ffa2ee",
+        "sha256": "ce400a225769b2351c7fd995a80529fa256327b011dcdc39ea9efa41e6af0fd3"
+      },
+      {
+        "path": "src/mcp/hia_selected_terminal_provider_tests.rs",
+        "mode": "100644",
+        "bytes": 23771,
+        "git_blob": "e80a591de855d693d56b8df998e74e5f4edc1206",
+        "sha256": "5133b900be69323552d767e5a4e40ae40d7d6516aebf9d9d34a45144ee735ca3"
+      },
+      {
+        "path": "scripts/hia_release_formal.py",
+        "mode": "100644",
+        "bytes": 45194,
+        "git_blob": "85099aa24f3f68f1cf4328dcdf7577e512d0a3c5",
+        "sha256": "8edd2e621978d721ea32f4f17867f4f41766c477b8b500dd4648d2cb4e445cce"
+      },
+      {
+        "path": "tests/test_hia_release_formal.py",
+        "mode": "100644",
+        "bytes": 45746,
+        "git_blob": "62f5224cb5b252e63447f0401b085b4ad1b361b3",
+        "sha256": "a8945aea4403ab093b4b197359b09e5c81165aeaa612296c5913d2f232aae29d"
+      }
+    ],
+    "classification": "Ordinary S5 prospective source; no installed release or full CI qualification is inherited"
+  },
+  "candidate_packet": {
+    "bytes": 858587,
+    "sha256": "5f56dae94bf6beb196afad5b148a75c803bc681dd3f025ddce36b396b271cb15",
+    "git_blob": "67ad141dc190a4d5ae050df3fcbb0380f77951be"
+  },
+  "candidate_paths": [
+    "src/mcp/hia_provider.rs",
+    "src/mcp/hia_provider_tests.rs",
+    "src/mcp/hia_selected_terminal_provider_tests.rs"
+  ],
+  "new_test_methods": [
+    "selected_valid_rejection_routes_only_the_same_original_lease_to_a_normal_terminal",
+    "selected_completed_report_preserves_the_original_normal_consumer_in_both_protocols",
+    "selected_rejected_old_key_survives_a_new_selected_manifest_and_revoked_launch_policy",
+    "selected_unknown_domain_rejections_remain_unknown_and_never_select_normal_consumption",
+    "selected_physical_failures_cannot_promote_a_valid_rejected_stdout_to_normal_consumption",
+    "selected_running_original_keeps_accepted_without_reading_or_consuming_its_report_bytes",
+    "selected_unknown_original_keeps_its_existing_key_without_reading_a_claimed_rejection",
+    "selected_corrupt_complete_report_cannot_mint_a_terminal_domain_classification",
+    "selected_nonzero_exit_cannot_be_a_succeeded_native_witness_even_with_a_valid_report",
+    "selected_native_output_is_not_transferable_to_a_changed_payload_key_or_job",
+    "selected_final_publication_changes_keep_the_original_job_unconfirmed",
+    "selected_frozen_protocol_or_job_change_is_rejected_before_terminal_observation",
+    "selected_retained_rejected_and_completed_reports_remain_observation_only",
+    "selected_accepted_or_unknown_report_status_cannot_be_promoted_by_exit_zero",
+    "selected_outer_status_rejected_is_not_a_native_terminal_publication"
+  ],
+  "feature_modes": [
+    "all-features",
+    "no-default-features"
+  ],
+  "test_prefixes": [
+    "mcp::hia_provider::",
+    "native::",
+    "mcp::hia_worker_release::tests::",
+    "mcp::runtime::hia_release_owner::",
+    "mcp::runtime::hia_release_ledger::tests::",
+    "mcp::runtime::hia_release_terminal_profile::tests::",
+    "mcp::runtime::jobs::observe_request_tests::",
+    "mcp::runtime::jobs::terminal_publication_tests::",
+    "mcp::runtime::jobs::output_durability_tests::"
+  ],
+  "rust_toolchain": "1.95.0",
+  "nextest_version": "0.9.137",
+  "job_timeout_minutes": 150,
+  "original_policy": {
+    "ci": {
+      "bytes": 33742,
+      "sha256": "9a1ee38583cbb0e486ca64c27a9a63c43d82307c2c14a52e1649e272848bd40f",
+      "git_blob": "02cbcfc073058879276364e6d48e7294b1f6a075",
+      "path": ".github/workflows/ci.yml",
+      "sha": "02cbcfc073058879276364e6d48e7294b1f6a075"
+    },
+    "release": {
+      "bytes": 16859,
+      "sha256": "fac3224d8956fafffc040138f4e47ac3e14e5193231f0e6134b598859631a26f",
+      "git_blob": "f43774bc505095f272259a515cca6ee6f7eb7e8d",
+      "path": ".github/workflows/release.yml",
+      "sha": "f43774bc505095f272259a515cca6ee6f7eb7e8d"
+    },
+    "agents": {
+      "bytes": 6703,
+      "sha256": "130934918e05fcd40153e8261bcdd567ac154f822cc1f58ac46544e119697e0a",
+      "git_blob": "e16e578884bbed2ec058ffb9c76293399a05a96c",
+      "path": "AGENTS.md",
+      "sha": "e16e578884bbed2ec058ffb9c76293399a05a96c"
+    },
+    "release_requirements": {
+      "bytes": 13738,
+      "sha256": "466cbbcc13e6eff5e50fc4bf7636d5ef4cc8ac8270ff58f14fac97951613cdae",
+      "git_blob": "f121c9e42298271e5a8184f8197057e8f06a59f0"
+    },
+    "compile_flags": [
+      "--locked",
+      "--all-targets"
+    ],
+    "clippy_warning_policy": [
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "test_execution": [
+      "--test-threads",
+      "1",
+      "--retries",
+      "0",
+      "--no-fail-fast"
+    ],
+    "cargo_incremental": "0",
+    "cargo_build_jobs": "1",
+    "umask": "022",
+    "original_whole_job_minutes": 150,
+    "original_workflows_modified": false
+  },
+  "scope": {
+    "formatter": "Actual cargo +1.95.0 fmt --all and --check must preserve the exact complete published ordinary S5 source and physical identity. The historical S4 packet is retained as provenance and is never applied.",
+    "tests": "Complete matching natural modules, not full CI or release qualification. New fifteen methods must all be present and run.",
+    "native": "Original Rust fixture/observer/owner tests. No actual installed Worker, terminal consumer qualification or service release.",
+    "source_guard": "Full tracked source body/SHA/Git/mode and physical identity after formatter, full private Git and selected tool bytes before/after.",
+    "runtime_ref_updated": false,
+    "product_ref_updated": false,
+    "source_registration_replayed": false,
+    "pending_profile": "reference",
+    "build_contract_profile": "default",
+    "junit": "Only output/capture configuration; no test retry, timeout, group, execution or default-filter overrides.",
+    "junitscope": "Exact (binary_id, test name) multiplicity matches actual discovery through testcase classname and name.",
+    "previous_attempt_pass_inherited": false,
+    "origin": "Actual GitHub Actions source and run/attempt; independent from AI395 metadata and failed attempts."
+  },
+  "execution_profile": "ordinary-s5-fixed-rust-cloud-v1",
+  "candidate_source": {
+    "commit": "8b599f30f4438e64eca3b6c861c149d06e60a07d",
+    "tree": "2ce07780a86bfd8b528dd88b048cebacc0d037c5",
+    "parents": [
+      "1597e4a81160422e8e616dd70d26d29d4685d7a4"
+    ],
+    "classification": "S4 source-generation seed, not a released or installed Runtime"
+  },
+  "storage_policy": {
+    "initial_free_required": 34359738368,
+    "minimum_free_reserved": 8589934592
+  }
+}
