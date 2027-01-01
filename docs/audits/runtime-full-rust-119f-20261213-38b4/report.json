@@ -1,0 +1,222 @@
+{
+  "build_cache_provenance": {
+    "cache_is_not_qualification": true,
+    "initial_source": "40ae83582389a2879a5c0d8299819a2046021a4e",
+    "normal_cargo_rebuild_of_changed_inputs_required": true,
+    "original_debug_profiles": true,
+    "target": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-full-target-40ae-38b4"
+  },
+  "cleanup_reserve_seconds": 10,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "duration_seconds": 1296.987,
+      "exit_code": 0,
+      "log": "test_all_features.log",
+      "log_bytes": 419393,
+      "log_sha256": "98c779b669e1fa829498dab57a15d905e07c9f48073067c4b8957f7cf32bcdce",
+      "name": "test_all_features",
+      "original_summary_lines": [
+        "    Starting 2781 tests across 20 binaries (46 tests skipped)",
+        "     Summary [ 360.394s] 2781 tests run: 2781 passed, 46 skipped"
+      ],
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--no-default-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "duration_seconds": 1254.93,
+      "exit_code": 0,
+      "log": "test_no_default_features.log",
+      "log_bytes": 414271,
+      "log_sha256": "cf35fb1c96d123913c4b2cc0db63402da58dc5c941d9fc695b717302a5ebdee2",
+      "name": "test_no_default_features",
+      "original_summary_lines": [
+        "    Starting 2736 tests across 19 binaries (34 tests skipped)",
+        "     Summary [ 366.911s] 2736 tests run: 2736 passed, 34 skipped"
+      ],
+      "outcome": "pass"
+    }
+  ],
+  "current_command": "test_no_default_features",
+  "debug_profile_overrides_present": false,
+  "elapsed_seconds": 2554.488297128002,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-full-target-40ae-38b4",
+    "CARGO_TERM_COLOR": "never",
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "RUSTUP_TOOLCHAIN": "1.95.0",
+    "TMPDIR": "/home/qian-qi/r38b4"
+  },
+  "predecessor": {
+    "all_features": {
+      "failed": 14,
+      "passed": 2767,
+      "run": 2781,
+      "skipped": 46
+    },
+    "job": "1a26f435737-10ced-13669",
+    "no_default_features": "NOT_RUN",
+    "report_sha256": "da9c3f11e6db628b7f9955068a2c32d0bb7d002b204f4b91e2288f1a3b9cb73d",
+    "source": "40ae83582389a2879a5c0d8299819a2046021a4e",
+    "status": "HOLD"
+  },
+  "preparation_fix": {
+    "available_bytes": 273555169280,
+    "base": "/home/qian-qi/r38b4",
+    "base_bytes": 19,
+    "bound_socket_bytes": 103,
+    "changed_path": "src/mcp/rea_evidence_file_tests.rs",
+    "mode": "0o700",
+    "new_file_sha256": "567d842149d927739762d0d60a914457129126feb0d2fa7242d9b45f465a10c2",
+    "original_corpus_bytes": 8392715,
+    "original_corpus_sha256": "49125845856c7d0a224a474da0e6b4492d8c4ccc0bef3b7750e02feca2494dbe",
+    "probe_cleanup_confirmed": true,
+    "same_filesystem_as_task": true,
+    "schema": "hepta.audit.short-owned-test-temp-preflight.v1",
+    "socket_bound": true,
+    "source_base": "40ae83582389a2879a5c0d8299819a2046021a4e",
+    "status": "PASS",
+    "uid": 1000
+  },
+  "resources_before": {
+    "available_disk_bytes": 273520193536,
+    "cargo_jobs": 1,
+    "memory_bytes": {
+      "MemAvailable": 19517571072,
+      "MemTotal": 131738951680,
+      "SwapFree": 94208,
+      "SwapTotal": 8589930496
+    },
+    "requested_cpu_quota_percent": 400,
+    "requested_memory_max_bytes": 8589934592
+  },
+  "runner": {
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin/cargo-nextest",
+    "sha256": "e5a7a990c08c34dec5184f30fc3cbc21860f0a0dc89d0aa09efd19b53e910aa8",
+    "version": "0.9.137"
+  },
+  "schema": "hepta.audit.runtime-original-rust-test-commands.v1",
+  "scope": {
+    "full_CI_qualified": false,
+    "local_actual_commands": true,
+    "normal_debug_profiles_retained": true,
+    "production_authority": false,
+    "prospective_merge_qualified": false,
+    "retry_count": 0,
+    "test_threads": 1
+  },
+  "source_after": {
+    "files": 5365,
+    "sha256": "c65c81cea09c40219892b5cd5f0e92585c1605779aa0360d8d5413d3dfbfbce5",
+    "unchanged": true
+  },
+  "source_before": {
+    "files": 5365,
+    "object_format": "sha1",
+    "sha256": "c65c81cea09c40219892b5cd5f0e92585c1605779aa0360d8d5413d3dfbfbce5"
+  },
+  "source_commit": "119f8f8ee173f1142f689e028a717f79f25ab121",
+  "source_guard_sha256": "c2d932a528a7dd8c79a825be5aa94b7ea358cda38680a563b9d18a503cc8fa4f",
+  "source_tree": "38effbc7aad12a68dc3f91df46e3b6e08ff20cab",
+  "status": "LOCAL_ORIGINAL_RUST_TESTS_PASS_NOT_FULL_CI",
+  "supervisor_budget_seconds": 9000,
+  "versions": [
+    {
+      "command": [
+        "rustc",
+        "--version"
+      ],
+      "duration_seconds": 0.077,
+      "exit_code": 0,
+      "log": "rustc-version.log",
+      "log_bytes": 36,
+      "log_sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148",
+      "name": "rustc",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "--version"
+      ],
+      "duration_seconds": 0.051,
+      "exit_code": 0,
+      "log": "cargo-version.log",
+      "log_bytes": 36,
+      "log_sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5",
+      "name": "cargo",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "nextest",
+        "--version"
+      ],
+      "duration_seconds": 0.025,
+      "exit_code": 0,
+      "log": "nextest-version.log",
+      "log_bytes": 171,
+      "log_sha256": "f9bbf8f98ffb4c662e103de86c7afbec7f846fb9eb4b8cb7e5d5e9c05a06ee8e",
+      "name": "nextest",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "rg",
+        "--version"
+      ],
+      "duration_seconds": 0.026,
+      "exit_code": 0,
+      "log": "ripgrep-version.log",
+      "log_bytes": 143,
+      "log_sha256": "2f910a4a75f3996e64897acb6fa8af5c0d5ed311339743746d30c8f7c8f82fb8",
+      "name": "ripgrep",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import jsonschema; print(jsonschema.__version__)"
+      ],
+      "duration_seconds": 0.101,
+      "exit_code": 0,
+      "log": "python-jsonschema-version.log",
+      "log_bytes": 194,
+      "log_sha256": "660851d21bb5255558f453573ce84759e4b1a42c6a55e2270023fb16144f8a9a",
+      "name": "python-jsonschema",
+      "outcome": "pass"
+    }
+  ],
+  "worktree": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-tempfix-38b4"
+}

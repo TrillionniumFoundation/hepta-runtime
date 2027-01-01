@@ -1,0 +1,225 @@
+{
+  "schema": "hepta.audit.runtime-test-tempfix-independent-review.v1",
+  "status": "GO_NO_STATIC_BLOCKER_FOUND",
+  "scope": "Read-only source and existing-observation review; no Rust compilation, native or qualification test was run by this reviewer.",
+  "source_parent": "40ae83582389a2879a5c0d8299819a2046021a4e",
+  "reviewed_worktree": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-tempfix-38b4",
+  "reviewed_paths": [
+    "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+    "src/mcp/rea_evidence_file_tests.rs"
+  ],
+  "patch": {
+    "bytes": 978,
+    "sha256": "15d9936d0675167fc163ca351f2828f2d2615647cf8543a746904f0c26bddc60"
+  },
+  "rust_file": {
+    "path": "src/mcp/rea_evidence_file_tests.rs",
+    "sha256": "567d842149d927739762d0d60a914457129126feb0d2fa7242d9b45f465a10c2",
+    "all_bytes_outside_temporary_helper_equal_parent": true,
+    "test_functions_before": 23,
+    "test_functions_after": 23
+  },
+  "corpus": {
+    "reference_path": "tests/fixtures/rea_evidence_file/reference-r2.json",
+    "reference_sha256": "6dc5bd82db299b79d8c99f877dc0136b578fcf1c55d97a2ff9b24d42cf4c56a8",
+    "reference_all_bytes_equal_parent": true,
+    "cases": 19,
+    "original_outcome_counts": {
+      "exact": 15,
+      "representation_boundaries": 4
+    },
+    "large_input_bytes": 8392715,
+    "large_input_sha256": "49125845856c7d0a224a474da0e6b4492d8c4ccc0bef3b7750e02feca2494dbe",
+    "large_input_reconstructed_from_original_fixture_generator_in_memory": true,
+    "case_bodies_and_assertions_unchanged": true
+  },
+  "socket_bound": {
+    "selected_temp_base_encoded_bytes_max": 64,
+    "prefix": "rea-json-",
+    "prefix_bytes": 9,
+    "random_characters": 6,
+    "random_source": "Cargo.lock pins tempfile 3.27.0; installed crate src/lib.rs:195 NUM_RAND_CHARS=6, :230 Builder default uses it.",
+    "socket_filename": "socket.json",
+    "socket_filename_bytes": 11,
+    "separators": 2,
+    "max_path_bytes": 92,
+    "max_with_terminating_nul": 93,
+    "linux_sun_path_bytes": 108,
+    "within_linux_limit": true,
+    "source": "Only UnixListener::bind pathname in this helper's consumer is the socket case at src/mcp/rea_evidence_file_tests.rs:149.",
+    "long_base_policy": "More than 64 encoded bytes falls back to the prior /tmp root; an unavailable/quota-limited root still fails rather than skipping a case.",
+    "short_base_observation": {
+      "available_bytes": 273555169280,
+      "base": "/home/qian-qi/r38b4",
+      "base_bytes": 19,
+      "bound_socket_bytes": 103,
+      "changed_path": "src/mcp/rea_evidence_file_tests.rs",
+      "mode": "0o700",
+      "new_file_sha256": "567d842149d927739762d0d60a914457129126feb0d2fa7242d9b45f465a10c2",
+      "original_corpus_bytes": 8392715,
+      "original_corpus_sha256": "49125845856c7d0a224a474da0e6b4492d8c4ccc0bef3b7750e02feca2494dbe",
+      "probe_cleanup_confirmed": true,
+      "same_filesystem_as_task": true,
+      "schema": "hepta.audit.short-owned-test-temp-preflight.v1",
+      "socket_bound": true,
+      "source_base": "40ae83582389a2879a5c0d8299819a2046021a4e",
+      "status": "PASS",
+      "uid": 1000
+    }
+  },
+  "platforms": {
+    "module_gate": "src/mcp/rea_evidence_file.rs:1281 #[cfg(all(test, target_os = \"linux\"))]",
+    "windows_or_other_os_compiles_changed_helper": false,
+    "new_os_specific_imports": false,
+    "rust_version": "1.95",
+    "non_linux_build_or_execution_claimed": false
+  },
+  "other_tests_and_configuration": {
+    "all_other_Rust_test_files_unchanged": true,
+    "original_13_socket_failure_tests_unchanged": true,
+    "Cargo_lock_toml_and_workflows_unchanged": true,
+    "ssh_control_path_guard": "src/mcp/runtime/ssh_observation_pool.rs:42 CONTROL_SOCKET_PATH_BYTES = 108 - 17 - 1; unchanged",
+    "remaining_full_matrix_must_observe_its_own_terminal": true
+  },
+  "ledger": {
+    "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+    "sha256": "934ca8f882018d627cf66e0791d0c2556dec8a7aab5f40f53ff99ad4a73a72f6",
+    "changed_leaves": [
+      {
+        "path": "/runtime/source_files/190/bytes",
+        "before": 38056,
+        "after": 38279
+      },
+      {
+        "path": "/runtime/source_files/190/sha256",
+        "before": "5b769db0f4cc3701fd38dcc03d6ac35c06236286309363e2678b9a2ef5e76a4c",
+        "after": "567d842149d927739762d0d60a914457129126feb0d2fa7242d9b45f465a10c2"
+      },
+      {
+        "path": "/runtime/source_manifest_sha256",
+        "before": "ae7b38518e01fe9f4dbe93feb9ea37803eee9ca7c8de3ed49bfb72703fb8c109",
+        "after": "cb93f93349da852b8f05be578d02104363b78888ebbead7ed676965ad070165c"
+      }
+    ],
+    "only_test_bytes_test_hash_and_runtime_source_manifest_changed": true,
+    "qualification_summary_gates_and_tools_unchanged": true
+  },
+  "observed_original_preflight_terminal": {
+    "at_unix_ms": 1797165412185,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a26f67e043-10ced-138f0",
+    "launch_nonce": "8a54f6e1c2da50831fc9cd97e0f444ca",
+    "log_bytes": {
+      "stderr": {
+        "seen": 43,
+        "stored": 43
+      },
+      "stdout": {
+        "seen": 3543,
+        "stored": 3543
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "readonly_review_jobs": [
+    {
+      "at_unix_ms": 1797165890129,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a26f6f32f9-10ced-13952",
+      "launch_nonce": "f997a85815c6127e6e45fea089b95caa",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 6565,
+          "stored": 6565
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    {
+      "at_unix_ms": 1797165937693,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a26f6feba8-10ced-1395c",
+      "launch_nonce": "212a01a6eac9f513dc0f4798a90af028",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 6466,
+          "stored": 6466
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    }
+  ],
+  "limitations": [
+    "This is source review and confirmation of the existing preflight, not successful full Runtime qualification.",
+    "All original full-matrix failures remain preserved and are not overwritten by this review.",
+    "No existing or new native/Runtime qualification is transferred to a different source identity."
+  ]
+}
