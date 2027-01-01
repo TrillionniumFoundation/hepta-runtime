@@ -29,7 +29,7 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'c128d21f1578999c4632bda917234cb09630d2281c044a093af8e5f58df73bf6',
+    'current_consumer_admission.py': '2b80967736cf8f33433e36754840382d1b317d1a8fd09bdb9801475e8c948591',
     'run_current_consumer.py': 'a95d2ab00c24c91778c3329732405c6b42ebb6cec46c0f02f4baf0e73d0ec81c',
     'run_current_source_slot_bridge.py': 'd6e9f66e3bba5c142b2e3067b5d8292d8bed23a79cd5bbac3a53c71da14d9e6f',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
@@ -622,6 +622,8 @@ def compiler_type(base):
             driver = self.driver_root / 'current_consumer_admission.py'
             self.admission = execute_captured('_hia_current_g3_consumer_admission', driver,
                 self.adapters['service_current_g3/current_consumer_admission.py'].raw)
+            self._product_byte_witnesses = self._product_byte_witnesses_bound = \
+                self.admission.CompleteSourceByteWitnesses()
             self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))
             if FRESH_PROFILE_FIELD in self.profile:
                 from experiments.hia_compiler_modules_v5_workspace import owner_selection as profile_selection
@@ -685,7 +687,7 @@ def compiler_type(base):
             self.run_consumer(packer_source, 'service_packer', 2, self.packer)
             self.packer_sha = self.record(self.packer / 'report.json')['sha256']
             packer, abi, retained = self.admission.admit_consumer(self.context, self.packer, self.packer_sha)
-            packer_tree = self.admission.EvidenceTree(self.packer, self.context.selection)
+            packer_tree = self.product_tree(self.packer)
             for item in retained:
                 item.recheck()
             self.products.append(packer_tree)
@@ -702,6 +704,12 @@ def compiler_type(base):
                 compiler_custody_sha256=self.custody.pin['sha256'], mode=MODE)
             self._recheck()
             self.start_read_workers(read_workers)
+
+        def product_tree(self, folder):
+            require(self._product_byte_witnesses is self._product_byte_witnesses_bound,
+                    'product byte witness construction binding changed')
+            return self.admission.ProductEvidenceTree(folder, self.context.selection,
+                self._product_byte_witnesses, base.source_byte_witness, base.source_byte_match)
 
         def start_read_workers(self, workers):
             """Select complete reads before replay; a failed pool never falls back.
@@ -947,7 +955,7 @@ def compiler_type(base):
             base.write_json(folder / 'build.json', {'compiler_dependency': self.identity,
                 'route': plan, 'producer_receipts': receipts, 'target_executed': False, 'whole_runtime_replaced': False})
             base.write_json(folder / 'manifest.json', manifest)
-            self.products.append(self.admission.EvidenceTree(folder, self.context.selection))
+            self.products.append(self.product_tree(folder))
             # Capture the final digest/identity tree before releasing original
             # admission captures, so a new tree cannot legitimize a drift.
             for item in captures:

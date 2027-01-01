@@ -476,6 +476,51 @@ class CompleteSourceByteWitnesses:
             self._used_bound = self.used
 
 
+class ProductEvidenceTree(EvidenceTree):
+    """Keep original product inventory/reads; reuse only issued full-byte digests."""
+
+    def __init__(self, root, selection, witnesses, factory, matcher):
+        require(type(witnesses) is CompleteSourceByteWitnesses
+                and type(factory) is type(digest) and type(matcher) is type(digest),
+                "actual bounded product byte witnesses required")
+        self._product_witnesses, self._product_factory, self._product_matcher = witnesses, factory, matcher
+        self._product_bound = (witnesses, factory, factory.__code__, matcher, matcher.__code__)
+        super().__init__(root, selection)
+
+    def recheck(self):
+        paths = self._paths()
+        require({path.relative_to(self.root).as_posix() for path in paths} == set(self.files),
+                "admitted generation evidence file inventory changed")
+        pending, pending_bytes = [], 0
+        for path in paths:
+            name = path.relative_to(self.root).as_posix()
+            identity, size, expected = self.files[name]
+            item = self.selection.capture_file(path, size)
+            reason = "original generation file bytes or custody changed: " + str(path)
+            # Preserve the original row order: capture and physical refusal
+            # happen before inspecting that row's optional issued byte witness.
+            require(item.identity == identity and len(item.raw) == size, reason)
+            cache, factory, factory_code, matcher, matcher_code = self._product_bound
+            require(self._product_witnesses is cache and self._product_factory is factory
+                    and self._product_matcher is matcher and factory.__code__ is factory_code
+                    and matcher.__code__ is matcher_code
+                    and factory.__globals__.get("source_byte_witness") is factory
+                    and matcher.__globals__.get("source_byte_match") is matcher,
+                    "product byte witness reader binding changed")
+            key = (str(self.root), name, identity, size, expected)
+            witness = cache.get(key)
+            digests = matcher(witness, item.raw) if witness is not None else None
+            require((digests[1] if digests is not None else digest(item.raw)) == expected, reason)
+            # Stage at most the remaining shared allowance. No failed read,
+            # physical check, or digest comparison publishes a partial snapshot.
+            if (witness is None and len(cache.items) + len(pending) < 32768
+                    and len(item.raw) <= (256 << 20) - cache.used - pending_bytes):
+                pending.append((key, item.raw))
+                pending_bytes += len(item.raw)
+        for key, raw in pending:
+            cache.retain(key, raw, factory)
+
+
 _READ_SOURCE_WITNESSES = None
 _READ_RUNTIME_WITNESSES = None
 _READ_WITNESS_OWNER = None
