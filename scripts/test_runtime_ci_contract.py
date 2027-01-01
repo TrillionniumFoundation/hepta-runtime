@@ -101,6 +101,42 @@ class RuntimeCiContractTests(unittest.TestCase):
                     command = f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v"
                     self.assertEqual(source.count(command), 1)
 
+    def test_rea_mapping_keeps_original_capture_and_checks_committed_current_pair(self):
+        for lane, source in self.lanes.items():
+            with self.subTest(lane=lane):
+                match = re.search(
+                    r"      - name: Frozen REA local mapping checks\n        run: \|\n"
+                    r"(.*?)(?=\n      - name:|\Z)",
+                    source, re.DOTALL,
+                )
+                self.assertIsNotNone(match, "original frozen REA gate must remain")
+                block = match.group(1)
+                required = (
+                    "/usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v",
+                    "/usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py",
+                    "/usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py",
+                    "/usr/bin/python3 -B tests/rea_local_source_projection_tests.py -v",
+                )
+                positions = []
+                for command in required:
+                    self.assertEqual(block.count(command), 1)
+                    positions.append(block.index(command))
+                projection = "/usr/bin/python3 -B scripts/refresh_rea_local_source_projection.py"
+                self.assertEqual(block.count(projection), 2)
+                self.assertEqual(positions, sorted(positions))
+                self.assertLess(positions[-1], block.index(projection))
+                self.assertNotIn("--write", block, "CI must reject stale committed outputs")
+                self.assertIn('("historical", original + "LEDGER.json", (), 2)', block)
+                self.assertIn('("current", current, (), 0)', block)
+                self.assertIn('("strict", current, ("--require-parity",), 3)', block)
+                self.assertIn("REA_6_8_0_CURRENT_SOURCE_LEDGER.json", block)
+                self.assertIn('result.returncode != expected', block)
+                self.assertIn('"qualified_tools": 0', block)
+                self.assertIn('"parity_gate": "OPEN"', block)
+                self.assertIn('"raw_reference_authenticity": "NOT_REVERIFIED"', block)
+                self.assertLess(block.index(projection), block.index("subprocess.run("))
+                self.assertLess(block.index("subprocess.run("), block.rindex(projection))
+
     def test_local_runner_keeps_both_feature_modes_and_zero_retries(self):
         commands = [command for _name, command in CHECKS]
         for feature in ("--all-features", "--no-default-features"):

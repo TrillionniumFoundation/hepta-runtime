@@ -1,0 +1,43 @@
+{
+  "acceptance": "No correctness or scope regression. Report neutral/slower results too. Do not extrapolate helper timings to the cancelled CI route.",
+  "build_profile": "dev, opt-level 1, debug-assertions and overflow-checks enabled",
+  "case_order": "Frozen corpus order: original 822 input/output pairs, then declared synthetic cases.",
+  "cases_per_iteration": 1908,
+  "compiler": "Rust 1.95.0",
+  "fixed_pairs": 8,
+  "iterations_per_batch": 10,
+  "pair_order": [
+    "AB",
+    "BA",
+    "AB",
+    "BA",
+    "AB",
+    "BA",
+    "AB",
+    "BA"
+  ],
+  "preconditions": [
+    "Equal outcomes and complete error chains for every corpus case on current and all admitted retained views",
+    "Immutable schema bytes and Arc identities unchanged",
+    "Shared tests pass under both variants",
+    "Current and C703 builds have separate original records"
+  ],
+  "profiles": [
+    "default",
+    "c703-native-v1"
+  ],
+  "record_all_batches": true,
+  "retry_or_trim_outliers": false,
+  "same_process_and_same_inputs": true,
+  "schema": "hepta.audit.schema-borrow-predeclared-microbenchmark.v1",
+  "scope": "Pure in-process schema validation, not an end-to-end MCP or Worker benchmark.",
+  "source_commit": "ee6104c5008e589a57405c9857360b9ac10e8391",
+  "status": "PREDECLARED_NOT_EXECUTED",
+  "timing_fields": [
+    "monotonic_wall_ns",
+    "process_cpu_ns"
+  ],
+  "variant_A": "unmodified validator with root deep clone",
+  "variant_B": "candidate borrowing immutable root objects",
+  "warmup_complete_corpus_passes_per_variant": 1
+}

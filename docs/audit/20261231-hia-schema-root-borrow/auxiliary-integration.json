@@ -1,0 +1,72 @@
+{
+  "baseline_commit": "ee6104c5008e589a57405c9857360b9ac10e8391",
+  "baseline_tree": "147d6be92052948985a1f43d8ab2769365de2167",
+  "candidate_patch_sha256": "11a08ea097dd3a3622026962c1b52cbf10c935e80255b270520f132ab228a23d",
+  "candidate_production_sha256": "c17e63b8ec852589b87534c92570db5ab3f563ee4dd2d074c34fb5a2fb829e63",
+  "candidate_test_sha256": "02a3ada9e77d4956e9be88ef5528306e7908b5cac5aae0961dc54ee30ce4d7f4",
+  "next_qualification": {
+    "new_commit_or_run_observed": false,
+    "original_limits_or_workflow_modified": false,
+    "route": "Existing repository CI on a new exact candidate commit, separate from this auxiliary run"
+  },
+  "observed_configurations": [
+    {
+      "configuration": "default-all-features",
+      "evidence": "Original runner stdout prefix; per-test raw files remain remote and are not independently copied yet.",
+      "reported_failed_or_skipped": 0,
+      "reported_passed": 54
+    },
+    {
+      "configuration": "default-no-default-features",
+      "last_observed_stage": "build",
+      "terminal": "UNKNOWN"
+    },
+    {
+      "configuration": "c703-all-features",
+      "last_observed_stage": "NOT_OBSERVED",
+      "terminal": "UNKNOWN"
+    }
+  ],
+  "read_recovery": {
+    "failure_cause": "UNDETERMINED",
+    "latest_read_call": "MCP request timed out",
+    "latest_status_call": "MCP request timed out",
+    "original_compile_job_restarted": false,
+    "read_only_probe_launch_outcome": "UNKNOWN_AFTER_TOOL_TIMEOUT",
+    "read_only_probe_replayed": false,
+    "result_file_read": "MCP Internal error; no bytes or version returned"
+  },
+  "runner_sha256": "81e464544239bcc02208f19fa7cf2d467772744d97558e719a3513df4a89ebea",
+  "schema": "hepta.audit.runtime-schema-borrow-integration-observation.v1",
+  "scope": {
+    "compiled_target": "Complete Runtime candidate's library unit-test target",
+    "compiler": "Rust 1.95.0",
+    "each_selected_test_in_own_process": true,
+    "full_runtime_suite": false,
+    "hia_worker_or_mcp_qualification": false,
+    "last_authoritative_owner_state": "running",
+    "observed_available_nextest": "0.9.151 (not used)",
+    "original_pinned_nextest_ci_gate": false,
+    "required_original_ci_nextest": "0.9.137",
+    "source_after_observed": false,
+    "test_prefix": "mcp::hia_contract::",
+    "whole_owner_terminal": "UNKNOWN"
+  },
+  "status": "PARTIALLY_OBSERVED_AUXILIARY_INTEGRATION",
+  "stdout_prefix": {
+    "assembled_only_from_exact_original_byte_pages": true,
+    "bytes": 207,
+    "complete_terminal_log": false,
+    "ranges": [
+      [
+        0,
+        60
+      ],
+      [
+        60,
+        207
+      ]
+    ],
+    "sha256": "8c7aec74acad1f4805ddb5132a51fc9318d20733564c0947196fa249a11109ed"
+  }
+}
