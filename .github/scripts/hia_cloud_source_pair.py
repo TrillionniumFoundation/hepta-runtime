@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
 BASE = 'c03b732a53d848624c876f683880f835b10931d2'
-SEED_PARENT = 'c03b732a53d848624c876f683880f835b10931d2'
+SEED_PARENT = 'e41497dca8d07573c36e2175826022af970ffd89'
 CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
 CORE_TREE = '33398686d46206fbc5cc370a81c83d6d8c8acfc0'
 OLD_CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
