@@ -1,0 +1,26 @@
+# Pocket scorer3：实际 768 字 A 因子与原生事务 owner
+
+状态：**源码独审通过，实际输入与环境已绑定；本组件的新 native/lease 执行尚未完成。** 生产采用与下单为 0。
+
+本目录把原页核、SQLite/CAS 与逆向恢复连接到实际 Pocket adapter 的 `model.scorer.3.A`，不改变原 kernel/opcode/SQL schema。两份候选是已完成 r5 对照的 DIRECT 与 BP 文件，不新增拟合、标签、搜索或 forward。
+
+## 已完成
+
+- [原源冻结](source/SOURCE_FREEZE.json)：25 个源文件加冻结清单；[独立源审](source_review/INDEPENDENT_SOURCE_REVIEW.v2.json)通过。stage 首先将调用者参数复制到规范 JSON，避免验证和执行读取不同的可变对象。
+- [实际绑定](actual_binding/ACTUAL_INPUT_ENVIRONMENT_BINDING.json)：ROG metadata 作业 `1a2d02d5e6d-17916-a6b` exit 0、完整 durable。核对 758 个原 portable manifest 成员；manifest 自身使完整输入数为 759。另核对 92 个原运行环境文件，共 509,530,546 B。
+- 当前 child 容器为 9,988 B。A 的原字范围为 [6912,9984)，形状 1×768、F32；其余五组 factor（包含 B） 在两份保存候选中均与 child 原字一致。九项原范数所需张量以 11 个原始 F32 分片提供，总计 2,384,908 B。
+- 首次 metadata 作业错误地要求 manifest 内含 759 项，实际为 758 项加 manifest 本身。该失败保留于 [v1 记录](actual_binding/PREVIOUS_METADATA_FAILURE.v1.json)，没有将部分写入称为零工作。
+
+## 两个锚及执行范围
+
+当前 child A 的原字用于 CAS、stage 和精确恢复；原 parent 的三层 effective F32 权重及范数用于预算。两者不能互换。[精确反例](source_review/PARENT_EFFECTIVE_ANCHOR_COUNTEREXAMPLE_ZH.md)证明，反复以 child 为预算锚会使累积越界获得错误准入；这不是对真实 checkpoint 已发生该错误的断言。
+
+预算接收端仍调用原 PyTorch `full_effective` 与 `norm_report`，保留每层 0.005、全局 0.0025 的父锚限制及原运算顺序。这里只连接原生 A 字节，范数数学尚未原生化。
+
+首个实际单元计划对两份保存候选分别运行 2 次原页调用与 3 次 transition，共 10 次 native 调用；另做 2 次原有效权重范数检查。只准许工程拒绝并恢复完整原容器，不提供接受或生产采用能力。它验证隔离工件事务与原预算接收端，不对运行中的生产 tensor 下补丁，也不测模型收益。
+
+## 正在闭合
+
+原资格的 lease 已释放，旧 UNKNOWN 身份也不能用作新执行依据。正式 `LeasedBackend` 需要新的真实 service/store/lease 身份；目前没有完成这个新生命周期。正在准备明确的隔离研究 SDK 实例，绑定正常 direct backend、真实编译器和独立状态目录。该计划不更改 installed/global profile；新 build/encoding/adoption 与必要的固定 subject 资格调用会单独计数，不能混入上述 10 次事务。
+
+并发/崩溃恢复、真实 consumer 采用、完整 Agent planner 和新数据收益不由本次 source/metadata 成功推出。完整成员身份见 [清单](ARTIFACT_MANIFEST.json)。

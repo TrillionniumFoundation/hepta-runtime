@@ -11,3 +11,8 @@
 C=1 Core 直接生成 x86-64 机器码并链接为149216字节ELF；编译宿主与监督器使用Python。整个Agent planner、MCP owner和真实训练模型尚未由此成为HIA自举实现。
 
 完整C=1归档保留源版本、启动失败、实际构建、首次原生调用、外层终态和独审。旧UNKNOWN及失败不由新成功覆盖。历史admission/actual_once用于审计；新机器复现须建立独立环境和执行身份。该组件没有证明真实checkpoint或NDU收益提升。
+
+
+## 实际 Pocket 因子 owner 的新接线
+
+[768 字 scorer3 A owner](pocket_scorer3_factor_owner_v2/README_ZH.md)已完成 25 源独审和实际 child/两份候选/原 parent effective 范数锚绑定。758 个 portable 成员加 manifest、92 个原运行环境文件已核对。源码保留原页核、SQLite/CAS、精确逆向及负向恢复策略；当前 child 事务锚与原 parent 预算锚分离。新正式 service/lease 和 10 次原生事务仍在准备，没有把 source/metadata 成功记为实际 native 执行或收益改善。
