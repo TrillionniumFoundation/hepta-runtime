@@ -1,0 +1,89 @@
+name: S4 selected terminal Rust candidate
+
+on:
+  push:
+    branches: ['audit/hia-runtime-selected-terminal-rust-a79e-r1']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: runtime-selected-terminal-rust-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rust-candidate:
+    name: Actual fmt, locked two-feature compilation and original owner controls
+    runs-on: ubuntu-24.04
+    # Same whole-job limit as S4's original ci.yml; no release budget is enlarged.
+    timeout-minutes: 150
+    steps:
+      - name: Checkout the exact dedicated carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: Admit every complete carrier file before executing its observer
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/python3 -I -B - <<'PY'
+          import ast, hashlib, json, os, stat
+          from pathlib import Path
+          bundle = Path(os.environ["GITHUB_WORKSPACE"]) / "ci/hia_selected_terminal_rust_a79e_r1"
+          manifest_path = bundle / "MANIFEST.json"
+          state = manifest_path.lstat()
+          assert stat.S_ISREG(state.st_mode) and state.st_nlink == 1 and not state.st_mode & 0o022
+          raw = manifest_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "0decd096462ef9797edfda75c3059db9cb4e30a25636320f1aaf7aea07f26fff"
+          manifest = json.loads(raw)
+          assert manifest["schema"] == "hepta.runtime.selected-terminal-rust-observation.v1.carrier"
+          assert manifest["directory"] == "ci/hia_selected_terminal_rust_a79e_r1"
+          assert set(path.name for path in bundle.iterdir()) == set(manifest["files"]) | {"MANIFEST.json"}
+          for name, expected in sorted(manifest["files"].items()):
+              assert "/" not in name and name not in (".", "..", "")
+              path = bundle / name
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not before.st_mode & 0o022
+              assert expected["mode"] == "100644" and not before.st_mode & 0o111
+              body = path.read_bytes()
+              after = path.lstat()
+              fields = ("st_dev","st_ino","st_mode","st_uid","st_gid","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+              assert all(getattr(before,k) == getattr(after,k) for k in fields)
+              assert len(body) == expected["bytes"]
+              assert hashlib.sha256(body).hexdigest() == expected["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest() == expected["git_blob"]
+              if name.endswith(".py"):
+                  ast.parse(body.decode("utf-8"), filename=str(path))
+          print(json.dumps({"carrier_admission":"PASS","files":len(manifest["files"]),"Rust_executions":0}, sort_keys=True))
+          PY
+
+      - name: Observe the exact S4 candidate and complete natural Rust controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/ci/hia_selected_terminal_rust_a79e_r1/RUN.py" \
+            --bundle "$GITHUB_WORKSPACE/ci/hia_selected_terminal_rust_a79e_r1" \
+            --carrier "$GITHUB_WORKSPACE" \
+            --work "$RUNNER_TEMP/hia-selected-terminal-rust-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --expected-carrier "$GITHUB_SHA"
+
+      - name: Retain complete command streams, formatted source and original results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-selected-terminal-rust-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-selected-terminal-rust-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+          compression-level: 6
