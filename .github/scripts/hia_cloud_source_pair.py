@@ -8,11 +8,11 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "a568484798b8236f026b3cb557c928326d7aef75"
-SEED_PARENT = "a568484798b8236f026b3cb557c928326d7aef75"
-CORE = "b9319740f37d115735655490a5f3a89a5132cd19"
-CORE_TREE = "a12e52ce85da0ad483b8fc8b68351335323bb7b7"
-OLD_CORE = "0605017aae16820ec4dbb1a948b3d87914a5bd5f"
+BASE = '3befa882ddebc073920c183618e24e3dcc415e97'
+SEED_PARENT = '3befa882ddebc073920c183618e24e3dcc415e97'
+CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
+CORE_TREE = 'dbfe82ff7ffb87d2704f807741636a75695217ee'
+OLD_CORE = 'b9319740f37d115735655490a5f3a89a5132cd19'
 BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
@@ -113,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {'bytes': 44541, 'sha256': '39024983f12885ecdb569047659c6555c3e84b25844256c136e71a1022718232'}
-ARM_EXPORTER_PIN = {'bytes': 114422, 'sha256': '84679ee86355d1d0706c9eede3f8be49dfc5b7d42c741900fd907222c42f1a2e'}
+ARM_QUALIFICATION_PIN = {'bytes': 51976, 'sha256': '361fa364690fc82354a2160f1a12eef2f618346b822843ac1f07778a6335488d'}
+ARM_EXPORTER_PIN = {'bytes': 116664, 'sha256': 'ee6370cfa82c8394b62bf7a620c6fb2ed946d94722b2155c2fd78575b1bed384'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
@@ -808,8 +808,8 @@ def main():
     if args.child:
         require(args.deadline_ns is not None,"actual owner deadline required")
         root,core,output=(Path(v).resolve(strict=True) for v in (args.runtime,args.core,args.output_parent))
-        {"generate": child_refresh_same_core, "controls": child_controls,
+        {"generate": child_generate, "controls": child_controls,
          "source-controls": child_source_controls}[args.child](root, core, output, args.deadline_ns/1e9)
         return 0
-    return outer_refresh_same_core(args)
+    return outer(args)
 if __name__=="__main__": raise SystemExit(main())

@@ -6,9 +6,18 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import local_qualification as qualification
-spec = importlib.util.spec_from_file_location("cloud_pair", ROOT / ".github/scripts/hia_cloud_source_pair.py")
-driver = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(driver)
+# Run the original seven controls against their complete retained driver.
+# The successor source projection has a separate current-source control below.
+spec = importlib.util.spec_from_file_location("cloud_pair_current", ROOT / ".github/scripts/hia_cloud_source_pair.py")
+current_driver = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(current_driver)
+HISTORICAL_DRIVER_BLOB = "b424929c1b3064c1813dd1ec1193807a76a15d97"
+historical_raw = current_driver.git(ROOT, "cat-file", "blob", HISTORICAL_DRIVER_BLOB)
+assert len(historical_raw) == 54438
+assert current_driver.pin(historical_raw)["sha256"] == "88865fe02507d765b66f1e8076f9edef758b5ce5eb2261bd5349ad644820a1cf"
+assert current_driver.blob(historical_raw) == HISTORICAL_DRIVER_BLOB
+driver = type(sys)("cloud_pair_retained_b424929")
+exec(compile(historical_raw, "git:" + HISTORICAL_DRIVER_BLOB, "exec", dont_inherit=True), driver.__dict__)
 BASE = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
 # Complete pre-migration source retained by the full-history generation checkout.
 MIGRATION_EXPORTER_BLOB = "7ac1cf4b0d2a9118ade8cf45f39931422ae0cac6"
@@ -78,6 +87,42 @@ class CloudEnvironmentTests(unittest.TestCase):
             with self.subTest(digest=driver.pin(changed)):
                 with self.assertRaisesRegex(RuntimeError, "full preimage differs"):
                     driver.project_arm_sources(changed)
+
+
+class SuccessorSourceIdentityTests(unittest.TestCase):
+    def test_successor_projection_preserves_the_complete_current_sources(self):
+        import ast
+        raw = current_driver.git(ROOT, "cat-file", "blob", "d57b2634fccb554db35361461cc5d3d35c075cb3")
+        after = current_driver.project_arm_sources(raw)
+        before_tree, after_tree = ast.parse(raw), ast.parse(after)
+        def selection(tree):
+            return next(n for n in tree.body if isinstance(n, ast.Assign)
+                and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+                and n.targets[0].id == "HEPTA_SOURCES")
+        old_node, new_node = selection(before_tree), selection(after_tree)
+        self.assertEqual(ast.literal_eval(new_node.value.args[0]),
+                         ast.literal_eval(old_node.value.args[0]) | {current_driver.CORE})
+        after_tree.body[after_tree.body.index(new_node)] = old_node
+        self.assertEqual(ast.dump(before_tree), ast.dump(after_tree))
+        prefix = b"HEPTA_SOURCES = frozenset({\n"
+        added = prefix + ('    "' + current_driver.CORE + '",\n').encode()
+        self.assertEqual(after.replace(added, prefix, 1), raw)
+        qualifier = current_driver.git(ROOT, "cat-file", "blob", "4522d105cde3c32794a908f43f87ec5825dc7b9a")
+        qualified = current_driver.project_arm_qualification(qualifier, raw, after)
+        old = ("        EXPORTER: " + repr(current_driver.pin(raw)["sha256"]) + ",\n").encode()
+        new = ("        EXPORTER: " + repr(current_driver.pin(after)["sha256"]) + ",\n").encode()
+        self.assertEqual(qualifier.count(old), 1)
+        self.assertEqual(qualified, qualifier.replace(old, new, 1))
+        self.assertEqual(qualified.replace(new, old, 1), qualifier)
+
+    def test_successor_projection_refuses_modified_current_preimages(self):
+        raw = current_driver.git(ROOT, "cat-file", "blob", "d57b2634fccb554db35361461cc5d3d35c075cb3")
+        self.assertIn(current_driver.OLD_CORE.encode(), raw)
+        for changed in (raw + b"\n", raw.replace(current_driver.OLD_CORE.encode(), b"0" * 40, 1),
+                        current_driver.project_arm_sources(raw)):
+            with self.subTest(sha256=current_driver.pin(changed)["sha256"]):
+                with self.assertRaisesRegex(RuntimeError, "full preimage differs"):
+                    current_driver.project_arm_sources(changed)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
