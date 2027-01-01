@@ -1,12 +1,26 @@
 {
   "all_prior_current_production_paths_preserved": true,
+  "counting_semantics": {
+    "retired_path_bytes": "sum of all historical file record byte counts, including repeated historical variants",
+    "retired_path_count": "historical file record count; repeated paths and identical variants across original heads are included",
+    "retired_unique_blob_bytes": "sum of byte counts once per distinct Git blob object",
+    "retired_unique_blob_count": "number of distinct Git blob objects",
+    "retired_unique_path_blob_bytes": "sum of byte counts once per distinct (path, git_blob) pair",
+    "retired_unique_path_blob_count": "number of distinct (path, git_blob) pairs",
+    "retired_unique_path_count": "number of distinct historical path strings"
+  },
   "historical_results_requalified": false,
   "original_failures_preserved": true,
   "prior_current_historical_paths_removed": [
     "docs/audit/evidence/private-terminal-rust-20261214-38b4/README.md"
   ],
-  "retired_path_bytes": 233819073,
-  "retired_path_count": 754,
+  "retired_path_bytes": 247200048,
+  "retired_path_count": 823,
+  "retired_unique_blob_bytes": 241829159,
+  "retired_unique_blob_count": 772,
+  "retired_unique_path_blob_bytes": 246168384,
+  "retired_unique_path_blob_count": 819,
+  "retired_unique_path_count": 792,
   "retirement_batches": [
     {
       "all_prior_current_production_paths_preserved": true,
@@ -6752,8 +6766,1502 @@
       },
       "rust_executed": false,
       "scope": "Three fixed historical branches: original artifact readback profiles, frozen 9979/1419/d3e2 original900 scheduler, and af5cb52 Source8/projection plus 4e49 source-regression workflow. All full method, test, plan, logger and workflow bodies were reviewed; the complete current Runtime source scan has zero references to their exact paths, distinctive modules and head IDs. Unchanged original reader33 and scheduler14 controls passed under the original 60/+3 owner, including real retained-owner lifecycle checks; the full frozen Core input map was parsed and its actual Git tree recomputed under the original 30/+3 owner. Historical artifact downloads, frozen Source8/generation/regressions and full900/native execution were not replayed or requalified. Actual original Git ancestry and the complete input archive retain every historical original. The actively used 99624a66 current original900 scheduler is not retired."
+    },
+    {
+      "files": [
+        {
+          "bytes": 65180,
+          "git_blob": "b255742a5fc6e018202decb47060157cb8a884b5",
+          "head": "1291b1d185508e8efec61aa155993a2c0267d998",
+          "mode": "100644",
+          "path": ".github/scripts/hia_selected_ssa_certificate_soundness_check_a6095.py",
+          "sha256": "81e491be652adcbf428757bdd5307f3c11bf46c654cb8ed63197baf994d20e76"
+        },
+        {
+          "bytes": 19605,
+          "git_blob": "6d55988b8534d13de8afd3dd08a85776cd7493fd",
+          "head": "1291b1d185508e8efec61aa155993a2c0267d998",
+          "mode": "100644",
+          "path": ".github/workflows/hia-selected-ssa-certificate-soundness-a6095.yml",
+          "sha256": "6766aac8f01fb922a67a287828d01c0edac1932e502a8006a2b110318a91397e"
+        },
+        {
+          "bytes": 13307,
+          "git_blob": "9fbd3785e2464ea64c75aa8635d04cfa7a9b4a4e",
+          "head": "1291b1d185508e8efec61aa155993a2c0267d998",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_certificate_soundness_v1/check-plan.json",
+          "sha256": "b74bd7824ef5b545c9a8c2a9a1425908a3fe1c4358a43de1f1d721637127fc6d"
+        },
+        {
+          "bytes": 937917,
+          "git_blob": "1f2588fae7193a8cf7a04144b11416c6cbbd435a",
+          "head": "1291b1d185508e8efec61aa155993a2c0267d998",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_certificate_soundness_v1/hepta-base-map.json",
+          "sha256": "a9f81917260c9b961f354fd2a61ee686f039b2c127dcf6bdf6b69d71ba7c64a3"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "89ca3099f55115928bc598dbd2e0caa32f6efed4",
+          "exact_reviewed_variant_resolutions": [],
+          "incoming_records": 4,
+          "ordinary_merge_returncode": 0,
+          "ordinary_merge_tree_returncode": 0,
+          "parents": [
+            "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+            "1291b1d185508e8efec61aa155993a2c0267d998"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "76be5de3bfd48f86f5772f1fad4715f50d56431d",
+            "sha256": "3255387d42d3349464944e8d344095f10172e1658388a20de9f06b9ae90a3513"
+          },
+          "tree": "c35ef2d8f6999f17b1d44435b4394549139800f1"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 1036009,
+      "retired_path_count": 4,
+      "retirement_parent": "89ca3099f55115928bc598dbd2e0caa32f6efed4",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 20348,
+          "git_blob": "592bd863450dfb0173100faea0cc1b6fbb6e6230",
+          "kind": "ssa",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-ssa-full-review-h29-v1/receipt.json",
+          "sha256": "ff97d2caa8adbf11361bce590346d9832322fed2ccbad45781eacc0645638153",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "SSA historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 58383,
+          "git_blob": "82d1743db529fb5ab317014f9d3283a6a793da4b",
+          "head": "18b95b708ade760f57eff4ead97bef813530969b",
+          "mode": "100644",
+          "path": ".github/scripts/hia_selected_ssa_reflection_a6095.py",
+          "sha256": "18c517d8fab7ab8e73980c4d7e4327e5654e669b678eaba472943de72612abbe"
+        },
+        {
+          "bytes": 18749,
+          "git_blob": "75e5f0238ac9810a7c1caae150dd0c48fb944d00",
+          "head": "18b95b708ade760f57eff4ead97bef813530969b",
+          "mode": "100644",
+          "path": ".github/workflows/hia-selected-ssa-reflection-a6095.yml",
+          "sha256": "babeb8dd553bef20b6863d32f328dc45a0548cfa7bea824e867b7d09f9f9e7fc"
+        },
+        {
+          "bytes": 10501,
+          "git_blob": "b93575972f583ef9e4d7d45c422ad99dd54484b6",
+          "head": "18b95b708ade760f57eff4ead97bef813530969b",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_reflection_v1/check-plan.json",
+          "sha256": "c0365b4636856d33319cc2fb20291cbe549b14bd3caf89d3da59041df29bf0fa"
+        },
+        {
+          "bytes": 937917,
+          "git_blob": "1f2588fae7193a8cf7a04144b11416c6cbbd435a",
+          "head": "18b95b708ade760f57eff4ead97bef813530969b",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_reflection_v1/hepta-base-map.json",
+          "sha256": "a9f81917260c9b961f354fd2a61ee686f039b2c127dcf6bdf6b69d71ba7c64a3"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "d6f45a6e47782cc050abbcee296c079b30595ee6",
+          "exact_reviewed_variant_resolutions": [],
+          "incoming_records": 4,
+          "ordinary_merge_returncode": 0,
+          "ordinary_merge_tree_returncode": 0,
+          "parents": [
+            "42903179a6c44be65c322833313d52d72f5f9ab4",
+            "18b95b708ade760f57eff4ead97bef813530969b"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "df3e93070b2ab27237b2341fbe43330df3b97f21",
+            "sha256": "a3586e6eec5ef9b03fd7b778cf8cf20e61b7199c2553c118b191d9361dcfe67f"
+          },
+          "tree": "7e7b3d79778cb55bd3f770b28ce24a28993c4c70"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 1025550,
+      "retired_path_count": 4,
+      "retirement_parent": "d6f45a6e47782cc050abbcee296c079b30595ee6",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 20348,
+          "git_blob": "592bd863450dfb0173100faea0cc1b6fbb6e6230",
+          "kind": "ssa",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-ssa-full-review-h29-v1/receipt.json",
+          "sha256": "ff97d2caa8adbf11361bce590346d9832322fed2ccbad45781eacc0645638153",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "SSA historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 58252,
+          "git_blob": "4ae1e2f36b8a603793be2d8326b7b93165bf5359",
+          "head": "f07fba875708bd3ce34a3e413c1ec8673be0864e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_selected_ssa_reflection_a6095.py",
+          "sha256": "69a5700d7722f964e7c8a856c393f5732e57d7333c1b99af99c96e0dea1f2c6d"
+        },
+        {
+          "bytes": 18743,
+          "git_blob": "127045488b78f79d9a73b6609957f39dd79f20e7",
+          "head": "f07fba875708bd3ce34a3e413c1ec8673be0864e",
+          "mode": "100644",
+          "path": ".github/workflows/hia-selected-ssa-reflection-a6095.yml",
+          "sha256": "cac69fb56290619f192399a89093b31e8aaf8d1b969538b73bee945591366566"
+        },
+        {
+          "bytes": 10373,
+          "git_blob": "1ccec8e7d81838c46267128ffe98c8d0e47da6c8",
+          "head": "f07fba875708bd3ce34a3e413c1ec8673be0864e",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_reflection_v1/check-plan.json",
+          "sha256": "47c5fbbbd68065323f09e8275723bbb3bec955f87e35901fec3edab0e855c556"
+        },
+        {
+          "bytes": 937917,
+          "git_blob": "1f2588fae7193a8cf7a04144b11416c6cbbd435a",
+          "head": "f07fba875708bd3ce34a3e413c1ec8673be0864e",
+          "mode": "100644",
+          "path": "docs/audit/components/selected_ssa_reflection_v1/hepta-base-map.json",
+          "sha256": "a9f81917260c9b961f354fd2a61ee686f039b2c127dcf6bdf6b69d71ba7c64a3"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "a8a4497c16d313eb6f153e15bc718bbbdfa6eae2",
+          "exact_reviewed_variant_resolutions": [],
+          "incoming_records": 4,
+          "ordinary_merge_returncode": 0,
+          "ordinary_merge_tree_returncode": 0,
+          "parents": [
+            "f05b13ee402134e9bd1d72531ba79b9e36aa7ecd",
+            "f07fba875708bd3ce34a3e413c1ec8673be0864e"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "9fd045f064fc0275686c65be7b9695e006bb6e5c",
+            "sha256": "c9cb06bf1a6846277a73948399828b3de2638d840ed737da186d3539a5bf58c1"
+          },
+          "tree": "9f9ad1fd05dacbde622d86b93a10ee2e4207c6e3"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 1025285,
+      "retired_path_count": 4,
+      "retirement_parent": "a8a4497c16d313eb6f153e15bc718bbbdfa6eae2",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 20348,
+          "git_blob": "592bd863450dfb0173100faea0cc1b6fbb6e6230",
+          "kind": "ssa",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-ssa-full-review-h29-v1/receipt.json",
+          "sha256": "ff97d2caa8adbf11361bce590346d9832322fed2ccbad45781eacc0645638153",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "SSA historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 662614,
+          "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+          "sha256": "7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293"
+        },
+        {
+          "bytes": 14242,
+          "git_blob": "934065848ddac1261ad043a87947880cd8e3ec60",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+          "sha256": "3177d58b24a04207cbbf8fb44e42e2b758560236ce507b20f67bcfa9035c9554"
+        },
+        {
+          "bytes": 27073,
+          "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+          "sha256": "78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c"
+        },
+        {
+          "bytes": 7996,
+          "git_blob": "a588d25c18695cc167c3e2fa0b83d127fb73aced",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+          "sha256": "aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab"
+        },
+        {
+          "bytes": 10473,
+          "git_blob": "4d3c6910e1e7b4f4f82429683596575f53c0d32f",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/prepare_source.py",
+          "sha256": "7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2"
+        },
+        {
+          "bytes": 10343,
+          "git_blob": "cfa9cd07fdf36d8afc4747319aa085765d1cdaf4",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/source_controls.py",
+          "sha256": "8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd"
+        },
+        {
+          "bytes": 31249,
+          "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+          "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+        },
+        {
+          "bytes": 16036,
+          "git_blob": "ea135ffe86d2b8e6d24a395aef16d8203a9a709f",
+          "head": "159c7a3e6d0ab44afe5092281cf9f3cf965725a2",
+          "mode": "100644",
+          "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+          "sha256": "73d9e0b8430666a851c034e5c682ab324f52010a5346f1aac67712e7e83bf864"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "646aad80512f66946237b7815576b8b7d83dd165",
+          "exact_reviewed_variant_resolutions": [
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+              "prior_worktree_body": {
+                "bytes": 662614,
+                "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50",
+                "sha256": "7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 662614,
+                "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50",
+                "sha256": "7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "b267ffc57cc35997c6038b3d3a656790b9b87051",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+              "prior_worktree_body": {
+                "bytes": 14242,
+                "git_blob": "934065848ddac1261ad043a87947880cd8e3ec60",
+                "sha256": "3177d58b24a04207cbbf8fb44e42e2b758560236ce507b20f67bcfa9035c9554"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 14242,
+                "git_blob": "934065848ddac1261ad043a87947880cd8e3ec60",
+                "sha256": "3177d58b24a04207cbbf8fb44e42e2b758560236ce507b20f67bcfa9035c9554"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "c4da6f04d30c7a1fa7934dca25bd4ee8ce6c65cf",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "934065848ddac1261ad043a87947880cd8e3ec60",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+              "prior_worktree_body": {
+                "bytes": 27073,
+                "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096",
+                "sha256": "78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 27073,
+                "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096",
+                "sha256": "78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "980ee8f982e946b0df04526d13831073a040ffec",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+              "prior_worktree_body": {
+                "bytes": 7996,
+                "git_blob": "a588d25c18695cc167c3e2fa0b83d127fb73aced",
+                "sha256": "aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 7996,
+                "git_blob": "a588d25c18695cc167c3e2fa0b83d127fb73aced",
+                "sha256": "aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "9d03ff04a312618c4f8e0248aa0b41314f981624",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "a588d25c18695cc167c3e2fa0b83d127fb73aced",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 31249,
+                "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+                "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+              "prior_worktree_body": {
+                "bytes": 16036,
+                "git_blob": "ea135ffe86d2b8e6d24a395aef16d8203a9a709f",
+                "sha256": "73d9e0b8430666a851c034e5c682ab324f52010a5346f1aac67712e7e83bf864"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 16036,
+                "git_blob": "ea135ffe86d2b8e6d24a395aef16d8203a9a709f",
+                "sha256": "73d9e0b8430666a851c034e5c682ab324f52010a5346f1aac67712e7e83bf864"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "936c83ab3b612dfba9dab48038a5df7356e1022a",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "ea135ffe86d2b8e6d24a395aef16d8203a9a709f",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            }
+          ],
+          "incoming_records": 8,
+          "ordinary_merge_returncode": 1,
+          "ordinary_merge_tree_returncode": 1,
+          "parents": [
+            "175ee485963f8843c34a66f25670f6e423e60458",
+            "159c7a3e6d0ab44afe5092281cf9f3cf965725a2"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "50b2062ae669e49b0ddc936a8b3d860e0a43ca68",
+            "sha256": "f66a5e139bde667170c10be33e5c3cd4df2e477e9cf9a18fbf38cae6018c8e62"
+          },
+          "tree": "3f4489cc754ccfafaa19ece675851207bf3fed24"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 780026,
+      "retired_path_count": 8,
+      "retirement_parent": "646aad80512f66946237b7815576b8b7d83dd165",
+      "review": {
+        "additional_original_ancestor_review": {
+          "bytes": 13848,
+          "execution_requalified": false,
+          "five_original_controls": [
+            {
+              "bytes": 21129,
+              "git_blob": "980ee8f982e946b0df04526d13831073a040ffec",
+              "name": "method.py",
+              "sha256": "061f94b946392d1372583965efc60ba1328f2d2dcca4e0adf5ab86f338c57097"
+            },
+            {
+              "bytes": 13573,
+              "git_blob": "c4da6f04d30c7a1fa7934dca25bd4ee8ce6c65cf",
+              "name": "log_evidence.py",
+              "sha256": "ef75735479639484db2ea15ed54c24eb4a5c90eb2394b80b18e0a538b01a10ed"
+            },
+            {
+              "bytes": 7621,
+              "git_blob": "9d03ff04a312618c4f8e0248aa0b41314f981624",
+              "name": "plan.json",
+              "sha256": "ba5bfa814e625fcf0203ef6bf005a06dfca891b3c8e7a00aaba122f51743d866"
+            },
+            {
+              "bytes": 954930,
+              "git_blob": "b267ffc57cc35997c6038b3d3a656790b9b87051",
+              "name": "author-map.json",
+              "sha256": "b67627fe44f5e3707be143513946807ae77dd8593b0166e959d668cb50f15781"
+            },
+            {
+              "bytes": 31249,
+              "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+              "name": "supervisor.py",
+              "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+            }
+          ],
+          "fixed_core_author": "af5cb52d43a344ed73d01bc2fa12f8668b9c04eb",
+          "full_body_and_complete_diff_read": true,
+          "git_blob": "936c83ab3b612dfba9dab48038a5df7356e1022a",
+          "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+          "scope": "Original fixed Source8 historical workflow only; no current main trigger, unchanged original 600/30/60/120/+3 controls, no native execution. Incoming Source9 variant already fully reviewed.",
+          "sha256": "de6139fd5e79e7655d8333c565b8e80eb6044f17bd2e8875b4e6d79024bdf717"
+        },
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 42187,
+          "git_blob": "0778b2837c8dfbe0cf1bcdd10e8e37236769e483",
+          "kind": "common",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-common-three-full-review-h30-v1/receipt.json",
+          "sha256": "1a1fe1dff878030220011ec50b59b6f12c3ce5a2bc4416bdfbb4e40f3804e8a6",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "common source and fixed native captures historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 666793,
+          "git_blob": "cfb6d050163c35668517df71810722b142826682",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+          "sha256": "59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600"
+        },
+        {
+          "bytes": 14252,
+          "git_blob": "4d297651359d76e3c6af6777b4393884a47dc49b",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+          "sha256": "dbc9576cfe472d6162dff21eacc50d93735fef45c0271f0ab5b85b212e8e58d1"
+        },
+        {
+          "bytes": 26953,
+          "git_blob": "6a5e4b3d7861eb1a0899f8b71d255998e665b392",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+          "sha256": "7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e"
+        },
+        {
+          "bytes": 7833,
+          "git_blob": "f7e3eda13dad83d10e4c7520480f778f9b107edc",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+          "sha256": "44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e"
+        },
+        {
+          "bytes": 10593,
+          "git_blob": "bf60564302da195aab87b528e0dff58682ab14b9",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/prepare_source.py",
+          "sha256": "2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79"
+        },
+        {
+          "bytes": 9799,
+          "git_blob": "ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/source_controls.py",
+          "sha256": "465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634"
+        },
+        {
+          "bytes": 31249,
+          "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+          "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+        },
+        {
+          "bytes": 25523,
+          "git_blob": "04ec0712d3e5e099ee477620bc75db21c6faee95",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_scalar_record_native_a6095/capture.py",
+          "sha256": "2e6b3041377d27a8fd19ffe10f1603efa609629aedd5b5f87462381f9ed1d8c3"
+        },
+        {
+          "bytes": 16927,
+          "git_blob": "05ecb2023898e07b9bc7b63c662e81161d8551e9",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_scalar_record_native_a6095/log_evidence.py",
+          "sha256": "7ae56c64d5a9e56a48ebd43a7490ca58ecaaf11f1d25ff81e9646cc06d047c50"
+        },
+        {
+          "bytes": 3466,
+          "git_blob": "5d3022555a4d2d82c077ac33d69071e113ba2e5d",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_scalar_record_native_a6095/plan.json",
+          "sha256": "b6332d377b2268d1b1470cda26cd157c6c66411e7fab88b03e989b4c366079e0"
+        },
+        {
+          "bytes": 13082,
+          "git_blob": "7367806ec44ac5682e74af6a0ce53b07ff4122be",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_scalar_record_native_a6095/prepare_source.py",
+          "sha256": "7103f62ca755b14cfd7c2173a109dc18a54b8eb984954210d9c97e4b8b41945a"
+        },
+        {
+          "bytes": 956284,
+          "git_blob": "2ecbc09b219fc0d6561a5562c36984e6437b5184",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/scripts/hia_scalar_record_native_a6095/source-map.json",
+          "sha256": "93953f8634fc127759807788fbac9bc55e126b205d6fb9425b9dfb898ae3a5bc"
+        },
+        {
+          "bytes": 40545,
+          "git_blob": "432161b66c6921fd2035396e539d486b1bbf5674",
+          "head": "7fd8aac029f2f9528e42724797920c8b0a32683d",
+          "mode": "100644",
+          "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+          "sha256": "1ce85afb98c23fb602dd1413c75574e6702b55a75f25b88ecf298eb53219ddb6"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "57e899cd437f936556a12bd022c9d549047810fc",
+          "exact_reviewed_variant_resolutions": [
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 666793,
+                "git_blob": "cfb6d050163c35668517df71810722b142826682",
+                "sha256": "59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 14252,
+                "git_blob": "4d297651359d76e3c6af6777b4393884a47dc49b",
+                "sha256": "dbc9576cfe472d6162dff21eacc50d93735fef45c0271f0ab5b85b212e8e58d1"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 26953,
+                "git_blob": "6a5e4b3d7861eb1a0899f8b71d255998e665b392",
+                "sha256": "7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 7833,
+                "git_blob": "f7e3eda13dad83d10e4c7520480f778f9b107edc",
+                "sha256": "44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/prepare_source.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 10593,
+                "git_blob": "bf60564302da195aab87b528e0dff58682ab14b9",
+                "sha256": "2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/source_controls.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 9799,
+                "git_blob": "ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103",
+                "sha256": "465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 31249,
+                "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+                "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+              "prior_worktree_body": {
+                "bytes": 40545,
+                "git_blob": "432161b66c6921fd2035396e539d486b1bbf5674",
+                "sha256": "1ce85afb98c23fb602dd1413c75574e6702b55a75f25b88ecf298eb53219ddb6"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 40545,
+                "git_blob": "432161b66c6921fd2035396e539d486b1bbf5674",
+                "sha256": "1ce85afb98c23fb602dd1413c75574e6702b55a75f25b88ecf298eb53219ddb6"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "278b1c966e6a730d1c987a53d60d1bbf486388c8",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "432161b66c6921fd2035396e539d486b1bbf5674",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            }
+          ],
+          "incoming_records": 13,
+          "ordinary_merge_returncode": 1,
+          "ordinary_merge_tree_returncode": 1,
+          "parents": [
+            "0132c23090da8fe26b9f8d0c80ac9c808dfde96a",
+            "7fd8aac029f2f9528e42724797920c8b0a32683d"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "743d608162c8cf7fe762d9029afa78e588c8b31f",
+            "sha256": "45dfde01f953595524672801db2bf6f874fce62f70a6b520c494745e1bb018ab"
+          },
+          "tree": "7f595c61f9a0abfbc31f681800ef5b6c0051a5ce"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 1823299,
+      "retired_path_count": 13,
+      "retirement_parent": "57e899cd437f936556a12bd022c9d549047810fc",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 42187,
+          "git_blob": "0778b2837c8dfbe0cf1bcdd10e8e37236769e483",
+          "kind": "common",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-common-three-full-review-h30-v1/receipt.json",
+          "sha256": "1a1fe1dff878030220011ec50b59b6f12c3ce5a2bc4416bdfbb4e40f3804e8a6",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "common source and fixed native captures historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 667522,
+          "git_blob": "6f9001d792edbcd392a39df91d8093c3c0b7e9c3",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+          "sha256": "c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d"
+        },
+        {
+          "bytes": 14122,
+          "git_blob": "f799740c7ff4a03e9e95f04c28891b7c94cdb4bd",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+          "sha256": "1097a0e55a4501b379b099de4d9c9870aa47a5bcaa12083f434c4db6e796e60a"
+        },
+        {
+          "bytes": 24634,
+          "git_blob": "4bd5672decde43f242be2fb58590ab43c82f7019",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+          "sha256": "5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19"
+        },
+        {
+          "bytes": 8151,
+          "git_blob": "901659c9b108579ec60b5d266c6b4d4d1a63402c",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+          "sha256": "a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89"
+        },
+        {
+          "bytes": 10100,
+          "git_blob": "d6b5ceb254a36891b484cd2e99f18c8d21dd1545",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/prepare_source.py",
+          "sha256": "21a31411781434c7c52c08b0a6b58225bcfc268467734434b73d3f6fe41a79e0"
+        },
+        {
+          "bytes": 26096,
+          "git_blob": "5ecc9147e65d5099fe2c1f092b0c2717e9186e17",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/source_controls.py",
+          "sha256": "2d20ba89f0893af5ee72ebd83196e65a3eb1ac31d5e17349d0eb778da0dd7311"
+        },
+        {
+          "bytes": 31249,
+          "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+          "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+        },
+        {
+          "bytes": 13031,
+          "git_blob": "320bd8e025f89768a83c4eb910d2f58d0adcf262",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_native_scan_qualification_a6095/capture.py",
+          "sha256": "475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9"
+        },
+        {
+          "bytes": 15211,
+          "git_blob": "8acf79d4e23f40d9dff4464531d715e408ebd4b1",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_native_scan_qualification_a6095/log_evidence.py",
+          "sha256": "66d10a9684741d281bf651263ae5e3ed1b4ff11906d957ee11c3785fae292f2f"
+        },
+        {
+          "bytes": 2622,
+          "git_blob": "d7997ebabcc1c17185ec3a56e0ee7f255ef920bf",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_native_scan_qualification_a6095/plan.json",
+          "sha256": "0124c4bcdbebfce936adf4e9f4707e83431c339c2f92f02778dc913ddcd083d5"
+        },
+        {
+          "bytes": 13077,
+          "git_blob": "eb4efa7f7862139bf659816d6577311dcec66921",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_native_scan_qualification_a6095/prepare_source.py",
+          "sha256": "6ac76de47cd344b39e2a4038852ad2cf8bbc36a7beb1b8dd03fa808b782d2baf"
+        },
+        {
+          "bytes": 958920,
+          "git_blob": "4084992cff7523bf7db4e7ed90367cf680d05d9b",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/scripts/hia_native_scan_qualification_a6095/source-map.json",
+          "sha256": "c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244"
+        },
+        {
+          "bytes": 37071,
+          "git_blob": "76fbce050f45de3ebcd82ef9258f7e0dcc1d5785",
+          "head": "a19795de5af4415c75e792f2a69b89a194a50b3e",
+          "mode": "100644",
+          "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+          "sha256": "a047c3dc192515b46d0c361ebbc9b7292f6c9108860a983380c83840abaf161e"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "26fe4646eba6e615418b4ba9a56619955797df67",
+          "exact_reviewed_variant_resolutions": [
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/author-map.json",
+              "prior_worktree_body": {
+                "bytes": 667522,
+                "git_blob": "6f9001d792edbcd392a39df91d8093c3c0b7e9c3",
+                "sha256": "c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 667522,
+                "git_blob": "6f9001d792edbcd392a39df91d8093c3c0b7e9c3",
+                "sha256": "c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "b267ffc57cc35997c6038b3d3a656790b9b87051",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "6f9001d792edbcd392a39df91d8093c3c0b7e9c3",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/log_evidence.py",
+              "prior_worktree_body": {
+                "bytes": 14122,
+                "git_blob": "f799740c7ff4a03e9e95f04c28891b7c94cdb4bd",
+                "sha256": "1097a0e55a4501b379b099de4d9c9870aa47a5bcaa12083f434c4db6e796e60a"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 14122,
+                "git_blob": "f799740c7ff4a03e9e95f04c28891b7c94cdb4bd",
+                "sha256": "1097a0e55a4501b379b099de4d9c9870aa47a5bcaa12083f434c4db6e796e60a"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "c4da6f04d30c7a1fa7934dca25bd4ee8ce6c65cf",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "f799740c7ff4a03e9e95f04c28891b7c94cdb4bd",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/method.py",
+              "prior_worktree_body": {
+                "bytes": 24634,
+                "git_blob": "4bd5672decde43f242be2fb58590ab43c82f7019",
+                "sha256": "5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 24634,
+                "git_blob": "4bd5672decde43f242be2fb58590ab43c82f7019",
+                "sha256": "5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "980ee8f982e946b0df04526d13831073a040ffec",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "4bd5672decde43f242be2fb58590ab43c82f7019",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/plan.json",
+              "prior_worktree_body": {
+                "bytes": 8151,
+                "git_blob": "901659c9b108579ec60b5d266c6b4d4d1a63402c",
+                "sha256": "a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 8151,
+                "git_blob": "901659c9b108579ec60b5d266c6b4d4d1a63402c",
+                "sha256": "a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "9d03ff04a312618c4f8e0248aa0b41314f981624",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "901659c9b108579ec60b5d266c6b4d4d1a63402c",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            },
+            {
+              "path": ".github/scripts/hia_common_source_generation_a6095/supervisor.py",
+              "prior_worktree_body": null,
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 31249,
+                "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+                "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+              },
+              "unmerged_stages": []
+            },
+            {
+              "path": ".github/workflows/hia-common-source-generation-a6095.yml",
+              "prior_worktree_body": {
+                "bytes": 37071,
+                "git_blob": "76fbce050f45de3ebcd82ef9258f7e0dcc1d5785",
+                "sha256": "a047c3dc192515b46d0c361ebbc9b7292f6c9108860a983380c83840abaf161e"
+              },
+              "resolution": "restore the complete reviewed original variant in the actual two-parent merge",
+              "reviewed_incoming": {
+                "bytes": 37071,
+                "git_blob": "76fbce050f45de3ebcd82ef9258f7e0dcc1d5785",
+                "sha256": "a047c3dc192515b46d0c361ebbc9b7292f6c9108860a983380c83840abaf161e"
+              },
+              "unmerged_stages": [
+                {
+                  "git_blob": "936c83ab3b612dfba9dab48038a5df7356e1022a",
+                  "mode": "100644",
+                  "stage": 1
+                },
+                {
+                  "git_blob": "76fbce050f45de3ebcd82ef9258f7e0dcc1d5785",
+                  "mode": "100644",
+                  "stage": 3
+                }
+              ]
+            }
+          ],
+          "incoming_records": 13,
+          "ordinary_merge_returncode": 1,
+          "ordinary_merge_tree_returncode": 1,
+          "parents": [
+            "b2d14388693045261db9cf732deb0638ef57106d",
+            "a19795de5af4415c75e792f2a69b89a194a50b3e"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "f7d418f06e2c18cb4ad4f073d611f63718617638",
+            "sha256": "57c39bef7218ae52c6b05553a78776b368fb80ce97a084e48daa6c9d342bdc90"
+          },
+          "tree": "5728b934d33d2201c41f96125b418eb2556751fb"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 1821806,
+      "retired_path_count": 13,
+      "retirement_parent": "26fe4646eba6e615418b4ba9a56619955797df67",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 42187,
+          "git_blob": "0778b2837c8dfbe0cf1bcdd10e8e37236769e483",
+          "kind": "common",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-common-three-full-review-h30-v1/receipt.json",
+          "sha256": "1a1fe1dff878030220011ec50b59b6f12c3ce5a2bc4416bdfbb4e40f3804e8a6",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "common source and fixed native captures historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 22582,
+          "git_blob": "b718c54e3c8f8d089321cdaaed85689613923025",
+          "head": "54196719d807faadf769f97e0f2dd14f81aea9ba",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/log_evidence.py",
+          "sha256": "6c9cdbecf8c98a201179459f10adcc11452042ae440f2be877cd1d22f89555b2"
+        },
+        {
+          "bytes": 49289,
+          "git_blob": "b15ec01b5f92c6dec9c380074fbf4b3c9f8298b1",
+          "head": "54196719d807faadf769f97e0f2dd14f81aea9ba",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/method.py",
+          "sha256": "9c88502014989edda48b25fd560bc68264b08658bcc22f47db1b79fed7bf59ec"
+        },
+        {
+          "bytes": 11026,
+          "git_blob": "f350514979e2c0b39190ce77594df6fcbfa172ed",
+          "head": "54196719d807faadf769f97e0f2dd14f81aea9ba",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/plan.json",
+          "sha256": "88cf01d417be62e3a1b0b95e573cc976b3f872f72c568befd0904016f8ffd40f"
+        },
+        {
+          "bytes": 2044620,
+          "git_blob": "174019205363f8d043b4ce1d55fbeb6288da9ca7",
+          "head": "54196719d807faadf769f97e0f2dd14f81aea9ba",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/runtime-integration-map.json",
+          "sha256": "4a4e6e0875d84f04a69c3ff8f9e32143b5773eeb68e7441ece971ecd23a2f67b"
+        },
+        {
+          "bytes": 20429,
+          "git_blob": "28006294a3dc77e23a60d1f7271d68e85d3b8e04",
+          "head": "54196719d807faadf769f97e0f2dd14f81aea9ba",
+          "mode": "100644",
+          "path": ".github/workflows/hia-rea-source-projection-a6095.yml",
+          "sha256": "5b60d851ae595fe67438c968cb15ea45b69706f86ce3e7a67b9b808f4fd49e2f"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "afaa2f2c7618f97f79c717dc52c73fb3c8c4db01",
+          "exact_reviewed_variant_resolutions": [],
+          "incoming_records": 5,
+          "ordinary_merge_returncode": 0,
+          "ordinary_merge_tree_returncode": 0,
+          "parents": [
+            "fb8f62f242e421f48559b90ac3116a45a08a7f77",
+            "54196719d807faadf769f97e0f2dd14f81aea9ba"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "697a8f9d1330c09c5d0053e3515ac64ca9f0d3c9",
+            "sha256": "af8241e5ba471944ca4ea8586cda5bc0fc636a7392d89221801482b2ba50bcca"
+          },
+          "tree": "726aeaeb686d872aa40718609cf18a1db90b62dd"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 2147946,
+      "retired_path_count": 5,
+      "retirement_parent": "afaa2f2c7618f97f79c717dc52c73fb3c8c4db01",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": null,
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 34836,
+          "git_blob": "e9270c150d7e5dd71e81da3efc7a2d2b311553f8",
+          "kind": "rea",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-rea-two-full-review-h31-v2/receipt.json",
+          "sha256": "61b09f21f2fa0805cbc808df9c1938fb408b1a6d95d3c980f485d47d80d00e12",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": false,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "REA and Page64 historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
+    },
+    {
+      "files": [
+        {
+          "bytes": 22749,
+          "git_blob": "fc7889f5ff78b9b0bee4280509a189f7a813956f",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/log_evidence.py",
+          "sha256": "192044a5c0c0b0d9affb7ec9db9b2440727ea6655377b27f4d571e81a7265cb0"
+        },
+        {
+          "bytes": 50786,
+          "git_blob": "76f2ebb17121a9f3f86d5f0f85599b8f1a1d83f7",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/method.py",
+          "sha256": "e37fd5f5387160a94ebcdaafcd10877b2cb3a5f84db1e2def348f0a3d4d2134c"
+        },
+        {
+          "bytes": 11738,
+          "git_blob": "d44dd10aa25eca004a2db53844e09cb1cc69cbcc",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/plan.json",
+          "sha256": "b5c6781794a09b07f0d6f23fb476932fa5845b3bae5c50e82451bdace96d0a35"
+        },
+        {
+          "bytes": 2077678,
+          "git_blob": "2c7f99c8cfa6945c96345951fc2906190f8e0f50",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_rea_source_projection_a6095/runtime-integration-map.json",
+          "sha256": "0f74f12fafd11d0165186a531b4c79c36d3a1d9c9851ea50c5f2bed9aa38b594"
+        },
+        {
+          "bytes": 14381,
+          "git_blob": "1da72f8f8d6bec0f9b059b28b2d38ec577c51cab",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/emit_evidence.py",
+          "sha256": "e7e10d883be664a1f41d49879fb4e09305e2d658e47e5da8afec740a1c3f2843"
+        },
+        {
+          "bytes": 16451,
+          "git_blob": "61276942e2792b617c03abcdf585f5d90aaa014e",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/freeze_tools.py",
+          "sha256": "09a0fd216e9a6f96a666873f7918d14e6f9ff2438a122660b16879d88620e334"
+        },
+        {
+          "bytes": 3458,
+          "git_blob": "c032038eb82b60e6b576ef14581dd8b887268239",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/plan.json",
+          "sha256": "70271bde0095896f40f4b3a3cac9f60e030c43161274ff58cff4ebb81e56044f"
+        },
+        {
+          "bytes": 1629,
+          "git_blob": "4998f3e156a64541d53d893f130c61818272d183",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/source-map.json",
+          "sha256": "0895b506d0ce214832722daef5ef74232f62f2abcab203e5cd2763591ecf99b1"
+        },
+        {
+          "bytes": 10214,
+          "git_blob": "59dc6c1bf14982f3d564385633c76ad2f890f66f",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/source_child.py",
+          "sha256": "926d444f1657daa54430d07cd3338a13148346fadddc9b72edaa618c2c9c270f"
+        },
+        {
+          "bytes": 13604,
+          "git_blob": "7aa3e63d3f8cae979b31b68761fe1abf0ddff95c",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/source_method.py",
+          "sha256": "db5b0675a94cbd8cd8615270fed32cc97efd3933db9ecc589df89efa26252f4d"
+        },
+        {
+          "bytes": 31249,
+          "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/controls/source_supervisor.py",
+          "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7"
+        },
+        {
+          "bytes": 522325,
+          "git_blob": "4b1902705afcbc4ccb2cc0891d1c1ebe4cc046ff",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/inputs/catalog.json",
+          "sha256": "597fcaee0ba4b2581a6c756fdb13f629cdc1e8b88a91ec759d8c6e9923e34b83"
+        },
+        {
+          "bytes": 37287,
+          "git_blob": "6924dbbf734d40ddac122cc71d3065260fb9bdea",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/inputs/client/hia_agent_native_qualification.py",
+          "sha256": "f02d643f70ad2fcf705dfddbf91879246ec87c4584a849bd64d5afdcc1571c20"
+        },
+        {
+          "bytes": 11732,
+          "git_blob": "be73b1490a2d5f8b98c29fec6124e32085e8f2b6",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/inputs/client/hia_agent_native_transport.py",
+          "sha256": "fee7fe26e6f8c52570d678d75572f494e33975deb36fb026f22ae16a8b2d5149"
+        },
+        {
+          "bytes": 618233,
+          "git_blob": "4ff3c9fa8b21b86ee74b6d47db300f345329fe29",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/inputs/harness.py",
+          "sha256": "f2c94a56b3364808c745190da55549000c763845ba4494af2c1be924ad306e4b"
+        },
+        {
+          "bytes": 235507,
+          "git_blob": "2a5b75ac0d81e44eefc69fb2f23f603f1cfca120",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/inputs/service.py",
+          "sha256": "b126ff278aa06469f392d772a1698da12c2b024efb200171779d5ce11a40c230"
+        },
+        {
+          "bytes": 13410,
+          "git_blob": "441ab77079b82d9e08543e16c09b61ca90dd4e92",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/scripts/hia_read_page64_source2_a6095/source/source_controls.py",
+          "sha256": "1dfe0fce1106d5203001a4f6e171cad26038a87d08780fb6250f91b22a4acb3f"
+        },
+        {
+          "bytes": 28623,
+          "git_blob": "ad50c3918df23a77e3fded3c6b49bb399a8d8179",
+          "head": "05d05a1f315007b0d85b9940464f339715e35b69",
+          "mode": "100644",
+          "path": ".github/workflows/hia-rea-source-projection-a6095.yml",
+          "sha256": "ecd87a2f29b78da32e34cef41da3330d83f2b350d2d5cb1d5685f69203feea62"
+        }
+      ],
+      "historical_results_requalified": false,
+      "native_qualified": false,
+      "original_git_merges": [
+        {
+          "commit": "e296c99e7bdebaa8cd0e2ea2f5a811da8d066e91",
+          "exact_reviewed_variant_resolutions": [],
+          "incoming_records": 18,
+          "ordinary_merge_returncode": 0,
+          "ordinary_merge_tree_returncode": 0,
+          "parents": [
+            "4381c2c2b97bdc5d9dd3ecaa655b0f2c55a33ed9",
+            "05d05a1f315007b0d85b9940464f339715e35b69"
+          ],
+          "raw": {
+            "bytes": 304,
+            "git_blob": "090109f471cd0962e7561823c832918a19d487b0",
+            "sha256": "442506c790d98982790d094b5d5682f945b3cafbdcbd298622a250c9c9ebd041"
+          },
+          "tree": "931081fc916e06d386dcda9c64f4d5e976fc440c"
+        }
+      ],
+      "prior_current_source": {
+        "commit": "0bbdc2fb99e967aa98a175a38a8288e3e91a4376",
+        "tree": "8e759260c9ff864d7c5f6eca2ab660f3cadea58c"
+      },
+      "retention": {
+        "archive": "HIA_Runtime881_CI20_Full_Incoming_Review_H24.tar.xz",
+        "bytes": 1096340,
+        "kind": "actual-git-ancestors-and-complete-reviewed-original-input-archive",
+        "library_file_id": "libfile_fde3_f-9d5961b6891c8191ac1b680015cfcdc8_8da960a3c0b48191a74898256d846263",
+        "sha256": "9e00e278cb0b28339ad26bded3ef60d12b79562acd1eb3589f6df0e32c5e7860"
+      },
+      "retired_path_bytes": 3721054,
+      "retired_path_count": 18,
+      "retirement_parent": "e296c99e7bdebaa8cd0e2ea2f5a811da8d066e91",
+      "review": {
+        "complete_tracked_bytes": 495760092,
+        "complete_tracked_files": 12519,
+        "current_runtime_dependencies_on_incoming_files": 0,
+        "historical_source40_source44_cold_keyword_or_native_executed": false,
+        "original_pure_inventory_owner_30_plus_3_pass": true,
+        "page64_source2_receipt_sha256": "a8431dd4a0924bad15486d17d32b663c5141dca80f5e06b667cc2d890d9075e6",
+        "reference_scan": {
+          "bytes": 857,
+          "git_blob": "64ae5cc10d48ad71cc3b794692169c71476d3979",
+          "sha256": "322b54f0801be8e6d18d6c9d18a7990101a6c2f816621f008e522068615d5bb7"
+        },
+        "semantic_review": {
+          "bytes": 34836,
+          "git_blob": "e9270c150d7e5dd71e81da3efc7a2d2b311553f8",
+          "kind": "rea",
+          "path": "/var/tmp/hia-5ff1fe7-runtime-rea-two-full-review-h31-v2/receipt.json",
+          "sha256": "61b09f21f2fa0805cbc808df9c1938fb408b1a6d95d3c980f485d47d80d00e12",
+          "source_controls_scope": "original fixed pure inventory only"
+        },
+        "separate_exact_page64_source2_pass": true,
+        "whole_workflows_plans_maps_and_reachable_methods_reviewed": true
+      },
+      "rust_executed": false,
+      "scope": "REA and Page64 historical branch; complete reviewed original variant materialized by an ordinary two-parent merge, then retired in a separate ordinary child. Existing production source bytes are preserved. Historical run declarations do not transfer qualification."
     }
   ],
-  "schema": "hia.runtime.retired-historical-originals.v2",
+  "schema": "hia.runtime.retired-historical-originals.v3",
   "scope": "Single inventory of historical Runtime originals retired from the current tree. Each batch retains its precise original evidence location and result scope."
 }
