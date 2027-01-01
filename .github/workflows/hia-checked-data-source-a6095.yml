@@ -1,0 +1,235 @@
+name: HIA checked-data Source15 and official projections
+
+on:
+  push:
+    branches:
+      - 'audit/hia-checked-data-source-a6095'
+    paths:
+      - '.github/workflows/hia-checked-data-source-a6095.yml'
+      - '.github/scripts/hia_checked_data_source_a6095/**'
+
+permissions:
+  contents: read
+
+jobs:
+  checked-data-source:
+    # Author draft only. Root reviews and changes this literal before one push.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-checked-data-source-a6095' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    # Transport ceiling includes checkout, dependency preparation and artifact upload.
+    # The unchanged method enforces its own 600/30/60/120+3-second boundaries.
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      AUTHOR_COMMIT: '5ea101257270d65e543c0dbb7ed879e36f36492d'
+      AUTHOR_TREE: 'f95ee61cee545850d7c205196a5413ccd5f1466c'
+      AUTHOR_PARENT: 'f633278170d7c82d09fd13548fdad017cc6827f7'
+      CONTROLLER_COMMIT: ${{ github.sha }}
+      CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      LC_ALL: 'C.UTF-8'
+    steps:
+      - name: Create one task-owned capture directory
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/audit/hia-checked-data-source-a6095
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
+          test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
+          TASK_ROOT="$RUNNER_TEMP/hia-checked-data-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'TASK_ROOT=%s\n' "$TASK_ROOT" >> "$GITHUB_ENV"
+          mkdir -m 700 "$TASK_ROOT"
+          mkdir -m 700 "$TASK_ROOT/capture" "$TASK_ROOT/capture/control"
+          printf '%s\n' "$GITHUB_SHA" > "$TASK_ROOT/capture/controller-commit.txt"
+          printf '%s\n' "$GITHUB_REF" > "$TASK_ROOT/capture/controller-ref.txt"
+          printf '%s\n' "$GITHUB_RUN_ID" > "$TASK_ROOT/capture/run-id.txt"
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > "$TASK_ROOT/capture/run-attempt.txt"
+
+      - name: Checkout the exact controller push
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: checked-data-controller
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout the fixed Hepta author commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: '5ea101257270d65e543c0dbb7ed879e36f36492d'
+          path: checked-data-hepta
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Retain exact controls and export the complete author source
+        run: |
+          set -euo pipefail
+          umask 077
+          controller="$GITHUB_WORKSPACE/checked-data-controller"
+          donor="$GITHUB_WORKSPACE/checked-data-hepta"
+          test "$(git -C "$controller" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+          test "$(git -C "$donor" rev-parse HEAD)" = "$AUTHOR_COMMIT"
+          test "$(git -C "$donor" rev-parse 'HEAD^{tree}')" = "$AUTHOR_TREE"
+          test "$(git -C "$donor" show -s --format=%P HEAD)" = "$AUTHOR_PARENT"
+          controller_status=$(git -C "$controller" status --porcelain --untracked-files=all)
+          test -z "$controller_status"
+          donor_status=$(git -C "$donor" status --porcelain --untracked-files=all)
+          test -z "$donor_status"
+          for name in method.py supervisor.py active-plan.json author-map.json; do
+            test -f "$controller/.github/scripts/hia_checked_data_source_a6095/$name"
+            test ! -L "$controller/.github/scripts/hia_checked_data_source_a6095/$name"
+            install -m 600 "$controller/.github/scripts/hia_checked_data_source_a6095/$name" "$TASK_ROOT/capture/control/$name"
+          done
+          install -m 600 "$controller/.github/workflows/hia-checked-data-source-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
+          cd "$TASK_ROOT/capture/control"
+          sha256sum --check --strict <<'PINS'
+          0fa48b35f13e1c70babf8c1183b1b9a63252d1770ddace2c70f611cce5782875  method.py
+          3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
+          9800878cff40e6ae5cfc3654e2af9a42a58ff666eb048f18f8f7edf120f5e068  active-plan.json
+          bee2fff950ad4bb321379d4d1588c5f4754d1ae5616180774c9f8c19043b05d9  author-map.json
+          PINS
+          git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
+          git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
+          git -C "$donor" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/author-tree.txt"
+          git -C "$donor" show -s --format=%P HEAD > "$TASK_ROOT/capture/author-parents.txt"
+          git --version > "$TASK_ROOT/capture/git-version.txt"
+          tar --version > "$TASK_ROOT/capture/tar-version.txt"
+          mkdir -m 700 "$TASK_ROOT/source"
+          git -C "$donor" archive --format=tar "$AUTHOR_COMMIT" | tar --extract --file=- --directory="$TASK_ROOT/source" --no-same-owner --no-same-permissions
+          test ! -e "$TASK_ROOT/source/.git"
+
+      - name: Install the exact Python release
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: 'x64'
+          check-latest: false
+
+      - name: Prepare an independent ordinary Python environment
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10), sys.version; print(sys.version)' > "$TASK_ROOT/capture/setup-python-version.txt"
+          python -I -B -m venv --copies "$TASK_ROOT/venv" > "$TASK_ROOT/capture/venv.stdout" 2> "$TASK_ROOT/capture/venv.stderr"
+          "$TASK_ROOT/venv/bin/python" -I -B -m pip --isolated install --index-url https://pypi.org/simple --disable-pip-version-check --no-input --no-cache-dir --only-binary=:all: --timeout 30 --retries 0 --report "$TASK_ROOT/capture/pip-install-report.json" 'jsonschema==4.26.0' > "$TASK_ROOT/capture/pip-install.stdout" 2> "$TASK_ROOT/capture/pip-install.stderr"
+          "$TASK_ROOT/venv/bin/python" -I -B -m pip --isolated freeze --all > "$TASK_ROOT/capture/pip-freeze.txt" 2> "$TASK_ROOT/capture/pip-freeze.stderr"
+          "$TASK_ROOT/venv/bin/python" -I -B - "$TASK_ROOT" <<'PY'
+          import hashlib
+          import importlib.metadata
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          task = Path(sys.argv[1]).resolve(strict=True)
+          interpreter = Path(sys.executable).resolve(strict=True)
+          private_bin = (task / "venv" / "bin").resolve(strict=True)
+          if sys.version_info[:3] != (3, 14, 10) or interpreter.parent != private_bin:
+              raise ValueError("the exact independent interpreter was not selected")
+          if any(name.startswith("HEPTA_") for name in os.environ):
+              raise ValueError("Source transport must not inherit a selected product-owner environment")
+          package = importlib.metadata.distribution("jsonschema")
+          module = Path(package.locate_file("jsonschema/__init__.py")).resolve(strict=True)
+          if package.version != "4.26.0" or not module.is_relative_to(task / "venv"):
+              raise ValueError("the exact independent jsonschema was not selected")
+          observations = []
+          for label, path, cap in (("python", interpreter, 64 << 20), ("jsonschema", module, 1 << 20)):
+              info = path.stat(follow_symlinks=False)
+              if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o022 or not 0 <= info.st_size <= cap:
+                  raise ValueError("the original strict tool-file conditions are not met")
+              with path.open("rb") as stream:
+                  raw = stream.read(cap + 1)
+              if len(raw) != info.st_size:
+                  raise ValueError("tool observation was incomplete")
+              observations.append({"role": label, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                                   "mode": stat.S_IMODE(info.st_mode), "nlink": info.st_nlink})
+          record = {"schema": "hepta.audit.checked-data-hosted-tool-preparation.v1", "python_version": sys.version,
+                    "jsonschema_version": package.version, "tools": observations,
+                    "product_imports": False, "Native_execution": False, "Source_method_started": False,
+                    "note": "Preparation only. The unchanged method independently reads complete tool identities before and after."}
+          with (task / "capture" / "tool-preparation.json").open("x", encoding="utf-8") as out:
+              json.dump(record, out, sort_keys=True, indent=2)
+              out.write("\n")
+          PY
+
+      - name: Run the fixed Source15 method once
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$TASK_ROOT"
+          set +e
+          "$TASK_ROOT/venv/bin/python" -I -B "$TASK_ROOT/capture/control/method.py" \
+            --source "$TASK_ROOT/source" \
+            --source-map "$TASK_ROOT/capture/control/author-map.json" \
+            --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
+            --plan "$TASK_ROOT/capture/control/active-plan.json" \
+            --plan-sha256 9800878cff40e6ae5cfc3654e2af9a42a58ff666eb048f18f8f7edf120f5e068 \
+            --evidence "$TASK_ROOT/capture/evidence" \
+            > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
+          method_status=$?
+          set -e
+          printf '%s\n' "$method_status" > "$TASK_ROOT/capture/outer-returncode.txt"
+          printf '{"schema":"hepta.audit.checked-data-hosted-terminal.v1","observed_exit_code":%s,"source_method_command_attempts":1,"native_execution":false}\n' "$method_status" > "$TASK_ROOT/capture/outer-terminal.json"
+          exit "$method_status"
+
+      - name: Recheck original checkout and control identities
+        if: always()
+        run: |
+          set -euo pipefail
+          umask 077
+          test -d "$TASK_ROOT/capture"
+          controller="$GITHUB_WORKSPACE/checked-data-controller"
+          donor="$GITHUB_WORKSPACE/checked-data-hepta"
+          {
+            test "$(git -C "$controller" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+            test "$(git -C "$donor" rev-parse HEAD)" = "$AUTHOR_COMMIT"
+            test "$(git -C "$donor" rev-parse 'HEAD^{tree}')" = "$AUTHOR_TREE"
+            test "$(git -C "$donor" show -s --format=%P HEAD)" = "$AUTHOR_PARENT"
+            controller_status=$(git -C "$controller" status --porcelain --untracked-files=all)
+            test -z "$controller_status"
+            donor_status=$(git -C "$donor" status --porcelain --untracked-files=all)
+            test -z "$donor_status"
+            cd "$TASK_ROOT/capture/control"
+            sha256sum --check --strict <<'PINS'
+          0fa48b35f13e1c70babf8c1183b1b9a63252d1770ddace2c70f611cce5782875  method.py
+          3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
+          9800878cff40e6ae5cfc3654e2af9a42a58ff666eb048f18f8f7edf120f5e068  active-plan.json
+          bee2fff950ad4bb321379d4d1588c5f4754d1ae5616180774c9f8c19043b05d9  author-map.json
+          PINS
+            printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
+          } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
+          # The generated export is intentionally checked by the method's complete
+          # before/round1/round2/after-tests/final maps, not by git status.
+
+      - name: Retain bounded original evidence in the job log
+        if: always()
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          controller="$GITHUB_WORKSPACE/checked-data-controller"
+          cd "$controller"
+          sha256sum --check --strict <<'LOGGER'
+          97ffcce51c455b65f0870646604bba3583a7b9b751ee293ce4e2736687bdd28d  .github/scripts/hia_checked_data_source_a6095/log_evidence.py
+          LOGGER
+          # This read-only standard-library logger also runs after a setup failure.
+          # Its actual Python version is evidence metadata, not product qualification.
+          python -I -B "$controller/.github/scripts/hia_checked_data_source_a6095/log_evidence.py" "$TASK_ROOT/capture"
+
+      - name: Always retain the complete original task records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HIA_Checked_Data_Source15_${{ github.run_id }}_attempt${{ github.run_attempt }}_Original
+          path: ${{ env.TASK_ROOT }}/capture/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
