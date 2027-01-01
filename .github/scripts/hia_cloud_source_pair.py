@@ -8,12 +8,12 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "e7fd1c7f0fda32f607091a00269c03d30e067861"
-SEED_PARENT = "e7fd1c7f0fda32f607091a00269c03d30e067861"
-CORE = "0605017aae16820ec4dbb1a948b3d87914a5bd5f"
-CORE_TREE = "f601fbd06dafaab88dd8127d02dca9384890cacf"
-OLD_CORE = "17e0d51314f9ba3a1d683da856b62f93ac77fad4"
-BRANCH = "integration/hia-runtime-unified-core-source-pair-a79e-r1"
+BASE = "0713e0abe2b0cc0499f0d09b3e9b138a9cc22483"
+SEED_PARENT = "0713e0abe2b0cc0499f0d09b3e9b138a9cc22483"
+CORE = "20a93b1ee85b76ddc2ffd79c30a382182d3ed3a1"
+CORE_TREE = "7671ed8886f1f56c026184e67760152deb257723"
+OLD_CORE = "0605017aae16820ec4dbb1a948b3d87914a5bd5f"
+BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -42,7 +42,7 @@ CONTROL_COUNTS = {
     "source-pair-controls": 8, "catalog-controls": 29, "module-registry-controls": 28,
     "explicit-product-controls": 53, "formal-pair-controls": 1,
     "current-registration-controls": 20, "reviewed-source-refusal-controls": 18,
-    "arm-source-qualification-controls": 48, "arm-exporter-controls": 109,
+    "arm-source-qualification-controls": 55, "arm-exporter-controls": 117,
 }
 def require(condition, message):
     if not condition: raise RuntimeError(message)
@@ -112,8 +112,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "438567ee5a8e5882f6a33f28ac155c86a761b388f5e02c737d305c56e6b984f2"}
-ARM_EXPORTER_PIN = {"bytes": 106356, "sha256": "feedc5079b0d42c25f805df6face4adb7814c817665af9c7dbcc857e26a9dd19"}
+ARM_QUALIFICATION_PIN = {'bytes': 44541, 'sha256': '39024983f12885ecdb569047659c6555c3e84b25844256c136e71a1022718232'}
+ARM_EXPORTER_PIN = {'bytes': 114422, 'sha256': '84679ee86355d1d0706c9eede3f8be49dfc5b7d42c741900fd907222c42f1a2e'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")

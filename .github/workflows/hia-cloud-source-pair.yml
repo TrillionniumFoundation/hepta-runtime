@@ -2,7 +2,7 @@ name: Current-main Runtime and Core source pairing
 
 on:
   push:
-    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1']
+    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1']
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 0605017aae16820ec4dbb1a948b3d87914a5bd5f
+          ref: 20a93b1ee85b76ddc2ffd79c30a382182d3ed3a1
           path: Core
           persist-credentials: false
       - name: Checkout the exact retained historical source donor
@@ -107,11 +107,11 @@ jobs:
           pair=json.loads(pathlib.Path("config/hia-source-pair.json").read_bytes())
           release=json.loads(pathlib.Path("deploy/contracts/hia-release-pair.json").read_bytes())
           formal=json.loads(pathlib.Path("deploy/contracts/hia-release-formal.json").read_bytes())
-          expected="0605017aae16820ec4dbb1a948b3d87914a5bd5f"
+          expected="20a93b1ee85b76ddc2ffd79c30a382182d3ed3a1"
           assert git("rev-parse","HEAD")==os.environ["EXPECTED_RUNTIME"]
           assert git("show","-s","--format=%P","HEAD")==os.environ["EXPECTED_PARENT"]
           assert pair["hepta_source_sha"]==release["core"]["commit"]==formal["core_commit"]==expected
-          assert release["core"]["tree"]=="f601fbd06dafaab88dd8127d02dca9384890cacf"
+          assert release["core"]["tree"]=="7671ed8886f1f56c026184e67760152deb257723"
           assert pair["production_activated"] is False
           result={"runtime":git("rev-parse","HEAD"),"tree":git("rev-parse","HEAD^{tree}"),
                   "parent":os.environ["EXPECTED_PARENT"],"core":expected,"final_tuple":None,

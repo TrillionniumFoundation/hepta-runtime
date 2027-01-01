@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: error
 
   runtime-pending-native-v2-head-ci:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: HIA full-string pending native exact-head candidate
     uses: ./.github/workflows/hia-pending-native-v2.yml
     with:
@@ -104,7 +104,7 @@ jobs:
       prospective_merge: true
 
   runtime-pending-native-head-ci:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: HIA pending native exact-head candidate
     uses: ./.github/workflows/hia-pending-native.yml
     with:
@@ -123,7 +123,7 @@ jobs:
       prospective_merge: true
 
   runtime-head-ci:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Rust exact-head validation
     runs-on: ubuntu-24.04
     # The integrated all-feature checks used up to 46 minutes before the second
