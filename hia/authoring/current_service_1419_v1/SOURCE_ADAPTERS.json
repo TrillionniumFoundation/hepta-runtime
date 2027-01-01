@@ -48,13 +48,17 @@
       [
         "    finally:\n        os.close(descriptor)\n\n\ndef read_source_member(root, row, kind_reason, source_reason):\n    metadata, raw_name = row.split(b'\\t', 1)\n    mode, kind, blob = metadata.split()\n    require(kind == b'blob' and mode in (b'100644', b'100755'), kind_reason)\n    name = raw_name.decode('utf-8')\n    raw = read_regular(root / name)\n    require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest() == blob.decode()\n            and bool((root / name).stat().st_mode & 0o111) == (mode == b'100755'),\n            source_reason + name)\n    return name, {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}\n\n\ndef source_reader_binding():\n    return tuple((name, globals()[name], globals()[name].__code__)\n                 for name in ('read_source_member', 'read_regular', 'require', 'identity'))\n\n\ndef write_json(path, value):\n    with path.open('x') as stream:\n",
         "    finally:\n        os.close(descriptor)\n\n\ndef read_source_member(root, row, kind_reason, source_reason, *, _byte_witness=None, _retain_raw=False):\n    metadata, raw_name = row.split(b'\\t', 1)\n    mode, kind, blob = metadata.split()\n    require(kind == b'blob' and mode in (b'100644', b'100755'), kind_reason)\n    name = raw_name.decode('utf-8')\n    raw = read_regular(root / name)\n    digests = source_byte_match(_byte_witness, raw) if _byte_witness is not None else None\n    actual_blob = (digests[0] if digests is not None else\n        hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest())\n    require(actual_blob == blob.decode()\n            and bool((root / name).stat().st_mode & 0o111) == (mode == b'100755'),\n            source_reason + name)\n    member = ({'bytes': len(raw), 'sha256': digests[1]} if digests is not None else identity(raw))\n    result = name, {**member, 'mode': mode.decode(), 'git_blob': blob.decode()}\n    return (*result, raw) if _retain_raw else result\n\n\ndef source_reader_binding():\n    return tuple((name, globals()[name], globals()[name].__code__)\n                 for name in ('read_source_member', 'read_regular', 'require', 'identity',\n                              'source_byte_witness', 'source_byte_match'))\n\n\ndef write_json(path, value):\n    with path.open('x') as stream:\n"
+      ],
+      [
+        "        read_source_member=read_source_member, source_reader_binding=source_reader_binding)\n",
+        "        read_source_member=read_source_member, source_reader_binding=source_reader_binding,\n        source_byte_witness=source_byte_witness, source_byte_match=source_byte_match)\n"
       ]
     ],
     "current": {
-      "bytes": 38655,
-      "git_blob": "5181b8c2b85ba4af08acd3202afa4ef61fcdb725",
+      "bytes": 38741,
+      "git_blob": "5bc185cd7945fca9fbd80c6149640ef6e5881679",
       "mode": 420,
-      "sha256": "cc9ce5e2e00129f9a039d95f889274e38114cc361c4bba698c30bc16f7f15fb5"
+      "sha256": "31f9df0a2f16f471070617b909f91793653dfa7d3512c5b5508088f0b84e3971"
     },
     "current_path": "scripts/public_hia_service_compiler.py",
     "native_failure_fallback_allowed": false,

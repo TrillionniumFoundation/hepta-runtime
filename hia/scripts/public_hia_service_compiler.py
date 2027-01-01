@@ -433,7 +433,8 @@ def compiler_api():
     return types.SimpleNamespace(CurrentServiceCompiler=CurrentServiceCompiler,
         SourceBoundCompilerModules=SourceBoundCompilerModules, PROFILE=PROFILE,
         selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json,
-        read_source_member=read_source_member, source_reader_binding=source_reader_binding)
+        read_source_member=read_source_member, source_reader_binding=source_reader_binding,
+        source_byte_witness=source_byte_witness, source_byte_match=source_byte_match)
 
 
 def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree,

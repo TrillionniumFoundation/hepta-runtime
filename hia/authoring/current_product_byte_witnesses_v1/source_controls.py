@@ -1,5 +1,5 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
-"""Product-only raw witnesses with the original physical reads and 17 controls."""
+"""Product-only raw witnesses with the original physical reads and 19 controls."""
 from __future__ import annotations
 import argparse,ast,dataclasses,hashlib,importlib.util,json,os,sys,tempfile,unittest
 from pathlib import Path
@@ -505,6 +505,38 @@ class ProductByteWitnessControls(unittest.TestCase):
         old=nested(PRODUCT_ORIGINALS[G3]);new=nested((ROOT/G3).read_bytes())
         for name in ('_check_inputs','_recheck','bootstrap','start_read_workers','loaded_sources'):
             self.assertEqual(ast.dump(old[name]),ast.dump(new[name]),name)
+
+    def test_18_real_compiler_api_exports_the_original_issuer_and_matcher(self):
+        api=base.compiler_api()
+        self.assertIs(api.source_byte_witness,base.source_byte_witness)
+        self.assertIs(api.source_byte_match,base.source_byte_match)
+        raw=b'full raw product witness through the actual compiler API'
+        issued=api.source_byte_witness(raw)
+        self.assertIs(type(issued),base.SourceByteWitness)
+        self.assertEqual(api.source_byte_match(issued,raw),
+            (hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+             hashlib.sha256(raw).hexdigest()))
+        self.assertIsNone(api.source_byte_match(issued,raw+b'!'))
+        with self.assertRaisesRegex(ValueError,'original process-owned immutable source byte witness changed'):
+            api.source_byte_match(object.__new__(base.SourceByteWitness),raw)
+    def test_19_real_compiler_api_reaches_the_original_product_reader_and_refusal(self):
+        api=base.compiler_api()
+        kind=g3.compiler_type(api);current=object.__new__(kind)
+        current.admission=admission
+        current.context=SimpleNamespace(selection=self.read_selection)
+        current._product_byte_witnesses=current._product_byte_witnesses_bound=self.cache
+        product=current.product_tree(self.root)
+        self.assertIs(type(product),admission.ProductEvidenceTree)
+        self.assertIs(product._product_factory,api.source_byte_witness)
+        self.assertIs(product._product_matcher,api.source_byte_match)
+        self.assertIs(product._product_witnesses,self.cache)
+        self.calls.clear();product.recheck()
+        self.assertEqual([Path(p).name for p,_ in self.calls],['a','z'])
+        (self.root/'a').write_bytes(b'other')
+        self.calls.clear()
+        with self.assertRaisesRegex(ValueError,'original generation file bytes or custody changed: .*a$'):
+            product.recheck()
+        self.assertEqual([Path(p).name for p,_ in self.calls],['a'])
 
 if __name__=='__main__':
     unittest.main(verbosity=2)
