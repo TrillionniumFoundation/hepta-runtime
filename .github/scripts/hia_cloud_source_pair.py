@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
 BASE = 'c03b732a53d848624c876f683880f835b10931d2'
-SEED_PARENT = 'e41497dca8d07573c36e2175826022af970ffd89'
+SEED_PARENT = 'ea3fdce136161c85d073e58e7168d3a2d6845f00'
 CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
 CORE_TREE = '33398686d46206fbc5cc370a81c83d6d8c8acfc0'
 OLD_CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
@@ -415,6 +415,27 @@ def check_control_output(output, label):
             and "skipped=" not in text,
             "complete original control outcome or count differs: " + label)
 
+def run_source_control_commands(root, output, commands, deadline):
+    """Run the four independent controls inside their one original owner window."""
+    from concurrent.futures import ThreadPoolExecutor
+    require(len(commands) == 4 and len({label for label, _ in commands}) == 4,
+            "source control command labels differ")
+    def execute(label, args):
+        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
+        check_control_output(output, label)
+    failures = []
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [(label, executor.submit(execute, label, args)) for label, args in commands]
+        for label, future in futures:
+            try:
+                future.result()
+            except Exception as error:
+                failures.append((label, error))
+    if failures:
+        raise RuntimeError("original source control groups failed: " +
+                           ", ".join(label for label, _ in failures)) from failures[0][1]
+    remaining(deadline, 180)
+
 def child_source_controls(root, core, output, deadline):
     fixture = output.parent / "historical-source-fixture"
     require(not fixture.exists(), "fresh historical source fixture required")
@@ -435,9 +456,7 @@ def child_source_controls(root, core, output, deadline):
         ("arm-source-qualification-controls", ["tests/test_hia_arm64_github_qualification.py", "-v"]),
         ("arm-exporter-controls", ["tests/test_hia_arm64_subject_export.py", "-v"]),
     ]
-    for label, args in commands:
-        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
-        check_control_output(output, label)
+    run_source_control_commands(root, output, commands, deadline)
     create(output / "SOURCE_CONTROLS.json", encoded({
         "status": "SELECTED_ORIGINAL_SOURCE_CONTROLS_COMPLETED",
         "commands": [label for label, _ in commands],
