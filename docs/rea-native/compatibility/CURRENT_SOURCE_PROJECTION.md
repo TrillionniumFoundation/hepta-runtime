@@ -24,10 +24,21 @@ the probe is not executed again.
 
 The new producer admits only changes to the bytes and SHA-256 of the same
 373 ordered source paths and their aggregate digest. Every other JSON value
-must remain identical under a type-sensitive comparison. Missing or aliased
-source paths, tool/scope/gate changes, false-to-zero changes and qualification
+must remain identical under a type-sensitive comparison. Missing, reordered
+or duplicate names in that ordered JSON source domain, tool/scope/gate changes, false-to-zero changes and qualification
 promotion are refused. A qualification index is outside this limited source
-projection and requires a separately reviewed workflow.
+projection and requires a separately reviewed workflow. That absence is checked
+at entry, before original mapping evaluation and at the final return boundary,
+including after both completed output writes.
+
+The same final boundary rechecks the producer bytes, all six frozen inputs,
+the complete original mapping and the original read-only capture check. Full
+retained stdout, stderr and process receipt bytes and the original probe source
+are also pinned and reread; semantically unchanged receipt edits cannot reuse
+the earlier observation. The frozen-input path check rejects symlink aliases;
+this producer does not claim hardlink exclusion, inode custody or an atomic
+filesystem snapshot. Mapped source paths retain the original checker's path
+semantics.
 
 The outputs are:
 
@@ -52,11 +63,18 @@ python3 -B scripts/rea_compatibility_ledger.py check-mapping \
 ~~~
 
 The original 29 ledger integrity controls, nine original capture controls,
-and the complete mapping checker remain required. The new five-method
+and the complete mapping checker remain required. The new seven-method
 projection suite adds controls for source-domain omissions, type confusion,
-immutable input tampering and unintended qualification changes.
+immutable input tampering and unintended qualification changes. Full-input
+controls first execute a real positive projection, then mutate only the
+required-absent index or retained capture bytes after a completed original
+output write. The empty-index control also runs the unchanged original
+consumer, proving that its refusal comes from this projection's absence
+contract, not an invalid index schema or an unavailable consumer module.
 
-This candidate's generation and five new controls are pending actual
-execution. Workflows must not select it until the two complete outputs have
-been generated and checked. No current operation, native Worker or release
+This candidate's generation and seven new controls are pending actual
+execution. The predecessor 156e689 source candidate is retained; its late-index
+and retained-capture gaps were identified by source review, not yet by an
+executed counterexample. Workflows must not select it until the two complete
+outputs have been generated and checked. No current operation, native Worker or release
 qualification is claimed by this source-only follow-up.

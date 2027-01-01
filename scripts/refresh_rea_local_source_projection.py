@@ -65,7 +65,7 @@ def frozen_inputs(root):
     for name, (size, digest) in FROZEN.items():
         path = root / name
         require(path.resolve(strict=True) == path and path.is_file(),
-                "unaliased frozen mapping input required: " + name)
+                "canonical frozen mapping path without symlink aliases required: " + name)
         raw = path.read_bytes()
         require(len(raw) == size and hashlib.sha256(raw).hexdigest() == digest,
                 "frozen mapping input differs: " + name)
@@ -102,16 +102,57 @@ def source_only(previous, current):
     return changes
 
 
+def require_absent_index(root):
+    require(not (root / INDEX).exists() and not (root / INDEX).is_symlink(),
+            "operation qualification index is outside this source-only projection")
+
+
+def capture_input_pins(root, capture):
+    # Bind complete retained bytes, including receipt fields that the original
+    # semantic capture check deliberately does not interpret.
+    names = (capture.PROBE, ORIGINAL + "original-probe.stdout",
+             ORIGINAL + "original-probe.stderr", ORIGINAL + "original-probe.process.json")
+    return [{"path": name, **pin(capture.read(root, name))} for name in names]
+
+
+def recheck_projection_boundary(root, checker, inputs, mapping, environment, current, relation):
+    """Recheck this limited source projection's premises at the return boundary.
+
+    This is a complete-byte and original-validator check. It does not assert
+    inode custody, hardlink exclusion, or an atomic filesystem snapshot.
+    """
+    require_absent_index(root)
+    producer_raw = Path(__file__).read_bytes()
+    require((root / AUTHOR).read_bytes() == producer_raw
+            and {"path": AUTHOR, **pin(producer_raw)} == relation["producer"],
+            "source-projection producer changed during projection")
+    captured = frozen_inputs(root)
+    require_absent_index(root)
+    expected = checker.check_mapping(root, inputs, mapping, environment, current)
+    require(canonical(expected) == canonical(current),
+            "complete mapping changed during projection")
+    capture = load("_frozen_rea_original_capture_boundary", root / CAPTURE, captured[CAPTURE])
+    require(canonical(capture.check(root)) == canonical(relation["original_capture_check"]),
+            "original capture check changed during projection")
+    require(canonical(capture_input_pins(root, capture))
+            == canonical(relation["original_capture_inputs"]),
+            "original retained capture input bytes changed during projection")
+    require(frozen_inputs(root) == captured, "frozen inputs changed during projection")
+    require((root / AUTHOR).read_bytes() == producer_raw,
+            "source-projection producer changed during projection")
+    require_absent_index(root)
+
+
 def project(root):
     root = Path(root).resolve(strict=True)
     producer_raw = Path(__file__).read_bytes()
     require((root / AUTHOR).read_bytes() == producer_raw,
             "selected source-projection producer differs from the executing source")
     captured = frozen_inputs(root)
-    require(not (root / INDEX).exists() and not (root / INDEX).is_symlink(),
-            "operation qualification index is outside this source-only projection")
+    require_absent_index(root)
     checker = load("_frozen_rea_mapping_projection", root / CHECKER, captured[CHECKER])
     capture = load("_frozen_rea_original_capture", root / CAPTURE, captured[CAPTURE])
+    capture_inputs = capture_input_pins(root, capture)
     capture_result = capture.check(root)
     previous = checker.parse_json(captured[BASELINE])
     environment = checker.parse_json(captured[ENVIRONMENT])
@@ -120,6 +161,7 @@ def project(root):
     snapshots = checker.snapshot_rows(previous["tools"])
     require(checker.digest_json(snapshots) == inputs["catalog_snapshot_sha256"],
             "original immutable catalog snapshot differs")
+    require_absent_index(root)
     current = checker.assemble_ledger(
         root, checker.published_pin(root, inputs), inputs, mapping, environment, snapshots)
     changes = source_only(previous, current)
@@ -129,7 +171,6 @@ def project(root):
             and current["summary"]["open_tools"] == 229
             and current["summary"]["qualified_tools"] == 0,
             "frozen inventory or qualification scope differs")
-    checker.check_mapping(root, inputs, mapping, environment, current)
     relation = {
         "schema": "hepta.rea.current-source-projection.v1",
         "scope": "current source identities under unchanged original discovery and mapping",
@@ -138,6 +179,7 @@ def project(root):
         "original_environment": {"path": ENVIRONMENT, **pin(captured[ENVIRONMENT])},
         "original_checker": {"path": CHECKER, **pin(captured[CHECKER])},
         "original_capture_check": capture_result,
+        "original_capture_inputs": capture_inputs,
         "source_count": len(current["runtime"]["source_files"]),
         "source_identity_changes": changes,
         "source_manifest_sha256": current["runtime"]["source_manifest_sha256"],
@@ -150,11 +192,8 @@ def project(root):
         "qualified_tools": 0,
         "open_tools": 229,
     }
-    require((root / AUTHOR).read_bytes() == producer_raw,
-            "source-projection producer changed during projection")
-    require(frozen_inputs(root) == captured, "frozen inputs changed during projection")
-    require(canonical(checker.runtime_inventory(root, mapping)) == canonical(current["runtime"]),
-            "mapped source bytes changed during projection")
+    recheck_projection_boundary(
+        root, checker, inputs, mapping, environment, current, relation)
     return checker, inputs, mapping, environment, current, relation
 
 
@@ -174,8 +213,8 @@ def main(argv=None):
     require(canonical(stored) == canonical(current)
             and canonical(stored_relation) == canonical(relation),
             "current source projection is stale; rerun this producer with --write")
-    checker.check_mapping(root, inputs, mapping, environment, stored)
-    frozen_inputs(root)
+    recheck_projection_boundary(
+        root, checker, inputs, mapping, environment, stored, stored_relation)
     print(json.dumps({
         "source_projection_check": "PASS",
         "mode": "write" if args.write else "check",
