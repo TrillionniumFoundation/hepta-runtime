@@ -1,6 +1,6 @@
 # Pocket Scorer3 原生权重事务与完整范数
 
-更新：2027-01-01T15:03:55Z。
+更新：2027-01-01T15:50:39Z。
 
 **实际完成：**原 10 项有限参数事务、固定 90 病例的 VM/native 资格、完整同图像 591,104 对权重的 582 项 native 范数检查，以及保存结果的独立复核。原失败与 UNKNOWN 历史保持不变。各实验域分别计数；尚未把原 10 事务和 582 范数门组合成一次真实生产 owner。
 
@@ -21,4 +21,6 @@
 
 当前新增公开材料仅为源码、身份、聚合与去除 capability / nonce 的回执。完整实际矩阵、SQL 和整数细节存入私有证据包。生产采用、live tensor patch 和订单均为 0。
 
-研究与质量对照见 [hepta-private-ci 5a1d9038](https://github.com/TrillionniumFoundation/hepta-private-ci/commit/5a1d90384edf458fcff46a8c4cb0bd4116d26d3e)。
+研究与质量对照见 [hepta-private-ci 5adcddf7](https://github.com/TrillionniumFoundation/hepta-private-ci/commit/5adcddf7196430d5c3480a8863debe4ab08c276e)。
+
+完整独审私包已完成 Library 保管：12,441,745 B，SHA256 `d835bb854f8153f71ee4454e16fb8575b339a71723faf2f5f9da2cc27c17f7c7`。Root 对恢复到本地的整包再次核对 SHA；没有重跑原科学或独审。详见 [CUSTODY_COMPLETE.json](full_image_exact_norm582_v1/CUSTODY_COMPLETE.json)。target-word lowering 与同次 image join 的后续接口已做源码审查，尚未进入这里的实际计数。
