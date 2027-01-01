@@ -73,7 +73,7 @@ async fn queued_file_wire_retains_its_original_payload_deadline_and_cancel_ident
 			input.clone(),
 			deadline,
 			cancel.clone(),
-			send,
+			(send, 0),
 		)
 		.await
 		.unwrap();

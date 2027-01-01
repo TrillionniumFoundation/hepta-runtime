@@ -70,6 +70,7 @@ async fn run(cli: Cli) -> Result<()> {
 			runtime_audit_group_commit,
 			runtime_observation_pool_profile,
 			runtime_file_observation_pool,
+			runtime_observation_phase_timing,
 		} => {
 			let runtime_enabled = runtime_config.is_some();
 			if let Some(config_path) = runtime_config.as_ref() {
@@ -117,6 +118,10 @@ async fn run(cli: Cli) -> Result<()> {
 
 			// Stderr-only logging — no stdout (would corrupt stdio MCP protocol)
 			init_mcp_logging()?;
+			// The independent bounded writer cannot hold a request or any cleanup owner.
+			let _phase_diagnostics = runtime_observation_phase_timing
+				.as_deref()
+				.and_then(mcp::runtime::observation_timing::start);
 
 			// Initialize SFTP pool for remote filesystem support.
 			let config = mcp::fs::remote::SshConfig {
