@@ -1,0 +1,248 @@
+{
+  "schema": "hepta.wsp.hmm-threshold-planner.fixed-case-contract.v1",
+  "status": "PLANNED_NOT_EXECUTED",
+  "native_cases": [
+    {
+      "id": "high_hazard",
+      "arguments": [
+        4,
+        5,
+        1,
+        4
+      ],
+      "expected_code": 2,
+      "written_algebra": "25>16"
+    },
+    {
+      "id": "low_hazard",
+      "arguments": [
+        4,
+        5,
+        1,
+        8
+      ],
+      "expected_code": 1,
+      "written_algebra": "25<32"
+    },
+    {
+      "id": "critical_equal",
+      "arguments": [
+        4,
+        5,
+        4,
+        25
+      ],
+      "expected_code": 2,
+      "written_algebra": "100=100"
+    },
+    {
+      "id": "zero_hazard",
+      "arguments": [
+        4,
+        5,
+        0,
+        1
+      ],
+      "expected_code": 1,
+      "written_algebra": "0<4"
+    },
+    {
+      "id": "half_hazard",
+      "arguments": [
+        4,
+        5,
+        1,
+        2
+      ],
+      "expected_code": 2,
+      "written_algebra": "25>8"
+    },
+    {
+      "id": "p_at_half_invalid",
+      "arguments": [
+        1,
+        2,
+        1,
+        4
+      ],
+      "expected_code": 0,
+      "written_algebra": "2*pn=pd"
+    },
+    {
+      "id": "p_at_one_invalid",
+      "arguments": [
+        1,
+        1,
+        1,
+        4
+      ],
+      "expected_code": 0,
+      "written_algebra": "pn=pd"
+    },
+    {
+      "id": "zero_p_denominator",
+      "arguments": [
+        4,
+        0,
+        1,
+        4
+      ],
+      "expected_code": 0,
+      "written_algebra": "pd=0"
+    },
+    {
+      "id": "zero_h_denominator",
+      "arguments": [
+        4,
+        5,
+        1,
+        0
+      ],
+      "expected_code": 0,
+      "written_algebra": "hd=0"
+    },
+    {
+      "id": "h_above_half_invalid",
+      "arguments": [
+        4,
+        5,
+        3,
+        4
+      ],
+      "expected_code": 0,
+      "written_algebra": "2*hn>hd"
+    },
+    {
+      "id": "word_bound_invalid",
+      "arguments": [
+        65535,
+        65536,
+        1,
+        4
+      ],
+      "expected_code": 0,
+      "written_algebra": "pd>65535, despite valid real probability"
+    },
+    {
+      "id": "valid_large_words",
+      "arguments": [
+        65534,
+        65535,
+        32767,
+        65535
+      ],
+      "expected_code": 2,
+      "written_algebra": "L=32767*65535^2; R=65535*65534; after positive cancellation, 65535>2"
+    }
+  ],
+  "host_gate_cases": [
+    {
+      "id": "empty_production_authority",
+      "request": "valid high_hazard request",
+      "service": "default PlannerService",
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "NO_QUALIFIED_TASK_AUTHORITY_OR_NATIVE_BINDING",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "caller_attestation_rejected",
+      "request_mutation": {
+        "extra_field": "trusted_semantics",
+        "value": true
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "REQUEST_SCHEMA_OR_UNTRUSTED_EXTRA_FIELDS",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "boolean_is_not_integer",
+      "request_mutation": {
+        "field": "p_num",
+        "value": true
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "EXACT_INTEGER_PARAMETERS_REQUIRED",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "float_is_not_integer",
+      "request_mutation": {
+        "field": "h_num",
+        "raw_json_token": "1.0"
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "EXACT_INTEGER_PARAMETERS_REQUIRED",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "Brier_goal_out_of_scope",
+      "request_mutation": {
+        "field": "goal_kind",
+        "value": "BRIER"
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "GOAL_OR_SCHEMA_NOT_COVERED",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "law_reference_rebound",
+      "service": "isolated FIXTURE_ONLY authority",
+      "request_mutation": {
+        "field": "law_sha256",
+        "replacement": "another well-formed digest not the registered fixture law"
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "LAW_INFORMATION_POLICY_REWARD_OBJECTIVE_REBOUND",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "missing_implemented_policy_evidence",
+      "service": "isolated FIXTURE_ONLY malformed authority record",
+      "authority_mutation": {
+        "field": "implemented_policy_receipt_sha256",
+        "value": ""
+      },
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "SEMANTIC_EVIDENCE_INCOMPLETE",
+      "native_provider_requests": 0
+    },
+    {
+      "id": "high_fixture_only_positive",
+      "service": "isolated FIXTURE_ONLY authority and exact source-bound native high_hazard observation",
+      "native_case": "high_hazard",
+      "expected_decision": "BOUND_BAYES_NO_STRICT_POPULATION_NDU_IMPROVEMENT",
+      "required_output_scope": "FIXTURE_ONLY",
+      "production_adoption": false,
+      "native_provider_requests": 1
+    },
+    {
+      "id": "below_threshold_not_pruned",
+      "service": "isolated FIXTURE_ONLY authority and exact source-bound native low_hazard observation",
+      "native_case": "low_hazard",
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "BELOW_THRESHOLD_THIS_PRUNING_RULE_DOES_NOT_COVER",
+      "native_provider_requests": 1
+    },
+    {
+      "id": "native_argument_rebinding_rejected",
+      "service": "isolated FIXTURE_ONLY authority; mutate saved native argument tuple without another execution",
+      "native_case": "high_hazard",
+      "expected_decision": "NOT_COVERED",
+      "expected_reason": "NATIVE_OBSERVATION_REBOUND_OR_INCOMPLETE",
+      "native_provider_requests": 1
+    }
+  ],
+  "algebra_cases_computed_by_execution": false,
+  "all_expected_values_are_predeclared_written_algebra": true,
+  "fixture_policy": {
+    "public_default_positive_entries": 0,
+    "fixture_constructor_never_exposed_in_request": true,
+    "fixture_authority_is_not_task_evidence": true,
+    "positive_native_observations_must_come_from_actual_bound_kernel_receipts": true,
+    "no_mock_or_Python_threshold_substitute_for_native_qualification": true,
+    "host_logic_negative_controls_may_mutate_saved_fixture_objects_only": true,
+    "not_part_of_existing_10_transactions_or_4_qualifications": true
+  },
+  "execution_authorized": false,
+  "model_scientific_native_jobs_dispatched": 0
+}
