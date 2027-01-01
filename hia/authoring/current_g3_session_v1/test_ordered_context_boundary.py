@@ -21,6 +21,14 @@ def result(call):
  try:call()
  except BaseException as error:return type(error),str(error)
  return None,None
+def source_before_digest_witnesses(name, raw):
+    """Admit the complete digest successor and restore only its reviewed edits."""
+    path = R / 'hia/authoring/current_source_digest_v1/source_inverse.py'
+    namespace = {'__file__': str(path)}
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), namespace)
+    return namespace['restore'](name, raw)
+
+
 class ContextQueueControls(unittest.TestCase):
  @contextlib.contextmanager
  def fixture(self,gate=False):
@@ -164,7 +172,7 @@ class ContextQueueControls(unittest.TestCase):
   self.assertEqual(calls,['first','second','snapshot'])
  def test17_all_original_worker_functions_byte_exact(self):
   old=(D).read_text()
-  new=(R/'hia/scripts/service_current_g3/current_consumer_admission.py').read_text()
+  new=source_before_digest_witnesses('scripts/service_current_g3/current_consumer_admission.py',(R/'hia/scripts/service_current_g3/current_consumer_admission.py').read_bytes()).decode()
   for name in ('_initialize_complete_reads','_read_complete_slice','_read_complete_frozen_slice','_read_complete_sources'):
    l=next(n for n in ast.parse(old).body if isinstance(n,ast.FunctionDef) and n.name==name)
    r=next(n for n in ast.parse(new).body if isinstance(n,ast.FunctionDef) and n.name==name)

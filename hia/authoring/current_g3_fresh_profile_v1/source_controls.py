@@ -69,6 +69,14 @@ def source_before_frozen_file_reads(raw):
 
 
 
+def source_before_digest_witnesses(name, raw):
+    """Admit the complete digest successor and restore only its reviewed edits."""
+    path = ROOT / 'authoring/current_source_digest_v1/source_inverse.py'
+    namespace = {'__file__': str(path)}
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), namespace)
+    return namespace['restore'](name, raw)
+
+
 class Fixture:
     def __init__(self, root, workers=4):
         self.root = root
@@ -518,7 +526,7 @@ class FreshProfileControls(unittest.TestCase):
             self.assertEqual(len(expected), 5)
 
     def test_full_predecessor_g3_source_inverse_preserves_every_old_check(self):
-        text = source_before_frozen_file_reads(source_before_complete_read_pools((ROOT / 'scripts/public_hia_service_g3.py').read_bytes())).decode()
+        text = source_before_frozen_file_reads(source_before_complete_read_pools(source_before_digest_witnesses('scripts/public_hia_service_g3.py', (ROOT / 'scripts/public_hia_service_g3.py').read_bytes()))).decode()
         start = text.index("FRESH_PROFILE_FIELD = 'external_profile_author'\n")
         end = text.index('def selected_read_workers(profile):\n', start)
         text = text[:start] + text[end:]
@@ -544,14 +552,14 @@ class FreshProfileControls(unittest.TestCase):
 
 
     def test_complete_frozen_file_read_pin_inverse_restores_original_source(self):
-        raw = source_before_complete_read_pools((ROOT / 'scripts/public_hia_service_g3.py').read_bytes())
+        raw = source_before_complete_read_pools(source_before_digest_witnesses('scripts/public_hia_service_g3.py', (ROOT / 'scripts/public_hia_service_g3.py').read_bytes()))
         restored = source_before_frozen_file_reads(raw)
         self.assertEqual(len(restored), 60375)
         self.assertEqual(hashlib.sha256(restored).hexdigest(), 'debb07086f04bec9b85467c056cb62b8e062a165dd7ccafb30241cfe1894cd7f')
         self.assertEqual(restored.replace(b"    'current_consumer_admission.py': '0bd6f7e878c97f112fdf4e76adb9848924c387aa0dbd991b688d71f9882e470e',\n", b"    'current_consumer_admission.py': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd',\n", 1), raw)
 
     def test_frozen_file_read_source_inverse_rejects_foreign_or_mutable_bytes(self):
-        raw = source_before_complete_read_pools((ROOT / 'scripts/public_hia_service_g3.py').read_bytes())
+        raw = source_before_complete_read_pools(source_before_digest_witnesses('scripts/public_hia_service_g3.py', (ROOT / 'scripts/public_hia_service_g3.py').read_bytes()))
         candidates = (raw + b'\n', bytearray(raw),
                       raw.replace(b"    'current_consumer_admission.py': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd',\n", b"    'current_consumer_admission.py': '0bd6f7e878c97f112fdf4e76adb9848924c387aa0dbd991b688d71f9882e470e',\n", 1),
                       raw.replace(b"    'current_consumer_admission.py': '6de6bc7e1543decd33c11f4712ac4d046bb36df1b53323101f1f53c1b6ca3cdd',\n", b'', 1),

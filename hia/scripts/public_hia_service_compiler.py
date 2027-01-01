@@ -21,6 +21,7 @@ import sys
 import time
 import traceback
 import types
+import weakref
 
 PROFILE = 'native/public_hia_service_compiler.json'
 BUILDER = 'scripts/public_hia_service_external.py'
@@ -53,6 +54,42 @@ def identity(raw):
     return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
 
 
+class SourceByteWitness:
+    """Opaque capability for bytes actually hashed by this reader's issuer."""
+    __slots__ = ('__weakref__',)
+
+    def __new__(cls, raw):
+        require(cls is SourceByteWitness, 'exact source byte witness type required')
+        return source_byte_witness(raw)
+
+
+def _source_byte_witness_helpers():
+    witness_type = SourceByteWitness
+    issued = weakref.WeakKeyDictionary()
+
+    def source_byte_witness(raw):
+        require(type(raw) is bytes, 'immutable source bytes required for digest retention')
+        record = (os.getpid(), raw,
+            hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+            hashlib.sha256(raw).hexdigest())
+        item = object.__new__(witness_type)
+        issued[item] = record
+        return item
+
+    def source_byte_match(item, raw):
+        require(type(item) is witness_type and type(raw) is bytes,
+                'original process-owned immutable source byte witness changed')
+        record = issued.get(item)
+        require(record is not None and record[0] == os.getpid(),
+                'original process-owned immutable source byte witness changed')
+        return record[2:] if raw == record[1] else None
+
+    return source_byte_witness, source_byte_match
+
+
+source_byte_witness, source_byte_match = _source_byte_witness_helpers()
+
+
 def read_regular(path):
     path = Path(path)
     before = path.lstat()
@@ -83,21 +120,27 @@ def read_regular(path):
         os.close(descriptor)
 
 
-def read_source_member(root, row, kind_reason, source_reason):
+def read_source_member(root, row, kind_reason, source_reason, *, _byte_witness=None, _retain_raw=False):
     metadata, raw_name = row.split(b'\t', 1)
     mode, kind, blob = metadata.split()
     require(kind == b'blob' and mode in (b'100644', b'100755'), kind_reason)
     name = raw_name.decode('utf-8')
     raw = read_regular(root / name)
-    require(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
+    digests = source_byte_match(_byte_witness, raw) if _byte_witness is not None else None
+    actual_blob = (digests[0] if digests is not None else
+        hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest())
+    require(actual_blob == blob.decode()
             and bool((root / name).stat().st_mode & 0o111) == (mode == b'100755'),
             source_reason + name)
-    return name, {**identity(raw), 'mode': mode.decode(), 'git_blob': blob.decode()}
+    member = ({'bytes': len(raw), 'sha256': digests[1]} if digests is not None else identity(raw))
+    result = name, {**member, 'mode': mode.decode(), 'git_blob': blob.decode()}
+    return (*result, raw) if _retain_raw else result
 
 
 def source_reader_binding():
     return tuple((name, globals()[name], globals()[name].__code__)
-                 for name in ('read_source_member', 'read_regular', 'require', 'identity'))
+                 for name in ('read_source_member', 'read_regular', 'require', 'identity',
+                              'source_byte_witness', 'source_byte_match'))
 
 
 def write_json(path, value):

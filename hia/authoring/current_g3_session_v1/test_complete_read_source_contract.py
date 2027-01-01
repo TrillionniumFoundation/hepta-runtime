@@ -32,13 +32,22 @@ def runtime_inverse(raw):
  env={'hashlib':hashlib}
  exec(compile(ast.Module(body=nodes,type_ignores=[]),'<reviewed-runtime-inverse>','exec',dont_inherit=True),env)
  return env['source_before_runtime_read_pool'](raw)
+def source_before_digest_witnesses(name, raw):
+    """Admit the complete digest successor and restore only its reviewed edits."""
+    path = ROOT / 'authoring/current_source_digest_v1/source_inverse.py'
+    namespace = {'__file__': str(path)}
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), namespace)
+    return namespace['restore'](name, raw)
+
+
 class CompleteReadSourceContractControls(unittest.TestCase):
  def setUp(self):
   self.author=(ROOT/'authoring/current_registry_source_v2/integrate_source.py').read_text()
   self.inputs=(ROOT/'authoring/current_registry_source_v2/INPUTS.json').read_bytes()
  def inverse(self,source=None,raw=None):
-  return registry.inverse_complete_read_author(
+  source,raw=registry.inverse_source_byte_author(
    self.author if source is None else source,self,self.inputs if raw is None else raw)
+  return registry.inverse_complete_read_author(source,self,raw)
  def test_complete_author_and_input_inverse_are_exact_106c(self):
   source,raw=self.inverse()
   self.assertEqual(len(source.encode()),52336)
@@ -70,7 +79,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    with self.subTest(kind=type(raw).__name__,size=len(raw)),self.assertRaises((AssertionError,ValueError,SyntaxError)):
     self.inverse(raw=raw)
  def test_fresh_g3_pin_inverse_restores_complete_106c(self):
-  raw=(ROOT/'scripts/public_hia_service_g3.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/public_hia_service_g3.py',(ROOT/'scripts/public_hia_service_g3.py').read_bytes())
   prior=fresh.source_before_complete_read_pools(raw)
   self.assertEqual(len(prior),60375)
   self.assertEqual(hashlib.sha256(prior).hexdigest(),'41b11eb33ec6f1219425a2e48227b05cceed27b031f1a00262a031a0efdce411')
@@ -78,7 +87,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
   restored=fresh.source_before_frozen_file_reads(prior)
   self.assertEqual(hashlib.sha256(restored).hexdigest(),'debb07086f04bec9b85467c056cb62b8e062a165dd7ccafb30241cfe1894cd7f')
  def test_fresh_pin_inverse_refuses_old_mutable_omitted_or_repeated_fields(self):
-  raw=(ROOT/'scripts/public_hia_service_g3.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/public_hia_service_g3.py',(ROOT/'scripts/public_hia_service_g3.py').read_bytes())
   line=next(x for x in raw.splitlines(keepends=True) if b"'current_consumer_admission.py': " in x)
   for changed in (bytearray(raw),raw+b'\n',raw.replace(line,b'',1),raw.replace(line,line+line,1),
                   fresh.source_before_complete_read_pools(raw)):
@@ -98,7 +107,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    original=(ROOT/row['original_path']).read_bytes()
    self.assertEqual(restored.encode(),original)
  def test_context_inverse_preserves_complete_reviewed_source(self):
-  raw=(ROOT/'scripts/service_current_g3/current_consumer_admission.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/service_current_g3/current_consumer_admission.py',(ROOT/'scripts/service_current_g3/current_consumer_admission.py').read_bytes())
   restored=context_inverse(raw)
   self.assertEqual({'bytes':len(restored),'sha256':hashlib.sha256(restored).hexdigest()},{'bytes': 75291, 'sha256': '7f1198cdc17854130fd67b0087512a4bf0c9a23d9919328f350e9337a4d39f51'})
   before=b"        for capture in self.captures:\n            capture.recheck()\n        require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,\n                \"admitted compiler inventory changed\")\n        require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,\n                \"current consumer driver inventory changed\")\n"
@@ -113,7 +122,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    return ast.get_source_segment(text.decode(),node)
   self.assertEqual(context(restored),context(original))
  def test_context_inverse_refuses_mutable_missing_repeated_and_foreign_bytes(self):
-  raw=(ROOT/'scripts/service_current_g3/current_consumer_admission.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/service_current_g3/current_consumer_admission.py',(ROOT/'scripts/service_current_g3/current_consumer_admission.py').read_bytes())
   after=b"        # No successful context leaves this boundary until every original read\n        # and both fresh source snapshots have completed in their original order.\n        with context_read_boundary(self.captures):\n            for capture in self.captures:\n                capture.recheck()\n            require(self.chain.snapshot(self.observer, self.selection)[0] == self.pins,\n                    \"admitted compiler inventory changed\")\n            require(driver_snapshot(self.selection, self.observer)[0] == self.driver_pins,\n                    \"current consumer driver inventory changed\")\n"
   for changed in (bytearray(raw),raw+b'\n',raw.replace(after,b'',1),
                   raw.replace(after,after+after,1),context_inverse(raw),
@@ -121,7 +130,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    with self.subTest(kind=type(changed).__name__,size=len(changed)),self.assertRaises(ValueError):
     context_inverse(changed)
  def test_context_control_inverse_retains_all_original_fourteen_methods(self):
-  raw=(ROOT/'authoring/current_g3_session_v1/source_controls.py').read_bytes()
+  raw=source_before_digest_witnesses('authoring/current_g3_session_v1/source_controls.py',(ROOT/'authoring/current_g3_session_v1/source_controls.py').read_bytes())
   text=raw.decode()
   nodes=[node for node in ast.parse(text).body if isinstance(node,ast.FunctionDef)
          and node.name=='source_before_context_read_boundary']
@@ -137,7 +146,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
   clazz=next(node for node in ast.parse(text).body if isinstance(node,ast.ClassDef) and node.name=='ConstructionSessionControls')
   self.assertEqual(len([node for node in clazz.body if isinstance(node,ast.FunctionDef) and node.name.startswith('test_')]),14)
  def test_retained_control_inverse_retains_all_original_eighteen_methods(self):
-  raw=(ROOT/'authoring/current_g3_session_v1/test_retained_evidence_bytes.py').read_bytes()
+  raw=source_before_digest_witnesses('authoring/current_g3_session_v1/test_retained_evidence_bytes.py',(ROOT/'authoring/current_g3_session_v1/test_retained_evidence_bytes.py').read_bytes())
   text=raw.decode()
   call="  current=legacy.source_before_context_read_boundary(current)\n"
   self.assertEqual(text.count(call),1)
@@ -147,7 +156,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
   clazz=next(node for node in ast.parse(restored).body if isinstance(node,ast.ClassDef) and node.name=='RetainedEvidenceControls')
   self.assertEqual(len([node for node in clazz.body if isinstance(node,ast.FunctionDef) and node.name.startswith('test_')]),18)
  def test_runtime_source_inverse_restores_entire_frozen_public_compiler(self):
-  raw=(ROOT/'scripts/public_current_member_compiler.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/public_current_member_compiler.py',(ROOT/'scripts/public_current_member_compiler.py').read_bytes())
   restored=runtime_inverse(raw)
   self.assertEqual(len(restored),36528)
   self.assertEqual(hashlib.sha256(restored).hexdigest(),'17ec1f2a41cf84082b406bf93d4130a59a97c25e6eaed4b1c9b033d74ff7bc9f')
@@ -163,7 +172,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    restored=restored.replace(before,after,1)
   self.assertEqual(restored,raw)
  def test_runtime_source_inverse_refuses_mutable_old_and_unreviewed_edits(self):
-  raw=(ROOT/'scripts/public_current_member_compiler.py').read_bytes()
+  raw=source_before_digest_witnesses('scripts/public_current_member_compiler.py',(ROOT/'scripts/public_current_member_compiler.py').read_bytes())
   anchor=b'def read_runtime_source_member('
   for changed in (bytearray(raw),raw+b'\n',runtime_inverse(raw),
                   raw.replace(anchor,b'def changed_runtime_source_member(',1),
@@ -171,7 +180,7 @@ class CompleteReadSourceContractControls(unittest.TestCase):
    with self.subTest(kind=type(changed).__name__,size=len(changed)),self.assertRaises(ValueError):
     runtime_inverse(changed)
  def test_fork_control_inverse_retains_all_original_eight_methods(self):
-  text=(ROOT/'authoring/current_g3_session_v1/test_fork_read_worker_policy.py').read_text()
+  text=source_before_digest_witnesses('authoring/current_g3_session_v1/test_fork_read_worker_policy.py',(ROOT/'authoring/current_g3_session_v1/test_fork_read_worker_policy.py').read_bytes()).decode()
   nodes=[node for node in ast.parse(text).body if isinstance(node,ast.FunctionDef) and node.name=='source_before_runtime_read_pool']
   self.assertEqual(len(nodes),1)
   helper=ast.get_source_segment(text,nodes[0])+'\n\n\n'

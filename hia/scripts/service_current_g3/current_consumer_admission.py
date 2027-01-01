@@ -440,6 +440,46 @@ def frozen_file_batches(captures, selection):
     flush()
     return tuple(result), tuple(batches)
 
+
+class CompleteSourceByteWitnesses:
+    """One reader process retains bounded, actually hashed immutable raw bytes.
+
+    This is never a file-read or admission cache. A caller obtains a witness
+    only for the original reader's current row; the reader still freshly opens
+    and reads that file and checks the full byte value before using a digest.
+    Exhausting the retention allowance keeps the original hashing path.
+    """
+    def __init__(self):
+        self.owner = os.getpid()
+        self.items = {}
+        self.used = 0
+        self._bound = self.owner, self.items
+        self._used_bound = self.used
+
+    def check_scope(self):
+        require(type(self.owner) is int and self.owner == self._bound[0] == os.getpid()
+                and type(self.items) is dict and self.items is self._bound[1]
+                and type(self.used) is int and self.used is self._used_bound
+                and 0 <= self.used <= (256 << 20) and len(self.items) <= 32768,
+                "source byte witnesses left their original bounded reader process")
+
+    def get(self, key):
+        self.check_scope()
+        return self.items.get(key)
+
+    def retain(self, key, raw, factory):
+        self.check_scope()
+        require(type(raw) is bytes, "immutable complete source bytes required")
+        if key not in self.items and len(self.items) < 32768 and len(raw) <= (256 << 20) - self.used:
+            self.items[key] = factory(raw)
+            self.used += len(raw)
+            self._used_bound = self.used
+
+
+_READ_SOURCE_WITNESSES = None
+_READ_RUNTIME_WITNESSES = None
+_READ_WITNESS_OWNER = None
+
 _READ_WORKER_INPUTS = None
 _READ_SOURCE_INPUTS = None
 _READ_FROZEN_INPUTS = None
@@ -448,11 +488,15 @@ _READ_RUNTIME_INPUTS = None
 
 def _initialize_complete_reads(inputs, source_inputs, parent, frozen_inputs=(), runtime_box=None):
     global _READ_WORKER_INPUTS, _READ_SOURCE_INPUTS, _READ_FROZEN_INPUTS, _READ_RUNTIME_INPUTS
+    global _READ_SOURCE_WITNESSES, _READ_RUNTIME_WITNESSES, _READ_WITNESS_OWNER
     require(os.getppid() == parent, "evidence reader has a different process owner")
     _READ_WORKER_INPUTS = inputs
     _READ_SOURCE_INPUTS = source_inputs
     _READ_FROZEN_INPUTS = frozen_inputs
     _READ_RUNTIME_INPUTS = runtime_box[0] if runtime_box is not None else None
+    _READ_SOURCE_WITNESSES = CompleteSourceByteWitnesses()
+    _READ_RUNTIME_WITNESSES = CompleteSourceByteWitnesses()
+    _READ_WITNESS_OWNER = (os.getpid(), _READ_SOURCE_WITNESSES, _READ_RUNTIME_WITNESSES)
 
 
 def _read_complete_slice(index, indices):
@@ -483,8 +527,19 @@ def _read_complete_frozen_slice(index, indices):
 
 
 def _read_complete_sources(rows, kind_reason, source_reason):
-    root, reader, _bindings = _READ_SOURCE_INPUTS
-    return tuple(reader(root, row, kind_reason, source_reason) for row in rows)
+    root, reader, bindings = _READ_SOURCE_INPUTS
+    if len(bindings) == 4:
+        return tuple(reader(root, row, kind_reason, source_reason) for row in rows)
+    require(_READ_WITNESS_OWNER[0] == os.getpid()
+            and _READ_SOURCE_WITNESSES is _READ_WITNESS_OWNER[1],
+            "complete compiler source byte witness owner changed")
+    result = []
+    for row in rows:
+        name, member, raw = reader(root, row, kind_reason, source_reason,
+            _byte_witness=_READ_SOURCE_WITNESSES.get(row), _retain_raw=True)
+        _READ_SOURCE_WITNESSES.retain(row, raw, bindings[-2][1])
+        result.append((name, member))
+    return tuple(result)
 
 
 def _read_complete_runtime_sources(index, rows, source_bindings, binding_name):
@@ -493,8 +548,19 @@ def _read_complete_runtime_sources(index, rows, source_bindings, binding_name):
         require(reader.__globals__.get(name) is function and function.__code__ is code,
                 "complete Runtime source reader execution changed")
     count, size = 0, 0
+    if len(bindings) != 4:
+        require(_READ_WITNESS_OWNER[0] == os.getpid()
+                and _READ_RUNTIME_WITNESSES is _READ_WITNESS_OWNER[2],
+                "complete Runtime source byte witness owner changed")
     for name, mode, blob in rows:
-        size += reader(root, name, mode, blob, source_bindings, binding_name)
+        if len(bindings) == 4:
+            size += reader(root, name, mode, blob, source_bindings, binding_name)
+        else:
+            key = name, mode, blob, binding_name
+            length, raw = reader(root, name, mode, blob, source_bindings, binding_name,
+                _byte_witness=_READ_RUNTIME_WITNESSES.get(key), _retain_raw=True)
+            _READ_RUNTIME_WITNESSES.retain(key, raw, bindings[-2][1])
+            size += length
         count += 1
     return index, count, size
 
@@ -556,8 +622,10 @@ class CompleteEvidenceReadPool:
                     and all(type(row) is tuple and len(row) == 3
                             and type(row[1]) is type(_read_complete_sources)
                             and row[1].__code__ is row[2] for row in source_inputs[2])
-                    and tuple(row[0] for row in source_inputs[2])
-                        == ('read_source_member', 'read_regular', 'require', 'identity'),
+                    and tuple(row[0] for row in source_inputs[2]) in (
+                        ('read_source_member', 'read_regular', 'require', 'identity'),
+                        ('read_source_member', 'read_regular', 'require', 'identity',
+                         'source_byte_witness', 'source_byte_match')),
                     "explicit complete compiler source reader binding required")
         self.source_inputs = source_inputs
         require(type(frozen_batches) is tuple
@@ -802,8 +870,10 @@ class CompleteEvidenceReadPool:
                 and all(type(row) is tuple and len(row) == 3
                         and type(row[1]) is type(_read_complete_sources)
                         and row[1].__code__ is row[2] for row in bindings)
-                and tuple(row[0] for row in bindings) ==
-                    ("read_runtime_source_member", "read", "require", "pin")
+                and tuple(row[0] for row in bindings) in (
+                    ("read_runtime_source_member", "read", "require", "pin"),
+                    ("read_runtime_source_member", "read", "require", "pin",
+                     "source_byte_witness", "source_byte_match"))
                 and reader is bindings[0][1]
                 and type(binding_name) is str and bool(binding_name)
                 and not Path(binding_name).is_absolute() and ".." not in Path(binding_name).parts

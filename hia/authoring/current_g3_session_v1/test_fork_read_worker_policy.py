@@ -53,6 +53,14 @@ def refusal(action):
     return 'accepted', None
 
 
+def source_before_digest_witnesses(name, raw):
+    """Admit the complete digest successor and restore only its reviewed edits."""
+    path = ROOT / 'authoring/current_source_digest_v1/source_inverse.py'
+    namespace = {'__file__': str(path)}
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), namespace)
+    return namespace['restore'](name, raw)
+
+
 class ForkReadWorkerPolicyControls(unittest.TestCase):
     def fixture(self, temporary):
         context, session, values, domain, physical, output = legacy.ConstructionSessionControls.fixture(self, temporary)
@@ -195,6 +203,7 @@ class ForkReadWorkerPolicyControls(unittest.TestCase):
         for path, digest in frozen.items():
             raw = (ROOT / path).read_bytes()
             if path == 'scripts/public_current_member_compiler.py':
+                raw = source_before_digest_witnesses(path, raw)
                 raw = source_before_runtime_read_pool(raw)
             self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
         for role, filename in (('serial', 'qualify_images.py'), ('packing', 'qualify_packing.py')):

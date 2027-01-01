@@ -18,6 +18,7 @@ import stat
 import subprocess
 import sys
 import types
+import weakref
 
 SELF = "scripts/public_current_member_compiler.py"
 BINDING = "native/runtime_mcp_sources.json"
@@ -73,6 +74,42 @@ def unique(pairs):
         require(name not in out, "duplicate JSON key: " + name)
         out[name] = value
     return out
+
+
+class SourceByteWitness:
+    """Opaque capability for bytes actually hashed by this reader's issuer."""
+    __slots__ = ('__weakref__',)
+
+    def __new__(cls, raw):
+        require(cls is SourceByteWitness, 'exact source byte witness type required')
+        return source_byte_witness(raw)
+
+
+def _source_byte_witness_helpers():
+    witness_type = SourceByteWitness
+    issued = weakref.WeakKeyDictionary()
+
+    def source_byte_witness(raw):
+        require(type(raw) is bytes, 'immutable source bytes required for digest retention')
+        record = (os.getpid(), raw,
+            hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+            hashlib.sha256(raw).hexdigest())
+        item = object.__new__(witness_type)
+        issued[item] = record
+        return item
+
+    def source_byte_match(item, raw):
+        require(type(item) is witness_type and type(raw) is bytes,
+                'original process-owned immutable source byte witness changed')
+        record = issued.get(item)
+        require(record is not None and record[0] == os.getpid(),
+                'original process-owned immutable source byte witness changed')
+        return record[2:] if raw == record[1] else None
+
+    return source_byte_witness, source_byte_match
+
+
+source_byte_witness, source_byte_match = _source_byte_witness_helpers()
 
 
 def read(path):
@@ -312,25 +349,32 @@ def project_manifest(original, buffer_profile):
 
 
 
-def read_runtime_source_member(root, name, mode, blob, source_bindings, binding_name):
+def read_runtime_source_member(root, name, mode, blob, source_bindings, binding_name, *,
+                               _byte_witness=None, _retain_raw=False):
     """Perform one original complete Runtime source check without projecting its bytes."""
     path = Path(name)
     require(not path.is_absolute() and ".." not in path.parts and path.as_posix() == name,
             "invalid complete Runtime source path")
     raw = read(root / name)
     expected_mode = 0o755 if mode == b"100755" else 0o644
-    require(stat.S_IMODE((root / name).stat().st_mode) == expected_mode
-            and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    mode_matches = stat.S_IMODE((root / name).stat().st_mode) == expected_mode
+    digests = (source_byte_match(_byte_witness, raw)
+               if mode_matches and _byte_witness is not None else None)
+    require(mode_matches
+            and (digests[0] if digests is not None else
+                 hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
             == blob.decode(), "Runtime physical source differs from Git: " + name)
     if name != binding_name:
-        require(pin(raw) == source_bindings[name],
+        actual = ({"bytes": len(raw), "sha256": digests[1]} if digests is not None else pin(raw))
+        require(actual == source_bindings[name],
                 "complete Runtime source binding differs: " + name)
-    return len(raw)
+    return (len(raw), raw) if _retain_raw else len(raw)
 
 
 def runtime_source_reader_binding():
     return tuple((name, globals()[name], globals()[name].__code__) for name in
-                 ("read_runtime_source_member", "read", "require", "pin"))
+                 ("read_runtime_source_member", "read", "require", "pin",
+                  "source_byte_witness", "source_byte_match"))
 
 
 class CurrentPublicCompiler:

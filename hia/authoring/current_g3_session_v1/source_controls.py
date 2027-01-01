@@ -53,6 +53,14 @@ def source_before_context_read_boundary(raw):
   raise ValueError("complete context scheduling inverse differs")
  return restored
 
+def source_before_digest_witnesses(name, raw):
+    """Admit the complete digest successor and restore only its reviewed edits."""
+    path = ROOT / 'authoring/current_source_digest_v1/source_inverse.py'
+    namespace = {'__file__': str(path)}
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), namespace)
+    return namespace['restore'](name, raw)
+
+
 class ConstructionSessionControls(unittest.TestCase):
  def fixture(self,temporary):
   root=Path(temporary)
@@ -208,6 +216,7 @@ class ConstructionSessionControls(unittest.TestCase):
   proof=json.loads((Path(__file__).parent/"SOURCE_INVERSE.json").read_bytes())
   row=next(x for x in proof["files"] if x["current_path"].endswith("current_consumer_admission.py"))
   old=(ROOT/row["original_path"]).read_bytes();new=(ROOT/row["current_path"]).read_bytes()
+  new=source_before_digest_witnesses('scripts/service_current_g3/current_consumer_admission.py',new)
   new=source_before_context_read_boundary(new)
   for name in ("EvidenceTree","CurrentG3","bind_owner","admit_consumer","admit_bridge",
    "validate_child","reconcile_compile","reconcile_packer"):

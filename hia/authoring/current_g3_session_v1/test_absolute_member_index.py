@@ -62,7 +62,7 @@ class AbsoluteMemberControls(unittest.TestCase):
     self.assertIs(pool.path_inputs[i],tree.paths);tree.recheck()
  def test02_all_four_original_worker_functions_remain_exact(self):
   before=(D).read_text()
-  after=(R/'hia/scripts/service_current_g3/current_consumer_admission.py').read_text()
+  after=legacy.source_before_digest_witnesses('scripts/service_current_g3/current_consumer_admission.py',(R/'hia/scripts/service_current_g3/current_consumer_admission.py').read_bytes()).decode()
   for name in ('_initialize_complete_reads','_read_complete_slice','_read_complete_frozen_slice','_read_complete_sources'):
    left=next(x for x in ast.parse(before).body if isinstance(x,ast.FunctionDef) and x.name==name)
    right=next(x for x in ast.parse(after).body if isinstance(x,ast.FunctionDef) and x.name==name)
