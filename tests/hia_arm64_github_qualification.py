@@ -38,6 +38,14 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
                  "installation.stdout", "installation.stderr", "progress.jsonl", "timing.jsonl")
 )
+RUNTIME_PHASE_BYTES = 2 << 20
+RUNTIME_PHASE_EVENTS = 8192
+RUNTIME_PHASES = frozenset(('provider_prepare', 'provider_original_lookup', 'provider_original_launch', 'provider_bound_output', 'native_initial_lookup', 'native_complete_output_read', 'native_final_lookup', 'bound_worker_report_validation', 'pool_roundtrip', 'pool_admission_profile', 'pool_master_admission', 'pool_prelease_profile', 'pool_original_peer_check', 'pool_ssh_capture_and_reap', 'pool_response_profile', 'profile_full_file_reads', 'profile_agent_observation'))
+RUNTIME_PHASE_FILES = tuple(
+    "targets/" + target + "/lane-%d/runtime-phase-%s.jsonl" % (lane, stage)
+    for target in ("macos", "android") for lane in range(3) for stage in ("initial", "terminal")
+)
+DIAGNOSTIC_FILES += RUNTIME_PHASE_FILES
 TIMING_EVENTS = 4096
 TIMING_BYTES = 768 << 10
 TIMING_SCOPES = frozenset({"transport_open", "transport_close", "discovery", "tool", "rpc"})
@@ -63,7 +71,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: 'c29b908b2051d6ac313213fdaf60fe3b86deb243c8d8024930cd6c8462cc4369',
+        EXPORTER: 'ee6370cfa82c8394b62bf7a620c6fb2ed946d94722b2155c2fd78575b1bed384',
         "tests/hia_native_helper_mcp_integration.py": "0f5911e8ed4bc9da9c00246835978e19d3adfc1619e40af35abe0626e84e7c52",
         "tests/hia_complete_pipeline_mcp_integration.py": "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f",
     },
@@ -441,6 +449,107 @@ def summarize_producer_timing(raw, target):
                   for (lane, scope, tool), counts in sorted(segments.items())])
 
 
+def summarize_runtime_phase_timing(raw):
+    """Retain closed code intervals only; returned never means business success.
+
+    This is a lossy, independent process clock. It cannot identify Worker
+    execution time, replace an owner receipt or be added to overlapping caller
+    intervals. Missing records and the killed writer's final suffix stay unknown.
+    """
+    unknown = {phase: {"state": "unknown"} for phase in sorted(RUNTIME_PHASES)}
+    result = {"schema": "hepta.runtime.observation-phase-summary.v1",
+        "source_bytes": len(raw), "source_sha256": digest(raw), "phases": unknown,
+        "worker_internal_timing": "unknown", "process_clock_alignment": "unknown",
+        "returned_implies_business_success": False, "nested_durations_are_disjoint": False,
+        "producer_qualification_accepted": False, "processes_started_or_signalled": False}
+    if not raw:
+        return dict(result, state="unknown", reason="empty")
+    if len(raw) > RUNTIME_PHASE_BYTES:
+        return dict(result, state="unavailable", reason="runtime_phase_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    if len(lines) > RUNTIME_PHASE_EVENTS:
+        return dict(result, state="unavailable", reason="runtime_phase_event_bound")
+    previous_sequence, previous_elapsed, previous_dropped, previous_call = 0, -1, 0, 0
+    stages, opened, seen, ended = {}, {}, set(), set()
+    stopped, lost, missing_parent = None, False, False
+
+    def integer(value):
+        require(type(value) is str and re.fullmatch("0|[1-9][0-9]{0,19}", value)
+                and int(value) < 1 << 64, "bounded runtime phase clock")
+        return int(value)
+
+    def counts():
+        return {"state": "observed", "starts": 0, "returned": 0, "abandoned": 0,
+                "unfinished": 0, "unmatched_ends": 0, "observed_interval_ns": "0"}
+
+    try:
+        for line in lines:
+            row = document(line)
+            require(type(row) is dict and row.get("schema") == "hepta.runtime.observation-phase-timing.v1"
+                    and stopped is None and type(row.get("sequence")) is int
+                    and previous_sequence < row["sequence"] <= RUNTIME_PHASE_EVENTS
+                    and type(row.get("dropped")) is int and previous_dropped <= row["dropped"] < 1 << 64,
+                    "ordered runtime phase identity")
+            elapsed = integer(row.get("elapsed_ns"))
+            require(elapsed >= previous_elapsed, "monotonic runtime phase clock")
+            lost |= row["sequence"] != previous_sequence + 1 or row["dropped"] != 0
+            previous_sequence, previous_elapsed, previous_dropped = row["sequence"], elapsed, row["dropped"]
+            common = {"schema", "sequence", "event", "elapsed_ns", "dropped"}
+            event = row.get("event")
+            if event == "stopped":
+                require(set(row) == common | {"reason"}
+                        and row["reason"] in ("observer_closed", "event_limit", "byte_limit"),
+                        "closed runtime phase stop")
+                stopped = row["reason"]
+                continue
+            require(set(row) == common | {"call", "parent", "phase", "duration_ns"}
+                    and type(event) is str and event in ("start", "returned", "abandoned")
+                    and type(row.get("phase")) is str and row["phase"] in RUNTIME_PHASES
+                    and type(row.get("call")) is int and 1 <= row["call"] <= RUNTIME_PHASE_EVENTS
+                    and type(row.get("parent")) is int and 0 <= row["parent"] < row["call"],
+                    "closed runtime phase fields")
+            stage = stages.setdefault(row["phase"], counts())
+            identity = (row["phase"], row["parent"])
+            if event == "start":
+                require(row["duration_ns"] is None and row["call"] > previous_call
+                        and row["call"] not in ended and (row["call"] == previous_call + 1 or lost),
+                        "unique runtime phase start")
+                if row["parent"] and row["parent"] not in seen:
+                    require(lost, "runtime phase parent was never observed")
+                    missing_parent = True
+                previous_call = row["call"]
+                seen.add(row["call"])
+                opened[row["call"]] = identity, elapsed
+                stage["starts"] += 1
+                stage["unfinished"] += 1
+            else:
+                duration = integer(row["duration_ns"])
+                require(row["call"] not in ended, "runtime phase end replayed")
+                ended.add(row["call"])
+                if row["call"] not in opened:
+                    require(lost and row["call"] not in seen, "runtime phase end has no original start")
+                    stage["unmatched_ends"] += 1
+                    continue
+                original, started = opened.pop(row["call"])
+                require(original == identity and duration == elapsed - started,
+                        "runtime phase end changed identity or duration")
+                stage[event] += 1
+                stage["unfinished"] -= 1
+                stage["observed_interval_ns"] = str(int(stage["observed_interval_ns"]) + duration)
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record")
+    incomplete = len(raw) - boundary
+    abandoned = sum(item["abandoned"] for item in stages.values())
+    return dict(result, state="observed" if lines else "unknown", phases={**unknown, **stages},
+        complete_records=len(lines), complete_record_bytes=boundary, incomplete_trailing_bytes=incomplete,
+        stopped_reason=stopped, loss_observed=lost, missing_parent_observed=missing_parent,
+        open_calls=sorted(opened), returned_calls=sum(item["returned"] for item in stages.values()),
+        abandoned_calls=abandoned, incomplete_outcomes="unknown",
+        complete_observation=bool(stopped == "observer_closed" and not lost and not incomplete
+                                  and not opened and not abandoned))
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
@@ -469,6 +578,7 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
         "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
         "maximum_files": len(DIAGNOSTIC_FILES), "files": {}, "producer_progress": {}, "producer_timing": {},
+        "runtime_phase_file_limit_bytes": RUNTIME_PHASE_BYTES, "runtime_phases": {},
         "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
         "target_execution_qualified": False, "processes_started_or_signalled": False,
         "private_state_or_request_environments_read": False,
@@ -476,7 +586,8 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
     }
     for name in DIAGNOSTIC_FILES:
         try:
-            raw = ordinary(export_output / name, limit=DIAGNOSTIC_FILE_BYTES, empty=True)
+            raw = ordinary(export_output / name,
+                limit=RUNTIME_PHASE_BYTES if name in RUNTIME_PHASE_FILES else DIAGNOSTIC_FILE_BYTES, empty=True)
         except FileNotFoundError:
             report["files"][name] = {"state": "missing"}
         except (OSError, RuntimeError) as error:
@@ -484,7 +595,9 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         else:
             create(output / name, raw)
             report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
-            if name.endswith("/progress.jsonl"):
+            if name in RUNTIME_PHASE_FILES:
+                report["runtime_phases"][name] = dict(summarize_runtime_phase_timing(raw), source=name)
+            elif name.endswith("/progress.jsonl"):
                 label = name.split("/")[1]
                 target = TARGETS[("macos", "android").index(label)]
                 report["producer_progress"][label] = dict(summarize_producer_progress(raw, target), source=name)
@@ -506,6 +619,10 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
             del missing_timing["source_bytes"]
             del missing_timing["source_sha256"]
             report["producer_timing"][label] = missing_timing
+    for name in RUNTIME_PHASE_FILES:
+        if name not in report["runtime_phases"]:
+            report["runtime_phases"][name] = dict(report["files"][name], source=name,
+                worker_internal_timing="unknown", producer_qualification_accepted=False)
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report

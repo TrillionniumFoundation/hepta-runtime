@@ -843,12 +843,24 @@ def close_observation_transport(value, environment):
     parent.rmdir()
 
 
-def runtime_invocation(runtime, output, config_path, config, environment, observation=None):
+def runtime_invocation(runtime, output, config_path, config, environment, observation=None, *, phase_timing_path=None):
     arguments = [str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)]
     if observation is not None:
         extra, environment = check_observation_transport(observation, environment,
             config["hosts"]["loopback"]["ssh_target"])
         arguments.extend(extra)
+    if phase_timing_path is not None:
+        require(observation is not None and type(phase_timing_path) is type(Path())
+                and phase_timing_path.is_absolute() and phase_timing_path.resolve(strict=False) == phase_timing_path
+                and phase_timing_path.parent.parent == output
+                and phase_timing_path.parent.name in {"lane-0", "lane-1", "lane-2"}
+                and phase_timing_path.name in {"runtime-phase-initial.jsonl", "runtime-phase-terminal.jsonl"}
+                and not phase_timing_path.exists() and not phase_timing_path.is_symlink(),
+                "explicit bounded original-lane Runtime phase observation required")
+        parent = phase_timing_path.parent.lstat()
+        require(stat.S_ISDIR(parent.st_mode) and parent.st_uid == os.geteuid() and not parent.st_mode & 0o022,
+                "private original-lane Runtime phase directory required")
+        arguments.extend(["--runtime-observation-phase-timing", str(phase_timing_path)])
     return arguments, environment
 
 
@@ -1446,9 +1458,10 @@ def produce_target(argv):
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
-    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns"}
+    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns", "runtime_phase_timing"}
     require(type(request) is dict and request_fields <= set(request) <= request_fields | request_optional
         and ("observation_transport" not in request or type(request["observation_transport"]) is dict)
+        and ("runtime_phase_timing" not in request or type(request["runtime_phase_timing"]) is bool)
         and request["schema"] == REQUEST_SCHEMA,
         "closed current-source target request required")
     deadline_ns = producer_deadline(request)
@@ -1484,6 +1497,8 @@ def produce_target(argv):
     require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
     config = document(config_raw)
     observation = request.get("observation_transport")
+    require(not request.get("runtime_phase_timing", False) or observation is not None,
+            "Runtime phase diagnostics require the explicitly selected bounded observation transport")
     if observation is not None:
         check_observation_transport(observation, environment, config["hosts"]["loopback"]["ssh_target"])
     pins, selection = request["installation"], request["selection"]
@@ -1524,12 +1539,19 @@ def produce_target(argv):
         lanes.append({"index": index, "output": lane_output, "config": lane_config,
                       "config_path": lane_path, "config_raw": lane_raw})
 
+    phase_opens = [0] * LANES
+
     def open_transport(index):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
                 "original lane Runtime configuration changed before opening or recovery")
+        phase_path = None
+        if request.get("runtime_phase_timing", False):
+            require(phase_opens[index] < 2, "only original and terminal-inventory Runtime observations")
+            phase_path = selected["output"] / ("runtime-phase-" + ("initial", "terminal")[phase_opens[index]] + ".jsonl")
+            phase_opens[index] += 1
         arguments, selected_environment = runtime_invocation(runtime, output, selected["config_path"],
-            selected["config"], environment, observation)
+            selected["config"], environment, observation, phase_timing_path=phase_path)
         return observed_transport(MCPStdio, timing, index)(
             arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
 
@@ -1646,6 +1668,8 @@ def argument_parser():
                         help="existing private Runtime SSH configuration; only existing-dev direct transport")
     parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--observation-transport", choices=("direct", OBSERVATION_POOL), default="direct")
+    parser.add_argument("--runtime-phase-timing", action="store_true",
+                        help="retain optional fixed-label Runtime phase observations; never qualification")
     return parser
 
 
@@ -1738,6 +1762,8 @@ def main(argv=None):
                                                 for key in ("runtime", "runtime_source", "hepta", "cold_report"))
     support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
     workspace = common.environment_workspace(args, os.environ)
+    require(not args.runtime_phase_timing or args.observation_transport == OBSERVATION_POOL,
+            "Runtime phase diagnostics require explicit bounded job observations")
     require(args.observation_transport == "direct" or args.environment_profile == GITHUB_ENVIRONMENT,
             "bounded job-observation pool requires the explicitly selected disposable SSH environment")
     environment = common.preserved_environment(os.environ)
@@ -1873,6 +1899,8 @@ def main(argv=None):
                 "cold_report_sha256": digest(cold_raw)}
             if observation is not None:
                 request["observation_transport"] = observation
+            if args.runtime_phase_timing:
+                request["runtime_phase_timing"] = True
             selected_rows, anchor, observed = run_target(support, request, requests / (selection["label"] + ".json"),
                 hepta=hepta, environment=ssh.env, source_identity=source_identity,
                 source_manifest_sha256=digest(source_raw), bundle=bundle)

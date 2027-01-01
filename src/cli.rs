@@ -78,6 +78,10 @@ pub enum Commands {
 		/// Also use the explicitly configured observation pool for file_info and binary_read.
 		#[arg(long, requires_all = ["runtime_config", "runtime_observation_pool_profile"])]
 		runtime_file_observation_pool: bool,
+
+		/// Best-effort fixed-label phase timing in a fresh private JSONL file. Never qualification.
+		#[arg(long, value_name = "FILE", requires_all = ["runtime_config", "runtime_observation_pool_profile"])]
+		runtime_observation_phase_timing: Option<PathBuf>,
 	},
 	/// Internal, stdin-only REA analysis worker. Does not open any artifact path.
 	#[command(hide = true)]

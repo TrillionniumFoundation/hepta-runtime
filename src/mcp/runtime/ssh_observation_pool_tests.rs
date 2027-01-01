@@ -45,7 +45,7 @@ async fn proxy_submission(
 	let (reply, receive) = oneshot::channel();
 	let input = command.as_bytes().to_vec();
 	proxy
-		.enqueue("fixture", command, input, deadline, cancel, reply)
+		.enqueue("fixture", command, input, deadline, cancel, (reply, 0))
 		.await?;
 	Ok(receive)
 }
@@ -657,6 +657,7 @@ async fn renewal_fixture(core: &Arc<Core>, kind: &str) {
 			let request_cancel = CancellationToken::new();
 			let (reply, _) = oneshot::channel();
 			let request = Request {
+				diagnostic_call: 0,
 				host: "fixture".into(),
 				command: "NEVER_DISPATCH".into(),
 				input: vec![],
@@ -785,6 +786,7 @@ fn enqueue_fair_request(
 	let (reply, receive) = oneshot::channel();
 	let cancel = CancellationToken::new();
 	let request = Request {
+		diagnostic_call: 0,
 		host: host.into(),
 		command: command.into(),
 		input: vec![],
@@ -967,6 +969,7 @@ async fn owned_admission_fixture(core: &Arc<Core>) {
 	let host = Arc::new(Activity::default());
 	let (reply, _receive) = oneshot::channel();
 	let request = Request {
+		diagnostic_call: 0,
 		host: "fixture".into(),
 		command: "NEVER_EXECUTE".into(),
 		input: vec![],
@@ -1626,6 +1629,7 @@ async fn isolated_helper() {
 				let cancel = CancellationToken::new();
 				let (reply, _) = oneshot::channel();
 				let request = Request {
+					diagnostic_call: 0,
 					host: "fixture".into(),
 					command: "NEVER_DISPATCH".into(),
 					input: vec![],

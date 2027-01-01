@@ -12,6 +12,7 @@ pub(super) mod profile;
 mod validation;
 use activity::{Activity, Lease};
 
+use super::super::observation_timing::{Phase, Span};
 use anyhow::{anyhow, bail, Context, Result};
 use profile::{AgentIdentity, Profile, Stamp};
 use ring::rand::{SecureRandom, SystemRandom};
@@ -74,6 +75,7 @@ async fn master_socket_readiness(socket: &Path, owned_pid: u32) -> Result<Option
 }
 
 struct Request {
+	diagnostic_call: u64,
 	host: String,
 	command: String,
 	input: Vec<u8>,
@@ -294,15 +296,25 @@ pub(super) async fn capture(
 		bail!("observation pool unavailable; no fallback or automatic retry");
 	}
 	let deadline = Instant::now() + duration;
+	let diagnostic = Span::begin(Phase::PoolRoundtrip);
 	let cancel = CancellationToken::new();
 	let _guard = CancelOnDrop(cancel.clone());
 	let (reply, receive) = oneshot::channel();
-	pool.enqueue(host, command, input, deadline, cancel, reply)
-		.await?;
-	timeout_at(deadline, receive)
+	pool.enqueue(
+		host,
+		command,
+		input,
+		deadline,
+		cancel,
+		(reply, diagnostic.id()),
+	)
+	.await?;
+	let result = timeout_at(deadline, receive)
 		.await
 		.context("observation transport deadline; no automatic retry")?
-		.context("observation transport unavailable; no automatic retry")?
+		.context("observation transport unavailable; no automatic retry")?;
+	diagnostic.returned();
+	result
 }
 
 impl Proxy {
@@ -313,9 +325,10 @@ impl Proxy {
 		input: Vec<u8>,
 		deadline: Instant,
 		cancel: CancellationToken,
-		reply: oneshot::Sender<Result<Captured>>,
+		(reply, diagnostic_call): (oneshot::Sender<Result<Captured>>, u64),
 	) -> Result<()> {
 		let request = Request {
+			diagnostic_call,
 			host: host.to_owned(),
 			command,
 			input,
@@ -648,6 +661,7 @@ impl Core {
 			.await
 	}
 	async fn verify_files(&self, deadline: Instant) -> Result<()> {
+		let diagnostic = Span::begin(Phase::ProfileFiles);
 		let profile = self.profile.clone();
 		let ticket = self
 			.validation
@@ -658,7 +672,7 @@ impl Core {
 		// A same-length change can retain every timestamp/metadata field. Keep
 		// the original activity lease through a second fresh complete read on the owner;
 		// metadata-only acceptance after the await is not content validation.
-		ticket.finish(|ticket| {
+		let result = ticket.finish(|ticket| {
 			if unsafe { libc::syscall(libc::SYS_gettid) } != self.owner_tid {
 				bail!("observation file acceptance attempted outside its lifetime owner thread");
 			}
@@ -669,16 +683,20 @@ impl Core {
 				bail!("observation file validation cancelled or expired before acceptance");
 			}
 			Ok(())
-		})
+		});
+		diagnostic.returned();
+		result
 	}
 	async fn verify_profile_for(&self, deadline: Instant, scope: ProfileCheckScope) -> Result<()> {
 		let checked: Result<()> = async {
 			self.verify_files(deadline).await?;
 			self.root.verify(&self.profile)?;
+			let agent_phase = Span::begin(Phase::ProfileAgent);
 			let agent = tokio::select! {
 				value = profile::agent_snapshot(&self.profile.agent, deadline.min(Instant::now() + Duration::from_secs(2))) => value?,
 				_ = self.stop.cancelled() => bail!("observation profile check stopped"),
 			};
+			agent_phase.returned();
 			if self.agent.get() != Some(&agent) {
 				bail!("observation SSH credential identity changed");
 			}
@@ -1358,8 +1376,11 @@ impl Core {
 		Ok(())
 	}
 	async fn execute_inner(self: Arc<Self>, request: &Request) -> Result<Captured> {
+		let admission_phase = Span::child(Phase::PoolAdmission, request.diagnostic_call);
 		self.admission_profile(request).await?;
+		admission_phase.returned();
 		let (master, host, _active) = loop {
+			let master_phase = Span::child(Phase::PoolMaster, request.diagnostic_call);
 			let mut entry = self
 				.entry(&request.host, &request.cancel, request.deadline)
 				.await?;
@@ -1382,12 +1403,15 @@ impl Core {
 				_ = request.cancel.cancelled() => bail!("observation request cancelled before submission"),
 				_ = self.stop.cancelled() => bail!("observation pool stopped before submission"),
 			};
+			master_phase.returned();
 			// Recheck immutable policy/credentials after queueing, before the lease.
+			let prelease_phase = Span::child(Phase::PoolBeforeLease, request.diagnostic_call);
 			tokio::select! {
 				value = self.verify_request_profile(request.deadline) => value?,
 				_ = request.cancel.cancelled() => bail!("observation cancelled before lease"),
 				_ = self.stop.cancelled() => bail!("observation pool stopped before lease"),
 			};
+			prelease_phase.returned();
 			if request.cancel.is_cancelled()
 				|| self.stop.is_cancelled()
 				|| Instant::now() >= request.deadline
@@ -1413,6 +1437,7 @@ impl Core {
 			)
 			.await?;
 		};
+		let peer_phase = Span::child(Phase::PoolPeer, request.diagnostic_call);
 		master.owned.verify_live().await?;
 		self.root.verify(&self.profile)?;
 		if profile::socket_stamp(&master.socket)? != master.stamp {
@@ -1429,6 +1454,8 @@ impl Core {
 			bail!("observation master peer changed");
 		}
 		drop(stream);
+		peer_phase.returned();
+		let ssh_phase = Span::child(Phase::PoolSsh, request.diagnostic_call);
 		let mut args = self.arguments(&request.host, Mode::Slave, &master.socket, false)?;
 		args.push(request.command.clone());
 		let output = self
@@ -1440,6 +1467,8 @@ impl Core {
 				vec![host],
 			)
 			.await?;
+		ssh_phase.returned();
+		let final_phase = Span::child(Phase::PoolFinal, request.diagnostic_call);
 		tokio::select! {
 			value = self.verify_request_profile(request.deadline) => value?,
 			_ = request.cancel.cancelled() => bail!("observation cancelled before response authority check"),
@@ -1449,6 +1478,7 @@ impl Core {
 			self.stop.cancel();
 			bail!("observation socket changed during response");
 		}
+		final_phase.returned();
 		Ok(Captured { output })
 	}
 	async fn retire_master(&self, master: &Master) -> Result<()> {

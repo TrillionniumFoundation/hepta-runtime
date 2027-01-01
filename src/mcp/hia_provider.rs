@@ -17,6 +17,7 @@ use std::path::Path;
 use super::hia_contract::{self, sha256, ContractView, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
+use super::runtime::observation_timing::{Phase, Span};
 
 #[path = "hia_legacy_observation.rs"]
 mod legacy_observation;
@@ -2799,23 +2800,34 @@ fn admission_failure(
 /// Existing bindings never enter an execution path, including after cancellation.
 async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
+	let prepare_phase = Span::begin(Phase::ProviderPrepare);
 	let prepared = match prepare_request(config, tool, arguments.clone(), workdir) {
 		Ok(prepared) => prepared,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
+	prepare_phase.returned();
+	let original_phase = Span::begin(Phase::ProviderOriginal);
 	let original = crate::native::observe_hia_request(prepared.params.clone()).await?;
+	original_phase.returned();
 	let raw = match original {
 		Some(raw) => raw,
 		None => {
 			// This variant forbids relaunch of an uncertain binding even if a
 			// simultaneous request wins the owner lock after our observation.
-			crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
-				.await?
+			let launch_phase = Span::begin(Phase::ProviderLaunch);
+			let result =
+				crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
+					.await?;
+			launch_phase.returned();
+			result
 		}
 	};
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
-	observe_prepared(prepared, raw).await
+	let output_phase = Span::begin(Phase::ProviderOutput);
+	let result = observe_prepared(prepared, raw).await;
+	output_phase.returned();
+	result
 }
 
 async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
@@ -2902,14 +2914,17 @@ fn classify_original_worker_output(
 	if !succeeded {
 		return BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it."))));
 	}
-	match validate_report_with_contract(contract, prepared, &stdout, exit_code) {
+	let report_phase = Span::begin(Phase::WorkerReport);
+	let result = match validate_report_with_contract(contract, prepared, &stdout, exit_code) {
 		Ok(response) if response["status"] == "rejected"
 			&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
 			BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key."))))
 		}
 		Ok(response) => Ok(BoundWorkerObservation::TerminalReport(response)),
 		Err(_) => BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job.")))),
-	}
+	};
+	report_phase.returned();
+	result
 }
 
 async fn observe_bound_worker_with_contract(
