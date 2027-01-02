@@ -195,7 +195,8 @@ PRODUCTION = {'scripts/public_current_member_compiler.py': {'after': {'bytes': 4
                                                           'class CurrentPublicCompiler:\n'
                                                           '    """One real cold admission, then original '
                                                           'compilation of flat public members."""\n']]},
- 'scripts/public_hia_service_compiler.py': {'after': {'bytes': 38741, 'sha256': '31f9df0a2f16f471070617b909f91793653dfa7d3512c5b5508088f0b84e3971'},
+ 'scripts/public_hia_service_compiler.py': {'after': {'bytes': 38741,
+                                                      'sha256': '31f9df0a2f16f471070617b909f91793653dfa7d3512c5b5508088f0b84e3971'},
                                             'before': {'bytes': 36864,
                                                        'sha256': 'ff582dd9706cd901c57ee7694a82bf9684d29b8ee1a85a9005c05df35348f8e0'},
                                             'edits': [['import sys\n'
@@ -355,9 +356,14 @@ PRODUCTION = {'scripts/public_current_member_compiler.py': {'after': {'bytes': 4
                                                        '\n'
                                                        'def write_json(path, value):\n'
                                                        "    with path.open('x') as stream:\n"],
-                ['        read_source_member=read_source_member, source_reader_binding=source_reader_binding)\n', '        read_source_member=read_source_member, source_reader_binding=source_reader_binding,\n        source_byte_witness=source_byte_witness, source_byte_match=source_byte_match)\n']]},
- 'scripts/public_hia_service_g3.py': {'after': {'bytes': 60834,
-                                                'sha256': 'c9ead49c762a79b4befe59451d14af322767452376749d00c7ddf7b5e5b0ac7f'},
+                                                      ['        read_source_member=read_source_member, '
+                                                       'source_reader_binding=source_reader_binding)\n',
+                                                       '        read_source_member=read_source_member, '
+                                                       'source_reader_binding=source_reader_binding,\n'
+                                                       '        source_byte_witness=source_byte_witness, '
+                                                       'source_byte_match=source_byte_match)\n']]},
+ 'scripts/public_hia_service_g3.py': {'after': {'bytes': 65086,
+                                                'sha256': 'fb8f6ec45fed15e2e46b66bfd140a65b881cd2b1d532f108153c28a91c536e4f'},
                                       'before': {'bytes': 60375,
                                                  'sha256': '8ee98ff9d48acaf64928aa187bdce4f01dbe0d6ad35b932d833cf2422b3c3c21'},
                                       'edits': [["    'generate_compiler_module_v5': "
@@ -527,7 +533,142 @@ PRODUCTION = {'scripts/public_current_member_compiler.py': {'after': {'bytes': 4
                                                  'before releasing original\n'
                                                  '            # admission captures, so a new tree cannot '
                                                  'legitimize a drift.\n'
-                                                 '            for item in captures:\n']]},
+                                                 '            for item in captures:\n'],
+                                                ["        require(self.stamp() == before, 'file changed "
+                                                 "during capture')\n",
+                                                 "        require(self.stamp() == before, 'file changed "
+                                                 "during capture')\n"
+                                                 '        _retain_physical_byte_pin(self, raw)\n'],
+                                                ['        require(self.stamp() == self.identity and '
+                                                 'pin(self.read(self.path)) == self.pin\n',
+                                                 '        require(self.stamp() == self.identity\n'
+                                                 '                and _complete_physical_byte_pin(pin, self, '
+                                                 'self.read(self.path)) == self.pin\n'],
+                                                ['class AuthoredProfile:\n',
+                                                 'def _physical_byte_pin_issuer(*, maximum_bytes=256 << 20, '
+                                                 'maximum_records=8192):\n'
+                                                 '    """Retain bounded full bytes, never a file-validity or '
+                                                 'read result cache.\n'
+                                                 '\n'
+                                                 '    Every recheck still obtains fresh complete bytes at '
+                                                 'its original position.\n'
+                                                 '    Only an exact complete match may reuse a privately '
+                                                 'computed original pin.\n'
+                                                 '    Unknown owners, changed hashing dependencies and '
+                                                 'capacity misses execute\n'
+                                                 '    the original pin call. No exception is caught and '
+                                                 'retried as a fallback.\n'
+                                                 '    """\n'
+                                                 '    import weakref\n'
+                                                 '    from threading import RLock\n'
+                                                 '\n'
+                                                 '    kind, length, identity, total = type, len, id, sum\n'
+                                                 '    body_type, integer_type = bytes, int\n'
+                                                 '    getpid, weak = os.getpid, weakref.ref\n'
+                                                 '    original_pin, code = pin, pin.__code__\n'
+                                                 '    namespace, builtin_namespace = pin.__globals__, '
+                                                 'pin.__builtins__\n'
+                                                 '    hash_module, hash_fields = hashlib, hashlib.__dict__\n'
+                                                 '    sha256, module_type = hashlib.sha256, '
+                                                 'types.ModuleType\n'
+                                                 '    builtin_function_type = types.BuiltinFunctionType\n'
+                                                 '    original_types = (PhysicalFile, FreshProfileFile)\n'
+                                                 '    require(kind(maximum_bytes) is integer_type and 0 <= '
+                                                 'maximum_bytes <= 256 << 20\n'
+                                                 '            and kind(maximum_records) is integer_type and '
+                                                 '0 <= maximum_records <= 8192,\n'
+                                                 "            'bounded physical byte witness limits "
+                                                 "required')\n"
+                                                 '    issued, owner_pid, lock = {}, getpid(), RLock()\n'
+                                                 '\n'
+                                                 '    def owner_process():\n'
+                                                 '        if getpid() == owner_pid:\n'
+                                                 '            return True\n'
+                                                 '        # An inherited lock may belong to a vanished '
+                                                 'thread. Never acquire it.\n'
+                                                 '        # The child has its own dictionary copy and may '
+                                                 'discard these witnesses.\n'
+                                                 '        issued.clear()\n'
+                                                 '        return False\n'
+                                                 '\n'
+                                                 '    def original_call(call):\n'
+                                                 '        return (call is original_pin and call.__code__ is '
+                                                 'code\n'
+                                                 "                and namespace.get('len', "
+                                                 "builtin_namespace.get('len')) is length\n"
+                                                 "                and namespace.get('hashlib') is "
+                                                 'hash_module\n'
+                                                 '                and kind(hash_module) is module_type\n'
+                                                 "                and hash_fields.get('sha256') is sha256)\n"
+                                                 '\n'
+                                                 '    def retain(owner, raw):\n'
+                                                 '        if (not owner_process()\n'
+                                                 '                or not (kind(owner) is original_types[0] '
+                                                 'or kind(owner) is original_types[1])\n'
+                                                 '                or kind(raw) is not body_type or '
+                                                 'kind(sha256) is not builtin_function_type):\n'
+                                                 '            return\n'
+                                                 '        key, size = identity(owner), length(raw)\n'
+                                                 '        def release(reference):\n'
+                                                 '            if not owner_process():\n'
+                                                 '                return\n'
+                                                 '            with lock:\n'
+                                                 '                row = issued.get(key)\n'
+                                                 '                if row is not None and row[0] is '
+                                                 'reference:\n'
+                                                 '                    del issued[key]\n'
+                                                 '        reference = weak(owner, release)\n'
+                                                 '        reservation = (reference, raw, size, None)\n'
+                                                 '        committed = False\n'
+                                                 '        try:\n'
+                                                 '            with lock:\n'
+                                                 '                if (key in issued or length(issued) >= '
+                                                 'maximum_records\n'
+                                                 '                        or size > maximum_bytes - '
+                                                 'total(row[2] for row in issued.values())):\n'
+                                                 '                    return\n'
+                                                 '                # A pending record already occupies both '
+                                                 'quotas before SHA can\n'
+                                                 '                # release the GIL. There is no separately '
+                                                 'drifting byte counter.\n'
+                                                 '                issued[key] = reservation\n'
+                                                 '            digest = sha256(raw).hexdigest()\n'
+                                                 '            if not owner_process():\n'
+                                                 '                return\n'
+                                                 '            with lock:\n'
+                                                 '                if issued.get(key) is reservation:\n'
+                                                 '                    issued[key] = (reference, raw, size, '
+                                                 'digest)\n'
+                                                 '                    committed = True\n'
+                                                 '        finally:\n'
+                                                 '            if not committed and owner_process():\n'
+                                                 '                with lock:\n'
+                                                 '                    if issued.get(key) is reservation:\n'
+                                                 '                        del issued[key]\n'
+                                                 '\n'
+                                                 '    def complete(call, owner, raw):\n'
+                                                 '        if (owner_process()\n'
+                                                 '                and (kind(owner) is original_types[0] or '
+                                                 'kind(owner) is original_types[1])\n'
+                                                 '                and kind(raw) is body_type and '
+                                                 'original_call(call)):\n'
+                                                 '            with lock:\n'
+                                                 '                row = issued.get(identity(owner))\n'
+                                                 '            if (row is not None and row[0]() is owner and '
+                                                 'row[3] is not None\n'
+                                                 '                    and raw == row[1]):\n'
+                                                 "                return {'bytes': length(raw), 'sha256': "
+                                                 "row[3].encode('ascii').decode('ascii')}\n"
+                                                 '        return call(raw)\n'
+                                                 '\n'
+                                                 '    return retain, complete\n'
+                                                 '\n'
+                                                 '\n'
+                                                 '_retain_physical_byte_pin, _complete_physical_byte_pin = '
+                                                 '_physical_byte_pin_issuer()\n'
+                                                 '\n'
+                                                 '\n'
+                                                 'class AuthoredProfile:\n']]},
  'scripts/service_current_g3/current_consumer_admission.py': {'after': {'bytes': 81608,
                                                                         'sha256': '2b80967736cf8f33433e36754840382d1b317d1a8fd09bdb9801475e8c948591'},
                                                               'before': {'bytes': 75527,

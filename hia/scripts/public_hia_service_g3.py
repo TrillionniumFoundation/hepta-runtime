@@ -100,6 +100,7 @@ class PhysicalFile:
         raw = read(self.path)
         self.identity, self.pin, self.raw = before, pin(raw), raw
         require(self.stamp() == before, 'file changed during capture')
+        _retain_physical_byte_pin(self, raw)
 
     def stamp(self):
         value = self.path.lstat()
@@ -107,7 +108,8 @@ class PhysicalFile:
             ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
 
     def recheck(self):
-        require(self.stamp() == self.identity and pin(self.read(self.path)) == self.pin
+        require(self.stamp() == self.identity
+                and _complete_physical_byte_pin(pin, self, self.read(self.path)) == self.pin
                 and self.stamp() == self.identity, 'retained producer file changed: ' + str(self.path))
 
     def record(self):
@@ -413,6 +415,100 @@ class FreshProfileFile(PhysicalFile):
         return tuple(getattr(value, key) for key in
             ('st_dev', 'st_ino', 'st_mode', 'st_uid', 'st_gid', 'st_nlink',
              'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+
+
+def _physical_byte_pin_issuer(*, maximum_bytes=256 << 20, maximum_records=8192):
+    """Retain bounded full bytes, never a file-validity or read result cache.
+
+    Every recheck still obtains fresh complete bytes at its original position.
+    Only an exact complete match may reuse a privately computed original pin.
+    Unknown owners, changed hashing dependencies and capacity misses execute
+    the original pin call. No exception is caught and retried as a fallback.
+    """
+    import weakref
+    from threading import RLock
+
+    kind, length, identity, total = type, len, id, sum
+    body_type, integer_type = bytes, int
+    getpid, weak = os.getpid, weakref.ref
+    original_pin, code = pin, pin.__code__
+    namespace, builtin_namespace = pin.__globals__, pin.__builtins__
+    hash_module, hash_fields = hashlib, hashlib.__dict__
+    sha256, module_type = hashlib.sha256, types.ModuleType
+    builtin_function_type = types.BuiltinFunctionType
+    original_types = (PhysicalFile, FreshProfileFile)
+    require(kind(maximum_bytes) is integer_type and 0 <= maximum_bytes <= 256 << 20
+            and kind(maximum_records) is integer_type and 0 <= maximum_records <= 8192,
+            'bounded physical byte witness limits required')
+    issued, owner_pid, lock = {}, getpid(), RLock()
+
+    def owner_process():
+        if getpid() == owner_pid:
+            return True
+        # An inherited lock may belong to a vanished thread. Never acquire it.
+        # The child has its own dictionary copy and may discard these witnesses.
+        issued.clear()
+        return False
+
+    def original_call(call):
+        return (call is original_pin and call.__code__ is code
+                and namespace.get('len', builtin_namespace.get('len')) is length
+                and namespace.get('hashlib') is hash_module
+                and kind(hash_module) is module_type
+                and hash_fields.get('sha256') is sha256)
+
+    def retain(owner, raw):
+        if (not owner_process()
+                or not (kind(owner) is original_types[0] or kind(owner) is original_types[1])
+                or kind(raw) is not body_type or kind(sha256) is not builtin_function_type):
+            return
+        key, size = identity(owner), length(raw)
+        def release(reference):
+            if not owner_process():
+                return
+            with lock:
+                row = issued.get(key)
+                if row is not None and row[0] is reference:
+                    del issued[key]
+        reference = weak(owner, release)
+        reservation = (reference, raw, size, None)
+        committed = False
+        try:
+            with lock:
+                if (key in issued or length(issued) >= maximum_records
+                        or size > maximum_bytes - total(row[2] for row in issued.values())):
+                    return
+                # A pending record already occupies both quotas before SHA can
+                # release the GIL. There is no separately drifting byte counter.
+                issued[key] = reservation
+            digest = sha256(raw).hexdigest()
+            if not owner_process():
+                return
+            with lock:
+                if issued.get(key) is reservation:
+                    issued[key] = (reference, raw, size, digest)
+                    committed = True
+        finally:
+            if not committed and owner_process():
+                with lock:
+                    if issued.get(key) is reservation:
+                        del issued[key]
+
+    def complete(call, owner, raw):
+        if (owner_process()
+                and (kind(owner) is original_types[0] or kind(owner) is original_types[1])
+                and kind(raw) is body_type and original_call(call)):
+            with lock:
+                row = issued.get(identity(owner))
+            if (row is not None and row[0]() is owner and row[3] is not None
+                    and raw == row[1]):
+                return {'bytes': length(raw), 'sha256': row[3].encode('ascii').decode('ascii')}
+        return call(raw)
+
+    return retain, complete
+
+
+_retain_physical_byte_pin, _complete_physical_byte_pin = _physical_byte_pin_issuer()
 
 
 class AuthoredProfile:
