@@ -339,8 +339,33 @@ def inverse_publication_author(source, testcase):
     return source
 
 
+def inverse_format_history_author(source, testcase, reviewed_inputs):
+    """Admit the entire source successor and recover the exact ed586 pair."""
+    testcase.assertIs(type(source), str)
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertEqual(identity(source.encode()), {'bytes': 52806, 'sha256': 'f96a348ceeb629edae2051fc24a18de3e29f627341f1a5ba1d257941c1d9c5e9'})
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 151587, 'sha256': '5da8bcb6285a59085a5f9a09b6c82501504c4f9766bc7bbf57469f567fd9d9a4'})
+    value = json.loads(reviewed_inputs)
+    rows = {'authoring/public_process_list_page_native_v1/SOURCE_COMPOSITION.json': [{'bytes': 8152, 'git_blob': 'b47c3d74362e68f65141e2749704ce642a671e77', 'mode': 420, 'sha256': 'e18b6953198744ad68c14daa9bec7bc544851bb2b716fe723e2360d8d2d98716'}, {'bytes': 85884, 'sha256': '957af9b140b937a5e2d9c975a834afb51fc744bec41a27c0051d3065bf16685d', 'git_blob': 'ff7afb6f5aee2c476faeb115a596fd0ab72fd977', 'mode': 420}], 'authoring/public_process_list_page_native_v1/SOURCE_DOMAIN.json': [{'bytes': 11368, 'git_blob': '08c9dd7a5456eb6c7b2b8620fa81802714b65cf1', 'mode': 420, 'sha256': 'b71b3dfefa88727b5631f223f8a41b90b192c63551719a8e97424c594df7ebe0'}, {'bytes': 14587, 'sha256': '0dadd9da58bd3b843102146fa9380f49632a522070f5edbdc744bf0c76db6a57', 'git_blob': '84ef77a2cce69292628243489c8fc6b5fed8fc17', 'mode': 420}], 'authoring/public_process_list_page_native_v1/source_domain.py': [{'bytes': 10383, 'git_blob': '7dd90c60268cbf628535820388aea61da65025f3', 'mode': 420, 'sha256': '4301611044d95a305114759f9094e2c55c3ae7a86b4afbb6a1221281925c28a5'}, {'bytes': 20270, 'sha256': '6adcfffde6f60e0c0115fa0c226b621fc2d9785d085ad90615473b5dc3103676', 'git_blob': '57629fa9040272aa2446da552aa2016cee3556c1', 'mode': 420}], 'authoring/public_process_list_page_native_v1/source_domain_controls.py': [{'bytes': 8814, 'git_blob': 'e0631f10a71ddfe54a6926f4f4cdc37ec5d3dc80', 'mode': 420, 'sha256': '3d4dec2a36297950b54f9460be3dc7983e8167960f449233467b9bf341227455'}, {'bytes': 12684, 'sha256': '7056122924d0a4804fd5933188cf1ca0e80d0a5b602983ebef9ebbddf02f7d0f', 'git_blob': 'eabf370f4ae3c2d929413214126658bf84f10899', 'mode': 420}]}
+    for name, (before, after) in rows.items():
+        testcase.assertEqual(value["files"][name], after)
+        value["files"][name] = before
+    testcase.assertEqual(tuple(value[key] for key in
+                               ("source_file_count", "added_source_count", "current_source_count")),
+                         (534, 511, 3867))
+    restored_inputs = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(restored_inputs), {'bytes': 151585, 'sha256': 'cb65848f8eae1648826b2363ab989a3cd415a33ad0fe415148475e859d5ccde1'})
+    before, after = ("INPUTS_PIN = {'bytes': 151585, 'sha256': 'cb65848f8eae1648826b2363ab989a3cd415a33ad0fe415148475e859d5ccde1'}", "INPUTS_PIN = {'bytes': 151587, 'sha256': '5da8bcb6285a59085a5f9a09b6c82501504c4f9766bc7bbf57469f567fd9d9a4'}")
+    testcase.assertEqual(source.count(after), 1)
+    restored = source.replace(after, before, 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52806, 'sha256': '8cb77dae0ba25a88483ba4190f3968319844c72934f2d9018fcd1e7ee3f33070'})
+    return restored, restored_inputs
+
+
 def inverse_pagination_author(source, testcase, reviewed_inputs):
     """Admit the entire new pair and restore the exact joint 666 source pair."""
+    source, reviewed_inputs = inverse_format_history_author(source, testcase, reviewed_inputs)
     testcase.assertIs(type(source), str)
     testcase.assertIs(type(reviewed_inputs), bytes)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
@@ -1328,9 +1353,15 @@ class CurrentServiceSourceControls(unittest.TestCase):
         current = json.loads(raw)
         projections = (inverse_joint_compiler_author, inverse_joint_worker_author)
         parents = [json.loads(project(source, self, raw)[1]) for project in projections]
-        affected = sorted({name for parent in parents for name in current["files"]
-                           if parent["files"].get(name) != current["files"][name]})
+        joint = json.loads(inverse_pagination_author(source, self, raw)[1])
+        affected = sorted({name for parent in parents for name in joint["files"]
+                           if parent["files"].get(name) != joint["files"][name]})
         self.assertEqual(len(affected), 34)
+        pagination = sorted(set(current["files"]) - set(joint["files"]))
+        self.assertEqual(pagination, ['authoring/public_process_list_page_native_v1/SOURCE_COMPOSITION.json', 'authoring/public_process_list_page_native_v1/SOURCE_DOMAIN.json', 'authoring/public_process_list_page_native_v1/source_domain.py', 'authoring/public_process_list_page_native_v1/source_domain_controls.py'])
+        self.assertEqual(self.api.encode({name: current["files"][name] for name in joint["files"]}),
+                         self.api.encode(joint["files"]))
+        affected += pagination
         for name in affected:
             for kind in ("missing", "body", "mode", "type"):
                 changed = copy.deepcopy(current)

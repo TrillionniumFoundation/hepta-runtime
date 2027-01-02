@@ -11,12 +11,23 @@ import stat
 HERE = "authoring/public_process_list_page_native_v1/"
 DOMAIN = HERE + "SOURCE_DOMAIN.json"
 COMPOSITION = HERE + "SOURCE_COMPOSITION.json"
-DOMAIN_PIN = {'bytes': 11368, 'sha256': 'b71b3dfefa88727b5631f223f8a41b90b192c63551719a8e97424c594df7ebe0'}
-COMPOSITION_PIN = {'bytes': 8152, 'sha256': 'e18b6953198744ad68c14daa9bec7bc544851bb2b716fe723e2360d8d2d98716'}
+DOMAIN_PIN = {'bytes': 14587, 'sha256': '0dadd9da58bd3b843102146fa9380f49632a522070f5edbdc744bf0c76db6a57'}
+COMPOSITION_PIN = {'bytes': 85884, 'sha256': '957af9b140b937a5e2d9c975a834afb51fc744bec41a27c0051d3065bf16685d'}
 BASE_COMMIT = "666441f58b8da7681f1a11444142f7ceecc05d0a"
 BASE_TREE = "5313c1a060786d94e9c2e32483d451cd808f25fc"
-OUTSIDE_FILES = ('.gitignore', 'Cargo.lock', 'Cargo.toml', 'build.rs', 'scripts/prepare_hia_process_page_artifacts.py', 'scripts/sync_hia_process_page_sources.py', 'scripts/test_hia_process_page_sources.py', 'src/mcp/runtime/config.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_cursor_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_render_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_wire_v1.hepta', 'src/mcp/runtime/jobs.rs', 'src/mcp/runtime/jobs_inventory_cache.rs', 'src/mcp/runtime/jobs_inventory_cache_tests.rs', 'src/mcp/runtime/jobs_inventory_capture.rs', 'src/mcp/runtime/jobs_inventory_capture_tests.rs', 'src/mcp/runtime/jobs_inventory_digest_tests.rs', 'src/mcp/runtime/jobs_inventory_fence_retry_tests.rs', 'src/mcp/runtime/jobs_inventory_full_walk_tests.rs', 'src/mcp/runtime/jobs_inventory_lease_tests.rs', 'src/mcp/runtime/jobs_inventory_names.rs', 'src/mcp/runtime/jobs_inventory_names_tests.rs', 'src/mcp/runtime/jobs_inventory_native.rs', 'src/mcp/runtime/jobs_inventory_native_contract.rs', 'src/mcp/runtime/jobs_inventory_native_link.rs', 'src/mcp/runtime/jobs_inventory_native_tests.rs', 'src/mcp/runtime/jobs_inventory_parallel.rs', 'src/mcp/runtime/jobs_inventory_parallel_tests.rs', 'src/mcp/runtime/jobs_inventory_pending.rs', 'src/mcp/runtime/jobs_inventory_pending_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch.rs', 'src/mcp/runtime/jobs_inventory_prefetch_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch_tests.rs', 'src/mcp/runtime/jobs_inventory_progress.rs', 'src/mcp/runtime/jobs_inventory_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_source.rs', 'src/mcp/runtime/jobs_inventory_source_tests.rs', 'src/mcp/runtime/jobs_inventory_streaming_tests.rs', 'src/mcp/runtime/mod.rs', 'src/mcp/server.rs')
-CANONICAL_FILES = ('native/process_list_page_cursor_v1.hepta', 'native/process_list_page_render_v1.hepta', 'native/process_list_page_wire_v1.hepta')
+OUTSIDE_FILES = ('.github/workflows/ci.yml', '.github/workflows/hia-pending-native-v2.yml', '.gitignore', 'Cargo.lock', 'Cargo.toml', 'build.rs', 'scripts/local_qualification.py', 'scripts/prepare_hia_process_page_artifacts.py', 'scripts/sync_hia_process_page_sources.py', 'scripts/sync_hia_request_history_package.py', 'scripts/test_hia_process_page_sources.py', 'scripts/test_hia_request_history_native_build.py', 'scripts/test_hia_request_history_package.py', 'src/mcp/runtime/config.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_cursor_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_render_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_wire_v1.hepta', 'src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta', 'src/mcp/runtime/jobs.rs', 'src/mcp/runtime/jobs_inventory_cache.rs', 'src/mcp/runtime/jobs_inventory_cache_tests.rs', 'src/mcp/runtime/jobs_inventory_capture.rs', 'src/mcp/runtime/jobs_inventory_capture_tests.rs', 'src/mcp/runtime/jobs_inventory_digest_tests.rs', 'src/mcp/runtime/jobs_inventory_fence_retry_tests.rs', 'src/mcp/runtime/jobs_inventory_full_walk_tests.rs', 'src/mcp/runtime/jobs_inventory_lease_tests.rs', 'src/mcp/runtime/jobs_inventory_names.rs', 'src/mcp/runtime/jobs_inventory_names_tests.rs', 'src/mcp/runtime/jobs_inventory_native.rs', 'src/mcp/runtime/jobs_inventory_native_contract.rs', 'src/mcp/runtime/jobs_inventory_native_link.rs', 'src/mcp/runtime/jobs_inventory_native_tests.rs', 'src/mcp/runtime/jobs_inventory_parallel.rs', 'src/mcp/runtime/jobs_inventory_parallel_tests.rs', 'src/mcp/runtime/jobs_inventory_pending.rs', 'src/mcp/runtime/jobs_inventory_pending_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch.rs', 'src/mcp/runtime/jobs_inventory_prefetch_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch_tests.rs', 'src/mcp/runtime/jobs_inventory_progress.rs', 'src/mcp/runtime/jobs_inventory_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_source.rs', 'src/mcp/runtime/jobs_inventory_source_tests.rs', 'src/mcp/runtime/jobs_inventory_streaming_tests.rs', 'src/mcp/runtime/mod.rs', 'src/mcp/runtime/request_history_consumer_tests.rs', 'src/mcp/runtime/request_history_native.rs', 'src/mcp/runtime/request_history_native_pins.rs', 'src/mcp/runtime/request_history_native_tests.rs', 'src/mcp/runtime/request_history_page_v1_x86_64.bin', 'src/mcp/server.rs')
+CANONICAL_FILES = ('native/process_list_page_cursor_v1.hepta', 'native/process_list_page_render_v1.hepta', 'native/process_list_page_wire_v1.hepta', 'native/request_history_page_v1.hepta')
+CANONICAL_PACKAGES = {'native/process_list_page_cursor_v1.hepta': 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_cursor_v1.hepta', 'native/process_list_page_render_v1.hepta': 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_render_v1.hepta', 'native/process_list_page_wire_v1.hepta': 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_wire_v1.hepta', 'native/request_history_page_v1.hepta': 'src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta'}
+PREDECESSOR_COMMIT = 'ed5862f72d18a3e2405dc742fbac0fbed515365e'
+PREDECESSOR_TREE = '73da9c83cc25cc02525af47352e238cedbd088b3'
+PREDECESSOR_DOMAIN_PIN = {'bytes': 11368, 'sha256': 'b71b3dfefa88727b5631f223f8a41b90b192c63551719a8e97424c594df7ebe0'}
+PREDECESSOR_COMPOSITION_PIN = {'bytes': 8152, 'sha256': 'e18b6953198744ad68c14daa9bec7bc544851bb2b716fe723e2360d8d2d98716'}
+PREDECESSOR_OUTSIDE_FILES = ('.gitignore', 'Cargo.lock', 'Cargo.toml', 'build.rs', 'scripts/prepare_hia_process_page_artifacts.py', 'scripts/sync_hia_process_page_sources.py', 'scripts/test_hia_process_page_sources.py', 'src/mcp/runtime/config.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_cursor_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_render_v1.hepta', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/process_list_page_wire_v1.hepta', 'src/mcp/runtime/jobs.rs', 'src/mcp/runtime/jobs_inventory_cache.rs', 'src/mcp/runtime/jobs_inventory_cache_tests.rs', 'src/mcp/runtime/jobs_inventory_capture.rs', 'src/mcp/runtime/jobs_inventory_capture_tests.rs', 'src/mcp/runtime/jobs_inventory_digest_tests.rs', 'src/mcp/runtime/jobs_inventory_fence_retry_tests.rs', 'src/mcp/runtime/jobs_inventory_full_walk_tests.rs', 'src/mcp/runtime/jobs_inventory_lease_tests.rs', 'src/mcp/runtime/jobs_inventory_names.rs', 'src/mcp/runtime/jobs_inventory_names_tests.rs', 'src/mcp/runtime/jobs_inventory_native.rs', 'src/mcp/runtime/jobs_inventory_native_contract.rs', 'src/mcp/runtime/jobs_inventory_native_link.rs', 'src/mcp/runtime/jobs_inventory_native_tests.rs', 'src/mcp/runtime/jobs_inventory_parallel.rs', 'src/mcp/runtime/jobs_inventory_parallel_tests.rs', 'src/mcp/runtime/jobs_inventory_pending.rs', 'src/mcp/runtime/jobs_inventory_pending_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch.rs', 'src/mcp/runtime/jobs_inventory_prefetch_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_prefetch_tests.rs', 'src/mcp/runtime/jobs_inventory_progress.rs', 'src/mcp/runtime/jobs_inventory_progress_tests.rs', 'src/mcp/runtime/jobs_inventory_source.rs', 'src/mcp/runtime/jobs_inventory_source_tests.rs', 'src/mcp/runtime/jobs_inventory_streaming_tests.rs', 'src/mcp/runtime/mod.rs', 'src/mcp/server.rs')
+PREDECESSOR_CANONICAL_FILES = ('native/process_list_page_cursor_v1.hepta', 'native/process_list_page_render_v1.hepta', 'native/process_list_page_wire_v1.hepta')
+PREDECESSOR_EXTRA_FILES = ('.github/workflows/ci.yml', '.github/workflows/hia-pending-native-v2.yml', 'scripts/local_qualification.py', 'scripts/test_hia_request_history_native_build.py', 'src/mcp/runtime/request_history_consumer_tests.rs', 'src/mcp/runtime/request_history_native.rs', 'src/mcp/runtime/request_history_native_pins.rs', 'src/mcp/runtime/request_history_native_tests.rs', 'src/mcp/runtime/request_history_page_v1_x86_64.bin')
+SOURCE_SUCCESSOR_CHANGED_FILES = ('.github/workflows/ci.yml', '.github/workflows/hia-pending-native-v2.yml', 'build.rs', 'scripts/local_qualification.py', 'scripts/test_hia_request_history_native_build.py', 'src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs', 'src/mcp/runtime/jobs_inventory_capture.rs', 'src/mcp/runtime/jobs_inventory_native.rs', 'src/mcp/runtime/jobs_inventory_native_contract.rs', 'src/mcp/runtime/jobs_inventory_native_link.rs', 'src/mcp/runtime/jobs_inventory_native_tests.rs', 'src/mcp/runtime/jobs_inventory_source.rs', 'src/mcp/runtime/request_history_native.rs')
+SOURCE_SUCCESSOR_ADDED_FILES = ('scripts/sync_hia_request_history_package.py', 'scripts/test_hia_request_history_package.py', 'src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta')
+SOURCE_SUCCESSOR_PIN = {'bytes': 76723, 'sha256': '8d59a39b5ff9997e67c0ab250ec8714959b7a44c493f6078692dab177f54c8d8'}
 PRODUCTION_FILES = ('src/mcp/runtime/jobs_inventory_cache.rs', 'src/mcp/runtime/jobs_inventory_source.rs', 'src/mcp/runtime/jobs_inventory_capture.rs', 'build.rs')
 FALSE_FLAGS = ("native_executed", "artifact_images_generated", "public_route_registered",
                "qualified", "historical_qualification_transferred", "rust_tests_executed")
@@ -72,6 +83,84 @@ class Admission:
                     "pagination source changed after admission: " + str(path))
 
 
+def source_predecessor(api, value, bodies, composition):
+    """Restore the entire fixed ed586 domain after admitting its exact successor."""
+    require(type(value) is dict and pin(api.encode(value)) == DOMAIN_PIN,
+            "complete successor source domain differs")
+    require(type(composition) is dict and "source_successor" in composition,
+            "complete source successor declaration is missing")
+    successor = composition["source_successor"]
+    require(type(successor) is dict and pin(api.encode(successor)) == SOURCE_SUCCESSOR_PIN,
+            "complete source successor declaration differs")
+    require(successor["schema"] == "runtime.process-page-format-history-source-successor.v1"
+            and successor["predecessor_commit"] == PREDECESSOR_COMMIT
+            and successor["predecessor_tree"] == PREDECESSOR_TREE
+            and all(successor[name] is False for name in FALSE_FLAGS),
+            "source successor identity or qualification differs")
+    require(type(bodies) is dict and tuple(bodies) == OUTSIDE_FILES,
+            "source successor complete body domain differs")
+    for name in OUTSIDE_FILES:
+        require(type(bodies[name]) is bytes
+                and api.record(bodies[name], value["outside_files"][name]["mode"])
+                == checked_record(value["outside_files"][name]),
+                "source successor complete body differs: " + name)
+
+    previous = dict(bodies)
+    previous_records = dict(value["outside_files"])
+    require(tuple(row["path"] for row in successor["changed_existing"])
+            == SOURCE_SUCCESSOR_CHANGED_FILES,
+            "source successor changed-file order differs")
+    for row in successor["changed_existing"]:
+        name = row["path"]
+        require(set(row) == {"path", "before", "after", "replacements"}
+                and checked_record(row["after"]) == value["outside_files"][name],
+                "source successor complete postimage record differs: " + name)
+        restored = previous[name]
+        require(type(row["replacements"]) is list and row["replacements"],
+                "source successor inverse is missing: " + name)
+        for change in reversed(row["replacements"]):
+            require(type(change) is dict and set(change) == {"before", "after"}
+                    and type(change["before"]) is str and type(change["after"]) is str,
+                    "source successor inverse type differs: " + name)
+            before, after = change["before"].encode(), change["after"].encode()
+            require(before and after and before != after and restored.count(after) == 1,
+                    "source successor inverse is not unique: " + name)
+            restored = restored.replace(after, before, 1)
+        require(api.record(restored, row["before"]["mode"]) == checked_record(row["before"]),
+                "source successor complete predecessor differs: " + name)
+        previous[name], previous_records[name] = restored, row["before"]
+
+    require(tuple(successor["added_sources"]) == SOURCE_SUCCESSOR_ADDED_FILES,
+            "source successor new-file domain differs")
+    for name, expected in successor["added_sources"].items():
+        require(checked_record(expected) == value["outside_files"][name],
+                "source successor added-file record differs: " + name)
+        del previous[name]
+        del previous_records[name]
+    require(tuple(successor["predecessor_extra_sources"]) == PREDECESSOR_EXTRA_FILES
+            and set(previous) == set(PREDECESSOR_OUTSIDE_FILES) | set(PREDECESSOR_EXTRA_FILES),
+            "source successor predecessor membership differs")
+    for name, expected in successor["predecessor_extra_sources"].items():
+        require(api.record(previous[name], expected["mode"]) == checked_record(expected),
+                "source successor additional fixed predecessor differs: " + name)
+
+    predecessor_composition = dict(composition)
+    del predecessor_composition["source_successor"]
+    require(pin(api.encode(predecessor_composition)) == PREDECESSOR_COMPOSITION_PIN,
+            "entire original ed586 source composition differs")
+    predecessor_domain = api.decode(api.encode(value))
+    predecessor_domain["outside_files"] = {name: previous_records[name]
+                                           for name in PREDECESSOR_OUTSIDE_FILES}
+    predecessor_domain["canonical_files"] = {name: value["canonical_files"][name]
+                                             for name in PREDECESSOR_CANONICAL_FILES}
+    predecessor_domain["composition"] = PREDECESSOR_COMPOSITION_PIN
+    require(pin(api.encode(predecessor_domain)) == PREDECESSOR_DOMAIN_PIN,
+            "entire original ed586 source domain differs")
+    return (predecessor_domain,
+            {name: previous[name] for name in PREDECESSOR_OUTSIDE_FILES},
+            predecessor_composition)
+
+
 def admit(hia, api, domain_raw=None, composition_raw=None):
     hia = Path(hia).absolute()
     require(hia.resolve(strict=True) == hia, "pagination HIA root is not canonical")
@@ -97,7 +186,7 @@ def admit(hia, api, domain_raw=None, composition_raw=None):
               for name, expected in value["outside_files"].items()}
     for name, expected in value["canonical_files"].items():
         canonical = captured.record(hia, name, expected)
-        packaged = "src/mcp/runtime/fixtures/hia_process_list_page_v1/" + Path(name).name
+        packaged = CANONICAL_PACKAGES[name]
         require(canonical == bodies[packaged], "pagination package source is not the complete canonical source")
 
     complete = captured.take(hia, COMPOSITION)
@@ -105,6 +194,7 @@ def admit(hia, api, domain_raw=None, composition_raw=None):
             and (composition_raw is None or complete == composition_raw),
             "complete pagination source composition differs")
     composition = api.decode(complete)
+    predecessor_domain, bodies, composition = source_predecessor(api, value, bodies, composition)
     require(composition["schema"] == "runtime.process-list-page-native-source-candidate.v1"
             and composition["base_commit"] == BASE_COMMIT
             and composition["base_tree"] == BASE_TREE

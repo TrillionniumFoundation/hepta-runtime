@@ -81,7 +81,7 @@ class PaginationSourceDomainControls(unittest.TestCase):
 
     def test_each_canonical_and_packaged_source_requires_complete_equality(self):
         for name in DOMAIN.CANONICAL_FILES:
-            packaged = "src/mcp/runtime/fixtures/hia_process_list_page_v1/" + Path(name).name
+            packaged = DOMAIN.CANONICAL_PACKAGES[name]
             for path in (self.hia / name, self.hia.parent / packaged):
                 with self.subTest(path=str(path)):
                     path.write_bytes(path.read_bytes()[:-1])
@@ -183,6 +183,70 @@ class PaginationSourceDomainControls(unittest.TestCase):
         DOMAIN.admit(self.hia, API).recheck()
 
 
+    def test_format_history_successor_restores_complete_ed586_domain(self):
+        value = API.decode((self.hia / DOMAIN.DOMAIN).read_bytes())
+        composition = API.decode((self.hia / DOMAIN.COMPOSITION).read_bytes())
+        bodies = {name: (self.hia.parent / name).read_bytes() for name in DOMAIN.OUTSIDE_FILES}
+        previous_domain, previous_bodies, previous_composition = DOMAIN.source_predecessor(
+            API, value, bodies, composition)
+        self.assertEqual(DOMAIN.pin(API.encode(previous_domain)), DOMAIN.PREDECESSOR_DOMAIN_PIN)
+        self.assertEqual(DOMAIN.pin(API.encode(previous_composition)), DOMAIN.PREDECESSOR_COMPOSITION_PIN)
+        self.assertEqual(tuple(previous_bodies), DOMAIN.PREDECESSOR_OUTSIDE_FILES)
+        self.assertEqual(len(previous_bodies), 41)
+        self.assertEqual(len(previous_domain["canonical_files"]), 3)
+        for name, expected in previous_domain["outside_files"].items():
+            self.assertEqual(API.record(previous_bodies[name], expected["mode"]), expected)
+        self.assertEqual(tuple(composition["source_successor"]["added_sources"]),
+                         DOMAIN.SOURCE_SUCCESSOR_ADDED_FILES)
+        DOMAIN.admit(self.hia, API).recheck()
+
+    def test_format_history_successor_rejects_inverse_and_authority_mutations(self):
+        value = API.decode((self.hia / DOMAIN.DOMAIN).read_bytes())
+        raw = (self.hia / DOMAIN.COMPOSITION).read_bytes()
+        bodies = {name: (self.hia.parent / name).read_bytes() for name in DOMAIN.OUTSIDE_FILES}
+        for mutation in ("commit", "tree", "missing", "inverse", "before", "after", "extra", "new", "scope"):
+            changed = API.decode(raw)
+            row = changed["source_successor"]
+            if mutation in ("commit", "tree"):
+                row["predecessor_" + mutation] = "0" * 40
+            elif mutation == "missing":
+                row["changed_existing"].pop()
+            elif mutation == "inverse":
+                row["changed_existing"][0]["replacements"].pop()
+            elif mutation in ("before", "after"):
+                row["changed_existing"][0][mutation]["sha256"] = "0" * 64
+            elif mutation == "extra":
+                row["predecessor_extra_sources"]["extra.rs"] = dict(next(iter(row["predecessor_extra_sources"].values())))
+            elif mutation == "new":
+                del row["added_sources"][DOMAIN.SOURCE_SUCCESSOR_ADDED_FILES[0]]
+            else:
+                changed["changed_existing"][0]["before"]["sha256"] = "0" * 64
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                DOMAIN.source_predecessor(API, value, bodies, changed)
+        for flag in DOMAIN.FALSE_FLAGS:
+            for wrong in (True, 0, 0.0, None):
+                changed = API.decode(raw)
+                changed["source_successor"][flag] = wrong
+                with self.subTest(flag=flag, wrong=wrong), self.assertRaises(ValueError):
+                    DOMAIN.source_predecessor(API, value, bodies, changed)
+
+    def test_format_history_successor_rechecks_all_full_current_bodies(self):
+        value = API.decode((self.hia / DOMAIN.DOMAIN).read_bytes())
+        composition = API.decode((self.hia / DOMAIN.COMPOSITION).read_bytes())
+        bodies = {name: (self.hia.parent / name).read_bytes() for name in DOMAIN.OUTSIDE_FILES}
+        for name in DOMAIN.OUTSIDE_FILES:
+            changed = dict(bodies)
+            changed[name] += b"\n"
+            with self.subTest(path=name), self.assertRaises(ValueError):
+                DOMAIN.source_predecessor(API, value, changed, composition)
+        for name in DOMAIN.OUTSIDE_FILES:
+            changed = dict(bodies)
+            del changed[name]
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                DOMAIN.source_predecessor(API, value, changed, composition)
+        DOMAIN.admit(self.hia, API).recheck()
+
+
 def main():
     global SOURCE, API, DOMAIN
     parser = argparse.ArgumentParser()
@@ -191,7 +255,7 @@ def main():
     SOURCE = args.source.resolve(strict=True)
     API, DOMAIN = load_sources(SOURCE)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PaginationSourceDomainControls)
-    if suite.countTestCases() != 8:
+    if suite.countTestCases() != 11:
         raise ValueError("complete pagination source control count differs")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() and not result.skipped else 1

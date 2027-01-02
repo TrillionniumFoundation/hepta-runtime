@@ -39,7 +39,11 @@ pub(super) struct ContentObservation {
 #[cfg(hia_process_list_page_native)]
 impl ContentObservation {
 	pub(super) fn native_words(self) -> [u64; 3] {
-		[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms]
+		[
+			self.started_unix_ms,
+			self.completed_unix_ms,
+			self.elapsed_ms,
+		]
 	}
 }
 

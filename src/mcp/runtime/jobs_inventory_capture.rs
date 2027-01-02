@@ -20,8 +20,13 @@ pub(in super::super) struct CaptureInterval {
 #[cfg(hia_process_list_page_native)]
 impl CaptureInterval {
 	pub(in super::super) fn native_words(self) -> [u64; 5] {
-		[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms,
-			self.publication_gate_wait_ms, self.publication_gate_held_ms]
+		[
+			self.started_unix_ms,
+			self.completed_unix_ms,
+			self.elapsed_ms,
+			self.publication_gate_wait_ms,
+			self.publication_gate_held_ms,
+		]
 	}
 }
 

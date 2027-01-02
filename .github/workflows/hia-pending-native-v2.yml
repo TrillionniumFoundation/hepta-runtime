@@ -74,6 +74,9 @@ jobs:
           /usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v
           /usr/bin/python3 -I -B scripts/sync_hia_request_usage_package.py --check
           /usr/bin/python3 -I -B scripts/test_hia_request_usage_package.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
@@ -216,3 +219,5 @@ jobs:
                             "packaged_usage_component": sorted(usage_packaged),
                             "usage_bindings": usage_bindings}))
           PY
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check \
+            --package-list "$RUNNER_TEMP/hia-pending-source-package.list"

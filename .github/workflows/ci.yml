@@ -154,6 +154,9 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
           /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
           /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v
@@ -489,6 +492,9 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
           /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
           /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v

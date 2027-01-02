@@ -150,6 +150,500 @@
   "public_route_registered": false,
   "qualified": false,
   "schema": "runtime.process-list-page-native-source-candidate.v1",
+  "source_successor": {
+    "added_sources": {
+      "scripts/sync_hia_request_history_package.py": {
+        "bytes": 6087,
+        "git_blob": "74341804b708ceab9c8a710069d44cbf6f04d22b",
+        "mode": 420,
+        "sha256": "4d6986e74a05e1ea3c43b6dd6a837a0adc4f6cb33fdc8299669e502b6456723f"
+      },
+      "scripts/test_hia_request_history_package.py": {
+        "bytes": 7962,
+        "git_blob": "6c280fe7027445e81614be8cd86c880fe00f66b2",
+        "mode": 420,
+        "sha256": "2b6e440f3fcf2a67ac67fde8640f7b0839a5e5b803ff23138d5b1e3e2ed02ce1"
+      },
+      "src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta": {
+        "bytes": 122315,
+        "git_blob": "01b65800034dc7e38a88b2f4a3c1b49511a1e461",
+        "mode": 420,
+        "sha256": "f4d2b36a89bf353a216f98deec8089e5491aa11187711e945b8e5a76b55bc354"
+      }
+    },
+    "artifact_images_generated": false,
+    "changed_existing": [
+      {
+        "after": {
+          "bytes": 33660,
+          "git_blob": "65d834e2cc6eb4e40aa53a9494935d332089472c",
+          "mode": 420,
+          "sha256": "d43deae2bb146d8474aadaec00b868df55ceeb43d5c90dc4928c08a208469065"
+        },
+        "before": {
+          "bytes": 33160,
+          "git_blob": "6187a4791c2a52cc4bddf97913f113319273b22e",
+          "mode": 420,
+          "sha256": "e20618d7712c561c0377b72da20c4ea28fd032a8422f119091ee0ceadaa56b46"
+        },
+        "path": ".github/workflows/ci.yml",
+        "replacements": [
+          {
+            "after": "          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n\n      - name: Verify checked-out source identity\n        env:\n          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: |\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_HEAD_SHA\"\n          printf 'SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_HEAD_SHA\"\n\n      - name: Install pinned Rust toolchain\n        run: |\n          rustup toolchain install 1.95.0 --profile minimal\n          rustup component add rustfmt clippy --toolchain 1.95.0\n          rustup default 1.95.0\n          rustc --version\n          cargo --version\n\n      - name: Local qualification guard regressions\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v\n          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v\n          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v\n          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py\n          /usr/bin/python3 -I -B tests/test_operator_client_contract.py -v\n          /usr/bin/python3 -I -B tests/test_operator_recovery.py -v\n          env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v\n          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v\n          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check\n          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/hia_macos_scalar_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v\n          /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v\n          /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v\n          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py\n\n      - name: Prepare fixed private historical source fixture\n        timeout-minutes: 2\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \\\n            --source hia --prepare-historical-fixture \"$RUNNER_TEMP/hia-registry-history\" \\\n            --historical-git-root \"$GITHUB_WORKSPACE\" --fetch-missing-history\n",
+            "before": "          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n\n      - name: Verify checked-out source identity\n        env:\n          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: |\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_HEAD_SHA\"\n          printf 'SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_HEAD_SHA\"\n\n      - name: Install pinned Rust toolchain\n        run: |\n          rustup toolchain install 1.95.0 --profile minimal\n          rustup component add rustfmt clippy --toolchain 1.95.0\n          rustup default 1.95.0\n          rustc --version\n          cargo --version\n\n      - name: Local qualification guard regressions\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v\n          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v\n          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py\n          /usr/bin/python3 -I -B tests/test_operator_client_contract.py -v\n          /usr/bin/python3 -I -B tests/test_operator_recovery.py -v\n          env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v\n          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v\n          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check\n          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/hia_macos_scalar_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v\n          /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v\n          /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v\n          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py\n\n      - name: Prepare fixed private historical source fixture\n        timeout-minutes: 2\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \\\n            --source hia --prepare-historical-fixture \"$RUNNER_TEMP/hia-registry-history\" \\\n            --historical-git-root \"$GITHUB_WORKSPACE\" --fetch-missing-history\n"
+          },
+          {
+            "after": "        run: |\n          set -euo pipefail\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_MERGE_SHA\"\n          test \"$EXPECTED_MERGE_SHA\" != \"$EXPECTED_HEAD_SHA\"\n          test \"$(git rev-parse HEAD^1)\" = \"$EXPECTED_BASE_SHA\"\n          test \"$(git rev-parse HEAD^2)\" = \"$EXPECTED_HEAD_SHA\"\n          test \"$(git rev-parse HEAD^{tree})\" = \"$EXPECTED_TREE_SHA\"\n          printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_MERGE_SHA\" \"$EXPECTED_HEAD_SHA\"\n\n      - name: Install pinned Rust toolchain\n        run: |\n          rustup toolchain install 1.95.0 --profile minimal\n          rustup component add rustfmt clippy --toolchain 1.95.0\n          rustup default 1.95.0\n          rustc --version\n          cargo --version\n\n      - name: Local qualification guard regressions\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v\n          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v\n          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v\n          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py\n          /usr/bin/python3 -I -B tests/test_operator_client_contract.py -v\n          /usr/bin/python3 -I -B tests/test_operator_recovery.py -v\n          env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v\n          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v\n          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check\n          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/hia_macos_scalar_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v\n          /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v\n          /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v\n          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py\n\n      - name: Prepare fixed private historical source fixture\n        timeout-minutes: 2\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \\\n            --source hia --prepare-historical-fixture \"$RUNNER_TEMP/hia-registry-history\" \\\n            --historical-git-root \"$GITHUB_WORKSPACE\" --fetch-missing-history\n",
+            "before": "        run: |\n          set -euo pipefail\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_MERGE_SHA\"\n          test \"$EXPECTED_MERGE_SHA\" != \"$EXPECTED_HEAD_SHA\"\n          test \"$(git rev-parse HEAD^1)\" = \"$EXPECTED_BASE_SHA\"\n          test \"$(git rev-parse HEAD^2)\" = \"$EXPECTED_HEAD_SHA\"\n          test \"$(git rev-parse HEAD^{tree})\" = \"$EXPECTED_TREE_SHA\"\n          printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_MERGE_SHA\" \"$EXPECTED_HEAD_SHA\"\n\n      - name: Install pinned Rust toolchain\n        run: |\n          rustup toolchain install 1.95.0 --profile minimal\n          rustup component add rustfmt clippy --toolchain 1.95.0\n          rustup default 1.95.0\n          rustc --version\n          cargo --version\n\n      - name: Local qualification guard regressions\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v\n          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_release_formal.py RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v\n          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py\n          /usr/bin/python3 -I -B tests/test_operator_client_contract.py -v\n          /usr/bin/python3 -I -B tests/test_operator_recovery.py -v\n          env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v\n          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v\n          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check\n          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/hia_macos_scalar_catalog_tests.py -v\n          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v\n          /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v\n          /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v\n          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py\n\n      - name: Prepare fixed private historical source fixture\n        timeout-minutes: 2\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \\\n            --source hia --prepare-historical-fixture \"$RUNNER_TEMP/hia-registry-history\" \\\n            --historical-git-root \"$GITHUB_WORKSPACE\" --fetch-missing-history\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 10634,
+          "git_blob": "8df670ab039837f72a43f507f8f17b7028554d0e",
+          "mode": 420,
+          "sha256": "dfe9f02f1d9f985b9e9abe54ae1abf4984f19655d255a8ecf162a19cfb81905c"
+        },
+        "before": {
+          "bytes": 10223,
+          "git_blob": "2cf999276afdaccc88abf32c9a0ef42fab9634dc",
+          "mode": 420,
+          "sha256": "c443296ba163e6e9e69ceca4018036843d74f02fd57388628b2863a372c57b41"
+        },
+        "path": ".github/workflows/hia-pending-native-v2.yml",
+        "replacements": [
+          {
+            "after": "          /usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v\n          /usr/bin/python3 -I -B scripts/sync_hia_request_usage_package.py --check\n          /usr/bin/python3 -I -B scripts/test_hia_request_usage_package.py -v\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v\n          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check\n          /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n",
+            "before": "          /usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v\n          /usr/bin/python3 -I -B scripts/sync_hia_request_usage_package.py --check\n          /usr/bin/python3 -I -B scripts/test_hia_request_usage_package.py -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n"
+          },
+          {
+            "after": "                            \"packaged_usage_component\": sorted(usage_packaged),\n                            \"usage_bindings\": usage_bindings}))\n          PY\n          /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check \\\n            --package-list \"$RUNNER_TEMP/hia-pending-source-package.list\"\n",
+            "before": "                            \"packaged_usage_component\": sorted(usage_packaged),\n                            \"usage_bindings\": usage_bindings}))\n          PY\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 6972,
+          "git_blob": "604523fa85ae75338b8893bd0b8f7db2fbcddfbc",
+          "mode": 420,
+          "sha256": "060bede2112d95cc2bd630367e630e8e4a490dd3f664e35364ce32fa72653444"
+        },
+        "before": {
+          "bytes": 6852,
+          "git_blob": "69e282f889fa4ae0f88d7f031c01eaf767f63171",
+          "mode": 420,
+          "sha256": "6fce9f85a9834a16b84d817eb69a69b33dfdca61aeac080d7527a7aa50e0ad30"
+        },
+        "path": "build.rs",
+        "replacements": [
+          {
+            "after": "\tprintln!(\"cargo:rerun-if-changed=src/mcp/runtime/request_history_page_v1_x86_64.bin\");\n\tprintln!(\"cargo:rerun-if-changed=src/mcp/runtime/request_history_native_pins.rs\");\n\tprintln!(\"cargo:rerun-if-changed=hia/native/request_history_page_v1.hepta\");\n\tprintln!(\"cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta\");\n\tprintln!(\"cargo:rustc-check-cfg=cfg(hia_request_history_native)\");\n\tmatch env::var(\"HEPTA_HIA_REQUEST_HISTORY_PROFILE\") {\n\t\tErr(env::VarError::NotPresent) => {}\n",
+            "before": "\tprintln!(\"cargo:rerun-if-changed=src/mcp/runtime/request_history_page_v1_x86_64.bin\");\n\tprintln!(\"cargo:rerun-if-changed=src/mcp/runtime/request_history_native_pins.rs\");\n\tprintln!(\"cargo:rerun-if-changed=hia/native/request_history_page_v1.hepta\");\n\tprintln!(\"cargo:rustc-check-cfg=cfg(hia_request_history_native)\");\n\tmatch env::var(\"HEPTA_HIA_REQUEST_HISTORY_PROFILE\") {\n\t\tErr(env::VarError::NotPresent) => {}\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 29187,
+          "git_blob": "c793d127db7b037017d299fdd1bb04abbadeb051",
+          "mode": 420,
+          "sha256": "4f2c39ddccd4156401f35a86ede2e4d04e9e5ec80de00cdc22f7d0ba223f36e4"
+        },
+        "before": {
+          "bytes": 28262,
+          "git_blob": "a78919fb265780464b42d4d29e0ef1376f35dc07",
+          "mode": 420,
+          "sha256": "816bef2d3728a616735cfb04f89e62810876f67fef773783bff6c48ad5e189e6"
+        },
+        "path": "scripts/local_qualification.py",
+        "replacements": [
+          {
+            "after": "    \"scripts/test_hia_request_usage_package.py\",\n    \"scripts/test_hia_request_usage_native_build.py\",\n    \"scripts/check_hia_request_usage_policy_matrix.py\",\n    \"src/mcp/runtime/request_history_native.rs\",\n    \"src/mcp/runtime/request_history_native_pins.rs\",\n    \"src/mcp/runtime/request_history_native_tests.rs\",\n    \"src/mcp/runtime/request_history_consumer_tests.rs\",\n    \"src/mcp/runtime/request_history_page_v1_x86_64.bin\",\n    \"hia/native/request_history_page_v1.hepta\",\n    \"src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta\",\n    \"scripts/sync_hia_request_history_package.py\",\n    \"scripts/test_hia_request_history_package.py\",\n    \"scripts/test_hia_request_history_native_build.py\",\n    \".github/workflows/hia-pending-native-v2.yml\",\n    \"tests/test_hia_native_read_launch_transport.py\",\n    \"src/mcp/runtime/hia_native_read_launch_transport.py\",\n",
+            "before": "    \"scripts/test_hia_request_usage_package.py\",\n    \"scripts/test_hia_request_usage_native_build.py\",\n    \"scripts/check_hia_request_usage_policy_matrix.py\",\n    \".github/workflows/hia-pending-native-v2.yml\",\n    \"tests/test_hia_native_read_launch_transport.py\",\n    \"src/mcp/runtime/hia_native_read_launch_transport.py\",\n"
+          },
+          {
+            "after": "    (\"usage_native_build\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_usage_native_build.py\", \"-v\")),\n    (\"usage_package_sources\", (sys.executable, \"-I\", \"-B\", \"scripts/sync_hia_request_usage_package.py\", \"--check\")),\n    (\"usage_package_controls\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_usage_package.py\", \"-v\")),\n    (\"history_native_build\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_history_native_build.py\", \"-v\")),\n    (\"history_package_sources\", (sys.executable, \"-I\", \"-B\", \"scripts/sync_hia_request_history_package.py\", \"--check\")),\n    (\"history_package_controls\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_history_package.py\", \"-v\")),\n    (\"format\", (\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\")),\n    (\"check_all_features\", (\"cargo\", \"check\", \"--locked\", \"--all-targets\", \"--all-features\")),\n    (\"check_no_default_features\", (\"cargo\", \"check\", \"--locked\", \"--all-targets\", \"--no-default-features\")),\n",
+            "before": "    (\"usage_native_build\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_usage_native_build.py\", \"-v\")),\n    (\"usage_package_sources\", (sys.executable, \"-I\", \"-B\", \"scripts/sync_hia_request_usage_package.py\", \"--check\")),\n    (\"usage_package_controls\", (sys.executable, \"-I\", \"-B\", \"scripts/test_hia_request_usage_package.py\", \"-v\")),\n    (\"format\", (\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\")),\n    (\"check_all_features\", (\"cargo\", \"check\", \"--locked\", \"--all-targets\", \"--all-features\")),\n    (\"check_no_default_features\", (\"cargo\", \"check\", \"--locked\", \"--all-targets\", \"--no-default-features\")),\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 8276,
+          "git_blob": "187c42747994dfe05dcec17263b4cb7bdb9a78e5",
+          "mode": 420,
+          "sha256": "bec9e7dbddc9b3a5c267448544969a90d44624dbd82d6dc112893b38336c0101"
+        },
+        "before": {
+          "bytes": 8169,
+          "git_blob": "d4413c707e5b4ca9e756e5590035706f00e30436",
+          "mode": 420,
+          "sha256": "fbed955fb4b66ed24d70bda8ccdae974bd2f7b1cfc0f106d0fb3a5768384111f"
+        },
+        "path": "scripts/test_hia_request_history_native_build.py",
+        "replacements": [
+          {
+            "after": "                      result.stdout.splitlines())\n        for path in (\"src/mcp/runtime/request_history_page_v1_x86_64.bin\",\n                     \"src/mcp/runtime/request_history_native_pins.rs\",\n                     \"hia/native/request_history_page_v1.hepta\",\n                     \"src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta\"):\n            self.assertIn(\"cargo:rerun-if-changed=\" + path, result.stdout.splitlines())\n\n    def test_native_selection_keeps_pending_and_catalog_independent(self):\n",
+            "before": "                      result.stdout.splitlines())\n        for path in (\"src/mcp/runtime/request_history_page_v1_x86_64.bin\",\n                     \"src/mcp/runtime/request_history_native_pins.rs\",\n                     \"hia/native/request_history_page_v1.hepta\"):\n            self.assertIn(\"cargo:rerun-if-changed=\" + path, result.stdout.splitlines())\n\n    def test_native_selection_keeps_pending_and_catalog_independent(self):\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 5399,
+          "git_blob": "f495b68862eb4c7ec40fce03181ffe06db390df6",
+          "mode": 420,
+          "sha256": "d089d34db1871d847d7d2e6a883dff6a059220d211791630c0a5d6d56627e5e7"
+        },
+        "before": {
+          "bytes": 5336,
+          "git_blob": "cfdc7bdec33f5ad5f304869d0f1c86309ed5704a",
+          "mode": 420,
+          "sha256": "506c20c45f5765e338e2f686954067725fea4d55fcd876d489bdad1fc31e1046"
+        },
+        "path": "src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs",
+        "replacements": [
+          {
+            "after": "#[cfg(unix)]\nfn identity(metadata: &fs::Metadata) -> [u64; 11] {\n\tuse std::os::unix::fs::MetadataExt;\n\t[\n\t\tmetadata.dev(),\n\t\tmetadata.ino(),\n\t\tu64::from(metadata.mode()),\n\t\tmetadata.nlink(),\n\t\tu64::from(metadata.uid()),\n\t\tu64::from(metadata.gid()),\n\t\tmetadata.size(),\n\t\tmetadata.mtime() as u64,\n\t\tmetadata.mtime_nsec() as u64,\n\t\tmetadata.ctime() as u64,\n\t\tmetadata.ctime_nsec() as u64,\n\t]\n}\n\n#[cfg(not(unix))]\n",
+            "before": "#[cfg(unix)]\nfn identity(metadata: &fs::Metadata) -> [u64; 11] {\n\tuse std::os::unix::fs::MetadataExt;\n\t[metadata.dev(), metadata.ino(), u64::from(metadata.mode()), metadata.nlink(),\n\t\tu64::from(metadata.uid()), u64::from(metadata.gid()), metadata.size(),\n\t\tmetadata.mtime() as u64, metadata.mtime_nsec() as u64,\n\t\tmetadata.ctime() as u64, metadata.ctime_nsec() as u64]\n}\n\n#[cfg(not(unix))]\n"
+          },
+          {
+            "after": "\tprintln!(\"cargo:rerun-if-changed={}\", path.display());\n\tlet before = fs::symlink_metadata(path)?;\n\tif !before.file_type().is_file() {\n\t\treturn Err(format!(\n\t\t\t\"inventory image input is not an original regular file: {}\",\n\t\t\tpath.display()\n\t\t)\n\t\t.into());\n\t}\n\tlet mut file = File::open(path)?;\n\tif identity(&before) != identity(&file.metadata()?) {\n",
+            "before": "\tprintln!(\"cargo:rerun-if-changed={}\", path.display());\n\tlet before = fs::symlink_metadata(path)?;\n\tif !before.file_type().is_file() {\n\t\treturn Err(format!(\"inventory image input is not an original regular file: {}\", path.display()).into());\n\t}\n\tlet mut file = File::open(path)?;\n\tif identity(&before) != identity(&file.metadata()?) {\n"
+          },
+          {
+            "after": "\t}\n\tlet mut bytes = Vec::new();\n\tfile.read_to_end(&mut bytes)?;\n\tif bytes.len() as u64 != before.len()\n\t\t|| identity(&before) != identity(&file.metadata()?)\n\t\t|| identity(&before) != identity(&fs::symlink_metadata(path)?)\n\t{\n\t\treturn Err(\"inventory image input changed during its complete read\".into());\n\t}\n\tOk(bytes)\n",
+            "before": "\t}\n\tlet mut bytes = Vec::new();\n\tfile.read_to_end(&mut bytes)?;\n\tif bytes.len() as u64 != before.len() || identity(&before) != identity(&file.metadata()?)\n\t\t|| identity(&before) != identity(&fs::symlink_metadata(path)?) {\n\t\treturn Err(\"inventory image input changed during its complete read\".into());\n\t}\n\tOk(bytes)\n"
+          },
+          {
+            "after": "\t\t.ok_or(\"native-process-page-v1 requires the explicit complete qualified image tuple\")?;\n\tlet input = Path::new(&input).canonicalize()?;\n\tlet manifest = read_regular(&input.join(\"manifest.bin\"))?;\n\tif manifest.len() != contract::MANIFEST_BYTES\n\t\t|| &manifest[..8] != contract::MAGIC\n\t\t|| word(&manifest, 8) != 1\n\t\t|| word(&manifest, 16) != 3\n\t\t|| word(&manifest, 24) != 0\n\t{\n\t\treturn Err(\"inventory image manifest header or extent differs\".into());\n\t}\n\tlet mut images = Vec::new();\n",
+            "before": "\t\t.ok_or(\"native-process-page-v1 requires the explicit complete qualified image tuple\")?;\n\tlet input = Path::new(&input).canonicalize()?;\n\tlet manifest = read_regular(&input.join(\"manifest.bin\"))?;\n\tif manifest.len() != contract::MANIFEST_BYTES || &manifest[..8] != contract::MAGIC\n\t\t|| word(&manifest, 8) != 1 || word(&manifest, 16) != 3 || word(&manifest, 24) != 0 {\n\t\treturn Err(\"inventory image manifest header or extent differs\".into());\n\t}\n\tlet mut images = Vec::new();\n"
+          },
+          {
+            "after": "\t\tif word(&manifest, at) != contract::SOURCE_LENGTHS[index] as u64\n\t\t\t|| manifest[at + 8..at + 40] != contract::SOURCE_PINS[index]\n\t\t\t|| manifest[at + 48..at + 80].iter().all(|value| *value == 0)\n\t\t\t|| manifest[at + 80..at + 112].iter().all(|value| *value == 0)\n\t\t{\n\t\t\treturn Err(\"inventory artifact source or image/report pin differs\".into());\n\t\t}\n\t\tlet leaf = format!(\"process_list_page_{name}_v1.hepta\");\n\t\tlet source = read_regular(\n\t\t\t&root\n\t\t\t\t.join(\"src/mcp/runtime/fixtures/hia_process_list_page_v1\")\n\t\t\t\t.join(&leaf),\n\t\t)?;\n\t\tif source.len() != contract::SOURCE_LENGTHS[index] {\n\t\t\treturn Err(\"inventory package source extent differs\".into());\n\t\t}\n",
+            "before": "\t\tif word(&manifest, at) != contract::SOURCE_LENGTHS[index] as u64\n\t\t\t|| manifest[at + 8..at + 40] != contract::SOURCE_PINS[index]\n\t\t\t|| manifest[at + 48..at + 80].iter().all(|value| *value == 0)\n\t\t\t|| manifest[at + 80..at + 112].iter().all(|value| *value == 0) {\n\t\t\treturn Err(\"inventory artifact source or image/report pin differs\".into());\n\t\t}\n\t\tlet leaf = format!(\"process_list_page_{name}_v1.hepta\");\n\t\tlet source = read_regular(&root.join(\"src/mcp/runtime/fixtures/hia_process_list_page_v1\").join(&leaf))?;\n\t\tif source.len() != contract::SOURCE_LENGTHS[index] {\n\t\t\treturn Err(\"inventory package source extent differs\".into());\n\t\t}\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 10099,
+          "git_blob": "2662cfa2a3d5b24d99c12150962ad46ef9bb5953",
+          "mode": 420,
+          "sha256": "0e9a6d89373cdd6ac5fe748e5941c128a35d7c7e1203c8bf4bff4606e63089c7"
+        },
+        "before": {
+          "bytes": 10082,
+          "git_blob": "f47a156fd2dee25303f10259da8a945688a62b6e",
+          "mode": 420,
+          "sha256": "2db9ecb270f96b67698f614a237f5a8f4b05f366378286631c587983ccb64b60"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_capture.rs",
+        "replacements": [
+          {
+            "after": "#[cfg(hia_process_list_page_native)]\nimpl CaptureInterval {\n\tpub(in super::super) fn native_words(self) -> [u64; 5] {\n\t\t[\n\t\t\tself.started_unix_ms,\n\t\t\tself.completed_unix_ms,\n\t\t\tself.elapsed_ms,\n\t\t\tself.publication_gate_wait_ms,\n\t\t\tself.publication_gate_held_ms,\n\t\t]\n\t}\n}\n\n",
+            "before": "#[cfg(hia_process_list_page_native)]\nimpl CaptureInterval {\n\tpub(in super::super) fn native_words(self) -> [u64; 5] {\n\t\t[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms,\n\t\t\tself.publication_gate_wait_ms, self.publication_gate_held_ms]\n\t}\n}\n\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 11111,
+          "git_blob": "11d174b0b7da391fc7e0f889e85317da7597cef5",
+          "mode": 420,
+          "sha256": "97dbbcd771031f04e743214a42f4dd2864dec30043db7872c3fee13f75d37695"
+        },
+        "before": {
+          "bytes": 10817,
+          "git_blob": "8140524dedf065cc830e9d20e737ccdd939f21f2",
+          "mode": 420,
+          "sha256": "7d74eb95eee4d7e11826612fb0da7c59f0b746b86b7462f994c1e6d50ac532b7"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_native.rs",
+        "replacements": [
+          {
+            "after": "//! their original callers. Every native call owns disjoint complete buffers;\n//! a native refusal never enters the retained successful Rust implementation.\n\nuse super::super::ExecutionMode;\nuse super::{Cursor, ObservationInterval, ProcessListPageParams, Snapshot};\nuse anyhow::{Context, Result};\nuse serde_json::Value;\n\n",
+            "before": "//! their original callers. Every native call owns disjoint complete buffers;\n//! a native refusal never enters the retained successful Rust implementation.\n\nuse super::{Cursor, ObservationInterval, ProcessListPageParams, Snapshot};\nuse super::super::ExecutionMode;\nuse anyhow::{Context, Result};\nuse serde_json::Value;\n\n"
+          },
+          {
+            "after": "}\n\nfn source_text(cursor: &str, offset: u64, size: u64) -> Result<&str> {\n\tlet start = usize::try_from(offset)?\n\t\t.checked_sub(CURSOR_HEADER)\n\t\t.context(boundary())?;\n\tlet end = start\n\t\t.checked_add(usize::try_from(size)?)\n\t\t.context(boundary())?;\n\tcursor.get(start..end).context(boundary())\n}\n\nfn decode_cursor<'a>(\n\tparams: &'a ProcessListPageParams,\n\treturned: u64,\n\tout: &[u8],\n) -> Result<Option<Cursor<'a>>> {\n\tif returned != CURSOR_REPLY as u64 || out.len() != CURSOR_REPLY || &out[..8] != b\"PJPCR001\" {\n\t\treturn Err(boundary());\n\t}\n",
+            "before": "}\n\nfn source_text(cursor: &str, offset: u64, size: u64) -> Result<&str> {\n\tlet start = usize::try_from(offset)?.checked_sub(CURSOR_HEADER).context(boundary())?;\n\tlet end = start.checked_add(usize::try_from(size)?).context(boundary())?;\n\tcursor.get(start..end).context(boundary())\n}\n\nfn decode_cursor<'a>(params: &'a ProcessListPageParams, returned: u64, out: &[u8]) -> Result<Option<Cursor<'a>>> {\n\tif returned != CURSOR_REPLY as u64 || out.len() != CURSOR_REPLY || &out[..8] != b\"PJPCR001\" {\n\t\treturn Err(boundary());\n\t}\n"
+          },
+          {
+            "after": "\t\t\t\t// Preserve the original ParseIntError cause, not only its display\n\t\t\t\t// context. HIA selected overflow; a successful parse here is a\n\t\t\t\t// contradictory private reply, never a successful fallback.\n\t\t\t\tlet progress = params\n\t\t\t\t\t.cursor\n\t\t\t\t\t.as_deref()\n\t\t\t\t\t.and_then(|value| value.strip_prefix(\"pending:\"))\n\t\t\t\t\t.context(boundary())?;\n\t\t\t\tlet (_, step) = progress.split_once(':').context(boundary())?;\n\t\t\t\tmatch step.parse::<u64>() {\n\t\t\t\t\tErr(cause) if cause.kind() == &std::num::IntErrorKind::PosOverflow => {\n\t\t\t\t\t\tErr(anyhow::Error::new(cause).context(\"invalid inventory step\"))\n\t\t\t\t\t}\n\t\t\t\t\t_ => Err(boundary()),\n\t\t\t\t}\n\t\t\t}\n",
+            "before": "\t\t\t\t// Preserve the original ParseIntError cause, not only its display\n\t\t\t\t// context. HIA selected overflow; a successful parse here is a\n\t\t\t\t// contradictory private reply, never a successful fallback.\n\t\t\t\tlet progress = params.cursor.as_deref().and_then(|value| value.strip_prefix(\"pending:\"))\n\t\t\t\t\t.context(boundary())?;\n\t\t\t\tlet (_, step) = progress.split_once(':').context(boundary())?;\n\t\t\t\tmatch step.parse::<u64>() {\n\t\t\t\t\tErr(cause) if cause.kind() == &std::num::IntErrorKind::PosOverflow =>\n\t\t\t\t\t\tErr(anyhow::Error::new(cause).context(\"invalid inventory step\")),\n\t\t\t\t\t_ => Err(boundary()),\n\t\t\t\t}\n\t\t\t}\n"
+          },
+          {
+            "after": "\tmatch kind {\n\t\t1 | 2 => {\n\t\t\tlet token_offset = if kind == 1 { 48 } else { 59 };\n\t\t\tif word(out, 24)? != token_offset\n\t\t\t\t|| word(out, 40)? != token_offset + 65\n\t\t\t\t|| word(out, 56)? != 0\n\t\t\t\t|| (kind == 2 && !cursor.starts_with(\"capture-v1:\"))\n\t\t\t\t|| cursor\n\t\t\t\t\t.as_bytes()\n\t\t\t\t\t.get(token_offset as usize + 64 - CURSOR_HEADER)\n\t\t\t\t\t!= Some(&b':')\n\t\t\t{\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n\t\t\tlet after = source_text(cursor, word(out, 40)?, word(out, 48)?)?;\n\t\t\tif word(out, 40)?.checked_add(word(out, 48)?)\n\t\t\t\t!= Some((CURSOR_HEADER + cursor.len()) as u64)\n\t\t\t{\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n\t\t\tOk(Some(Cursor::Page {\n\t\t\t\ttoken,\n\t\t\t\tafter,\n\t\t\t\tcaptured: kind == 2,\n\t\t\t}))\n\t\t}\n\t\t3 => {\n\t\t\tif word(out, 24)? != 56\n\t\t\t\t|| word(out, 40)? != 0\n\t\t\t\t|| word(out, 48)? != 0\n\t\t\t\t|| !cursor.starts_with(\"pending:\")\n\t\t\t\t|| cursor.as_bytes().get(72) != Some(&b':')\n\t\t\t{\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n",
+            "before": "\tmatch kind {\n\t\t1 | 2 => {\n\t\t\tlet token_offset = if kind == 1 { 48 } else { 59 };\n\t\t\tif word(out, 24)? != token_offset || word(out, 40)? != token_offset + 65\n\t\t\t\t|| word(out, 56)? != 0\n\t\t\t\t|| (kind == 2 && !cursor.starts_with(\"capture-v1:\"))\n\t\t\t\t|| cursor.as_bytes().get(token_offset as usize + 64 - CURSOR_HEADER) != Some(&b':')\n\t\t\t{\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n\t\t\tlet after = source_text(cursor, word(out, 40)?, word(out, 48)?)?;\n\t\t\tif word(out, 40)?.checked_add(word(out, 48)?) != Some((CURSOR_HEADER + cursor.len()) as u64) {\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n\t\t\tOk(Some(Cursor::Page { token, after, captured: kind == 2 }))\n\t\t}\n\t\t3 => {\n\t\t\tif word(out, 24)? != 56 || word(out, 40)? != 0 || word(out, 48)? != 0\n\t\t\t\t|| !cursor.starts_with(\"pending:\") || cursor.as_bytes().get(72) != Some(&b':')\n\t\t\t{\n\t\t\t\treturn Err(boundary());\n\t\t\t}\n"
+          },
+          {
+            "after": "\npub(super) fn checked_cursor(params: &ProcessListPageParams) -> Result<Option<Cursor<'_>>> {\n\tlet cursor = params.cursor.as_deref().unwrap_or_default();\n\tlet size = CURSOR_HEADER\n\t\t.checked_add(cursor.len())\n\t\t.context(boundary())?;\n\tlet mut input = Vec::new();\n\tinput\n\t\t.try_reserve_exact(size)\n\t\t.context(\"HIA inventory complete cursor frame allocation failed\")?;\n\tinput.resize(size, 0);\n\tinput[..8].copy_from_slice(b\"PJPCQ001\");\n\tput(&mut input, 8, u64::from(params.limit.is_some()));\n",
+            "before": "\npub(super) fn checked_cursor(params: &ProcessListPageParams) -> Result<Option<Cursor<'_>>> {\n\tlet cursor = params.cursor.as_deref().unwrap_or_default();\n\tlet size = CURSOR_HEADER.checked_add(cursor.len()).context(boundary())?;\n\tlet mut input = Vec::new();\n\tinput.try_reserve_exact(size).context(\"HIA inventory complete cursor frame allocation failed\")?;\n\tinput.resize(size, 0);\n\tinput[..8].copy_from_slice(b\"PJPCQ001\");\n\tput(&mut input, 8, u64::from(params.limit.is_some()));\n"
+          },
+          {
+            "after": "\t}\n\tlet start = input.len();\n\tstart.checked_add(bytes.len()).context(boundary())?;\n\tinput\n\t\t.try_reserve(bytes.len())\n\t\t.context(\"HIA inventory complete frame allocation failed\")?;\n\tinput.extend_from_slice(bytes);\n\tOk((start as u64, bytes.len() as u64))\n}\n",
+            "before": "\t}\n\tlet start = input.len();\n\tstart.checked_add(bytes.len()).context(boundary())?;\n\tinput.try_reserve(bytes.len()).context(\"HIA inventory complete frame allocation failed\")?;\n\tinput.extend_from_slice(bytes);\n\tOk((start as u64, bytes.len() as u64))\n}\n"
+          },
+          {
+            "after": "\t}\n}\n\nfn frame(\n\tsnapshot: &Snapshot,\n\tparams: &ProcessListPageParams,\n\tafter: Option<&str>,\n\tvalidation: Option<ObservationInterval>,\n\tlease: &Value,\n) -> Result<Vec<u8>> {\n\tlet extent = snapshot\n\t\t.rows\n\t\t.len()\n\t\t.checked_mul(ROW_BYTES)\n\t\t.and_then(|bytes| PAGE_HEADER.checked_add(bytes))\n\t\t.context(boundary())?;\n\tlet mut input = Vec::new();\n\tinput\n\t\t.try_reserve_exact(extent)\n\t\t.context(\"HIA inventory complete row frame allocation failed\")?;\n\tinput.resize(extent, 0);\n\tinput[..8].copy_from_slice(b\"PJPRQ001\");\n\tput(&mut input, 8, u64::from(params.limit.unwrap_or(128)));\n",
+            "before": "\t}\n}\n\nfn frame(snapshot: &Snapshot, params: &ProcessListPageParams, after: Option<&str>, validation: Option<ObservationInterval>, lease: &Value) -> Result<Vec<u8>> {\n\tlet extent = snapshot.rows.len().checked_mul(ROW_BYTES)\n\t\t.and_then(|bytes| PAGE_HEADER.checked_add(bytes)).context(boundary())?;\n\tlet mut input = Vec::new();\n\tinput.try_reserve_exact(extent).context(\"HIA inventory complete row frame allocation failed\")?;\n\tinput.resize(extent, 0);\n\tinput[..8].copy_from_slice(b\"PJPRQ001\");\n\tput(&mut input, 8, u64::from(params.limit.unwrap_or(128)));\n"
+          },
+          {
+            "after": "\tspan(&mut input, 64, snapshot.token.as_bytes())?;\n\tspan(&mut input, 80, snapshot.fingerprint.as_bytes())?;\n\tput(&mut input, 96, snapshot.source.record_count() as u64);\n\tinterval(\n\t\t&mut input,\n\t\t136,\n\t\t[\n\t\t\tsnapshot.observation.started_unix_ms,\n\t\t\tsnapshot.observation.completed_unix_ms,\n\t\t\tsnapshot.observation.elapsed_ms,\n\t\t],\n\t);\n\tinterval(\n\t\t&mut input,\n\t\t160,\n\t\tsnapshot.source.content_observation().native_words(),\n\t);\n\tif let Some(value) = validation {\n\t\tinterval(\n\t\t\t&mut input,\n\t\t\t184,\n\t\t\t[\n\t\t\t\tvalue.started_unix_ms,\n\t\t\t\tvalue.completed_unix_ms,\n\t\t\t\tvalue.elapsed_ms,\n\t\t\t],\n\t\t);\n\t}\n\tif let Some(value) = capture {\n\t\tfor (index, word) in value.native_words().into_iter().enumerate() {\n",
+            "before": "\tspan(&mut input, 64, snapshot.token.as_bytes())?;\n\tspan(&mut input, 80, snapshot.fingerprint.as_bytes())?;\n\tput(&mut input, 96, snapshot.source.record_count() as u64);\n\tinterval(&mut input, 136, [snapshot.observation.started_unix_ms, snapshot.observation.completed_unix_ms, snapshot.observation.elapsed_ms]);\n\tinterval(&mut input, 160, snapshot.source.content_observation().native_words());\n\tif let Some(value) = validation {\n\t\tinterval(&mut input, 184, [value.started_unix_ms, value.completed_unix_ms, value.elapsed_ms]);\n\t}\n\tif let Some(value) = capture {\n\t\tfor (index, word) in value.native_words().into_iter().enumerate() {\n"
+          },
+          {
+            "after": "\tspan(&mut input, 256, &lease)?;\n\tfor (index, row) in snapshot.rows.iter().enumerate() {\n\t\tlet at = PAGE_HEADER + index * ROW_BYTES;\n\t\tput(\n\t\t\t&mut input,\n\t\t\tat,\n\t\t\tu64::try_from(row.created_unix_ms)\n\t\t\t\t.context(\"HIA inventory received a timestamp outside its admitted snapshot\")?,\n\t\t);\n\t\tput(\n\t\t\t&mut input,\n\t\t\tat + 8,\n\t\t\tmatch &row.execution_mode {\n\t\t\t\tExecutionMode::Isolated => 0,\n\t\t\t\tExecutionMode::Operator => 1,\n\t\t\t},\n\t\t);\n\t\tspan(&mut input, at + 16, row.id.as_bytes())?;\n\t\tspan(&mut input, at + 32, row.host.as_bytes())?;\n\t\tspan(&mut input, at + 48, row.launch_state.as_bytes())?;\n",
+            "before": "\tspan(&mut input, 256, &lease)?;\n\tfor (index, row) in snapshot.rows.iter().enumerate() {\n\t\tlet at = PAGE_HEADER + index * ROW_BYTES;\n\t\tput(&mut input, at, u64::try_from(row.created_unix_ms).context(\"HIA inventory received a timestamp outside its admitted snapshot\")?);\n\t\tput(&mut input, at + 8, match &row.execution_mode { ExecutionMode::Isolated => 0, ExecutionMode::Operator => 1 });\n\t\tspan(&mut input, at + 16, row.id.as_bytes())?;\n\t\tspan(&mut input, at + 32, row.host.as_bytes())?;\n\t\tspan(&mut input, at + 48, row.launch_state.as_bytes())?;\n"
+          },
+          {
+            "after": "\tOk(input)\n}\n\nfn decode_page(\n\treturned: u64,\n\tout: &[u8],\n\ttotal: usize,\n\tlimit: usize,\n) -> Result<(usize, usize, bool, usize)> {\n\tlet returned = usize::try_from(returned).map_err(|_| boundary())?;\n\tif !(PAGE_REPLY..=out.len()).contains(&returned) || &out[..8] != b\"PJPRR001\" {\n\t\treturn Err(boundary());\n",
+            "before": "\tOk(input)\n}\n\nfn decode_page(returned: u64, out: &[u8], total: usize, limit: usize) -> Result<(usize, usize, bool, usize)> {\n\tlet returned = usize::try_from(returned).map_err(|_| boundary())?;\n\tif !(PAGE_REPLY..=out.len()).contains(&returned) || &out[..8] != b\"PJPRR001\" {\n\t\treturn Err(boundary());\n"
+          },
+          {
+            "after": "\t\t\treturn Err(boundary());\n\t\t}\n\t\treturn match status {\n\t\t\t1 => Err(anyhow::anyhow!(\"inventory cursor unavailable\")),\n\t\t\t2 => Err(anyhow::anyhow!(\n\t\t\t\t\"one durable job identity exceeds the inventory page budget\"\n\t\t\t)),\n\t\t\t_ => Err(boundary()),\n\t\t};\n\t}\n\tlet start = index(out, 16)?;\n",
+            "before": "\t\t\treturn Err(boundary());\n\t\t}\n\t\treturn match status {\n\t\t\t\t1 => Err(anyhow::anyhow!(\"inventory cursor unavailable\")),\n\t\t\t\t2 => Err(anyhow::anyhow!(\"one durable job identity exceeds the inventory page budget\")),\n\t\t\t\t_ => Err(boundary()),\n\t\t};\n\t}\n\tlet start = index(out, 16)?;\n"
+          },
+          {
+            "after": "\tlet text_bytes = index(out, 40)?;\n\tlet wire_bytes = index(out, 48)?;\n\tlet attempts = index(out, 56)?;\n\tif start > total\n\t\t|| end > total\n\t\t|| count > limit\n\t\t|| more != u64::from(end < total)\n\t\t|| text_bytes.checked_add(PAGE_REPLY) != Some(returned)\n\t\t|| !(79..=WIRE_LIMIT).contains(&wire_bytes)\n\t\t|| attempts != limit.min(total - start) - count + 1\n",
+            "before": "\tlet text_bytes = index(out, 40)?;\n\tlet wire_bytes = index(out, 48)?;\n\tlet attempts = index(out, 56)?;\n\tif start > total || end > total || count > limit || more != u64::from(end < total)\n\t\t|| text_bytes.checked_add(PAGE_REPLY) != Some(returned)\n\t\t|| !(79..=WIRE_LIMIT).contains(&wire_bytes)\n\t\t|| attempts != limit.min(total - start) - count + 1\n"
+          },
+          {
+            "after": "\tOk((text_bytes, count, more == 1, wire_bytes))\n}\n\npub(super) fn render_with_lease(\n\tsnapshot: &Snapshot,\n\tparams: &ProcessListPageParams,\n\tafter: Option<&str>,\n\tvalidation: Option<ObservationInterval>,\n\tlease: Value,\n) -> Result<(String, bool, usize)> {\n\tlet input = frame(snapshot, params, after, validation, &lease)?;\n\tlet mut output = vec![0xa5; PAGE_REPLY + WIRE_LIMIT];\n\tlet mut work = vec![0; WORK_BYTES];\n\tlet returned = linked::invoke(linked::Owner::Render, &input, &mut output, &mut work)?;\n\tlet (length, count, more, wire_bytes) = decode_page(\n\t\treturned,\n\t\t&output,\n\t\tsnapshot.rows.len(),\n\t\tusize::from(params.limit.unwrap_or(128)),\n\t)?;\n\tlet text = std::str::from_utf8(&output[PAGE_REPLY..PAGE_REPLY + length]).context(boundary())?;\n\tlet mut wire = vec![0xa5; WIRE_LIMIT];\n\tlet returned = linked::invoke(linked::Owner::Wire, text.as_bytes(), &mut wire, &mut [])?;\n",
+            "before": "\tOk((text_bytes, count, more == 1, wire_bytes))\n}\n\npub(super) fn render_with_lease(snapshot: &Snapshot, params: &ProcessListPageParams, after: Option<&str>, validation: Option<ObservationInterval>, lease: Value) -> Result<(String, bool, usize)> {\n\tlet input = frame(snapshot, params, after, validation, &lease)?;\n\tlet mut output = vec![0xa5; PAGE_REPLY + WIRE_LIMIT];\n\tlet mut work = vec![0; WORK_BYTES];\n\tlet returned = linked::invoke(linked::Owner::Render, &input, &mut output, &mut work)?;\n\tlet (length, count, more, wire_bytes) = decode_page(returned, &output, snapshot.rows.len(), usize::from(params.limit.unwrap_or(128)))?;\n\tlet text = std::str::from_utf8(&output[PAGE_REPLY..PAGE_REPLY + length]).context(boundary())?;\n\tlet mut wire = vec![0xa5; WIRE_LIMIT];\n\tlet returned = linked::invoke(linked::Owner::Wire, text.as_bytes(), &mut wire, &mut [])?;\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 868,
+          "git_blob": "30fb220c6c92f64e8bbf5308f9b3400319080e8d",
+          "mode": 420,
+          "sha256": "6e50fad125697ca459c34e4cd6e3703f5d0a06b6d10ef28889b0a56e6ca6ba75"
+        },
+        "before": {
+          "bytes": 751,
+          "git_blob": "8d2d688d0c0a2c4794b94a5423a41a05d0192fd6",
+          "mode": 420,
+          "sha256": "19010413c305f99def1237f7fb6202912c1b6291e52a67543ec76dedd274d2f4"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_native_contract.rs",
+        "replacements": [
+          {
+            "after": "pub const MANIFEST_BYTES: usize = 32 + 3 * 112;\npub const SOURCE_LENGTHS: [usize; 3] = [25_774, 110_728, 20_334];\npub const SOURCE_PINS: [[u8; 32]; 3] = [\n\t[\n\t\t166, 28, 153, 29, 23, 28, 11, 55, 172, 79, 27, 26, 15, 155, 180, 141, 198, 37, 17, 31, 137,\n\t\t160, 115, 250, 110, 219, 233, 107, 253, 27, 164, 82,\n\t],\n\t[\n\t\t49, 118, 214, 230, 175, 232, 172, 251, 191, 77, 148, 34, 252, 53, 182, 167, 227, 4, 63, 72,\n\t\t243, 211, 49, 248, 5, 17, 117, 227, 136, 32, 194, 188,\n\t],\n\t[\n\t\t10, 170, 140, 77, 4, 141, 194, 238, 82, 126, 168, 144, 221, 166, 143, 23, 225, 240, 74, 34,\n\t\t188, 48, 109, 4, 46, 251, 230, 211, 233, 170, 155, 58,\n\t],\n];\n",
+            "before": "pub const MANIFEST_BYTES: usize = 32 + 3 * 112;\npub const SOURCE_LENGTHS: [usize; 3] = [25_774, 110_728, 20_334];\npub const SOURCE_PINS: [[u8; 32]; 3] = [\n\t[166,28,153,29,23,28,11,55,172,79,27,26,15,155,180,141,198,37,17,31,137,160,115,250,110,219,233,107,253,27,164,82],\n\t[49,118,214,230,175,232,172,251,191,77,148,34,252,53,182,167,227,4,63,72,243,211,49,248,5,17,117,227,136,32,194,188],\n\t[10,170,140,77,4,141,194,238,82,126,168,144,221,166,143,23,225,240,74,34,188,48,109,4,46,251,230,211,233,170,155,58],\n];\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 5441,
+          "git_blob": "9aef11dccb2545abc97ff87190aecacb476905bb",
+          "mode": 420,
+          "sha256": "c3f0802ccafb69e58600d6a97420705ea4a8a9433df227147b22445e2222e18d"
+        },
+        "before": {
+          "bytes": 5240,
+          "git_blob": "eb70b6234655ac3050deaf39ad18f3c5c710afcc",
+          "mode": 420,
+          "sha256": "f5e8b8ef15ad6e04a58605ed50ca7c14fded7160a117d1d28fc023c228702411"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_native_link.rs",
+        "replacements": [
+          {
+            "after": "#[path = \"jobs_inventory_native_contract.rs\"]\nmod contract;\n\n#[cfg(not(all(\n\ttarget_os = \"linux\",\n\ttarget_arch = \"x86_64\",\n\ttarget_pointer_width = \"64\"\n)))]\ncompile_error!(\"inventory HIA pages require the original Linux x86_64 LP64 ABI\");\n\nmacro_rules! image {\n\t($entry:ident, $end:ident, $symbol:literal, $file:literal) => {\n\t\tcore::arch::global_asm!(concat!(\n\t\t\t\".pushsection .text.\",\n\t\t\t$symbol,\n\t\t\t\",\\\"ax\\\",@progbits\\n\",\n\t\t\t\".balign 16\\n.global \",\n\t\t\t$symbol,\n\t\t\t\"\\n.hidden \",\n\t\t\t$symbol,\n\t\t\t\"\\n\",\n\t\t\t\".type \",\n\t\t\t$symbol,\n\t\t\t\",@function\\n\",\n\t\t\t$symbol,\n\t\t\t\":\\n\",\n\t\t\t\".incbin \\\"\",\n\t\t\tenv!(\"OUT_DIR\"),\n\t\t\t\"/\",\n\t\t\t$file,\n\t\t\t\"\\\"\\n\",\n\t\t\t\".global \",\n\t\t\t$symbol,\n\t\t\t\"_end\\n.hidden \",\n\t\t\t$symbol,\n\t\t\t\"_end\\n\",\n\t\t\t$symbol,\n\t\t\t\"_end:\\n.size \",\n\t\t\t$symbol,\n\t\t\t\",.-\",\n\t\t\t$symbol,\n\t\t\t\"\\n.popsection\\n\",\n\t\t));\n\t\tunsafe extern \"C\" {\n\t\t\tstatic $end: u8;\n\t\t\tfn $entry(\n\t\t\t\tsource: *const u8,\n\t\t\t\tsource_len: u64,\n\t\t\t\toutput: *mut u8,\n\t\t\t\toutput_len: u64,\n\t\t\t\tworkspace: *mut u8,\n\t\t\t\tworkspace_len: u64,\n\t\t\t) -> u64;\n\t\t}\n\t};\n}\n\nimage!(\n\thepta_hia_inventory_cursor,\n\thepta_hia_inventory_cursor_end,\n\t\"hepta_hia_inventory_cursor\",\n\t\"process-page-cursor.bin\"\n);\nimage!(\n\thepta_hia_inventory_render,\n\thepta_hia_inventory_render_end,\n\t\"hepta_hia_inventory_render\",\n\t\"process-page-render.bin\"\n);\nimage!(\n\thepta_hia_inventory_wire,\n\thepta_hia_inventory_wire_end,\n\t\"hepta_hia_inventory_wire\",\n\t\"process-page-wire.bin\"\n);\n\ntype Entry = unsafe extern \"C\" fn(*const u8, u64, *mut u8, u64, *mut u8, u64) -> u64;\nconst IMAGES: [&[u8]; 3] = [\n",
+            "before": "#[path = \"jobs_inventory_native_contract.rs\"]\nmod contract;\n\n#[cfg(not(all(target_os = \"linux\", target_arch = \"x86_64\", target_pointer_width = \"64\")))]\ncompile_error!(\"inventory HIA pages require the original Linux x86_64 LP64 ABI\");\n\nmacro_rules! image {\n\t($entry:ident, $end:ident, $symbol:literal, $file:literal) => {\n\t\tcore::arch::global_asm!(concat!(\n\t\t\t\".pushsection .text.\", $symbol, \",\\\"ax\\\",@progbits\\n\",\n\t\t\t\".balign 16\\n.global \", $symbol, \"\\n.hidden \", $symbol, \"\\n\",\n\t\t\t\".type \", $symbol, \",@function\\n\", $symbol, \":\\n\",\n\t\t\t\".incbin \\\"\", env!(\"OUT_DIR\"), \"/\", $file, \"\\\"\\n\",\n\t\t\t\".global \", $symbol, \"_end\\n.hidden \", $symbol, \"_end\\n\",\n\t\t\t$symbol, \"_end:\\n.size \", $symbol, \",.-\", $symbol, \"\\n.popsection\\n\",\n\t\t));\n\t\tunsafe extern \"C\" {\n\t\t\tstatic $end: u8;\n\t\t\tfn $entry(source: *const u8, source_len: u64, output: *mut u8, output_len: u64,\n\t\t\t\tworkspace: *mut u8, workspace_len: u64) -> u64;\n\t\t}\n\t};\n}\n\nimage!(hepta_hia_inventory_cursor, hepta_hia_inventory_cursor_end,\n\t\"hepta_hia_inventory_cursor\", \"process-page-cursor.bin\");\nimage!(hepta_hia_inventory_render, hepta_hia_inventory_render_end,\n\t\"hepta_hia_inventory_render\", \"process-page-render.bin\");\nimage!(hepta_hia_inventory_wire, hepta_hia_inventory_wire_end,\n\t\"hepta_hia_inventory_wire\", \"process-page-wire.bin\");\n\ntype Entry = unsafe extern \"C\" fn(*const u8, u64, *mut u8, u64, *mut u8, u64) -> u64;\nconst IMAGES: [&[u8]; 3] = [\n"
+          },
+          {
+            "after": "const MANIFEST: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/process-page-manifest.bin\"));\n\n#[derive(Clone, Copy)]\npub(super) enum Owner {\n\tCursor,\n\tRender,\n\tWire,\n}\n\nfn word(bytes: &[u8], at: usize) -> u64 {\n\tlet mut word = [0; 8];\n",
+            "before": "const MANIFEST: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/process-page-manifest.bin\"));\n\n#[derive(Clone, Copy)]\npub(super) enum Owner { Cursor, Render, Wire }\n\nfn word(bytes: &[u8], at: usize) -> u64 {\n\tlet mut word = [0; 8];\n"
+          },
+          {
+            "after": "}\n\nfn entries() -> [Entry; 3] {\n\t[\n\t\thepta_hia_inventory_cursor,\n\t\thepta_hia_inventory_render,\n\t\thepta_hia_inventory_wire,\n\t]\n}\n\nfn admitted() -> bool {\n\tstatic ADMITTED: OnceLock<bool> = OnceLock::new();\n\t*ADMITTED.get_or_init(|| {\n\t\tif MANIFEST.len() != contract::MANIFEST_BYTES\n\t\t\t|| &MANIFEST[..8] != contract::MAGIC\n\t\t\t|| word(MANIFEST, 8) != 1\n\t\t\t|| word(MANIFEST, 16) != 3\n\t\t\t|| word(MANIFEST, 24) != 0\n\t\t{\n\t\t\treturn false;\n\t\t}\n\t\tlet ends = [\n\t\t\tcore::ptr::addr_of!(hepta_hia_inventory_cursor_end),\n\t\t\tcore::ptr::addr_of!(hepta_hia_inventory_render_end),\n\t\t\tcore::ptr::addr_of!(hepta_hia_inventory_wire_end),\n\t\t];\n\t\tfor (index, entry) in entries().into_iter().enumerate() {\n\t\t\tlet at = 32 + 112 * index;\n\t\t\tlet image = IMAGES[index];\n",
+            "before": "}\n\nfn entries() -> [Entry; 3] {\n\t[hepta_hia_inventory_cursor, hepta_hia_inventory_render, hepta_hia_inventory_wire]\n}\n\nfn admitted() -> bool {\n\tstatic ADMITTED: OnceLock<bool> = OnceLock::new();\n\t*ADMITTED.get_or_init(|| {\n\t\tif MANIFEST.len() != contract::MANIFEST_BYTES || &MANIFEST[..8] != contract::MAGIC\n\t\t\t|| word(MANIFEST, 8) != 1 || word(MANIFEST, 16) != 3 || word(MANIFEST, 24) != 0 {\n\t\t\treturn false;\n\t\t}\n\t\tlet ends = [core::ptr::addr_of!(hepta_hia_inventory_cursor_end),\n\t\t\tcore::ptr::addr_of!(hepta_hia_inventory_render_end),\n\t\t\tcore::ptr::addr_of!(hepta_hia_inventory_wire_end)];\n\t\tfor (index, entry) in entries().into_iter().enumerate() {\n\t\t\tlet at = 32 + 112 * index;\n\t\t\tlet image = IMAGES[index];\n"
+          },
+          {
+            "after": "\t\t\tif source.len() != contract::SOURCE_LENGTHS[index]\n\t\t\t\t|| word(MANIFEST, at) != source.len() as u64\n\t\t\t\t|| MANIFEST[at + 8..at + 40] != contract::SOURCE_PINS[index]\n\t\t\t\t|| image.is_empty()\n\t\t\t\t|| word(MANIFEST, at + 40) != image.len() as u64\n\t\t\t\t|| (ends[index] as usize).checked_sub(start as usize) != Some(image.len())\n\t\t\t\t|| MANIFEST[at + 80..at + 112].iter().all(|byte| *byte == 0)\n\t\t\t{\n\t\t\t\treturn false;\n\t\t\t}\n\t\t\t// Linker-owned executable bytes and the complete source fixture are\n",
+            "before": "\t\t\tif source.len() != contract::SOURCE_LENGTHS[index]\n\t\t\t\t|| word(MANIFEST, at) != source.len() as u64\n\t\t\t\t|| MANIFEST[at + 8..at + 40] != contract::SOURCE_PINS[index]\n\t\t\t\t|| image.is_empty() || word(MANIFEST, at + 40) != image.len() as u64\n\t\t\t\t|| (ends[index] as usize).checked_sub(start as usize) != Some(image.len())\n\t\t\t\t|| MANIFEST[at + 80..at + 112].iter().all(|byte| *byte == 0) {\n\t\t\t\treturn false;\n\t\t\t}\n\t\t\t// Linker-owned executable bytes and the complete source fixture are\n"
+          },
+          {
+            "after": "\t\t\tlet actual = unsafe { std::slice::from_raw_parts(start, image.len()) };\n\t\t\tlet image_sha: [u8; 32] = Sha256::digest(actual).into();\n\t\t\tlet source_sha: [u8; 32] = Sha256::digest(source).into();\n\t\t\tif actual != image\n\t\t\t\t|| image_sha != MANIFEST[at + 48..at + 80]\n\t\t\t\t|| source_sha != contract::SOURCE_PINS[index]\n\t\t\t{\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n",
+            "before": "\t\t\tlet actual = unsafe { std::slice::from_raw_parts(start, image.len()) };\n\t\t\tlet image_sha: [u8; 32] = Sha256::digest(actual).into();\n\t\t\tlet source_sha: [u8; 32] = Sha256::digest(source).into();\n\t\t\tif actual != image || image_sha != MANIFEST[at + 48..at + 80]\n\t\t\t\t|| source_sha != contract::SOURCE_PINS[index] {\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n"
+          },
+          {
+            "after": "\t})\n}\n\npub(super) fn invoke(\n\towner: Owner,\n\tinput: &[u8],\n\toutput: &mut [u8],\n\twork: &mut [u8],\n) -> Result<u64> {\n\tif !admitted() {\n\t\tbail!(\"HIA inventory source or linked image differs from the complete artifact binding\");\n\t}\n\tlet selected = match owner {\n\t\tOwner::Cursor => 0,\n\t\tOwner::Render => 1,\n\t\tOwner::Wire => 2,\n\t};\n\tlet entry = entries()[selected];\n\t// Rust's separate loans live across this synchronous six-argument SysV\n\t// call. There is no retained pointer, writable global or asynchronous task.\n\tlet value = unsafe {\n\t\tentry(\n\t\t\tinput.as_ptr(),\n\t\t\tinput.len() as u64,\n\t\t\toutput.as_mut_ptr(),\n\t\t\toutput.len() as u64,\n\t\t\twork.as_mut_ptr(),\n\t\t\twork.len() as u64,\n\t\t)\n\t};\n\tif value > u64::from(u32::MAX) {\n\t\tbail!(\"HIA inventory returned a value outside its original u32 ABI\");\n\t}\n",
+            "before": "\t})\n}\n\npub(super) fn invoke(owner: Owner, input: &[u8], output: &mut [u8], work: &mut [u8]) -> Result<u64> {\n\tif !admitted() {\n\t\tbail!(\"HIA inventory source or linked image differs from the complete artifact binding\");\n\t}\n\tlet selected = match owner { Owner::Cursor => 0, Owner::Render => 1, Owner::Wire => 2 };\n\tlet entry = entries()[selected];\n\t// Rust's separate loans live across this synchronous six-argument SysV\n\t// call. There is no retained pointer, writable global or asynchronous task.\n\tlet value = unsafe { entry(input.as_ptr(), input.len() as u64, output.as_mut_ptr(),\n\t\toutput.len() as u64, work.as_mut_ptr(), work.len() as u64) };\n\tif value > u64::from(u32::MAX) {\n\t\tbail!(\"HIA inventory returned a value outside its original u32 ABI\");\n\t}\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 8144,
+          "git_blob": "bb2c9c5d390629bc3f273e0081403c0b2b9544a1",
+          "mode": 420,
+          "sha256": "43187dd5ad2f715310a78be9aa816a666c3acabec9c174c2e843aa5bdc43da29"
+        },
+        "before": {
+          "bytes": 7881,
+          "git_blob": "93add026deb569b470ec101503b1f86d5a9c00ae",
+          "mode": 420,
+          "sha256": "08c164096bbb90295c08e068cb90e1340cf8a315c0a5b4f5f36a03e6fd5ebae4"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_native_tests.rs",
+        "replacements": [
+          {
+            "after": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Current typed transport versus the complete retained original Rust bodies.\nuse super::super::super::InventoryLimits;\nuse super::super::{checked_cursor_reference, observe, render_with_lease_reference};\nuse super::*;\nuse serde_json::json;\nuse std::os::unix::fs::PermissionsExt;\n\nfn normalized(value: Result<Option<Cursor<'_>>>) -> std::result::Result<Value, String> {\n\tvalue\n\t\t.map(|cursor| match cursor {\n\t\t\tNone => Value::Null,\n\t\t\tSome(Cursor::Page {\n\t\t\t\ttoken,\n\t\t\t\tafter,\n\t\t\t\tcaptured,\n\t\t\t}) => json!([\"page\", token, after, captured]),\n\t\t\tSome(Cursor::Pending(token, step)) => json!([\"pending\", token, step]),\n\t\t})\n\t\t.map_err(|error| format!(\"{error:#}\"))\n}\n\nfn cursor_case(cursor: Option<String>, limit: Option<u16>) {\n\tlet params = ProcessListPageParams {\n\t\tcursor,\n\t\tlimit,\n\t\t..Default::default()\n\t};\n\tassert_eq!(\n\t\tnormalized(checked_cursor(&params)),\n\t\tnormalized(checked_cursor_reference(&params))\n\t);\n}\n\n#[test]\n",
+            "before": "// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! Current typed transport versus the complete retained original Rust bodies.\nuse super::*;\nuse super::super::{checked_cursor_reference, observe, render_with_lease_reference};\nuse super::super::super::InventoryLimits;\nuse serde_json::json;\nuse std::os::unix::fs::PermissionsExt;\n\nfn normalized(value: Result<Option<Cursor<'_>>>) -> std::result::Result<Value, String> {\n\tvalue.map(|cursor| match cursor {\n\t\tNone => Value::Null,\n\t\tSome(Cursor::Page { token, after, captured }) => json!([\"page\", token, after, captured]),\n\t\tSome(Cursor::Pending(token, step)) => json!([\"pending\", token, step]),\n\t}).map_err(|error| format!(\"{error:#}\"))\n}\n\nfn cursor_case(cursor: Option<String>, limit: Option<u16>) {\n\tlet params = ProcessListPageParams { cursor, limit, ..Default::default() };\n\tassert_eq!(normalized(checked_cursor(&params)), normalized(checked_cursor_reference(&params)));\n}\n\n#[test]\n"
+          },
+          {
+            "after": "#[test]\nfn original_cursor_errors_and_error_causes_are_preserved() {\n\tlet token = \"a\".repeat(64);\n\tlet cursors = [\n\t\tString::new(),\n\t\ttoken.clone(),\n\t\tformat!(\"{token}:a@b.C_9-z\"),\n\t\tformat!(\"capture-v1:{token}:job-1\"),\n\t\tformat!(\"pending:{token}:0007\"),\n\t\tformat!(\"pending:{token}:18446744073709551615\"),\n\t\tformat!(\"pending:{token}:18446744073709551616\"),\n\t\tformat!(\"pending:{token}:18446744073709551616x\"),\n\t\tformat!(\"pending:{token}:{}\", \"9\".repeat(190)),\n\t\tformat!(\"pending:{token}:\"),\n\t\t\"pending:bad:1\".into(),\n\t\tformat!(\"{token}:bad:name\"),\n\t\tformat!(\"{token}:\ud83d\ude42\"),\n\t\t\"x\".repeat(257),\n\t];\n\tfor value in cursors {\n\t\tfor limit in [None, Some(0), Some(1), Some(128), Some(129), Some(u16::MAX)] {\n\t\t\tcursor_case(Some(value.clone()), limit);\n",
+            "before": "#[test]\nfn original_cursor_errors_and_error_causes_are_preserved() {\n\tlet token = \"a\".repeat(64);\n\tlet cursors = [String::new(), token.clone(), format!(\"{token}:a@b.C_9-z\"),\n\t\tformat!(\"capture-v1:{token}:job-1\"), format!(\"pending:{token}:0007\"),\n\t\tformat!(\"pending:{token}:18446744073709551615\"),\n\t\tformat!(\"pending:{token}:18446744073709551616\"),\n\t\tformat!(\"pending:{token}:18446744073709551616x\"),\n\t\tformat!(\"pending:{token}:{}\", \"9\".repeat(190)),\n\t\tformat!(\"pending:{token}:\"), \"pending:bad:1\".into(),\n\t\tformat!(\"{token}:bad:name\"), format!(\"{token}:\ud83d\ude42\"), \"x\".repeat(257)];\n\tfor value in cursors {\n\t\tfor limit in [None, Some(0), Some(1), Some(128), Some(129), Some(u16::MAX)] {\n\t\t\tcursor_case(Some(value.clone()), limit);\n"
+          },
+          {
+            "after": "\n#[test]\nfn cursor_reply_ranges_borrow_the_original_parameter() {\n\tlet params = ProcessListPageParams {\n\t\tcursor: Some(format!(\"capture-v1:{}:job-9\", \"b\".repeat(64))),\n\t\t..Default::default()\n\t};\n\tlet Some(Cursor::Page {\n\t\ttoken,\n\t\tafter,\n\t\tcaptured,\n\t}) = checked_cursor(&params).unwrap()\n\telse {\n\t\tpanic!(\"missing page\")\n\t};\n\tlet original = params.cursor.as_ref().unwrap();\n\tassert!(captured);\n\tassert_eq!(token.as_ptr(), original.as_ptr().wrapping_add(11));\n",
+            "before": "\n#[test]\nfn cursor_reply_ranges_borrow_the_original_parameter() {\n\tlet params = ProcessListPageParams { cursor: Some(format!(\"capture-v1:{}:job-9\", \"b\".repeat(64))), ..Default::default() };\n\tlet Some(Cursor::Page { token, after, captured }) = checked_cursor(&params).unwrap() else { panic!(\"missing page\") };\n\tlet original = params.cursor.as_ref().unwrap();\n\tassert!(captured);\n\tassert_eq!(token.as_ptr(), original.as_ptr().wrapping_add(11));\n"
+          },
+          {
+            "after": "\tfor offset in [0, 8, 16, 24, 32, 40, 48, 56, 64, 72] {\n\t\tlet mut broken = reply;\n\t\tput(&mut broken, offset, u64::MAX);\n\t\tassert!(\n\t\t\tdecode_cursor(&params, 80, &broken).is_err(),\n\t\t\t\"offset {offset}\"\n\t\t);\n\t}\n\tfor returned in [0, 79, 81, u64::from(u32::MAX), u64::MAX] {\n\t\tassert!(decode_cursor(&params, returned, &reply).is_err());\n",
+            "before": "\tfor offset in [0, 8, 16, 24, 32, 40, 48, 56, 64, 72] {\n\t\tlet mut broken = reply;\n\t\tput(&mut broken, offset, u64::MAX);\n\t\tassert!(decode_cursor(&params, 80, &broken).is_err(), \"offset {offset}\");\n\t}\n\tfor returned in [0, 79, 81, u64::from(u32::MAX), u64::MAX] {\n\t\tassert!(decode_cursor(&params, returned, &reply).is_err());\n"
+          },
+          {
+            "after": "\t(owner, observed)\n}\n\nfn render_case(\n\tsnapshot: &Snapshot,\n\tlimit: Option<u16>,\n\tafter: Option<&str>,\n\tvalidation: Option<ObservationInterval>,\n\tlease: Value,\n) {\n\tlet params = ProcessListPageParams {\n\t\tlimit,\n\t\t..Default::default()\n\t};\n\tlet expected = render_with_lease_reference(snapshot, &params, after, validation, lease.clone())\n\t\t.map_err(|error| format!(\"{error:#}\"));\n\tlet actual = render_with_lease(snapshot, &params, after, validation, lease)\n",
+            "before": "\t(owner, observed)\n}\n\nfn render_case(snapshot: &Snapshot, limit: Option<u16>, after: Option<&str>, validation: Option<ObservationInterval>, lease: Value) {\n\tlet params = ProcessListPageParams { limit, ..Default::default() };\n\tlet expected = render_with_lease_reference(snapshot, &params, after, validation, lease.clone())\n\t\t.map_err(|error| format!(\"{error:#}\"));\n\tlet actual = render_with_lease(snapshot, &params, after, validation, lease)\n"
+          },
+          {
+            "after": "\t\tlet (_owner, snapshot) = snapshot(count);\n\t\tfor after in [None, Some(\"job-00000\"), Some(\"job-00001\"), Some(\"missing\")] {\n\t\t\tfor limit in [None, Some(1), Some(128)] {\n\t\t\t\trender_case(\n\t\t\t\t\t&snapshot,\n\t\t\t\t\tlimit,\n\t\t\t\t\tafter,\n\t\t\t\t\tNone,\n\t\t\t\t\tjson!({\"remaining_ms\":17,\"ttl_seconds\":300}),\n\t\t\t\t);\n\t\t\t}\n\t\t}\n\t}\n",
+            "before": "\t\tlet (_owner, snapshot) = snapshot(count);\n\t\tfor after in [None, Some(\"job-00000\"), Some(\"job-00001\"), Some(\"missing\")] {\n\t\t\tfor limit in [None, Some(1), Some(128)] {\n\t\t\t\trender_case(&snapshot, limit, after, None, json!({\"remaining_ms\":17,\"ttl_seconds\":300}));\n\t\t\t}\n\t\t}\n\t}\n"
+          },
+          {
+            "after": "#[test]\nfn arbitrary_lease_values_and_missing_cursor_precedence_match_original() {\n\tlet (_owner, snapshot) = snapshot(2);\n\tfor lease in [\n\t\tValue::Null,\n\t\tjson!(true),\n\t\tjson!([1, \"\ud83d\ude42\", null]),\n\t\tjson!({\"z\":[\"\\u{0}\",\"\u7528\u6237\"],\"a\":{\"n\":u64::MAX}}),\n\t\tjson!(\"x\".repeat(70_000)),\n\t] {\n\t\tfor after in [None, Some(\"missing\"), Some(\"job-00001\")] {\n\t\t\trender_case(&snapshot, Some(1), after, None, lease.clone());\n\t\t}\n",
+            "before": "#[test]\nfn arbitrary_lease_values_and_missing_cursor_precedence_match_original() {\n\tlet (_owner, snapshot) = snapshot(2);\n\tfor lease in [Value::Null, json!(true), json!([1,\"\ud83d\ude42\",null]),\n\t\tjson!({\"z\":[\"\\u{0}\",\"\u7528\u6237\"],\"a\":{\"n\":u64::MAX}}), json!(\"x\".repeat(70_000))] {\n\t\tfor after in [None, Some(\"missing\"), Some(\"job-00001\")] {\n\t\t\trender_case(&snapshot, Some(1), after, None, lease.clone());\n\t\t}\n"
+          },
+          {
+            "after": "#[test]\nfn complete_unicode_rows_and_shrink_loop_match_original() {\n\tlet (_owner, mut snapshot) = snapshot(4);\n\tfor scalar in [\n\t\t'\\u{0}', '\\u{8}', '\\u{1f}', '\"', '\\\\', '\u4e2d', '\ud83d\ude42', '\\u{2028}',\n\t] {\n\t\tfor row in &mut snapshot.rows {\n\t\t\trow.host = format!(\"\u524d{scalar}\u5f8c\");\n\t\t\trow.launch_state = scalar.to_string().repeat(20_000);\n",
+            "before": "#[test]\nfn complete_unicode_rows_and_shrink_loop_match_original() {\n\tlet (_owner, mut snapshot) = snapshot(4);\n\tfor scalar in ['\\u{0}', '\\u{8}', '\\u{1f}', '\"', '\\\\', '\u4e2d', '\ud83d\ude42', '\\u{2028}'] {\n\t\tfor row in &mut snapshot.rows {\n\t\t\trow.host = format!(\"\u524d{scalar}\u5f8c\");\n\t\t\trow.launch_state = scalar.to_string().repeat(20_000);\n"
+          },
+          {
+            "after": "fn complete_u64_timestamps_and_all_interval_fields_match_original() {\n\tlet (_owner, mut snapshot) = snapshot(2);\n\tfor value in [0, 1, 1 << 53, 1 << 63, u64::MAX] {\n\t\tfor row in &mut snapshot.rows {\n\t\t\trow.created_unix_ms = u128::from(value);\n\t\t}\n\t\tlet interval = ObservationInterval {\n\t\t\tstarted_unix_ms: value,\n\t\t\tcompleted_unix_ms: value,\n\t\t\telapsed_ms: value,\n\t\t};\n\t\tsnapshot.observation = interval;\n\t\trender_case(\n\t\t\t&snapshot,\n\t\t\tSome(1),\n\t\t\tNone,\n\t\t\tSome(interval),\n\t\t\tjson!({\"anchor_unix_ms\":value,\"renewals\":value}),\n\t\t);\n\t}\n}\n\n",
+            "before": "fn complete_u64_timestamps_and_all_interval_fields_match_original() {\n\tlet (_owner, mut snapshot) = snapshot(2);\n\tfor value in [0, 1, 1 << 53, 1 << 63, u64::MAX] {\n\t\tfor row in &mut snapshot.rows { row.created_unix_ms = u128::from(value); }\n\t\tlet interval = ObservationInterval { started_unix_ms:value, completed_unix_ms:value, elapsed_ms:value };\n\t\tsnapshot.observation = interval;\n\t\trender_case(&snapshot, Some(1), None, Some(interval), json!({\"anchor_unix_ms\":value,\"renewals\":value}));\n\t}\n}\n\n"
+          },
+          {
+            "after": "\tput(&mut reply, 40, 2);\n\tput(&mut reply, 48, 81);\n\tput(&mut reply, 56, 1);\n\tassert_eq!(decode_page(66, &reply, 0, 128).unwrap(), (2, 0, false, 81));\n\tfor offset in [0, 8, 16, 24, 32, 40, 48, 56] {\n\t\tlet mut broken = reply;\n\t\tput(&mut broken, offset, u64::MAX);\n\t\tassert!(decode_page(66, &broken, 0, 128).is_err(), \"offset {offset}\");\n\t}\n\tfor status in [1, 2] {\n\t\tlet mut refusal = [0; 64];\n\t\trefusal[..8].copy_from_slice(b\"PJPRR001\");\n\t\tput(&mut refusal, 8, status);\n\t\tassert!(decode_page(64, &refusal, 0, 128).is_err());\n\t\tput(&mut refusal, 24, 1);\n\t\tassert_eq!(\n\t\t\tdecode_page(64, &refusal, 0, 128).unwrap_err().to_string(),\n\t\t\tboundary().to_string()\n\t\t);\n\t}\n}\n\n#[test]\nfn complete_frame_has_all_rows_and_original_metadata_without_page_selection() {\n\tlet (_owner, snapshot) = snapshot(129);\n\tlet params = ProcessListPageParams {\n\t\tlimit: Some(1),\n\t\t..Default::default()\n\t};\n\tlet raw = frame(&snapshot, &params, None, None, &json!({\"x\":[1,2,3]})).unwrap();\n\tassert_eq!(word(&raw, 56).unwrap(), 129);\n\tassert_eq!(word(&raw, 96).unwrap(), 129);\n\tfor (index, row) in snapshot.rows.iter().enumerate() {\n\t\tlet at = PAGE_HEADER + index * ROW_BYTES;\n\t\tfor (field, text) in [(16, &row.id), (32, &row.host), (48, &row.launch_state)] {\n\t\t\tlet start = word(&raw, at + field).unwrap() as usize;\n\t\t\tlet len = word(&raw, at + field + 8).unwrap() as usize;\n\t\t\tassert_eq!(&raw[start..start + len], text.as_bytes());\n\t\t}\n\t}\n}\n",
+            "before": "\tput(&mut reply, 40, 2);\n\tput(&mut reply, 48, 81);\n\tput(&mut reply, 56, 1);\n\tassert_eq!(decode_page(66, &reply, 0, 128).unwrap(), (2,0,false,81));\n\tfor offset in [0, 8, 16, 24, 32, 40, 48, 56] {\n\t\tlet mut broken = reply;\n\t\tput(&mut broken, offset, u64::MAX);\n\t\tassert!(decode_page(66, &broken, 0, 128).is_err(), \"offset {offset}\");\n\t}\n\tfor status in [1, 2] {\n\t\tlet mut refusal = [0;64];refusal[..8].copy_from_slice(b\"PJPRR001\");put(&mut refusal,8,status);\n\t\tassert!(decode_page(64,&refusal,0,128).is_err());\n\t\tput(&mut refusal,24,1);\n\t\tassert_eq!(decode_page(64,&refusal,0,128).unwrap_err().to_string(),boundary().to_string());\n\t}\n}\n\n#[test]\nfn complete_frame_has_all_rows_and_original_metadata_without_page_selection() {\n\tlet (_owner, snapshot) = snapshot(129);\n\tlet params = ProcessListPageParams { limit:Some(1), ..Default::default() };\n\tlet raw = frame(&snapshot,&params,None,None,&json!({\"x\":[1,2,3]})).unwrap();\n\tassert_eq!(word(&raw,56).unwrap(),129);\n\tassert_eq!(word(&raw,96).unwrap(),129);\n\tfor (index,row) in snapshot.rows.iter().enumerate() {\n\t\tlet at=PAGE_HEADER+index*ROW_BYTES;\n\t\tfor (field,text) in [(16,&row.id),(32,&row.host),(48,&row.launch_state)] {\n\t\t\tlet start=word(&raw,at+field).unwrap() as usize;\n\t\t\tlet len=word(&raw,at+field+8).unwrap() as usize;\n\t\t\tassert_eq!(&raw[start..start+len],text.as_bytes());\n\t\t}\n\t}\n}\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 19318,
+          "git_blob": "f8b785fc9c136a8c8cb680758849eb8385188219",
+          "mode": 420,
+          "sha256": "2c85f2a96dce036925bb7bfef4f188fbd0a4d7366b7c956aae21f2f675868d94"
+        },
+        "before": {
+          "bytes": 19304,
+          "git_blob": "815acbbd386018fc1e0620c301afa42eafea71e5",
+          "mode": 420,
+          "sha256": "b51d06fe456ab2c48c73dbb525a63a32c24d46e3e0c50f24c7c26ae2bebf0094"
+        },
+        "path": "src/mcp/runtime/jobs_inventory_source.rs",
+        "replacements": [
+          {
+            "after": "#[cfg(hia_process_list_page_native)]\nimpl ContentObservation {\n\tpub(super) fn native_words(self) -> [u64; 3] {\n\t\t[\n\t\t\tself.started_unix_ms,\n\t\t\tself.completed_unix_ms,\n\t\t\tself.elapsed_ms,\n\t\t]\n\t}\n}\n\n",
+            "before": "#[cfg(hia_process_list_page_native)]\nimpl ContentObservation {\n\tpub(super) fn native_words(self) -> [u64; 3] {\n\t\t[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms]\n\t}\n}\n\n"
+          }
+        ]
+      },
+      {
+        "after": {
+          "bytes": 11230,
+          "git_blob": "33f3edfda9645067261ceae0c5ac42c46e61e2dd",
+          "mode": 420,
+          "sha256": "4d454559da8b37b23d14fbdfb3522217143b8a58178412038e8b2e08eb41b896"
+        },
+        "before": {
+          "bytes": 11212,
+          "git_blob": "2eba0624325f2a6aa05dda55979aeedf59a98efb",
+          "mode": 420,
+          "sha256": "b5fa125731df2e0c0f16e8d2f691563c15153f3a3620eed5da0e3cc9374931ed"
+        },
+        "path": "src/mcp/runtime/request_history_native.rs",
+        "replacements": [
+          {
+            "after": "}\n\nconst IMAGE: &[u8] = include_bytes!(\"request_history_page_v1_x86_64.bin\");\nconst SOURCE: &[u8] =\n\tinclude_bytes!(\"fixtures/hia_request_history_page_v1/request_history_page_v1.hepta\");\n// Produced from the actual compiler output and verified only after native tests.\ninclude!(\"request_history_native_pins.rs\");\n\n",
+            "before": "}\n\nconst IMAGE: &[u8] = include_bytes!(\"request_history_page_v1_x86_64.bin\");\nconst SOURCE: &[u8] = include_bytes!(\"../../../hia/native/request_history_page_v1.hepta\");\n// Produced from the actual compiler output and verified only after native tests.\ninclude!(\"request_history_native_pins.rs\");\n\n"
+          }
+        ]
+      }
+    ],
+    "historical_qualification_transferred": false,
+    "native_executed": false,
+    "predecessor_commit": "ed5862f72d18a3e2405dc742fbac0fbed515365e",
+    "predecessor_extra_sources": {
+      ".github/workflows/ci.yml": {
+        "bytes": 33160,
+        "git_blob": "6187a4791c2a52cc4bddf97913f113319273b22e",
+        "mode": 420,
+        "sha256": "e20618d7712c561c0377b72da20c4ea28fd032a8422f119091ee0ceadaa56b46"
+      },
+      ".github/workflows/hia-pending-native-v2.yml": {
+        "bytes": 10223,
+        "git_blob": "2cf999276afdaccc88abf32c9a0ef42fab9634dc",
+        "mode": 420,
+        "sha256": "c443296ba163e6e9e69ceca4018036843d74f02fd57388628b2863a372c57b41"
+      },
+      "scripts/local_qualification.py": {
+        "bytes": 28262,
+        "git_blob": "a78919fb265780464b42d4d29e0ef1376f35dc07",
+        "mode": 420,
+        "sha256": "816bef2d3728a616735cfb04f89e62810876f67fef773783bff6c48ad5e189e6"
+      },
+      "scripts/test_hia_request_history_native_build.py": {
+        "bytes": 8169,
+        "git_blob": "d4413c707e5b4ca9e756e5590035706f00e30436",
+        "mode": 420,
+        "sha256": "fbed955fb4b66ed24d70bda8ccdae974bd2f7b1cfc0f106d0fb3a5768384111f"
+      },
+      "src/mcp/runtime/request_history_consumer_tests.rs": {
+        "bytes": 12135,
+        "git_blob": "faffb34d35d397f9734f104a678d267813c9551a",
+        "mode": 420,
+        "sha256": "379af3670fe609358de2aeef10fb4978a1c7fbb3f31055c30d9fd187a5ff474f"
+      },
+      "src/mcp/runtime/request_history_native.rs": {
+        "bytes": 11212,
+        "git_blob": "2eba0624325f2a6aa05dda55979aeedf59a98efb",
+        "mode": 420,
+        "sha256": "b5fa125731df2e0c0f16e8d2f691563c15153f3a3620eed5da0e3cc9374931ed"
+      },
+      "src/mcp/runtime/request_history_native_pins.rs": {
+        "bytes": 791,
+        "git_blob": "5c8f078fed017525712f955ec75e75882145ad25",
+        "mode": 420,
+        "sha256": "a10090ab408019aaca6c5b2a2d6d252d9e38c7810b44c5260e91c2913339899f"
+      },
+      "src/mcp/runtime/request_history_native_tests.rs": {
+        "bytes": 8496,
+        "git_blob": "c72e2da710932e0836986e344b253643bd8ded7b",
+        "mode": 420,
+        "sha256": "f6dde1c838468fc62bc7d40acae9fbb417184478edd7578dfefcef46dd5e0b3d"
+      },
+      "src/mcp/runtime/request_history_page_v1_x86_64.bin": {
+        "bytes": 106607,
+        "git_blob": "9ede1e85c7e93db38b18c12aff16c2fe570d9cd4",
+        "mode": 420,
+        "sha256": "844d78002832e3c9311656fa35b114aeb90629da498f05d2f1cb520940a4108f"
+      }
+    },
+    "predecessor_tree": "73da9c83cc25cc02525af47352e238cedbd088b3",
+    "public_route_registered": false,
+    "qualified": false,
+    "rust_tests_executed": false,
+    "schema": "runtime.process-page-format-history-source-successor.v1"
+  },
   "unchanged_pending_pin": {
     "bytes": 19050,
     "sha256": "66ad448f6c47adb925822fd554efe04d68e900716756d107e4638fa39d006ef2"

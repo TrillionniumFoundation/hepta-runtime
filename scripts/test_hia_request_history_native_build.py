@@ -82,7 +82,8 @@ class HistoryNativeBuildTests(unittest.TestCase):
                       result.stdout.splitlines())
         for path in ("src/mcp/runtime/request_history_page_v1_x86_64.bin",
                      "src/mcp/runtime/request_history_native_pins.rs",
-                     "hia/native/request_history_page_v1.hepta"):
+                     "hia/native/request_history_page_v1.hepta",
+                     "src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta"):
             self.assertIn("cargo:rerun-if-changed=" + path, result.stdout.splitlines())
 
     def test_native_selection_keeps_pending_and_catalog_independent(self):

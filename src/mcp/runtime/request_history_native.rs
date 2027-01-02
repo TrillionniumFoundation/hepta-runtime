@@ -58,7 +58,8 @@ unsafe extern "C" {
 }
 
 const IMAGE: &[u8] = include_bytes!("request_history_page_v1_x86_64.bin");
-const SOURCE: &[u8] = include_bytes!("../../../hia/native/request_history_page_v1.hepta");
+const SOURCE: &[u8] =
+	include_bytes!("fixtures/hia_request_history_page_v1/request_history_page_v1.hepta");
 // Produced from the actual compiler output and verified only after native tests.
 include!("request_history_native_pins.rs");
 

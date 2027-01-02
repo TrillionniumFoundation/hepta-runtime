@@ -36,6 +36,7 @@ fn main() -> ExitCode {
 	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_page_v1_x86_64.bin");
 	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_native_pins.rs");
 	println!("cargo:rerun-if-changed=hia/native/request_history_page_v1.hepta");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta");
 	println!("cargo:rustc-check-cfg=cfg(hia_request_history_native)");
 	match env::var("HEPTA_HIA_REQUEST_HISTORY_PROFILE") {
 		Err(env::VarError::NotPresent) => {}
