@@ -359,9 +359,45 @@ fn safe_configured_module_capabilities(value: &Value) -> bool {
 	})
 }
 
+fn safe_configured_ordinary_execution(value: &Value, mode: &str) -> bool {
+	let tools_match = match mode {
+		"macos-arm64-scalar-executable" => {
+			value["tools"] == json!(crate::mcp::hia_contract::MACOS_SCALAR_TOOLS)
+		}
+		"linux-owned-native-v1" => {
+			value["tools"] == json!(crate::mcp::hia_contract::LINUX_OWNED_TOOLS)
+				|| value["tools"]
+					== json!([
+						"hia_describe",
+						"hia_read",
+						"hia_slot_status",
+						"hia_owned_observe"
+					])
+		}
+		_ => false,
+	};
+	keys(
+		value,
+		&[
+			"execution_mode",
+			"tools",
+			"source_availability_only",
+			"linux_cgroup_limits",
+			"detached_descendant_containment",
+			"native_execution_qualified",
+		],
+	) && tools_match
+		&& value["execution_mode"] == mode
+		&& value["source_availability_only"] == true
+		&& value["linux_cgroup_limits"] == false
+		&& value["detached_descendant_containment"] == false
+		&& value["native_execution_qualified"] == false
+}
+
 fn safe_configured_hia_shape(hia: &Value) -> bool {
 	use crate::mcp::hia_provider::SelfhostModuleProfile;
 	let terminal = hia.get("terminal_deployment");
+	let ordinary = hia.get("ordinary_execution");
 	let mut allowed = vec![
 		"scope",
 		"host",
@@ -369,13 +405,48 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 		"worker_probe_performed",
 		"installed_identity_verified",
 		"selected_profiles",
-		"module_profiles",
 	];
+	if ordinary.is_some() {
+		allowed.push("ordinary_execution");
+	} else {
+		allowed.push("module_profiles");
+	}
 	if terminal.is_some() {
 		allowed.push("terminal_deployment");
 	}
+	let contract_matches = match hia["registered_contract"].as_str() {
+		Some("default" | "c703-native-v1") => {
+			ordinary.is_none() && safe_configured_module_capabilities(&hia["module_profiles"])
+		}
+		Some(mode @ ("macos-arm64-scalar-executable" | "linux-owned-native-v1")) => {
+			!crate::mcp::hia_contract::C703_CONTRACT_SELECTED
+				&& terminal.is_none()
+				&& ordinary.is_some_and(|value| safe_configured_ordinary_execution(value, mode))
+				&& [
+					"worker_release",
+					"native_helpers",
+					"selfhost_compiler",
+					"selfhost_delivery",
+					"selfhost_execution",
+				]
+				.iter()
+				.all(|field| hia["selected_profiles"][*field] == false)
+				&& [
+					"selfhost_module",
+					"scalar_call_execution",
+					"typed_scalar_workspace",
+					"complete_pipeline_source",
+					"hosted_scalar_object",
+					"hosted_scalar_object_owner",
+					"hosted_scalar_object_proof",
+				]
+				.iter()
+				.all(|field| hia["selected_profiles"][*field].is_null())
+		}
+		_ => false,
+	};
 	keys(hia, &allowed)
-		&& safe_configured_module_capabilities(&hia["module_profiles"])
+		&& contract_matches
 		&& serde_json::from_value::<Option<SelfhostModuleProfile>>(
 			hia["selected_profiles"]["selfhost_module"].clone(),
 		)
@@ -386,26 +457,44 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 		}) && hia["scope"] == "configured_profile_only"
 		&& hia["worker_probe_performed"] == false
 		&& hia["installed_identity_verified"] == false
-		&& matches!(
-			hia["registered_contract"].as_str(),
-			Some("default" | "c703-native-v1")
-		) && keys(
-		&hia["selected_profiles"],
+		&& keys(
+			&hia["selected_profiles"],
+			&[
+				"worker_release",
+				"native_helpers",
+				"selfhost_compiler",
+				"selfhost_module",
+				"selfhost_delivery",
+				"selfhost_execution",
+				"scalar_call_execution",
+				"typed_scalar_workspace",
+				"complete_pipeline_source",
+				"hosted_scalar_object",
+				"hosted_scalar_object_owner",
+				"hosted_scalar_object_proof",
+			],
+		)
+}
+
+fn safe_configured_android_shape(value: &Value) -> bool {
+	keys(
+		value,
 		&[
-			"worker_release",
-			"native_helpers",
-			"selfhost_compiler",
-			"selfhost_module",
-			"selfhost_delivery",
-			"selfhost_execution",
-			"scalar_call_execution",
-			"typed_scalar_workspace",
-			"complete_pipeline_source",
-			"hosted_scalar_object",
-			"hosted_scalar_object_owner",
-			"hosted_scalar_object_proof",
+			"profile",
+			"mode",
+			"scope",
+			"default_hia_contract_changed",
+			"device_execution_qualified",
+			"restart_business_retry",
 		],
-	)
+	) && value["profile"] == super::android_scalar_runtime::PROFILE
+		&& matches!(
+			value["mode"].as_str(),
+			Some("fresh" | "observe_only" | "resume_one_call")
+		) && value["scope"] == "configured_finite_device_adapter_only"
+		&& value["default_hia_contract_changed"] == false
+		&& value["device_execution_qualified"] == false
+		&& value["restart_business_retry"] == false
 }
 
 fn safe_configured_native_read_shape(value: &Value) -> bool {
@@ -489,6 +578,7 @@ fn safe_configured_terminal_shape(value: &Value) -> bool {
 pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) -> bool {
 	let hia = parsed.get("hia_worker");
 	let native_read = parsed.get("hia_native_read");
+	let android = parsed.get("android_scalar");
 	let mut summary_keys = vec![
 		"schema",
 		"scope",
@@ -506,10 +596,14 @@ pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) ->
 	if native_read.is_some() {
 		summary_keys.push("hia_native_read");
 	}
+	if android.is_some() {
+		summary_keys.push("android_scalar");
+	}
 	if parsed != expected
 		|| (hia.is_some() && native_read.is_some())
 		|| !hia.is_none_or(safe_configured_hia_shape)
 		|| !native_read.is_none_or(safe_configured_native_read_shape)
+		|| !android.is_none_or(safe_configured_android_shape)
 		|| !keys(parsed, &summary_keys)
 		|| !keys(
 			&parsed["controller"],

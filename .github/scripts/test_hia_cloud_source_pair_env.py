@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Finite environment admission checks; no generator or native product."""
 from __future__ import annotations
-import importlib.util, json, os, pathlib, sys, tempfile, time, unittest
+import contextlib, importlib.util, io, json, os, pathlib, sys, tempfile, time, unittest
 from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -218,10 +218,11 @@ class InertControl(unittest.TestCase):
     def test_original_command_lifecycle(self):
         (root / ("ready-" + str(index))).write_text(str(index), encoding="ascii")
         deadline = time.monotonic() + 2
-        while not all((root / ("ready-" + str(n))).exists() for n in range(4)):
+        while not any(n != index and (root / ("ready-" + str(n))).exists() for n in range(4)):
             if time.monotonic() >= deadline:
-                self.fail("the four commands did not overlap")
+                self.fail("the two scheduling slots did not overlap")
             time.sleep(0.002)
+        time.sleep(0.03)
         if mode == "timeout":
             time.sleep(10)
         self.assertNotEqual(mode, "fail", "intentional inert failure")
@@ -236,8 +237,13 @@ unittest.main(argv=[sys.argv[0]], verbosity=2)
         commands = [(label, ["-c", self.INERT, str(root), str(index), mode])
                     for index, (label, mode) in enumerate(zip(self.LABELS, modes))]
         deadline = time.monotonic() + seconds
-        with mock.patch.dict(current_driver.CONTROL_COUNTS, {label: 1 for label in self.LABELS}):
-            current_driver.run_source_control_commands(root, output, commands, deadline)
+        trace = io.StringIO()
+        try:
+            with mock.patch.dict(current_driver.CONTROL_COUNTS, {label: 1 for label in self.LABELS}), \
+                    contextlib.redirect_stdout(trace):
+                current_driver.run_source_control_commands(root, output, commands, deadline)
+        finally:
+            (root / "schedule.jsonl").write_text(trace.getvalue(), encoding="utf-8")
         return output
 
     def read_commands(self, directory):
@@ -249,6 +255,38 @@ unittest.main(argv=[sys.argv[0]], verbosity=2)
         with tempfile.TemporaryDirectory() as directory:
             output = self.run_inert(directory, ("ok",) * 4)
             rows = self.read_commands(directory)
+            events = [json.loads(line) for line in
+                      (pathlib.Path(directory) / "schedule.jsonl").read_text().splitlines()]
+            self.assertEqual([event["sequence"] for event in events], list(range(9)))
+            configured = events[0]
+            self.assertEqual(configured["event"], "configured")
+            self.assertEqual(configured["maximum_concurrent_commands"], 2)
+            self.assertEqual(configured["submission_order"],
+                             [self.LABELS[1], self.LABELS[0], self.LABELS[2], self.LABELS[3]])
+            active, started, finished, maximum = set(), set(), set(), 0
+            for event in events[1:]:
+                self.assertEqual(event["schema"], "hepta.runtime.source-control-schedule.v1")
+                self.assertEqual(event["absolute_deadline"], configured["absolute_deadline"])
+                label = event["label"]
+                self.assertIn(label, self.LABELS)
+                if event["event"] == "started":
+                    self.assertNotIn(label, started)
+                    started.add(label)
+                    active.add(label)
+                    maximum = max(maximum, len(active))
+                    self.assertLessEqual(len(active), 2)
+                else:
+                    self.assertEqual(event["event"], "finished")
+                    self.assertIn(label, active)
+                    active.remove(label)
+                    self.assertNotIn(label, finished)
+                    finished.add(label)
+                    self.assertEqual(event["status"], "COMPLETED")
+                    self.assertGreaterEqual(event["elapsed_seconds"], 0)
+            self.assertFalse(active)
+            self.assertEqual(started, set(self.LABELS))
+            self.assertEqual(finished, set(self.LABELS))
+            self.assertEqual(maximum, 2)
             for index, label in enumerate(self.LABELS):
                 with self.subTest(label=label):
                     self.assertEqual(rows[label]["returncode"], 0)
@@ -376,7 +414,8 @@ unittest.main(argv=[sys.argv[0]], verbosity=2)
                         self.assertIsNone(receipt["final_tuple"])
 
     def test_duplicate_or_missing_labels_cannot_launch_a_partial_control_set(self):
-        for labels in (self.LABELS[:3], self.LABELS[:3] + (self.LABELS[0],)):
+        for labels in (self.LABELS[:3], self.LABELS[:3] + (self.LABELS[0],),
+                       self.LABELS[:3] + ("unreviewed-group",)):
             with self.subTest(labels=labels), mock.patch.object(current_driver, "run_command") as run:
                 with self.assertRaisesRegex(RuntimeError, "source control command labels differ"):
                     current_driver.run_source_control_commands(

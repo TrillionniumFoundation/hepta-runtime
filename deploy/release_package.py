@@ -70,7 +70,33 @@ PLATFORM_SOURCE_PAYLOAD = (
 CURRENT_HOSTED_ENTRY = "deploy/worker-current-hosted.py"
 CURRENT_HOSTED_SOURCE_PAYLOAD = (CURRENT_HOSTED_ENTRY,)
 
+OPERATOR_OWNER_PROGRAMS = {
+    "owner": {
+        "relative": "scripts/hia_release_formal_owner.py",
+        "bytes": 13898,
+        "sha256": "3ed7d46e487f96aa386f17c9a56e33bae11c78b0ab973c21912df1353cc84a52"
+    },
+    "formal": {
+        "relative": "scripts/hia_release_formal.py",
+        "bytes": 45403,
+        "sha256": "4913b9292a72c992bb610d7091225d123ee5d252d863d9b38863658431e55d00"
+    },
+    "bundle": {
+        "relative": "scripts/hia_release_bundle.py",
+        "bytes": 49366,
+        "sha256": "5830ffe1c9518c8858f7f87f855dde32c8d44e2d340681ef58ff7e80caf302ad"
+    }
+}
+OPERATOR_CAPTURE_SOURCE_PAYLOAD = (
+    "deploy/capture-operator-acceptance.py",
+    "tests/operator_acceptance.py",
+    "scripts/hia_release_formal_owner.py",
+    "scripts/hia_release_formal.py",
+    "scripts/hia_release_bundle.py",
+)
+
 SOURCE_PAYLOAD = (
+    *OPERATOR_CAPTURE_SOURCE_PAYLOAD,
     *CURRENT_HOSTED_SOURCE_PAYLOAD,
     *REVIEWED_PROGRAM_SOURCE_PAYLOAD,
     *PLATFORM_SOURCE_PAYLOAD,
@@ -858,6 +884,505 @@ def load_operator_recovery(root, selection=None):
     return module
 
 
+
+# This receipt profile binds the unchanged single-host canary. Assembly reads
+# original observations only; it never launches a host call or authorizes one.
+OPERATOR_MATRIX_SCHEMA = "hepta.runtime.operator-acceptance-matrix.v1"
+OPERATOR_OBSERVATION_SCHEMA = "hepta.runtime.operator-host-observation.v1"
+OPERATOR_PROGRAMS = {
+    "acceptance": {"relative": "tests/operator_acceptance.py", "bytes": 14565,
+                   "sha256": "88482984ac745a0b815050e28f931937732b5b5cec00a54d310e85937782a516"},
+    "http_client": {"relative": "tests/runtime_http_acceptance.py", "bytes": 9959,
+                    "sha256": "8b7ee206ccfc7978ac4abdf3eac3ddb8f7e7c36d053f601b5cfcb66f52fb8dba"},
+}
+OPERATOR_BASE_CHECKS = (
+    "real SSH target account",
+    "real authenticated MCP discovery and explicit capability mode",
+    "all operator entry points rejected on isolated host without target execution",
+    "shell pipes/redirects/env/Unicode/real UID/idempotency",
+    "native remote file API sees the same operator-created file",
+    "actual host PID pagination",
+    "external disposable PID: stale identity denied, actual signal delivered",
+    "real SSH PTY shell input/output/Ctrl-C/close",
+    "real split-write Unicode PTY: text-safe pages and exact raw-byte pages",
+    "actual test-controller restart: same job, logs, once-only side effect",
+)
+OPERATOR_SUDO_CHECKS = (
+    "temporary sudo PTY real uid=0 using existing authorization only",
+    "durable operator backend does not accidentally block existing sudo",
+    "real root-owned disposable PID: user permission denied, explicit existing sudo signal works",
+)
+OPERATOR_MATRIX_SCOPE = {
+    "original_single_host_observations": True,
+    "observation_producer_authenticated": False,
+    "assembly_executed_host_calls": False,
+    "installation_authorized": False,
+    "service_installed": False,
+    "cross_boot_recovery_qualified": False,
+}
+
+
+class OperatorMatrixRefused(RuntimeError):
+    """An original host observation does not match the explicit selection."""
+
+
+def matrix_require(condition, message):
+    if not condition:
+        raise OperatorMatrixRefused(message)
+
+
+def operator_matrix_hosts(values):
+    """Preserve an explicit, nonempty host/alias/account set without deduping."""
+    matrix_require(type(values) is list and 0 < len(values) <= 256,
+                   "matrix requires an explicit nonempty host set")
+    result, seen = [], set()
+    for value in values:
+        matrix_require(type(value) is dict and set(value) == {"host", "ssh_target", "uid", "platform"},
+                       "matrix host selection is incomplete")
+        for key in ("host", "ssh_target"):
+            name = value[key]
+            matrix_require(type(name) is str and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", name)
+                           and not name.startswith("-"), "invalid matrix host or SSH alias")
+        matrix_require(value["host"] not in seen, "duplicate matrix host selection")
+        seen.add(value["host"])
+        matrix_require(type(value["uid"]) is int and value["uid"] >= 0
+                       and value["platform"] in ("linux", "macos"), "matrix target account is incomplete")
+        result.append(dict(value))
+    return sorted(result, key=lambda row: row["host"])
+
+
+def operator_matrix_binding(root, binary_sha256, selection=None, *, source_revision=None, source_tree=None):
+    """Bind an admitted package, or the caller's freshly checked Git identity."""
+    matrix_require(_hex(binary_sha256, 64), "invalid matrix binary SHA-256")
+    if selection is not None:
+        matrix_require(selection.get("schema") in (
+            "hepta.runtime.selected-private-release.v1", "hepta.runtime.selected-private-release.v2"),
+            "unsupported matrix package selection")
+        matrix_require(binary_sha256 == selection["binary_sha256"], "selected matrix binary differs")
+        source_revision, source_tree = selection["source_commit"], selection["source_tree"]
+    matrix_require(_hex(source_revision, 40) and _hex(source_tree, 40),
+                   "matrix requires the actual Runtime commit and tree")
+    pair_pin, pair_raw = read_member(canonical_root(root), "config/hia-source-pair.json",
+                                    retain=True, limit=MAX_JSON_BYTES)
+    pair = json_value(pair_raw)
+    matrix_require(type(pair) is dict and pair.get("schema") == "hepta.runtime.source-pair.v1"
+                   and pair.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+                   and _hex(pair.get("hepta_source_sha"), 40)
+                   and pair.get("production_activated") is False,
+                   "matrix requires the selected complete Core/Runtime source pair")
+    if selection is not None:
+        matrix_require(canonical(pair) == canonical(selection["hia_source_pair"]),
+                       "matrix source pair differs from the selected package")
+    capture_pin, _ = read_member(canonical_root(root), "deploy/capture-operator-acceptance.py",
+                                 retain=False, limit=MAX_JSON_BYTES)
+    return {
+        "capture_source": {key: capture_pin[key] for key in ("bytes", "sha256")},
+        "source_revision": source_revision, "source_tree": source_tree,
+        "binary_sha256": binary_sha256, "source_pair_sha256": pair_pin["sha256"],
+        "source_pair": pair,
+    }
+
+
+def _matrix_original(value):
+    import base64
+    import binascii
+    matrix_require(type(value) is dict and set(value) == {"bytes", "sha256", "base64"}
+                   and type(value["bytes"]) is int and 0 <= value["bytes"] <= MAX_JSON_BYTES
+                   and _hex(value["sha256"], 64) and type(value["base64"]) is str,
+                   "matrix original byte record is incomplete")
+    try:
+        raw = base64.b64decode(value["base64"], validate=True)
+    except (ValueError, binascii.Error) as error:
+        raise OperatorMatrixRefused("matrix original base64 is invalid") from error
+    matrix_require(base64.b64encode(raw).decode("ascii") == value["base64"]
+                   and len(raw) == value["bytes"] and digest(raw) == value["sha256"],
+                   "matrix original bytes differ from their complete digest")
+    return raw
+
+
+def _matrix_path(value):
+    matrix_require(type(value) is str and value and "\0" not in value
+                   and not any(ord(c) < 32 or ord(c) == 127 for c in value),
+                   "matrix requires a literal absolute path")
+    path = PurePosixPath(value)
+    matrix_require(path.is_absolute() and str(path) == value
+                   and ".." not in path.parts, "matrix path is not absolute and canonical")
+    return path
+
+
+def _matrix_input(value):
+    matrix_require(type(value) is dict and set(value) == {"path", "bytes", "sha256", "identity"}
+                   and type(value["bytes"]) is int and 0 <= value["bytes"] <= MAX_FILE_BYTES
+                   and _hex(value["sha256"], 64), "matrix input descriptor is incomplete")
+    _matrix_path(value["path"])
+    identity = value["identity"]
+    matrix_require(type(identity) is dict and set(identity) == {
+        "dev", "ino", "mode", "uid", "gid", "nlink", "bytes", "mtime_ns", "ctime_ns"}
+        and all(type(item) is int and item >= 0 for item in identity.values()),
+        "matrix input requires its complete native identity")
+    matrix_require(stat.S_ISREG(identity["mode"]) and identity["nlink"] == 1
+                   and identity["bytes"] == value["bytes"]
+                   and not identity["mode"] & 0o022, "matrix input is not an unchanged private regular file")
+    return value
+
+
+def _operator_observation(original, expected_host, binding, require_sudo_smoke):
+    """Check original invocation, return, full streams and canary output together."""
+    raw = _matrix_original(original)
+    observation = json_value(raw)
+    matrix_require(type(observation) is dict and set(observation) == {
+        "schema", "host", "binding", "request", "completion", "inputs_before", "inputs_after",
+        "stdout", "stderr", "acceptance_output", "owner", "intent", "selected_host"}, "incomplete original host observation")
+    matrix_require(observation["schema"] == OPERATOR_OBSERVATION_SCHEMA
+                   and observation["host"] == expected_host["host"]
+                   and canonical(observation["selected_host"]) == canonical(expected_host),
+                   "original observation belongs to another host or profile")
+    matrix_require(canonical(observation["binding"]) == canonical(binding),
+                   "original observation source/binary/pair identity differs")
+    before, after = observation["inputs_before"], observation["inputs_after"]
+    matrix_require(type(before) is dict and set(before) == {
+        "interpreter", "binary", "acceptance", "http_client", "source_pair", "capture", "owner", "formal", "bundle", "bash"}
+        and canonical(before) == canonical(after), "original acceptance inputs changed or are incomplete")
+    for value in before.values():
+        _matrix_input(value)
+    matrix_require(before["binary"]["sha256"] == binding["binary_sha256"]
+                   and before["source_pair"]["sha256"] == binding["source_pair_sha256"],
+                   "original binary or source-pair bytes differ")
+    for name, program in OPERATOR_PROGRAMS.items():
+        matrix_require(all(before[name][key] == program[key] for key in ("bytes", "sha256")),
+                       "original acceptance program differs from the retained profile")
+    matrix_require(all(before["capture"][key] == binding["capture_source"][key] for key in ("bytes", "sha256")),
+                   "original capture entry differs from the selected Runtime source")
+    for name, program in OPERATOR_OWNER_PROGRAMS.items():
+        matrix_require(all(before[name][key] == program[key] for key in ("bytes", "sha256")),
+                       "original lifecycle implementation differs")
+    matrix_require(before["bash"]["path"] == "/usr/bin/bash", "original owner shell path differs")
+    request, completion = observation["request"], observation["completion"]
+    matrix_require(type(request) is dict and set(request) == {"id", "argv", "cwd", "timeout_seconds"},
+                   "original acceptance request is incomplete")
+    request_id = request["id"]
+    matrix_require(type(request_id) is str and 0 < len(request_id) <= 512
+                   and not any(ord(c) < 32 for c in request_id),
+                   "original acceptance request identity is missing")
+    matrix_require(type(request["timeout_seconds"]) is int and request["timeout_seconds"] == 360,
+                   "original single-host 360-second budget differs")
+    cwd = _matrix_path(request["cwd"])
+    for name, relative in (("acceptance", OPERATOR_PROGRAMS["acceptance"]["relative"]),
+                           ("http_client", OPERATOR_PROGRAMS["http_client"]["relative"]),
+                           ("source_pair", "config/hia-source-pair.json"),
+                           ("capture", "deploy/capture-operator-acceptance.py"),
+                           *((name, value["relative"]) for name, value in OPERATOR_OWNER_PROGRAMS.items())):
+        matrix_require(before[name]["path"] == str(cwd / relative),
+                       "original acceptance source path differs from its invocation")
+    argv = request["argv"]
+    matrix_require(type(argv) is list and all(type(v) is str for v in argv)
+                   and len(argv) in (8, 9), "original acceptance argv is incomplete")
+    sudo_smoke = len(argv) == 9
+    matrix_require(argv[:7] == [
+        before["interpreter"]["path"], before["acceptance"]["path"],
+        "--binary", before["binary"]["path"], "--ssh-target", expected_host["ssh_target"], "--out"]
+        and (not sudo_smoke or argv[8] == "--sudo-smoke"),
+        "original acceptance argv, target or program differs")
+    output_path = str(_matrix_path(argv[7]))
+    matrix_require(not require_sudo_smoke or sudo_smoke, "original acceptance lacks required sudo checks")
+    matrix_require(type(completion) is dict and set(completion) == {
+        "request_id", "argv", "process", "returncode", "timed_out", "cancelled",
+        "output_complete", "output_durable", "elapsed_seconds"},
+        "original acceptance return record is incomplete")
+    matrix_require(completion["request_id"] == request_id and completion["argv"] == argv,
+                   "acceptance return does not belong to the original call")
+    process = completion["process"]
+    matrix_require(type(process) is dict and set(process) == {"pid", "start_id"}
+                   and type(process["pid"]) is int and process["pid"] > 0
+                   and type(process["start_id"]) is str and 0 < len(process["start_id"]) <= 512,
+                   "original acceptance process identity is incomplete")
+    matrix_require(type(completion["returncode"]) is int and completion["returncode"] == 0
+                   and completion["timed_out"] is False and completion["cancelled"] is False
+                   and completion["output_complete"] is True and completion["output_durable"] is True
+                   and type(completion["elapsed_seconds"]) in (int, float)
+                   and 0 <= completion["elapsed_seconds"] <= 360,
+                   "original acceptance did not finish successfully within its budget")
+    stdout, _stderr = _matrix_original(observation["stdout"]), _matrix_original(observation["stderr"])
+    output = observation["acceptance_output"]
+    matrix_require(type(output) is dict and set(output) == {"path", "original"}
+                   and output["path"] == output_path, "original acceptance output path differs")
+    acceptance = json_value(_matrix_original(output["original"]))
+    matrix_require(type(acceptance) is dict and set(acceptance) == {
+        "checks", "complete", "passed", "ssh_target", "target_test_directory",
+        "password_prompt_tested", "chatgpt_tunnel_tested"}, "original acceptance output is incomplete")
+    checks = OPERATOR_BASE_CHECKS[:-1] + (OPERATOR_SUDO_CHECKS if sudo_smoke else ()) + OPERATOR_BASE_CHECKS[-1:]
+    matrix_require(acceptance["complete"] is True and type(acceptance["passed"]) is int
+                   and acceptance["passed"] == len(checks)
+                   and acceptance["ssh_target"] == expected_host["ssh_target"]
+                   and acceptance["password_prompt_tested"] is False
+                   and acceptance["chatgpt_tunnel_tested"] is False,
+                   "original acceptance result is incomplete or belongs to another target")
+    rows = acceptance["checks"]
+    matrix_require(type(rows) is list and len(rows) == len(checks),
+                   "original acceptance checks are incomplete")
+    for row, name in zip(rows, checks):
+        matrix_require(type(row) is dict and set(row) == {"check", "result", "detail"}
+                       and row["check"] == name and row["result"] == "passed",
+                       "original acceptance check order or result differs")
+    target = acceptance["target_test_directory"]
+    matrix_require(type(target) is str and re.fullmatch(
+        r"/(?:private/)?tmp/hepta-operator-canary-[0-9a-f]{32}", target),
+        "original acceptance target directory is not its disposable canary")
+    matrix_require(rows[0]["detail"] == {
+        "uid": expected_host["uid"], "platform": expected_host["platform"], "workdir": target}
+        and type(rows[0]["detail"]["uid"]) is int,
+        "original acceptance target account differs from the installed selection")
+    try:
+        lines = stdout.decode("utf-8").splitlines()
+    except UnicodeError as error:
+        raise OperatorMatrixRefused("original acceptance stdout is not UTF-8") from error
+    matrix_require(lines == ["PASS " + name for name in checks] + ["ALL_PASS " + str(len(checks))],
+                   "original acceptance stdout does not contain every completed check")
+    _operator_owner_original(observation)
+    return observation, acceptance
+
+
+def validate_operator_acceptance_matrix(matrix, expected_hosts, binding, *, require_sudo_smoke=False):
+    """The assembler and upgrader share this one strict, effect-free validator."""
+    hosts = operator_matrix_hosts(expected_hosts)
+    matrix_require(type(require_sudo_smoke) is bool, "sudo requirement must be a boolean")
+    matrix_require(type(matrix) is dict and matrix.get("complete") is True
+                   and matrix.get("binary_sha256") == binding["binary_sha256"],
+                   "release has no matching successful real-host matrix")
+    matrix_require(matrix.get("source_revision") == binding["source_revision"],
+                   "real-host matrix source differs from the selected package declaration")
+    matrix_require(set(matrix) == {"schema", "complete", "source_revision", "binary_sha256",
+                                   "binding", "hosts", "results", "scope"}
+                   and matrix["schema"] == OPERATOR_MATRIX_SCHEMA
+                   and canonical(matrix["binding"]) == canonical(binding)
+                   and canonical(matrix["hosts"]) == canonical(hosts)
+                   and canonical(matrix["scope"]) == canonical(OPERATOR_MATRIX_SCOPE),
+                   "matrix source/pair/profile or expected host set differs")
+    results = matrix["results"]
+    matrix_require(type(results) is list and len(results) == len(hosts),
+                   "matrix does not cover the installed host set")
+    seen, calls, outputs = set(), set(), set()
+    for row, host in zip(results, hosts):
+        matrix_require(type(row) is dict and set(row) == {"host", "exit_code", "acceptance", "original_observation"}
+                       and row["host"] == host["host"] and row["host"] not in seen,
+                       "matrix host rows are duplicate, missing or out of order")
+        seen.add(row["host"])
+        matrix_require(type(row["exit_code"]) is int and row["exit_code"] == 0
+                       and type(row["acceptance"]) is dict and row["acceptance"].get("complete") is True,
+                       "incomplete host acceptance")
+        original, acceptance = _operator_observation(row["original_observation"], host, binding, require_sudo_smoke)
+        intent = json_value(_matrix_original(original["intent"]))
+        capture = json_value(_matrix_original(intent["capture_request"]))
+        matrix_require(canonical(operator_matrix_hosts(capture["hosts"])) == canonical(hosts),
+                       "original capture did not select the complete installed host set")
+        matrix_require(canonical(row["acceptance"]) == canonical(acceptance)
+                       and row["exit_code"] == original["completion"]["returncode"],
+                       "matrix summary differs from the complete original observation")
+        call, output = original["request"]["id"], original["acceptance_output"]["path"]
+        matrix_require(call not in calls and output not in outputs, "one original call or output was reused for two hosts")
+        calls.add(call); outputs.add(output)
+    return matrix
+
+
+def assemble_operator_acceptance_matrix(expected_hosts, binding, originals):
+    """Deterministically retain complete selected originals, without making calls."""
+    hosts = operator_matrix_hosts(expected_hosts)
+    matrix_require(type(originals) is list and len(originals) == len(hosts),
+                   "matrix requires one original observation per expected host")
+    by_host = {}
+    for original in originals:
+        document = json_value(_matrix_original(original))
+        matrix_require(type(document) is dict and type(document.get("host")) is str
+                       and document["host"] not in by_host, "duplicate or invalid original observation host")
+        by_host[document["host"]] = original
+    matrix_require(set(by_host) == {row["host"] for row in hosts},
+                   "matrix does not cover the installed host set")
+    results = []
+    for host in hosts:
+        original = by_host[host["host"]]
+        observation, acceptance = _operator_observation(original, host, binding, False)
+        results.append({"host": host["host"], "exit_code": observation["completion"]["returncode"],
+                        "acceptance": acceptance, "original_observation": original})
+    matrix = {"schema": OPERATOR_MATRIX_SCHEMA, "complete": True,
+              "source_revision": binding["source_revision"], "binary_sha256": binding["binary_sha256"],
+              "binding": binding, "hosts": hosts, "results": results, "scope": dict(OPERATOR_MATRIX_SCOPE)}
+    return validate_operator_acceptance_matrix(matrix, hosts, binding)
+
+
+def assemble_operator_matrix_file(plan_path, selection):
+    """Read caller-pinned originals and emit no partial or repaired success."""
+    import base64
+    plan_path = Path(plan_path).absolute()
+    plan_root = canonical_root(plan_path.parent)
+    plan_pin, raw = read_member(plan_root, plan_path.name, retain=True, limit=MAX_JSON_BYTES)
+    plan = json_value(raw)
+    matrix_require(type(plan) is dict and set(plan) == {"schema", "hosts", "observations"}
+                   and plan["schema"] == "hepta.runtime.operator-matrix-assembly.v1",
+                   "unsupported matrix assembly request")
+    hosts = operator_matrix_hosts(plan["hosts"])
+    matrix_require(type(plan["observations"]) is list and len(plan["observations"]) == len(hosts),
+                   "matrix assembly lacks the complete original observation set")
+    retained, originals, paths = [], [], set()
+    for item in plan["observations"]:
+        matrix_require(type(item) is dict and set(item) == {"path", "sha256"}
+                       and _hex(item["sha256"], 64), "observation requires an independently selected SHA-256")
+        path = Path(str(_matrix_path(item["path"])))
+        matrix_require(str(path) not in paths, "duplicate observation path")
+        paths.add(str(path))
+        root = canonical_root(path.parent)
+        pin_value, content = read_member(root, path.name, retain=True, limit=MAX_JSON_BYTES)
+        matrix_require(pin_value["sha256"] == item["sha256"], "selected original observation digest differs")
+        retained.append((root, path.name, pin_value, content))
+        originals.append({"bytes": len(content), "sha256": digest(content),
+                          "base64": base64.b64encode(content).decode("ascii")})
+    binding = operator_matrix_binding(selection["root"], selection["binary_sha256"], selection)
+    result = assemble_operator_acceptance_matrix(hosts, binding, originals)
+    for root, name, pin_value, content in retained:
+        matrix_require(read_member(root, name, retain=True, limit=MAX_JSON_BYTES) == (pin_value, content),
+                       "original observation changed during assembly")
+    matrix_require(read_member(plan_root, plan_path.name, retain=True, limit=MAX_JSON_BYTES) == (plan_pin, raw),
+                   "matrix assembly request changed")
+    recheck_selection(selection)
+    return result
+
+
+
+def operator_owner_module(root):
+    """Load the unchanged lifecycle helper from fully checked package sources."""
+    root = canonical_root(root)
+    captured = {}
+    for name, source in OPERATOR_OWNER_PROGRAMS.items():
+        record, raw = read_member(root, source["relative"], retain=True, limit=MAX_JSON_BYTES)
+        matrix_require(all(record[key] == source[key] for key in ("bytes", "sha256")),
+                       "operator capture lifecycle source differs from the retained implementation")
+        captured[name] = (record, raw)
+    formal = captured_module(root, "_operator_matrix_formal_owner",
+                             OPERATOR_OWNER_PROGRAMS["formal"]["relative"], captured["formal"][1])
+    for name, source in OPERATOR_OWNER_PROGRAMS.items():
+        matrix_require(read_member(root, source["relative"], retain=True, limit=MAX_JSON_BYTES) == captured[name],
+                       "operator capture lifecycle source changed during load")
+    return formal
+
+
+def _operator_owner_original(observation):
+    """Apply the original owner predicates to retained bytes, not live paths."""
+    import shlex
+    proof = observation["owner"]
+    matrix_require(type(proof) is dict and set(proof) == {"row", "original_output", "files"},
+                   "complete original acceptance owner proof is required")
+    root = _matrix_path(proof["original_output"])
+    fixed = {"steps/001.sh", "logs/001.stdout", "logs/001.stderr",
+             "owners/001.request.json", "owners/001.json", "owners/001.stdout", "owners/001.stderr"}
+    matrix_require(type(proof["files"]) is dict and set(proof["files"]) == fixed,
+                   "original owner request, return, script and both stream pairs are required")
+    files = {str(root / name): _matrix_original(value) for name, value in proof["files"].items()}
+    row = proof["row"]
+    matrix_require(type(row) is dict and set(row) == {
+        "index", "name", "run", "env", "script", "stdout", "stderr", "returncode", "elapsed_seconds",
+        "interrupted", "error", "leader_reaped", "group_remaining", "observed_echild", "owner"}
+        and type(row["index"]) is int and row["index"] == 1
+        and row["name"] == "original operator_acceptance.py"
+        and row["env"] == {} and row["script"] == "steps/001.sh"
+        and row["stdout"] == "logs/001.stdout" and row["stderr"] == "logs/001.stderr"
+        and type(row["returncode"]) is int and row["returncode"] == 0
+        and type(row["elapsed_seconds"]) in (int, float) and 0 <= row["elapsed_seconds"] <= 363
+        and row["interrupted"] is False and row["error"] is None and row["leader_reaped"] is True
+        and row["group_remaining"] is False and row["observed_echild"] is True,
+        "original acceptance owner step did not close successfully")
+    command = ("exec " + shlex.join(observation["request"]["argv"]) + "\n").encode()
+    matrix_require(files[str(root / row["script"])] == command and row["run"] == pin(command),
+                   "original owner script does not execute the selected acceptance argv")
+    matrix_require(files[str(root / row["stdout"])] == _matrix_original(observation["stdout"])
+                   and files[str(root / row["stderr"])] == _matrix_original(observation["stderr"]),
+                   "acceptance streams differ from the original owner streams")
+    request_raw, result_raw = (files[str(root / name)] for name in ("owners/001.request.json", "owners/001.json"))
+    request, result = json_value(request_raw), json_value(result_raw)
+    matrix_require(request.get("cwd") == observation["request"]["cwd"]
+                   and request.get("implementation", {}).get("path") == observation["inputs_before"]["owner"]["path"]
+                   and request.get("deadline_ns", 0) - request.get("started_ns", 0) <= 360_000_000_000,
+                   "original acceptance owner source, directory or deadline differs")
+    formal = operator_owner_module(Path(__file__).absolute().parents[1])
+    # The unchanged admit_owner body consumes this private byte mapping. No
+    # original machine path is opened, and no proof or host call is executed.
+    def retained(path, limit=256 << 20):
+        key = str(path)
+        matrix_require(key in files and len(files[key]) <= limit, "owner proof requested an unretained original")
+        return files[key]
+    formal.regular = retained
+    source_projection = {"sources": {"runtime": {"files": [{
+        "path": OPERATOR_OWNER_PROGRAMS["owner"]["relative"],
+        **{key: OPERATOR_OWNER_PROGRAMS["owner"][key] for key in ("bytes", "sha256")},
+    }]}}}
+    formal.admit_owner(row, Path(root), source_projection, Path(root), 360)
+    leader = next(value for value in result["direct_and_adopted_children"]
+                  if value["pid"] == result["qualification_pid"])
+    terminal = [value for value in result["events"] if value["kind"] == "qualification_exit_observed"
+                and value["pid"] == leader["pid"]]
+    matrix_require(len(terminal) == 1, "one original acceptance terminal event is required")
+    completion = observation["completion"]
+    matrix_require(completion["process"] == {
+        "pid": leader["pid"], "start_id": "linux-start-ticks:" + str(leader["start_ticks"])}
+        and completion["elapsed_seconds"] == (terminal[0]["monotonic_ns"] - request["started_ns"]) / 1e9
+        and completion["returncode"] == result["returncode"],
+        "acceptance completion was not derived from its actual owner return")
+    intent = json_value(_matrix_original(observation["intent"]))
+    matrix_require(type(intent) is dict and set(intent) == {
+        "schema", "id", "capture_request", "capture_argv", "capture_process", "binding", "test_argv", "inputs_before",
+        "package_selection"}
+        and intent["schema"] == "hepta.runtime.operator-acceptance-intent.v1"
+        and intent["id"] == observation["request"]["id"]
+        and canonical(intent["binding"]) == canonical(observation["binding"])
+        and intent["test_argv"] == observation["request"]["argv"]
+        and canonical(intent["inputs_before"]) == canonical(observation["inputs_before"]),
+        "original one-shot capture intent differs")
+    process = intent["capture_process"]
+    matrix_require(type(process) is dict and set(process) == {"pid", "start_ticks", "boot_id"}
+                   and type(process["pid"]) is int and process["pid"] == request["parent_pid"]
+                   and type(process["start_ticks"]) is int and process["start_ticks"] > 0
+                   and type(process["boot_id"]) is str and re.fullmatch(
+                       r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", process["boot_id"]),
+                   "original capture process identity is incomplete")
+    capture_raw = _matrix_original(intent["capture_request"])
+    capture = json_value(capture_raw)
+    matrix_require(type(capture) is dict and set(capture) == {
+        "schema", "ready", "intent_id", "release_manifest", "expected_release_manifest_sha256",
+        "binary", "hosts", "host", "sudo_smoke", "evidence_directory"}
+        and capture["schema"] == "hepta.runtime.operator-acceptance-capture.v1" and capture["ready"] is True
+        and capture["intent_id"] == intent["id"] and capture["host"] == observation["host"]
+        and capture["binary"] == observation["inputs_before"]["binary"]["path"]
+        and capture["evidence_directory"] == str(root) and type(capture["sudo_smoke"]) is bool
+        and capture["sudo_smoke"] == (len(observation["request"]["argv"]) == 9)
+        and _hex(capture["expected_release_manifest_sha256"], 64),
+        "original capture request does not bind its selected host and call")
+    selection = intent["package_selection"]
+    matrix_require(type(selection) is dict and selection.get("schema") in (
+        "hepta.runtime.selected-private-release.v1", "hepta.runtime.selected-private-release.v2")
+        and selection.get("root") == observation["request"]["cwd"]
+        and selection.get("manifest_path") == capture["release_manifest"]
+        and selection.get("manifest_sha256") == capture["expected_release_manifest_sha256"]
+        and selection.get("source_commit") == observation["binding"]["source_revision"]
+        and selection.get("source_tree") == observation["binding"]["source_tree"]
+        and selection.get("binary") == capture["binary"]
+        and selection.get("binary_sha256") == observation["binding"]["binary_sha256"]
+        and canonical(selection.get("hia_source_pair")) == canonical(observation["binding"]["source_pair"])
+        and selection.get("publisher_authenticated") is False
+        and selection.get("native_or_mcp_qualified") is False
+        and selection.get("production_activated") is False,
+        "original admitted package does not bind the selected source, binary and complete pair")
+    capture_hosts = operator_matrix_hosts(capture["hosts"])
+    matrix_require(next((value for value in capture_hosts if value["host"] == capture["host"]), None)
+                   == observation["selected_host"], "capture intent changes the selected target")
+    captured_argv = intent["capture_argv"]
+    matrix_require(type(captured_argv) is list and len(captured_argv) == 8
+                   and captured_argv[:4] == [observation["inputs_before"]["interpreter"]["path"], "-I", "-B",
+                                             observation["inputs_before"]["capture"]["path"]]
+                   and captured_argv[4] == "--request" and captured_argv[6:] == ["--request-sha256", digest(capture_raw)],
+                   "actual capture invocation differs from its original request")
+    _matrix_path(captured_argv[5])
+    _matrix_path(capture["release_manifest"])
+    return intent
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
@@ -865,11 +1390,17 @@ def main(argv=None):
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--check-client-import", action="store_true",
                         help="Also load pinned Client and recovery source, without connecting to any endpoint")
+    parser.add_argument("--assemble-operator-matrix", type=Path,
+                        help="Validate explicit host selection and pinned original observation files; no host calls")
     arguments = parser.parse_args(argv)
+    if arguments.assemble_operator_matrix is not None and arguments.check_client_import:
+        parser.error("matrix assembly and client import are separate read-only actions")
     try:
         root = arguments.manifest.absolute().parent
         result = verify_release(root, arguments.manifest, arguments.expected_manifest_sha256,
                                 arguments.binary or root / "bin/hepta-runtime")
+        if arguments.assemble_operator_matrix is not None:
+            result = assemble_operator_matrix_file(arguments.assemble_operator_matrix, result)
         if arguments.check_client_import:
             client = load_http_client(root, result)
             require(callable(client) and callable(getattr(client, "call", None)),
@@ -882,7 +1413,7 @@ def main(argv=None):
             # observations only after both captured imports have completed.
             result["client_import_checked"] = True
             result["recovery_import_checked"] = recovery_present
-    except (OSError, ValueError, TypeError, KeyError) as error:
+    except (OSError, ValueError, TypeError, KeyError, OperatorMatrixRefused) as error:
         print("Private release refused: " + str(error), file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))

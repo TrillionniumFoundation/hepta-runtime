@@ -64,6 +64,16 @@ PLATFORM_SOURCE_PAYLOAD = (
 CURRENT_HOSTED_ENTRY = "deploy/worker-current-hosted.py"
 CURRENT_HOSTED_SOURCE_PAYLOAD = (CURRENT_HOSTED_ENTRY,)
 
+# Explicit operator observation capture. Old packages without this entry keep
+# their original source domain; a matrix-capable upgrade requires the full set.
+OPERATOR_CAPTURE_SOURCE_PAYLOAD = (
+    "deploy/capture-operator-acceptance.py",
+    "tests/operator_acceptance.py",
+    "scripts/hia_release_formal_owner.py",
+    "scripts/hia_release_formal.py",
+    "scripts/hia_release_bundle.py",
+)
+
 SOURCE_PAYLOAD = (
     "config/hia-source-pair.json",
     "config/hia-worker.example.json",
@@ -424,6 +434,9 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
     module_members = set(files) & set(MODULE_SOURCE_PAYLOAD)
     require(not module_members or module_members == set(MODULE_SOURCE_PAYLOAD),
             "module source projection input set is incomplete")
+    capture_members = set(files) & set(OPERATOR_CAPTURE_SOURCE_PAYLOAD)
+    require(not capture_members or capture_members == set(OPERATOR_CAPTURE_SOURCE_PAYLOAD),
+            "operator capture source closure is incomplete")
     require(set(before["files"]) == set(files) | {"manifest.json"},
             "actual release member inventory differs from manifest")
     expected_directories = {""}
@@ -480,6 +493,12 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
                             filename="deploy/upgrade-operator-user.py")
     except (SyntaxError, UnicodeError) as error:
         raise ReleaseRefused("upgrade source cannot be parsed") from error
+    uses_matrix = any(isinstance(node, ast.Call) and (
+        isinstance(node.func, ast.Attribute) and node.func.attr == "validate_operator_acceptance_matrix"
+        or isinstance(node.func, ast.Name) and node.func.id == "validate_operator_acceptance_matrix")
+        for node in ast.walk(upgrade))
+    require(not uses_matrix or capture_members == set(OPERATOR_CAPTURE_SOURCE_PAYLOAD),
+            "matrix-capable upgrade lacks its complete original capture entry")
     uses_recovery = any(
         isinstance(node, ast.ImportFrom) and node.module == "operator_recovery"
         or isinstance(node, ast.Import)

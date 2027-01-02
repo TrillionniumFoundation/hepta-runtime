@@ -176,7 +176,8 @@ def build_release(root, output, *, rustc_version, cargo_version):
     selected = sorted(set(deploy) | set(package.SOURCE_PAYLOAD) | set(package.MODULE_SOURCE_PAYLOAD)
                       | set(package.REVIEWED_PROGRAM_SOURCE_PAYLOAD)
                       | set(package.PLATFORM_SOURCE_PAYLOAD)
-                      | set(package.CURRENT_HOSTED_SOURCE_PAYLOAD))
+                      | set(package.CURRENT_HOSTED_SOURCE_PAYLOAD)
+                      | set(package.OPERATOR_CAPTURE_SOURCE_PAYLOAD))
     # Read all source inputs before publishing the output directory, then match
     # each exact blob again when staging. Hidden Git index flags cannot omit one.
     for name in selected:

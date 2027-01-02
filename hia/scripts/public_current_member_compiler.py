@@ -18,6 +18,7 @@ import stat
 import subprocess
 import sys
 import types
+import weakref
 
 SELF = "scripts/public_current_member_compiler.py"
 BINDING = "native/runtime_mcp_sources.json"
@@ -73,6 +74,42 @@ def unique(pairs):
         require(name not in out, "duplicate JSON key: " + name)
         out[name] = value
     return out
+
+
+class SourceByteWitness:
+    """Opaque capability for bytes actually hashed by this reader's issuer."""
+    __slots__ = ('__weakref__',)
+
+    def __new__(cls, raw):
+        require(cls is SourceByteWitness, 'exact source byte witness type required')
+        return source_byte_witness(raw)
+
+
+def _source_byte_witness_helpers():
+    witness_type = SourceByteWitness
+    issued = weakref.WeakKeyDictionary()
+
+    def source_byte_witness(raw):
+        require(type(raw) is bytes, 'immutable source bytes required for digest retention')
+        record = (os.getpid(), raw,
+            hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+            hashlib.sha256(raw).hexdigest())
+        item = object.__new__(witness_type)
+        issued[item] = record
+        return item
+
+    def source_byte_match(item, raw):
+        require(type(item) is witness_type and type(raw) is bytes,
+                'original process-owned immutable source byte witness changed')
+        record = issued.get(item)
+        require(record is not None and record[0] == os.getpid(),
+                'original process-owned immutable source byte witness changed')
+        return record[2:] if raw == record[1] else None
+
+    return source_byte_witness, source_byte_match
+
+
+source_byte_witness, source_byte_match = _source_byte_witness_helpers()
 
 
 def read(path):
@@ -311,6 +348,35 @@ def project_manifest(original, buffer_profile):
     return projected
 
 
+
+def read_runtime_source_member(root, name, mode, blob, source_bindings, binding_name, *,
+                               _byte_witness=None, _retain_raw=False):
+    """Perform one original complete Runtime source check without projecting its bytes."""
+    path = Path(name)
+    require(not path.is_absolute() and ".." not in path.parts and path.as_posix() == name,
+            "invalid complete Runtime source path")
+    raw = read(root / name)
+    expected_mode = 0o755 if mode == b"100755" else 0o644
+    mode_matches = stat.S_IMODE((root / name).stat().st_mode) == expected_mode
+    digests = (source_byte_match(_byte_witness, raw)
+               if mode_matches and _byte_witness is not None else None)
+    require(mode_matches
+            and (digests[0] if digests is not None else
+                 hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+            == blob.decode(), "Runtime physical source differs from Git: " + name)
+    if name != binding_name:
+        actual = ({"bytes": len(raw), "sha256": digests[1]} if digests is not None else pin(raw))
+        require(actual == source_bindings[name],
+                "complete Runtime source binding differs: " + name)
+    return (len(raw), raw) if _retain_raw else len(raw)
+
+
+def runtime_source_reader_binding():
+    return tuple((name, globals()[name], globals()[name].__code__) for name in
+                 ("read_runtime_source_member", "read", "require", "pin",
+                  "source_byte_witness", "source_byte_match"))
+
+
 class CurrentPublicCompiler:
     """One real cold admission, then original compilation of flat public members."""
 
@@ -381,6 +447,14 @@ class CurrentPublicCompiler:
         else:
             self._core = module.CurrentServiceCompiler(
                 self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile)
+        runtime_reads = getattr(self._core, "_source_read_pool", None)
+        if runtime_reads is not None:
+            require(self._v2 and type(runtime_reads) is self._core.admission.CompleteEvidenceReadPool
+                    and runtime_reads is self._core.driver_session.read_pool,
+                    "actual current compiler read owner required")
+            runtime_reads.bind_runtime_sources(self.runtime, read_runtime_source_member,
+                                               runtime_source_reader_binding(),
+                                               binding_name=BINDING, binding_bytes=len(self.binding_raw))
         self.identity, self.hepta, self.root = self._core.identity, self._core.hepta, self._core.root
         require({key: self.identity[key] for key in ("commit", "tree")} == self.expected_hepta,
                 "current member compiler differs from the selected current source")
@@ -417,7 +491,12 @@ class CurrentPublicCompiler:
         write(self.area / "CURRENT_LOADER_RELATION.json", encode(self.loader_relation))
         self._recheck()
 
-    def check_runtime(self):
+    def check_runtime(self, *, _read_pool=None):
+        if _read_pool is not None:
+            require(self._v2 and type(_read_pool) is self._core.admission.CompleteEvidenceReadPool
+                    and _read_pool is self._core.driver_session.read_pool
+                    and _read_pool is self._core._source_read_pool,
+                    "actual current compiler read owner required")
         def git(*args):
             return subprocess.check_output(["/usr/bin/git", "--no-replace-objects", "-C",
                 str(self.runtime), *args], env=dict(os.environ, GIT_NO_LAZY_FETCH="1",
@@ -440,19 +519,13 @@ class CurrentPublicCompiler:
                     "Runtime Git source domain differs")
             git_files[name] = (mode, blob)
         require(set(git_files) == names, "Runtime Git tree omits a bound source")
-        for name in sorted(names):
-            path = Path(name)
-            require(not path.is_absolute() and ".." not in path.parts and path.as_posix() == name,
-                    "invalid complete Runtime source path")
-            raw = read(self.runtime / name)
-            mode, blob = git_files[name]
-            expected_mode = 0o755 if mode == b"100755" else 0o644
-            require(stat.S_IMODE((self.runtime / name).stat().st_mode) == expected_mode
-                    and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-                    == blob.decode(), "Runtime physical source differs from Git: " + name)
-            if name != BINDING:
-                require(pin(raw) == self.binding["sources"][name],
-                        "complete Runtime source binding differs: " + name)
+        rows = tuple((name, *git_files[name]) for name in sorted(names))
+        if _read_pool is None:
+            for name, mode, blob in rows:
+                read_runtime_source_member(self.runtime, name, mode, blob,
+                                           self.binding["sources"], BINDING)
+        else:
+            _read_pool.read_runtime_sources(self.runtime, rows, self.binding["sources"], BINDING)
         require(read(self.runtime / BINDING) == self.binding_raw, "Runtime source binding changed")
         return actual
 
@@ -473,7 +546,8 @@ class CurrentPublicCompiler:
 
     def _recheck(self):
         self._core._recheck()
-        require(self.check_runtime() == self.runtime_tuple and
+        require(self.check_runtime(_read_pool=getattr(self._core, "_source_read_pool", None))
+                == self.runtime_tuple and
                 all(read(self.runtime / name) == raw for name, raw in self.captured.items()),
                 "current public compiler source custody changed")
 

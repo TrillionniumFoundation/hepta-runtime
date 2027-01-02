@@ -10,10 +10,10 @@ import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat
 from pathlib import Path
 BASE = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
 SEED_PARENT = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
-CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
-CORE_TREE = '54ff8596c8e6d1920bb710c76d644c3f48133bd4'
-OLD_CORE = 'bc2d5b987a10075e98cf156ad229f16d6574cf72'
-BRANCH = "codex/hia-runtime-exact-checkout-core43-a79e-r1"
+CORE = '2135f4db66a556ada97772935cb3075f4bfb8227'
+CORE_TREE = 'e1f7449b8b458d88412c97a2b0d1f4129397ff42'
+OLD_CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
+BRANCH = 'codex/hia-runtime-main0445-scheduler-a79e-r1'
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -113,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '9ef9cf954efcdabb4526bd283f96ccf0059b7098b4e2ad01abee61ccd43819f5'}
-ARM_EXPORTER_PIN = {'bytes': 116856, 'sha256': '2ad768d84a7bf2b38c2f40344f1b68d1f2f49fa1ced45f2644788c4548055594'}
+ARM_QUALIFICATION_PIN = {'bytes': 96757, 'sha256': '76cb754931024ed3f6a9461d931436f3a033684c845103de09f90e9c9d739a13'}
+ARM_EXPORTER_PIN = {'bytes': 116904, 'sha256': '4457cb51bdd8170ea0d5a2ad3113414daefa74d78e8133816dbb8f2ef75f910d'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
@@ -416,16 +416,38 @@ def check_control_output(output, label):
             "complete original control outcome or count differs: " + label)
 
 def run_source_control_commands(root, output, commands, deadline):
-    """Run the four independent controls inside their one original owner window."""
+    """Keep the four original controls within two slots and one owner deadline."""
     from concurrent.futures import ThreadPoolExecutor
-    require(len(commands) == 4 and len({label for label, _ in commands}) == 4,
+    from threading import Lock
+    priority = ("reviewed-source-refusal-controls", "current-registration-controls",
+                "arm-source-qualification-controls", "arm-exporter-controls")
+    require(len(commands) == 4 and {label for label, _ in commands} == set(priority),
             "source control command labels differ")
+    by_label = dict(commands)
+    trace_lock, sequence = Lock(), 0
+    def trace(event, **fields):
+        nonlocal sequence
+        with trace_lock:
+            print(json.dumps({"schema": "hepta.runtime.source-control-schedule.v1",
+                              "sequence": sequence, "event": event,
+                              "observed_monotonic": time.monotonic(),
+                              "absolute_deadline": deadline, **fields}, sort_keys=True), flush=True)
+            sequence += 1
+    trace("configured", maximum_concurrent_commands=2, submission_order=list(priority))
     def execute(label, args):
-        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
-        check_control_output(output, label)
+        started = time.monotonic()
+        status = "FAILED"
+        trace("started", label=label)
+        try:
+            run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
+            check_control_output(output, label)
+            status = "COMPLETED"
+        finally:
+            trace("finished", label=label, status=status,
+                  elapsed_seconds=time.monotonic() - started)
     failures = []
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        futures = [(label, executor.submit(execute, label, args)) for label, args in commands]
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [(label, executor.submit(execute, label, by_label[label])) for label in priority]
         for label, future in futures:
             try:
                 future.result()

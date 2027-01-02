@@ -109,6 +109,22 @@ SCOPE = {
 }
 
 
+JOURNAL_FILE_BYTES = 8 << 20
+JOURNAL_PROJECTION_BYTES = 1 << 20
+JOURNAL_EVENTS = 4096
+DIAGNOSTIC_JOURNALS = tuple(
+    "targets/" + target + "/lane-" + str(lane) + "/" + name
+    for target in ("macos", "android") for lane in range(3)
+    for name in ("calls.jsonl", "original-observations.jsonl")
+)
+JOURNAL_HIA_TOOLS = frozenset({
+    "hia_describe", "hia_read", "hia_artifact", "hia_context",
+    "hia_candidate", "hia_verify", "hia_emit",
+})
+JOURNAL_OWNER_TOOLS = frozenset({"process_list", "process_status", "process_read"})
+JOURNAL_STATUSES = frozenset({"completed", "accepted", "unknown", "rejected", "failed"})
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -564,6 +580,151 @@ def summarize_runtime_phase_timing(raw):
                                   and not opened and not abandoned))
 
 
+def summarize_producer_journal(raw, kind):
+    """Project closed timing fields; original payloads are never published.
+
+    A valid prefix does not establish a complete request inventory. Interrupted,
+    malformed, reordered or unpaired records remain explicitly incomplete or
+    invalid, even if some earlier calls reported success.
+    """
+    result = {"schema": "hepta.runtime.arm64-producer-journal-observation.v1",
+              "source_bytes": len(raw), "source_sha256": digest(raw),
+              "original_journal_retained": False, "request_payloads_retained": False,
+              "producer_qualification_accepted": False,
+              "complete_172_request_inventory_confirmed": False}
+    if len(raw) > JOURNAL_FILE_BYTES:
+        return dict(result, state="unavailable", reason="journal_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    result.update(complete_record_bytes=boundary, incomplete_trailing_bytes=len(raw) - boundary)
+    if len(lines) > JOURNAL_EVENTS:
+        return dict(result, state="unavailable", reason="journal_event_bound")
+    events, counts, durations = [], {}, {}
+    active = original = None
+    next_sequence, observation_step = 1, 0
+    terminal_error = False
+
+    def decimal(value):
+        require(type(value) is str and re.fullmatch("0|[1-9][0-9]{0,19}", value)
+                and int(value) < 1 << 64, "bounded journal clock")
+        return int(value)
+
+    def status(response):
+        require(type(response) is dict and type(response.get("status")) is str
+                and response["status"] in JOURNAL_STATUSES, "closed journal status")
+        return response["status"]
+
+    try:
+        require(kind in ("calls", "observations"), "closed journal kind")
+        for index, line in enumerate(lines, 1):
+            row = document(line)
+            require(type(row) is dict and not terminal_error, "ordered journal record")
+            phase, tool = row.get("phase"), row.get("tool")
+            require(type(phase) is str and type(tool) is str, "closed journal labels")
+            event = {"record": index, "phase": phase, "tool": tool}
+            if kind == "calls":
+                if phase == "intent":
+                    require(set(row) == {"phase", "sequence", "tool", "arguments"}
+                            and tool in JOURNAL_HIA_TOOLS and type(row["arguments"]) is dict
+                            and type(row["sequence"]) is int and row["sequence"] == next_sequence
+                            and next_sequence <= 172 and active is None, "ordered HIA intent")
+                    active = {"tool": tool, "sequence": row["sequence"], "arguments": row["arguments"]}
+                    event["sequence"] = next_sequence
+                    next_sequence += 1
+                elif phase in ("response", "error"):
+                    fields = {"phase", "sequence", "tool", "arguments", "elapsed_ns"}
+                    fields |= {"response"} if phase == "response" else {"outcome", "error_type", "error"}
+                    require(set(row) == fields and active is not None and "sequence" in active
+                            and tool == active["tool"] and type(row["sequence"]) is int
+                            and row["sequence"] == active["sequence"]
+                            and row["arguments"] == active["arguments"], "matched HIA terminal record")
+                    elapsed = decimal(row["elapsed_ns"])
+                    if phase == "response":
+                        observed_status = status(row["response"])
+                    else:
+                        require(row["outcome"] == "unknown" and type(row["error_type"]) is str
+                                and type(row["error"]) is str, "original HIA error record")
+                        observed_status = "unknown"
+                        terminal_error = True
+                    event.update(sequence=row["sequence"], elapsed_ns=row["elapsed_ns"], status=observed_status)
+                    values = durations.setdefault(tool, {"calls": 0, "elapsed_ns": 0})
+                    values["calls"] += 1
+                    values["elapsed_ns"] += elapsed
+                    active = None
+                elif phase == "owner_intent":
+                    require(set(row) == {"phase", "tool", "arguments"} and tool in JOURNAL_OWNER_TOOLS
+                            and type(row["arguments"]) is dict and active is None, "ordered owner intent")
+                    active = {"tool": tool}
+                elif phase == "owner_response":
+                    require(set(row) == {"phase", "tool", "result"} and active is not None
+                            and "sequence" not in active and tool == active["tool"]
+                            and type(row["result"]) is dict, "matched owner response")
+                    event["status"] = "tool_error" if row["result"].get("isError") is True else "tool_response"
+                    active = None
+                else:
+                    raise RuntimeError("closed call phase")
+            else:
+                if phase == "original_unknown":
+                    require(set(row) == {"phase", "tool", "arguments", "response", "deadline_monotonic_ns"}
+                            and tool in JOURNAL_HIA_TOOLS and type(row["arguments"]) is dict
+                            and status(row["response"]) == "unknown" and original is None and active is None,
+                            "ordered original observation")
+                    decimal(row["deadline_monotonic_ns"])
+                    original = {"tool": tool, "arguments": row["arguments"],
+                                "deadline": row["deadline_monotonic_ns"]}
+                    observation_step = 0
+                    event["status"] = "unknown"
+                elif phase == "intent":
+                    require(set(row) == {"phase", "tool", "arguments", "deadline_monotonic_ns"}
+                            and original is not None and active is None and observation_step < 2
+                            and tool == ("process_status", "process_observe_hia")[observation_step]
+                            and type(row["arguments"]) is dict
+                            and row["deadline_monotonic_ns"] == original["deadline"], "ordered readonly intent")
+                    active = {"tool": tool}
+                elif phase in ("response", "error"):
+                    fields = {"phase", "tool"} | ({"response"} if phase == "response" else {"error_type", "error"})
+                    require(set(row) == fields and original is not None and active is not None
+                            and tool == active["tool"], "matched readonly response")
+                    if phase == "response":
+                        require(type(row["response"]) is dict, "original readonly response")
+                        observation_step += 1
+                    else:
+                        require(type(row["error_type"]) is str and type(row["error"]) is str,
+                                "original readonly error")
+                        terminal_error = True
+                    active = None
+                elif phase == "original_observed":
+                    require(set(row) == {"phase", "tool", "arguments", "original", "response",
+                                         "deadline_monotonic_ns"}
+                            and original is not None and active is None and observation_step == 2
+                            and tool == original["tool"] and row["arguments"] == original["arguments"]
+                            and row["deadline_monotonic_ns"] == original["deadline"]
+                            and type(row["original"]) is dict, "matched original observed record")
+                    operation = row["original"]
+                    require(set(operation) == {"host", "job_id", "request_sha256", "launch_nonce"}
+                            and operation["host"] == "loopback" and type(operation["job_id"]) is str
+                            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", operation["job_id"])
+                            and type(operation["request_sha256"]) is str
+                            and re.fullmatch("[0-9a-f]{64}", operation["request_sha256"])
+                            and type(operation["launch_nonce"]) is str
+                            and re.fullmatch("[0-9a-f]{32}", operation["launch_nonce"]), "closed original identity")
+                    event["status"] = status(row["response"])
+                    original = None
+                    observation_step = 0
+                else:
+                    raise RuntimeError("closed observation phase")
+            counts[phase] = counts.get(phase, 0) + 1
+            events.append(event)
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record",
+                    validated_prefix_records=len(events), complete_stream=False)
+    complete = boundary == len(raw) and active is None and original is None and not terminal_error
+    return dict(result, state=("empty" if not raw else "observed") if complete else "incomplete",
+                complete_stream=complete, complete_records=len(lines), phase_counts=counts, events=events,
+                tool_durations={tool: {"calls": values["calls"], "elapsed_ns": str(values["elapsed_ns"])}
+                                for tool, values in durations.items()})
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
@@ -670,6 +831,35 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         if name not in report["runtime_phases"]:
             report["runtime_phases"][name] = dict(report["files"][name], source=name,
                 worker_internal_timing="unknown", producer_qualification_accepted=False)
+    report["journal_input_file_limit_bytes"] = JOURNAL_FILE_BYTES
+    report["journal_record_limit"] = JOURNAL_EVENTS
+    report["journal_projection_file_limit_bytes"] = JOURNAL_PROJECTION_BYTES
+    report["maximum_journal_projections"] = len(DIAGNOSTIC_JOURNALS)
+    report["journal_observations"] = {}
+    for name in DIAGNOSTIC_JOURNALS:
+        try:
+            raw = ordinary(export_output / name, limit=JOURNAL_FILE_BYTES, empty=True)
+        except FileNotFoundError:
+            observed = {"state": "missing"}
+        except (OSError, RuntimeError):
+            observed = {"state": "unavailable", "reason": "unsafe_or_changed_journal"}
+        else:
+            kind = "calls" if name.endswith("/calls.jsonl") else "observations"
+            observed = summarize_producer_journal(raw, kind)
+            if (observed["state"] in ("observed", "incomplete", "empty")
+                    and (observed["state"] != "incomplete" or observed["complete_records"] > 0)):
+                projected_name = "journal-observations/" + name + ".json"
+                projected_raw = wire(observed)
+                if len(projected_raw) > JOURNAL_PROJECTION_BYTES:
+                    observed = {key: observed[key] for key in ("source_bytes", "source_sha256")}
+                    observed.update(state="unavailable", reason="projection_byte_bound")
+                else:
+                    create(output / projected_name, projected_raw)
+                    observed = {key: value for key, value in observed.items() if key != "events"}
+                    observed["projection"] = {"path": projected_name,
+                        "bytes": len(projected_raw), "sha256": digest(projected_raw)}
+        report["journal_observations"][name] = dict(observed, source=name,
+            producer_qualification_accepted=False, complete_172_request_inventory_confirmed=False)
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report

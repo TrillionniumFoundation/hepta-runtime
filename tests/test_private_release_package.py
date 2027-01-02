@@ -43,6 +43,8 @@ def load_script(path, name):
     return module
 
 
+matrix_controls = load_script(ROOT / "tests/test_operator_acceptance_matrix.py", "_operator_matrix_fixtures")
+
 
 def captured_client_adapter(module, client):
     original = module._release_package.load_http_client
@@ -77,6 +79,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         paths.update(package.REQUIRED - {"bin/hepta-runtime", "bin/hepta-runtime-jobctl"})
         paths.update(package.MODULE_SOURCE_PAYLOAD)
         paths.update(getattr(package, "REVIEWED_PROGRAM_SOURCE_PAYLOAD", ()))
+        paths.update(getattr(package, "OPERATOR_CAPTURE_SOURCE_PAYLOAD", ()))
         paths.add("scripts/build_private_release.py")
         paths.add("Cargo.lock")
         for relative in sorted(paths):
@@ -560,18 +563,20 @@ class PrivateReleasePackageTests(unittest.TestCase):
         manifest = {
             "endpoint": "http://127.0.0.1:8790/mcp", "service": "hepta-runtime-operator.service",
             "binary": str(old_binary), "binary_sha256": package.digest(old_binary.read_bytes()),
-            "hosts": {"main": {"uid": os.getuid(), "home": "/fixture/target-home"}},
+            "hosts": {"main": {"uid": os.getuid(), "home": "/fixture/target-home", "platform": "linux"}},
         }
         (conf / "manifest.json").write_text(json.dumps(manifest))
         (conf / "runtime.json").write_text(json.dumps({"hosts": {
-            "main": {"remote_state_dir": "/fixture/target-home/.local/state/runtime"}}}))
+            "main": {"ssh_target": "fixture-alias", "remote_state_dir": "/fixture/target-home/.local/state/runtime"}}}))
         (conf / "token").write_text("private-fixture-token")
         unit = home / ".config/systemd/user/hepta-runtime-operator.service"
         unit.parent.mkdir(parents=True)
         unit.write_text('[Service]\nExecStart="' + str(old_binary) + '" mcp\n')
-        matrix = {"complete": True, "binary_sha256": package.digest(self.binary.read_bytes()),
-                  "source_revision": self.verify()["source_commit"],
-                  "results": [{"host": "main", "exit_code": 0, "acceptance": {"complete": True}}]}
+        selected = self.verify()
+        binding = matrix_controls.package.operator_matrix_binding(
+            self.bundle, selected["binary_sha256"], selected)
+        matrix = matrix_controls.fixture_matrix(binding, [
+            matrix_controls.fixture_host("main", "fixture-alias", os.getuid(), "linux")])
         matrix_path = self.work / "matrix.json"
         matrix_path.write_text(json.dumps(matrix))
         return home, conf, unit, manifest, matrix_path
