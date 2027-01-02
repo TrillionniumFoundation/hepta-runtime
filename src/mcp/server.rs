@@ -219,6 +219,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"operation_result",
 	"operation_cancel",
 	"host_health",
+	"direct_ssh_owner_status",
 	"read_multiple_files",
 	"search_start",
 	"search_results",
@@ -1881,6 +1882,23 @@ impl OctofsServer {
 		runtime::multi_read::read(params)
 			.await
 			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Read Direct SSH Owner State",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Read bounded process-local metadata of the existing direct SSH owner. Never starts, joins, resets, replaces, signals or reconnects an owner and never contacts a host. Reports first recorded fixed stop cause, gate/registry lock availability and original join receipt state; no destinations, commands, paths, job IDs, PIDs or raw error text. Busy or poisoned observations remain unknown. The non-atomic snapshot is neither remote job state nor permission to retry. Existing host_health remains an independent reachability probe. This metadata is volatile and cannot recover pre-deployment stop causes."
+	)]
+	async fn direct_ssh_owner_status(
+		&self,
+		Parameters(params): Parameters<runtime::ssh::DirectTransportStatusParams>,
+	) -> Result<String, String> {
+		runtime::ssh::direct_transport_status(params).map_err(|error| error.to_string())
 	}
 
 	#[tool(

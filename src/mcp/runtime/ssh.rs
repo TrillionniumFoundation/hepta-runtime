@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! SSH transport with original child custody and verified configured hosts.
 use anyhow::{anyhow, bail, Context, Result};
+use rmcp::schemars;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::path::{Component, Path};
@@ -29,6 +30,16 @@ pub fn start_direct_transport() -> Result<DirectTransportGuard> {
 
 pub fn freeze_direct_transport() {
 	direct::freeze();
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DirectTransportStatusParams {}
+
+/// Read only this controller's existing owner metadata; never initialize transport.
+pub fn direct_transport_status(_params: DirectTransportStatusParams) -> Result<String> {
+	super::config::runtime_config()?;
+	direct::status()
 }
 
 const MAX_CAPTURE_BYTES: usize = 8 * 1024 * 1024;

@@ -18,6 +18,7 @@ use tokio_util::sync::CancellationToken;
 const REAP: Duration = Duration::from_secs(3);
 static DIRECT: OnceLock<std::result::Result<Arc<Proxy>, String>> = OnceLock::new();
 static FROZEN: AtomicBool = AtomicBool::new(false);
+static FIRST_ADMISSION_FREEZE: OnceLock<&'static str> = OnceLock::new();
 
 const QUEUED: u8 = 0;
 const CANCELLED: u8 = 1;
@@ -58,7 +59,7 @@ impl Drop for CancelOnDrop {
 struct StopOnDrop(Arc<Core>);
 impl Drop for StopOnDrop {
 	fn drop(&mut self) {
-		self.0.freeze();
+		self.0.freeze_with_cause("owner_scope_dropped");
 	}
 }
 
@@ -165,6 +166,7 @@ impl OwnedChild {
 
 struct Core {
 	stop: CancellationToken,
+	first_stop_cause: OnceLock<&'static str>,
 	accepting: Mutex<bool>,
 	children: Mutex<BTreeMap<u64, Arc<OwnedChild>>>,
 	sequence: AtomicU64,
@@ -173,14 +175,25 @@ struct Core {
 }
 
 impl Core {
+	fn stop_with_cause(&self, cause: &'static str) {
+		// First recorded stop path, not a retrospective root-cause assertion.
+		let _ = self.first_stop_cause.set(cause);
+		self.stop.cancel();
+	}
+
+	#[cfg(all(test, unix))]
 	fn freeze(&self) {
+		self.freeze_with_cause("test_explicit_freeze");
+	}
+
+	fn freeze_with_cause(&self, cause: &'static str) {
 		// Only a short submission-commit transition is serialized here. No
 		// caller Drop waits for an OS spawn, pipe I/O or original-child cleanup.
 		*self
 			.accepting
 			.lock()
 			.unwrap_or_else(|poisoned| poisoned.into_inner()) = false;
-		self.stop.cancel();
+		self.stop_with_cause(cause);
 	}
 
 	fn active(&self, deadline: Instant, cancel: &CancellationToken) -> Result<()> {
@@ -194,12 +207,12 @@ impl Core {
 		// Acquire the only ownership registry before any child can exist. The
 		// critical section has no await or fallible pipe/identity preparation.
 		let mut children = self.children.lock().map_err(|_| {
-			self.stop.cancel();
+			self.stop_with_cause("child_registry_poisoned");
 			anyhow!("direct SSH child registry poisoned; no new child submitted")
 		})?;
 		let id = self.sequence.fetch_add(1, Ordering::Relaxed);
 		if id == u64::MAX {
-			self.stop.cancel();
+			self.stop_with_cause("child_sequence_exhausted");
 			bail!("direct SSH child sequence exhausted");
 		}
 		#[cfg(all(test, unix))]
@@ -287,18 +300,18 @@ impl Core {
 
 	async fn release(&self, owned: &Arc<OwnedChild>) -> Result<()> {
 		if !owned.state.lock().await.reaped {
-			self.stop.cancel();
+			self.stop_with_cause("unreaped_child_release");
 			bail!("direct SSH child was not reaped; original custody retained");
 		}
 		let mut children = self.children.lock().unwrap_or_else(|poisoned| {
-			self.stop.cancel();
+			self.stop_with_cause("child_registry_poisoned");
 			poisoned.into_inner()
 		});
 		if children
 			.get(&owned.id)
 			.is_none_or(|value| !Arc::ptr_eq(value, owned))
 		{
-			self.stop.cancel();
+			self.stop_with_cause("child_registry_identity_mismatch");
 			bail!("direct SSH original registry identity differs");
 		}
 		children.remove(&owned.id);
@@ -349,7 +362,7 @@ impl Core {
 		// Every pipe future/borrow is gone before cleanup, including early errors.
 		if outcome.is_err() {
 			if let Err(error) = owned.stop_and_reap().await {
-				self.stop.cancel();
+				self.stop_with_cause("original_cleanup_failed");
 				return Err(error);
 			}
 		}
@@ -370,7 +383,7 @@ impl Core {
 				_ = self.stop.cancelled() => break Ok(()),
 				result = tasks.join_next(), if !tasks.is_empty() => {
 					if let Some(Err(error)) = result {
-						self.stop.cancel();
+						self.stop_with_cause("request_task_panicked");
 						break Err(error).context("direct SSH owner work panicked");
 					}
 				}
@@ -394,7 +407,7 @@ impl Core {
 	}
 
 	async fn drain(&self) -> Result<()> {
-		self.stop.cancel();
+		self.stop_with_cause("drain_started");
 		let children: Vec<_> = self
 			.children
 			.lock()
@@ -449,6 +462,7 @@ impl Proxy {
 		let (sender, receiver) = mpsc::unbounded_channel();
 		let core = Arc::new(Core {
 			stop: CancellationToken::new(),
+			first_stop_cause: OnceLock::new(),
 			accepting: Mutex::new(true),
 			children: Mutex::new(BTreeMap::new()),
 			sequence: AtomicU64::new(1),
@@ -480,7 +494,12 @@ impl Proxy {
 				let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
 					runtime.block_on(core.run(receiver, &mut tasks))
 				}));
-				core.freeze();
+				let cause = match &outcome {
+					Err(_) => "actor_loop_panicked",
+					Ok(Err(_)) => "actor_loop_error",
+					Ok(Ok(())) => "actor_loop_exited",
+				};
+				core.freeze_with_cause(cause);
 				let cleanup = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
 					runtime.block_on(async {
 						let mut failed = false;
@@ -571,7 +590,7 @@ impl Proxy {
 	}
 
 	async fn shutdown(&self) -> Result<()> {
-		self.core.freeze();
+		self.core.freeze_with_cause("shutdown_requested");
 		let runtime = tokio::runtime::Handle::try_current()
 			.context("direct SSH shutdown requires its joining runtime")?;
 		let thread = {
@@ -639,7 +658,7 @@ fn shared() -> Result<Arc<Proxy>> {
 		.map_err(|error| anyhow!("direct SSH owner startup failed: {error}"))?
 		.clone();
 	if FROZEN.load(Ordering::Acquire) || proxy.core.stop.is_cancelled() {
-		proxy.core.freeze();
+		proxy.core.freeze_with_cause("stopped_owner_observed");
 		bail!("direct SSH owner stopped; no automatic replacement");
 	}
 	Ok(proxy)
@@ -648,13 +667,13 @@ fn shared() -> Result<Arc<Proxy>> {
 pub struct Guard(Arc<Proxy>);
 impl Drop for Guard {
 	fn drop(&mut self) {
-		freeze();
-		self.0.core.freeze();
+		freeze_with_cause("transport_guard_dropped");
+		self.0.core.freeze_with_cause("transport_guard_dropped");
 	}
 }
 impl Guard {
 	pub async fn shutdown(self) -> Result<()> {
-		freeze();
+		freeze_with_cause("transport_guard_shutdown");
 		self.0.shutdown().await
 	}
 }
@@ -664,11 +683,23 @@ pub(super) fn start() -> Result<Guard> {
 }
 
 pub(super) fn freeze() {
+	freeze_with_cause("controller_freeze_requested");
+}
+
+fn freeze_with_cause(cause: &'static str) {
+	let _ = FIRST_ADMISSION_FREEZE.set(cause);
 	FROZEN.store(true, Ordering::Release);
 	if let Some(Ok(proxy)) = DIRECT.get() {
-		proxy.core.freeze();
+		proxy.core.freeze_with_cause(cause);
 	}
 }
+
+pub(super) fn status() -> Result<String> {
+	observation::status()
+}
+
+#[path = "ssh_direct_observation.rs"]
+mod observation;
 
 pub(super) async fn capture(
 	target: &str,

@@ -1404,6 +1404,124 @@ async fn runtime_metadata_observers_do_not_admit_themselves_over_real_mcp() {
 	);
 }
 
+/// Keep the runtime OnceLock local to this fixture while exercising actual MCP delivery.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn direct_ssh_owner_status_is_bounded_non_initializing_over_real_mcp() {
+	use std::os::unix::fs::PermissionsExt;
+
+	const CHILD: &str = "HEPTA_DIRECT_OWNER_STATUS_MCP_TEST_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let output = std::process::Command::new(std::env::current_exe().unwrap())
+			.args([
+				"mcp::server::server_tests::direct_ssh_owner_status_is_bounded_non_initializing_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.output()
+			.unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+		.await
+		.unwrap();
+	let config_path = root.path().join("runtime.json");
+	let config = json!({
+		"state_dir": state,
+		"hosts": {
+			"fixture": {
+				"ssh_target": "never-connect.invalid",
+				"platform": "linux",
+				"remote_state_dir": "/never-launch",
+				"allow_execute": false,
+				"allow_pty": false,
+				"allow_write": false
+			}
+		}
+	});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config).unwrap())
+		.await
+		.unwrap();
+	let config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let listing = client.list_tools(None).await.unwrap();
+	assert!(listing.next_cursor.is_none());
+	let tools: Vec<_> = listing
+		.tools
+		.iter()
+		.filter(|tool| tool.name == "direct_ssh_owner_status")
+		.collect();
+	assert_eq!(tools.len(), 1);
+	let tool = tools[0];
+	assert_eq!(tool.input_schema.get("type"), Some(&json!("object")));
+	assert_eq!(
+		tool.input_schema.get("additionalProperties"),
+		Some(&json!(false))
+	);
+	assert!(match tool.input_schema.get("properties") {
+		None => true,
+		Some(value) => value.as_object().is_some_and(|properties| properties.is_empty()),
+	});
+	let annotations = tool.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(true));
+	assert_eq!(annotations.destructive_hint, Some(false));
+	assert_eq!(annotations.idempotent_hint, Some(true));
+	assert_eq!(annotations.open_world_hint, Some(false));
+
+	let (failed, first) =
+		call_runtime_tool_text(&client, "direct_ssh_owner_status", json!({})).await;
+	assert!(!failed, "{first}");
+	assert!(first.len() <= 4096);
+	let first: serde_json::Value = serde_json::from_str(&first).unwrap();
+	assert_eq!(first["schema"], "hepta-direct-ssh-owner-status-v1");
+	assert_eq!(first["scope"], "current_controller_process");
+	assert_eq!(first["owner"]["initialization"], "not_published");
+	assert_eq!(first["process_admission_frozen"], false);
+	assert_eq!(first["owner_initialization_or_replacement_performed"], false);
+	assert_eq!(first["network_or_child_process_started"], false);
+	assert_eq!(first["original_owner_join_or_signal_performed"], false);
+	assert_eq!(first["remote_job_state"], "not_observed");
+
+	for arguments in [json!({"host": "fixture"}), json!({"restart": true})] {
+		let result = client
+			.call_tool(
+				CallToolRequestParams::new("direct_ssh_owner_status")
+					.with_arguments(arguments.as_object().unwrap().clone()),
+			)
+			.await;
+		assert!(
+			match result {
+				Err(_) => true,
+				Ok(result) => result.is_error == Some(true),
+			},
+			"extra host/restart arguments must be rejected"
+		);
+	}
+
+	let (failed, after) =
+		call_runtime_tool_text(&client, "direct_ssh_owner_status", json!({})).await;
+	assert!(!failed, "{after}");
+	assert!(after.len() <= 4096);
+	let after: serde_json::Value = serde_json::from_str(&after).unwrap();
+	assert_eq!(after, first);
+	let mut jobs = tokio::fs::read_dir(state.join("jobs")).await.unwrap();
+	assert!(jobs.next_entry().await.unwrap().is_none());
+}
+
 #[test]
 fn execution_shadow_tool_requires_runtime_mode_discovery() {
 	assert!(super::RUNTIME_TOOL_NAMES.contains(&"execution_shadow_admit"));
