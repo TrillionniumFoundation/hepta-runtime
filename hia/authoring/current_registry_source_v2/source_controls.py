@@ -53,8 +53,46 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_usage_projection_author(source, testcase, reviewed_inputs):
+    """Restore the complete source before the two exact usage additions."""
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertIs(type(source), str)
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertEqual(identity(source.encode()),
+                        {'bytes': 52336, 'sha256': 'b0c0abedfec7a12c5c89d7ba87c6c19a5cce8fd04b11d61ae78dc3cbf719b4ff'})
+    testcase.assertEqual(identity(reviewed_inputs),
+                        {'bytes': 145050, 'sha256': '35870f231cf549fe0c9925c243f1822d32385b65b3fda5b7ca37726ca1a515d5'})
+    current = json.loads(reviewed_inputs)
+    rows = {
+        'native/request_usage_projection_v1.hepta': {
+            'bytes': 68037, 'git_blob': '78d9d928cea4a4c1f44ab4a2b6d7d1e9d0dd3639', 'mode': 420,
+            'sha256': 'cc441549010ea17d5cec123855a843dd869e113b3457f4cd768b81d13a64cf4e'},
+        'scripts/generate_hia_request_usage_projection_v1.py': {
+            'bytes': 9908, 'git_blob': '9d4106fd5d87adf7f01694170571d474fc461195', 'mode': 420,
+            'sha256': '821ee38d946d2438b717699822bf3292f5fae8abe92d742dada25e815b2df068'},
+    }
+    testcase.assertEqual((current['source_file_count'], current['added_source_count'],
+                          current['current_source_count']), (510, 488, 3843))
+    for name, expected in rows.items():
+        testcase.assertEqual(current['files'][name], expected)
+        del current['files'][name]
+    for key in ('source_file_count', 'added_source_count', 'current_source_count'):
+        current[key] -= 2
+    original_inputs = (json.dumps(current, sort_keys=True, indent=2) + "\n").encode()
+    testcase.assertEqual(identity(original_inputs),
+                        {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
+    after = "INPUTS_PIN = {'bytes': 145050, 'sha256': '35870f231cf549fe0c9925c243f1822d32385b65b3fda5b7ca37726ca1a515d5'}"
+    before = "INPUTS_PIN = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}"
+    testcase.assertEqual(source.count(after), 1)
+    original_source = source.replace(after, before, 1)
+    testcase.assertEqual(identity(original_source.encode()),
+                        {'bytes': 52336, 'sha256': '0e207cb2f4a249a0882473150601e098e3da8ce6bd6d20b985af8dc609eabedc'})
+    return original_source, original_inputs
+
+
 def inverse_frozen_read_author(source, testcase, reviewed_inputs):
     """Reverse ordered reads and both complete original-source inverse bindings."""
+    source, reviewed_inputs = inverse_usage_projection_author(source, testcase, reviewed_inputs)
     testcase.assertIs(type(reviewed_inputs), bytes)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
     testcase.assertEqual(identity(reviewed_inputs), {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
@@ -773,6 +811,33 @@ class CurrentServiceSourceControls(unittest.TestCase):
             self.assertEqual(current, copied)
         capture.recheck()
 
+    def test_usage_projection_source_extension_is_exact_and_reversible(self):
+        current = (self.source / self.author.SELF).read_text()
+        raw = (self.source / self.author.INPUTS).read_bytes()
+        original, original_inputs = inverse_usage_projection_author(current, self, raw)
+        self.assertEqual(self.author.pin(original.encode()),
+                         {'bytes': 52336, 'sha256': '0e207cb2f4a249a0882473150601e098e3da8ce6bd6d20b985af8dc609eabedc'})
+        self.assertEqual(self.author.pin(original_inputs),
+                         {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
+        names = ('native/request_usage_projection_v1.hepta',
+                 'scripts/generate_hia_request_usage_projection_v1.py')
+        for name in names:
+            with self.subTest(source=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
+                self.rejects()
+            changed = json.loads(raw)
+            del changed['files'][name]
+            changed_raw = (json.dumps(changed, sort_keys=True, indent=2) + "\n").encode()
+            with self.subTest(missing=name), self.assertRaises(AssertionError):
+                inverse_usage_projection_author(current, self, changed_raw)
+        for key in ('source_file_count', 'added_source_count', 'current_source_count'):
+            changed = json.loads(raw)
+            changed[key] -= 1
+            changed_raw = (json.dumps(changed, sort_keys=True, indent=2) + "\n").encode()
+            with self.subTest(count=key), self.assertRaises(AssertionError):
+                inverse_usage_projection_author(current, self, changed_raw)
+        with self.assertRaises(AssertionError):
+            inverse_usage_projection_author(current + "\n", self, raw)
+
     def test_each_added_component_input_retains_its_complete_reviewed_bytes(self):
         for name in self.reviewed["files"]:
             with self.subTest(path=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
@@ -787,7 +852,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 18 and result.testsRun == expected
+    complete = expected == 19 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)
