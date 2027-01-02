@@ -127,7 +127,81 @@ SOURCE_SELECTION_STEP_PROJECTION = (
 
 CURRENT_AGGREGATE_SOURCE_STEP = "      - name: Admit the complete same-source profile inventory\n        env:\n          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n          HEPTA_SOURCE_SHA: ${{ needs.common-native.outputs.hepta_source_sha }}\n        run: |\n          set -euo pipefail\n          python3 -I -B scripts/hia_audited_group_gate.py verify \\\n            --records \"$RUNNER_TEMP/hia-audited-group-records\" \\\n            --output \"$RUNNER_TEMP/hia-audited-groups.json\" \\\n            --runtime-sha \"$RUNTIME_SOURCE_SHA\" --hepta-sha \"$HEPTA_SOURCE_SHA\" \\\n            --run-id \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\"\n"
 
+# Scheduling migration is inverted only for the five exact reviewed steps.
+# Original step hashes, tests, branch guards, environments and outcomes remain.
+PARALLEL_PREREQUISITE_STEP_PROJECTION = [
+    [
+        "      - name: Reject foreign cold sources and cached or hidden import substitutions\n        id: source_controls\n        run: |\n          set -euo pipefail\n          python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/source-admission-tests.log\"\n          python -I -B tests/test_hia_audited_group_gate.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/profile-group-controls.log\"\n          python -I -B tests/test_hia_audited_prerequisite_group.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/prerequisite-process-controls.log\"\n",
+        "      - name: Reject foreign cold sources and cached or hidden import substitutions\n        id: source_controls\n        run: |\n          set -euo pipefail\n          python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/source-admission-tests.log\"\n          python -I -B tests/test_hia_audited_group_gate.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/profile-group-controls.log\"\n"
+    ],
+    [
+        "      - name: Complete source pipeline through the original public API and CLI\n        id: complete_pipeline_api\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_COMPLETE_PIPELINE_SOURCE_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-api\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B ../scripts/hia_audited_prerequisite_group.py run \\\n            --suite complete_pipeline_api --core \"$PWD\" --temporary \"$RUNNER_TEMP\"\n",
+        "      - name: Complete source pipeline through the original public API and CLI\n        id: complete_pipeline_api\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_COMPLETE_PIPELINE_SOURCE_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-api\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_source.CompletePipelineNativeTests 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/complete-pipeline-api.log\"\n"
+    ],
+    [
+        "      - name: Complete source pipeline through original isolated Agent workers\n        id: complete_pipeline_agent\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_COMPLETE_PIPELINE_AGENT_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-agent\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B ../scripts/hia_audited_prerequisite_group.py result \\\n            --suite complete_pipeline_agent --core \"$PWD\" --temporary \"$RUNNER_TEMP\" \\\n            --expected-report-sha256 \"${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}\"\n",
+        "      - name: Complete source pipeline through original isolated Agent workers\n        id: complete_pipeline_agent\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_COMPLETE_PIPELINE_AGENT_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-agent\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_agent.CompletePipelineAgentNativeTests 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/complete-pipeline-agent.log\"\n"
+    ],
+    [
+        "      - name: Original Typed installed pipeline controls from the same cold\n        id: typed_installed\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_TYPED_WORKSPACE_INSTALLED_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_TYPED_WORKSPACE_INSTALLED_FIXTURE_EVIDENCE: ${{ runner.temp }}/hia-typed-workspace-installed\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B ../scripts/hia_audited_prerequisite_group.py result \\\n            --suite typed_installed --core \"$PWD\" --temporary \"$RUNNER_TEMP\" \\\n            --expected-report-sha256 \"${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}\"\n",
+        "      - name: Original Typed installed pipeline controls from the same cold\n        id: typed_installed\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_TYPED_WORKSPACE_INSTALLED_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_TYPED_WORKSPACE_INSTALLED_FIXTURE_EVIDENCE: ${{ runner.temp }}/hia-typed-workspace-installed\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_typed_workspace_installed_pipeline.TypedWorkspaceInstalledNativeTests 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/typed-installed-tests.log\"\n"
+    ],
+    [
+        "      - name: Original Typed Agent and installed worker controls from the same cold\n        id: typed_agent\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_TYPED_WORKSPACE_AGENT_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_TYPED_WORKSPACE_AGENT_FIXTURE_EVIDENCE: ${{ runner.temp }}/hia-typed-workspace-agent\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B ../scripts/hia_audited_prerequisite_group.py result \\\n            --suite typed_agent --core \"$PWD\" --temporary \"$RUNNER_TEMP\" \\\n            --expected-report-sha256 \"${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}\"\n",
+        "      - name: Original Typed Agent and installed worker controls from the same cold\n        id: typed_agent\n        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}\n        working-directory: hia-source\n        env:\n          HEPTA_HIA_TYPED_WORKSPACE_AGENT_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json\n          HEPTA_HIA_TYPED_WORKSPACE_AGENT_FIXTURE_EVIDENCE: ${{ runner.temp }}/hia-typed-workspace-agent\n        run: |\n          set -euo pipefail\n          umask 077\n          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_typed_workspace_agent.TypedWorkspaceAgentNativeTests 2>&1 | tee \"$RUNNER_TEMP/hia-common-stage/typed-agent-tests.log\"\n"
+    ]
+]
+
+PARALLEL_TRIGGER_PATH_PROJECTION = [
+    [
+        "  push:\n    branches:\n      - main\n      - 'audit/hia-audited-candidate-*'\n      - 'audit/runtime-current-main-typed-a6095'\n    paths:\n      # Shared transport, admission, process ownership and output observation\n      # are part of the HIA route even when no hia_* file changes.\n      - 'config/hia-source-pair.json'\n      - 'scripts/hia_current_module_core_ci.py'\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - 'scripts/hia_audited_group_gate.py'\n      - 'tests/test_hia_audited_group_gate.py'\n      - 'scripts/hia_audited_prerequisite_group.py'\n      - 'tests/test_hia_audited_prerequisite_group.py'\n      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'\n      - 'tests/hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_prepared_context.py'\n      - 'tests/test_hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_object_consumer.py'\n      - 'tests/test_hia_complete_pipeline_object_consumer.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md'\n      - 'tests/test_hia_existing_dev_ssh.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n      - '.github/workflows/hia-source-pair-integration.yml'\n      - '.github/workflows/hia-explicit-product-integration.yml'\n      - 'tests/hia_scalar_call_mcp_integration.py'\n      - 'tests/test_hia_scalar_call_mcp_integration.py'\n",
+        "  push:\n    branches:\n      - main\n      - 'audit/hia-audited-candidate-*'\n      - 'audit/runtime-current-main-typed-a6095'\n    paths:\n      # Shared transport, admission, process ownership and output observation\n      # are part of the HIA route even when no hia_* file changes.\n      - 'config/hia-source-pair.json'\n      - 'scripts/hia_current_module_core_ci.py'\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - 'scripts/hia_audited_group_gate.py'\n      - 'tests/test_hia_audited_group_gate.py'\n      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'\n      - 'tests/hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_prepared_context.py'\n      - 'tests/test_hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_object_consumer.py'\n      - 'tests/test_hia_complete_pipeline_object_consumer.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md'\n      - 'tests/test_hia_existing_dev_ssh.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n      - '.github/workflows/hia-source-pair-integration.yml'\n      - '.github/workflows/hia-explicit-product-integration.yml'\n      - 'tests/hia_scalar_call_mcp_integration.py'\n      - 'tests/test_hia_scalar_call_mcp_integration.py'\n"
+    ],
+    [
+        "  pull_request:\n    paths:\n      - 'config/hia-source-pair.json'\n      - 'scripts/hia_current_module_core_ci.py'\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - 'scripts/hia_audited_group_gate.py'\n      - 'tests/test_hia_audited_group_gate.py'\n      - 'scripts/hia_audited_prerequisite_group.py'\n      - 'tests/test_hia_audited_prerequisite_group.py'\n      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'\n      - 'tests/hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_prepared_context.py'\n      - 'tests/test_hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_object_consumer.py'\n      - 'tests/test_hia_complete_pipeline_object_consumer.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md'\n      - 'tests/test_hia_existing_dev_ssh.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n      - '.github/workflows/hia-source-pair-integration.yml'\n      - '.github/workflows/hia-explicit-product-integration.yml'\n      - 'tests/hia_scalar_call_mcp_integration.py'\n      - 'tests/test_hia_scalar_call_mcp_integration.py'\n",
+        "  pull_request:\n    paths:\n      - 'config/hia-source-pair.json'\n      - 'scripts/hia_current_module_core_ci.py'\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - 'scripts/hia_audited_group_gate.py'\n      - 'tests/test_hia_audited_group_gate.py'\n      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'\n      - 'tests/hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_prepared_context.py'\n      - 'tests/test_hia_complete_pipeline_mcp_integration.py'\n      - 'tests/hia_complete_pipeline_object_consumer.py'\n      - 'tests/test_hia_complete_pipeline_object_consumer.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md'\n      - 'tests/test_hia_existing_dev_ssh.py'\n      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n      - '.github/workflows/hia-source-pair-integration.yml'\n      - '.github/workflows/hia-explicit-product-integration.yml'\n      - 'tests/hia_scalar_call_mcp_integration.py'\n      - 'tests/test_hia_scalar_call_mcp_integration.py'\n"
+    ]
+]
+
+def original_parallel_prerequisite_projection(workflow):
+    for current, original in PARALLEL_TRIGGER_PATH_PROJECTION:
+        header = current.splitlines(keepends=True)[0]
+        matches = list(re.finditer(r"(?m)^" + re.escape(header), workflow))
+        if len(matches) != 1:
+            raise ValueError("reviewed push and pull-request prerequisite paths differ")
+        start, body = matches[0].start(), matches[0].end()
+        following = re.search(r"(?m)^(?:\S|  \S)", workflow[body:])
+        end = len(workflow) if following is None else body + following.start()
+        if workflow[start:end] != current:
+            raise ValueError("reviewed push and pull-request prerequisite paths differ")
+        workflow = workflow[:start] + original + workflow[end:]
+    observed = {}
+    for part in re.split(r"(?m)(?=^      - name: )", workflow):
+        if not part.startswith("      - name: "):
+            continue
+        part = re.split(r"\n  [a-z0-9-]+:", part, maxsplit=1)[0].rstrip() + "\n"
+        name = part.splitlines()[0].split(": ", 1)[1]
+        if name in observed:
+            raise ValueError("duplicate prerequisite workflow step")
+        observed[name] = part
+    jobs = workflow.split("\n  common-native:\n")
+    if len(jobs) != 2:
+        raise ValueError("one original prerequisite job required")
+    common = re.split(r"\n  [a-z0-9-]+:", jobs[1], maxsplit=1)[0]
+    positions = []
+    for current, original in PARALLEL_PREREQUISITE_STEP_PROJECTION:
+        name = current.splitlines()[0].split(": ", 1)[1]
+        if (observed.get(name) != current or workflow.count(current) != 1
+                or common.count(current) != 1):
+            raise ValueError("reviewed independent prerequisite scheduling differs")
+        positions.append(workflow.index(current))
+        workflow = workflow.replace(current, original, 1)
+    if positions != sorted(positions) or len(set(positions)) != 5:
+        raise ValueError("original prerequisite step ordering differs")
+    return workflow
+
 def original_audited_step_projection(workflow):
+    workflow = original_parallel_prerequisite_projection(workflow)
     observed = {}
     for part in re.split(r"(?m)(?=^      - name: )", workflow):
         if not part.startswith("      - name: "):
@@ -1234,6 +1308,79 @@ class PrivateLocalInvocationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.validate_local_invocation(value, RUNTIME, CORE, RUN_ID, ATTEMPT,
                                                environment_contract=PRIVATE_ENVIRONMENT)
+
+
+class ParallelPrerequisiteWorkflowTests(unittest.TestCase):
+    def workflow(self):
+        return (ROOT / ".github/workflows/hia-audited-candidate-integration.yml").read_text()
+
+    def test_exact_inverse_is_complete_original_workflow(self):
+        original = original_parallel_prerequisite_projection(self.workflow()).encode()
+        self.assertEqual(len(original), 34495)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         "b7f456d23843b7dc33ef154d92582a37b26104d0239f017e6a5023301d620637")
+
+    def test_each_original_step_has_only_its_reviewed_command_change(self):
+        workflow = self.workflow()
+        for current, original in PARALLEL_PREREQUISITE_STEP_PROJECTION:
+            with self.subTest(step=current.splitlines()[0]):
+                self.assertEqual(current.split("        run: |\n", 1)[0],
+                                 original.split("        run: |\n", 1)[0])
+                for mutated in (current.replace("python -I -B", "python -I", 1),
+                                current.replace("set -euo pipefail", "set -eu", 1),
+                                current.replace("        id: ", "        id: changed_", 1)):
+                    with self.assertRaises(ValueError):
+                        original_parallel_prerequisite_projection(workflow.replace(current, mutated, 1))
+
+    def test_receipt_route_and_suite_are_not_interchangeable(self):
+        workflow = self.workflow()
+        for current, _ in PARALLEL_PREREQUISITE_STEP_PROJECTION[1:]:
+            for old, new in (("../scripts/hia_audited_prerequisite_group.py", "../scripts/other.py"),
+                             ("--core ", "--foreign-core "), ("--suite ", "--suite other "),
+                             ("$RUNNER_TEMP", "$HOME")):
+                with self.subTest(step=current.splitlines()[0], fragment=old), self.assertRaises(ValueError):
+                    original_parallel_prerequisite_projection(workflow.replace(current, current.replace(old, new, 1), 1))
+        for current, _ in PARALLEL_PREREQUISITE_STEP_PROJECTION[2:]:
+            with self.assertRaises(ValueError):
+                original_parallel_prerequisite_projection(workflow.replace(current, current.replace(
+                    "steps.complete_pipeline_api.outputs.prerequisites_sha256",
+                    "steps.cold.outputs.prerequisites_sha256", 1), 1))
+
+    def test_missing_duplicate_reordered_or_foreign_job_steps_refused(self):
+        workflow = self.workflow()
+        for current, _ in PARALLEL_PREREQUISITE_STEP_PROJECTION:
+            for changed in (workflow.replace(current, "", 1), workflow + "\n" + current,
+                            workflow.replace(current, "", 1) + "\n  foreign:\n    steps:\n" + current):
+                with self.subTest(step=current.splitlines()[0]), self.assertRaises(ValueError):
+                    original_parallel_prerequisite_projection(changed)
+        first = PARALLEL_PREREQUISITE_STEP_PROJECTION[1][0]
+        second = PARALLEL_PREREQUISITE_STEP_PROJECTION[2][0]
+        changed = workflow.replace(first, "UNIQUE_FIRST", 1).replace(second, first, 1).replace("UNIQUE_FIRST", second, 1)
+        with self.assertRaises(ValueError):
+            original_parallel_prerequisite_projection(changed)
+
+    def test_new_controls_cannot_be_omitted_or_duplicated(self):
+        workflow = self.workflow()
+        current, _ = PARALLEL_PREREQUISITE_STEP_PROJECTION[0]
+        line = next(x for x in current.splitlines(keepends=True) if "test_hia_audited_prerequisite_group.py" in x)
+        for changed in (current.replace(line, "", 1), current + line):
+            with self.assertRaises(ValueError):
+                original_parallel_prerequisite_projection(workflow.replace(current, changed, 1))
+
+    def test_both_original_events_keep_the_exact_new_helper_and_test_paths(self):
+        workflow = self.workflow()
+        paths = ("      - 'scripts/hia_audited_prerequisite_group.py'\n",
+                 "      - 'tests/test_hia_audited_prerequisite_group.py'\n")
+        for current, original in PARALLEL_TRIGGER_PATH_PROJECTION:
+            self.assertEqual(current.replace(paths[0], "", 1).replace(paths[1], "", 1), original)
+            for line in paths:
+                self.assertEqual(current.count(line), 1)
+                for changed in (current.replace(line, "", 1), current + line,
+                                current.replace(line, line.replace("prerequisite", "foreign"), 1)):
+                    with self.subTest(event=current.splitlines()[0], path=line), self.assertRaises(ValueError):
+                        original_parallel_prerequisite_projection(workflow.replace(current, changed, 1))
+            with self.assertRaises(ValueError):
+                original_parallel_prerequisite_projection(workflow.replace(current, "", 1))
 
 if __name__ == "__main__":
     unittest.main()

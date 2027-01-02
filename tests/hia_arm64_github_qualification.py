@@ -36,8 +36,38 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
     for target in ("macos", "android")
     for name in ("owned-return.json", "owner-receipt.json", "producer.stdout.json",
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
-                 "installation.stdout", "installation.stderr", "progress.jsonl")
+                 "installation.stdout", "installation.stderr", "progress.jsonl", "timing.jsonl")
 )
+RUNTIME_PHASE_BYTES = 2 << 20
+RUNTIME_PHASE_EVENTS = 8192
+RUNTIME_PHASES = frozenset(('provider_prepare', 'provider_original_lookup', 'provider_original_launch', 'provider_bound_output', 'native_initial_lookup', 'native_complete_output_read', 'native_final_lookup', 'bound_worker_report_validation', 'pool_roundtrip', 'pool_admission_profile', 'pool_master_admission', 'pool_prelease_profile', 'pool_original_peer_check', 'pool_ssh_capture_and_reap', 'pool_response_profile', 'profile_full_file_reads', 'profile_agent_observation'))
+RUNTIME_PHASE_FILES = tuple(
+    "targets/" + target + "/lane-%d/runtime-phase-%s.jsonl" % (lane, stage)
+    for target in ("macos", "android") for lane in range(3) for stage in ("initial", "terminal")
+)
+DIAGNOSTIC_FILES += RUNTIME_PHASE_FILES
+PRODUCER_ORIGINAL_NAMES = ("capture.json", "original-owner-inventory/terminals.json") + tuple(
+    "lane-%d/capture.json" % index for index in range(3))
+PRODUCER_ORIGINAL_FILES = tuple(
+    "targets/" + label + "/" + name
+    for label in ("macos", "android") for name in PRODUCER_ORIGINAL_NAMES
+)
+DIAGNOSTIC_FILES += PRODUCER_ORIGINAL_FILES
+ORIGINAL_OWNER_FIELDS = frozenset({
+    "execution_mode", "system_jobctl", "id", "host", "ssh_target", "unit",
+    "remote_job_dir", "executable", "args", "cwd", "env_keys", "created_unix_ms",
+    "idempotency_key", "request_fingerprint", "request_digest", "launch_state", "launch_error",
+    "manager_scope", "hia_worker_execution_protocol", "hia_worker_verity_execution_protocol",
+    "hia_native_read_execution_protocol",
+})
+TIMING_EVENTS = 4096
+TIMING_BYTES = 768 << 10
+TIMING_SCOPES = frozenset({"transport_open", "transport_close", "discovery", "tool", "rpc"})
+TIMING_TOOLS = frozenset({"none", "other", "initialize", "tools/list", "hia_describe",
+    "hia_read", "hia_artifact", "hia_context", "hia_candidate", "hia_verify", "hia_emit",
+    "process_status", "process_read", "process_observe_hia"})
+TIMING_STATUSES = frozenset({"completed", "accepted", "rejected", "unknown", "succeeded",
+                           "failed", "running", "queued", "cancelled", "not_applicable"})
 PROGRESS_EVENTS = 128
 PROGRESS_BYTES = 64 << 10
 PROGRESS_PHASES = {
@@ -55,8 +85,8 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: 'd4c8f78fcdea34c1a2a4c5fa686be9aab30d3af53cb9c96718bcdc6ab32b218a',
-        "tests/hia_native_helper_mcp_integration.py": "34567ace29e423551195b94a2de4f2bb9fc0b99b9a7df0f8df2fc47cdd53fd43",
+        EXPORTER: '73614509bfebd531e8926511f335398820f442e3f33c1e3d0ef60650c83a714a',
+        "tests/hia_native_helper_mcp_integration.py": "0f5911e8ed4bc9da9c00246835978e19d3adfc1619e40af35abe0626e84e7c52",
         "tests/hia_complete_pipeline_mcp_integration.py": "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f",
     },
     "hepta": {
@@ -322,6 +352,218 @@ def summarize_producer_progress(raw, target):
                 last_observed=last, lanes=lanes)
 
 
+def summarize_producer_timing(raw, target):
+    """Count only closed caller observations, not internal Worker durations.
+
+    RPC intervals are nested inside inherited call intervals and must not be
+    added as disjoint costs. Absent ends, stopped writers and incomplete final
+    lines retain an unknown outcome. This projection grants no qualification.
+    """
+    unknown = {scope: {"state": "unknown"} for scope in sorted(TIMING_SCOPES)}
+    result = {"schema": "hepta.runtime.arm64-producer-timing-observation.v1",
+        "source_bytes": len(raw), "source_sha256": digest(raw), "stages": unknown,
+        "worker_internal_timing": "unknown", "original_worker_count": "unknown",
+        "interval_scope": "caller wall including nested observation writes",
+        "nested_durations_are_disjoint": False, "producer_qualification_accepted": False}
+    if not raw:
+        return dict(result, state="unknown", reason="empty")
+    if len(raw) > TIMING_BYTES:
+        return dict(result, state="unavailable", reason="timing_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    if len(lines) > TIMING_EVENTS:
+        return dict(result, state="unavailable", reason="timing_event_bound")
+    stages, segments, opened, children = {}, {}, {}, {}
+    previous_elapsed = -1
+    calls = 0
+    stopped = None
+
+    def count():
+        return {"state": "observed", "starts": 0, "returns": 0, "raises": 0,
+                "unfinished": 0, "observed_duration_ns": "0",
+                "deadline_counts": {key: 0 for key in ("unknown", "before", "at_or_after")},
+                "exception_counts": {key: 0 for key in ("none", "timeout", "exception")},
+                "status_counts": {status: 0 for status in sorted(TIMING_STATUSES)}}
+
+    def integer(value):
+        require(type(value) is str and re.fullmatch("0|[1-9][0-9]{0,19}", value)
+                and int(value) < 1 << 64, "bounded timing clock")
+        return int(value)
+
+    try:
+        require(target in TARGETS, "closed timing target")
+        for sequence, line in enumerate(lines, 1):
+            row = document(line)
+            require(type(row) is dict and row.get("schema") == "hepta.runtime.arm64-producer-timing.v1"
+                    and row.get("target") == target and type(row.get("sequence")) is int
+                    and row["sequence"] == sequence and stopped is None, "ordered timing identity")
+            elapsed = integer(row.get("elapsed_ns"))
+            require(previous_elapsed <= elapsed, "monotonic timing clock")
+            previous_elapsed = elapsed
+            common = {"schema", "target", "sequence", "event", "elapsed_ns"}
+            event = row.get("event")
+            if event == "stopped":
+                require(set(row) == common | {"reason"} and row["reason"] in ("event_bound", "byte_bound"),
+                        "closed timing stop")
+                stopped = row["reason"]
+                continue
+            fields = common | {"call", "parent", "scope", "tool", "lane"}
+            require(type(event) is str and event in ("start", "return", "raise")
+                    and type(row.get("scope")) is str and row["scope"] in TIMING_SCOPES
+                    and type(row.get("tool")) is str and row["tool"] in TIMING_TOOLS
+                    and type(row.get("lane")) is int and 0 <= row["lane"] < 3
+                    and type(row.get("call")) is int and 1 <= row["call"] <= TIMING_EVENTS
+                    and type(row.get("parent")) is int and 0 <= row["parent"] < row["call"],
+                    "closed timing segment")
+            identity = {key: row[key] for key in ("call", "parent", "scope", "tool", "lane")}
+            segment = (row["lane"], row["scope"], row["tool"])
+            if event == "start":
+                require(set(row) == fields and row["call"] == calls + 1, "complete timing start")
+                if row["parent"]:
+                    require(row["parent"] in opened and
+                            opened[row["parent"]][0]["lane"] == row["lane"], "original timing parent")
+                    children[row["parent"]] += 1
+                calls += 1
+                opened[row["call"]] = identity, elapsed
+                children[row["call"]] = 0
+                for item in (stages.setdefault(row["scope"], count()), segments.setdefault(segment, count())):
+                    item["starts"] += 1
+                    item["unfinished"] += 1
+            else:
+                require(set(row) == fields | {"duration_ns", "deadline_state", "status", "error"}
+                        and row["call"] in opened and opened[row["call"]][0] == identity
+                        and children[row["call"]] == 0, "original timing end")
+                duration = integer(row["duration_ns"])
+                require(duration == elapsed - opened[row["call"]][1]
+                        and row["deadline_state"] in ("unknown", "before", "at_or_after")
+                        and type(row["status"]) is str and row["status"] in TIMING_STATUSES
+                        and ((event == "return" and row["error"] == "none") or
+                             (event == "raise" and row["error"] in ("timeout", "exception")
+                              and row["status"] == "unknown")), "bounded timing result")
+                for item in (stages[row["scope"]], segments[segment]):
+                    item["returns" if event == "return" else "raises"] += 1
+                    item["unfinished"] -= 1
+                    item["status_counts"][row["status"]] += 1
+                    item["deadline_counts"][row["deadline_state"]] += 1
+                    item["exception_counts"][row["error"]] += 1
+                    item["observed_duration_ns"] = str(int(item["observed_duration_ns"]) + duration)
+                del opened[row["call"]]
+                del children[row["call"]]
+                if row["parent"]:
+                    children[row["parent"]] -= 1
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record")
+    for item in (*stages.values(), *segments.values()):
+        item["unfinished_result"] = "unknown" if item["unfinished"] else "not_applicable"
+    return dict(result, state="observed" if lines else "unknown", stages={**unknown, **stages},
+        complete_records=len(lines), complete_record_bytes=boundary,
+        incomplete_trailing_bytes=len(raw) - boundary, stopped_reason=stopped,
+        open_calls=[identity for identity, _ in opened.values()],
+        segments=[dict(lane=lane, scope=scope, tool=tool, **counts)
+                  for (lane, scope, tool), counts in sorted(segments.items())])
+
+
+def summarize_runtime_phase_timing(raw):
+    """Retain closed code intervals only; returned never means business success.
+
+    This is a lossy, independent process clock. It cannot identify Worker
+    execution time, replace an owner receipt or be added to overlapping caller
+    intervals. Missing records and the killed writer's final suffix stay unknown.
+    """
+    unknown = {phase: {"state": "unknown"} for phase in sorted(RUNTIME_PHASES)}
+    result = {"schema": "hepta.runtime.observation-phase-summary.v1",
+        "source_bytes": len(raw), "source_sha256": digest(raw), "phases": unknown,
+        "worker_internal_timing": "unknown", "process_clock_alignment": "unknown",
+        "returned_implies_business_success": False, "nested_durations_are_disjoint": False,
+        "producer_qualification_accepted": False, "processes_started_or_signalled": False}
+    if not raw:
+        return dict(result, state="unknown", reason="empty")
+    if len(raw) > RUNTIME_PHASE_BYTES:
+        return dict(result, state="unavailable", reason="runtime_phase_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    if len(lines) > RUNTIME_PHASE_EVENTS:
+        return dict(result, state="unavailable", reason="runtime_phase_event_bound")
+    previous_sequence, previous_elapsed, previous_dropped, previous_call = 0, -1, 0, 0
+    stages, opened, seen, ended = {}, {}, set(), set()
+    stopped, lost, missing_parent = None, False, False
+
+    def integer(value):
+        require(type(value) is str and re.fullmatch("0|[1-9][0-9]{0,19}", value)
+                and int(value) < 1 << 64, "bounded runtime phase clock")
+        return int(value)
+
+    def counts():
+        return {"state": "observed", "starts": 0, "returned": 0, "abandoned": 0,
+                "unfinished": 0, "unmatched_ends": 0, "observed_interval_ns": "0"}
+
+    try:
+        for line in lines:
+            row = document(line)
+            require(type(row) is dict and row.get("schema") == "hepta.runtime.observation-phase-timing.v1"
+                    and stopped is None and type(row.get("sequence")) is int
+                    and previous_sequence < row["sequence"] <= RUNTIME_PHASE_EVENTS
+                    and type(row.get("dropped")) is int and previous_dropped <= row["dropped"] < 1 << 64,
+                    "ordered runtime phase identity")
+            elapsed = integer(row.get("elapsed_ns"))
+            require(elapsed >= previous_elapsed, "monotonic runtime phase clock")
+            lost |= row["sequence"] != previous_sequence + 1 or row["dropped"] != 0
+            previous_sequence, previous_elapsed, previous_dropped = row["sequence"], elapsed, row["dropped"]
+            common = {"schema", "sequence", "event", "elapsed_ns", "dropped"}
+            event = row.get("event")
+            if event == "stopped":
+                require(set(row) == common | {"reason"}
+                        and row["reason"] in ("observer_closed", "event_limit", "byte_limit"),
+                        "closed runtime phase stop")
+                stopped = row["reason"]
+                continue
+            require(set(row) == common | {"call", "parent", "phase", "duration_ns"}
+                    and type(event) is str and event in ("start", "returned", "abandoned")
+                    and type(row.get("phase")) is str and row["phase"] in RUNTIME_PHASES
+                    and type(row.get("call")) is int and 1 <= row["call"] <= RUNTIME_PHASE_EVENTS
+                    and type(row.get("parent")) is int and 0 <= row["parent"] < row["call"],
+                    "closed runtime phase fields")
+            stage = stages.setdefault(row["phase"], counts())
+            identity = (row["phase"], row["parent"])
+            if event == "start":
+                require(row["duration_ns"] is None and row["call"] > previous_call
+                        and row["call"] not in ended and (row["call"] == previous_call + 1 or lost),
+                        "unique runtime phase start")
+                if row["parent"] and row["parent"] not in seen:
+                    require(lost, "runtime phase parent was never observed")
+                    missing_parent = True
+                previous_call = row["call"]
+                seen.add(row["call"])
+                opened[row["call"]] = identity, elapsed
+                stage["starts"] += 1
+                stage["unfinished"] += 1
+            else:
+                duration = integer(row["duration_ns"])
+                require(row["call"] not in ended, "runtime phase end replayed")
+                ended.add(row["call"])
+                if row["call"] not in opened:
+                    require(lost and row["call"] not in seen, "runtime phase end has no original start")
+                    stage["unmatched_ends"] += 1
+                    continue
+                original, started = opened.pop(row["call"])
+                require(original == identity and duration == elapsed - started,
+                        "runtime phase end changed identity or duration")
+                stage[event] += 1
+                stage["unfinished"] -= 1
+                stage["observed_interval_ns"] = str(int(stage["observed_interval_ns"]) + duration)
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record")
+    incomplete = len(raw) - boundary
+    abandoned = sum(item["abandoned"] for item in stages.values())
+    return dict(result, state="observed" if lines else "unknown", phases={**unknown, **stages},
+        complete_records=len(lines), complete_record_bytes=boundary, incomplete_trailing_bytes=incomplete,
+        stopped_reason=stopped, loss_observed=lost, missing_parent_observed=missing_parent,
+        open_calls=sorted(opened), returned_calls=sum(item["returned"] for item in stages.values()),
+        abandoned_calls=abandoned, incomplete_outcomes="unknown",
+        complete_observation=bool(stopped == "observer_closed" and not lost and not incomplete
+                                  and not opened and not abandoned))
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
@@ -349,31 +591,85 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         "schema": "hepta.runtime.arm64-github-producer-diagnostics.v1",
         "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
         "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
-        "maximum_files": len(DIAGNOSTIC_FILES), "files": {}, "producer_progress": {},
+        "maximum_files": len(DIAGNOSTIC_FILES) + 2 * 512, "files": {}, "producer_progress": {}, "producer_timing": {},
+        "runtime_phase_file_limit_bytes": RUNTIME_PHASE_BYTES, "runtime_phases": {},
+        "producer_original_file_limit_bytes": MAX_FILE,
         "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
         "target_execution_qualified": False, "processes_started_or_signalled": False,
         "private_state_or_request_environments_read": False,
         "original_qualification_or_cleanup_limits_changed": False,
     }
+    retained_originals = {}
     for name in DIAGNOSTIC_FILES:
         try:
-            raw = ordinary(export_output / name, limit=DIAGNOSTIC_FILE_BYTES, empty=True)
+            raw = ordinary(export_output / name,
+                limit=(MAX_FILE if name in PRODUCER_ORIGINAL_FILES else
+                       RUNTIME_PHASE_BYTES if name in RUNTIME_PHASE_FILES else DIAGNOSTIC_FILE_BYTES), empty=True)
         except FileNotFoundError:
             report["files"][name] = {"state": "missing"}
         except (OSError, RuntimeError) as error:
             report["files"][name] = {"state": "unavailable", "error_type": type(error).__name__}
         else:
             create(output / name, raw)
+            if name in PRODUCER_ORIGINAL_FILES:
+                retained_originals[name] = raw
             report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
-            if name.endswith("/progress.jsonl"):
+            if name in RUNTIME_PHASE_FILES:
+                report["runtime_phases"][name] = dict(summarize_runtime_phase_timing(raw), source=name)
+            elif name.endswith("/progress.jsonl"):
                 label = name.split("/")[1]
                 target = TARGETS[("macos", "android").index(label)]
                 report["producer_progress"][label] = dict(summarize_producer_progress(raw, target), source=name)
+            elif name.endswith("/timing.jsonl"):
+                label = name.split("/")[1]
+                target = TARGETS[("macos", "android").index(label)]
+                report["producer_timing"][label] = dict(summarize_producer_timing(raw, target), source=name)
+    # The original terminal file alone chooses additional owner filenames.
+    # Never enumerate jobs, controller roots, SSH files or request environments.
+    for label in ("macos", "android"):
+        terminal_name = "targets/" + label + "/original-owner-inventory/terminals.json"
+        if terminal_name not in retained_originals:
+            continue
+        try:
+            references = original_owner_references(document(retained_originals[terminal_name]))
+        except (RuntimeError, ValueError, TypeError) as error:
+            report.setdefault("owner_allowlist_errors", {})[label] = type(error).__name__
+            continue
+        for owner_id, expected in references.items():
+            name = "targets/" + label + "/original-owner-inventory/" + owner_id + ".json"
+            try:
+                raw = ordinary(export_output / name, limit=65536)
+                require(digest(raw) == expected, "original owner metadata SHA differs")
+                value = document(raw)
+                require(type(value) is dict and value.get("id") == owner_id
+                        and set(value) <= ORIGINAL_OWNER_FIELDS
+                        and "env_keys" in value and type(value["env_keys"]) is list,
+                        "closed original owner metadata required")
+            except FileNotFoundError:
+                report["files"][name] = {"state": "missing"}
+            except (OSError, RuntimeError, ValueError, TypeError) as error:
+                report["files"][name] = {"state": "unavailable", "error_type": type(error).__name__}
+            else:
+                create(output / name, raw)
+                report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
     for label in ("macos", "android"):
         name = "targets/" + label + "/progress.jsonl"
         if label not in report["producer_progress"]:
             report["producer_progress"][label] = dict(report["files"][name], source=name,
                                                        producer_qualification_accepted=False)
+        timing_name = "targets/" + label + "/timing.jsonl"
+        if label not in report["producer_timing"]:
+            missing_timing = dict(
+                summarize_producer_timing(b"", TARGETS[("macos", "android").index(label)]),
+                source=timing_name, source_state=report["files"][timing_name]["state"])
+            # No file was read: do not invent an empty-file content identity.
+            del missing_timing["source_bytes"]
+            del missing_timing["source_sha256"]
+            report["producer_timing"][label] = missing_timing
+    for name in RUNTIME_PHASE_FILES:
+        if name not in report["runtime_phases"]:
+            report["runtime_phases"][name] = dict(report["files"][name], source=name,
+                worker_internal_timing="unknown", producer_qualification_accepted=False)
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report
@@ -406,6 +702,421 @@ def validate_export(report, pair, manifest_sha):
             and scope.get("production_deployed") is False, "producer scope changed")
 
 
+def producer_primary_originals(root, report):
+    """Read four original files; summaries cannot replace either full terminal.
+
+    The source directory also contains private controller and supervisor state.
+    Select fixed names only, and retain the exact bytes outside the unchanged
+    portable-subject manifest. Reading or transferring these observations does
+    not execute a Worker or extend either producer's original deadline.
+    """
+    result = {}
+    targets = report.get("targets")
+    require(type(targets) is list and len(targets) == len(TARGETS),
+            "both original producer records required")
+    require(report.get("qualification_sources") == PINS["runtime"]
+            and type(report.get("source_manifest_sha256")) is str
+            and re.fullmatch("[0-9a-f]{64}", report["source_manifest_sha256"]) is not None,
+            "original producer source and qualification pins required")
+    for label, target, selected in zip(("macos", "android"), TARGETS, targets):
+        require(type(selected) is dict and selected.get("target") == target
+                and selected.get("status") == "PASS", "original producer target differs")
+        capture_name, terminal_name = (label + "/" + name for name in PRODUCER_ORIGINAL_NAMES[:2])
+        capture_raw = ordinary(root / capture_name)
+        terminal_raw = ordinary(root / terminal_name)
+        original = selected.get("original_worker_inventory")
+        require(type(original) is dict and set(original) == {
+                    "workers", "original_terminals_sha256", "all_original_worker_terminals_confirmed"}
+                and type(original.get("workers")) is int and original["workers"] > 0
+                and original.get("all_original_worker_terminals_confirmed") is True
+                and digest(capture_raw) == selected.get("capture_sha256")
+                and digest(terminal_raw) == original.get("original_terminals_sha256"),
+                "complete producer capture or terminal bytes differ from original report")
+        capture, terminals = document(capture_raw), document(terminal_raw)
+        require(type(capture) is dict
+                and capture.get("schema") == "hepta.runtime.arm64-six-owner-producer-capture.v1"
+                and capture.get("status") == "CAPTURED" and capture.get("target") == target
+                and capture.get("sources") == report["sources"]
+                and capture.get("qualification_sources") == report.get("qualification_sources")
+                and capture.get("source_manifest_sha256") == report.get("source_manifest_sha256")
+                and capture.get("original_owner_inventory") == original
+                and all(type(capture.get(key)) is int and capture[key] == value
+                        for key, value in (("objects", 11), ("cases", 868), ("lanes", 3),
+                                           ("target_native_calls", 0)))
+                and capture.get("machine_proof_selected") is False
+                and capture.get("subjects_published") is False,
+                "complete producer capture is not bound to the original source and workload")
+        require(type(terminals) is list and len(terminals) == original["workers"],
+                "complete original Worker terminal count differs")
+        owners, lanes = set(), set()
+        for row in terminals:
+            require(type(row) is dict and set(row) == {
+                        "controller_lane", "owner_id", "owner_sha256", "status"}
+                    and type(row.get("controller_lane")) is int and 0 <= row["controller_lane"] < 3
+                    and type(row.get("owner_id")) is str and row["owner_id"]
+                    and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["owner_id"]) is not None
+                    and row["owner_id"] not in owners
+                    and type(row.get("owner_sha256")) is str
+                    and re.fullmatch("[0-9a-f]{64}", row["owner_sha256"]) is not None,
+                    "original Worker terminal identity is missing, duplicated or rebound")
+            status = row["status"]
+            require(type(status) is dict and status.get("job_id") == row["owner_id"]
+                    and status.get("state") == "succeeded" and type(status.get("exit_code")) is int
+                    and status["exit_code"] == 0 and status.get("terminal_publication_confirmed") is True
+                    and status.get("timed_out") is False and status.get("cancelled") is False
+                    and status.get("output_complete") is True and status.get("output_durable") is True
+                    and status.get("effect_outcome") != "unknown",
+                    "original Worker has no confirmed successful terminal")
+            owners.add(row["owner_id"])
+            lanes.add(row["controller_lane"])
+        require(lanes == {0, 1, 2}, "complete original controller lanes required")
+        result[capture_name], result[terminal_name] = capture_raw, terminal_raw
+    return result
+
+
+def original_reference(root, reference, expected_name):
+    """Read only a named already-published portable descriptor."""
+    require(type(reference) is dict and set(reference) == {"path", "bytes", "sha256"}
+            and reference.get("path") == expected_name
+            and type(reference.get("bytes")) is int and 0 < reference["bytes"] <= MAX_FILE
+            and type(reference.get("sha256")) is str
+            and re.fullmatch("[0-9a-f]{64}", reference["sha256"]) is not None,
+            "closed original portable descriptor required")
+    raw = ordinary(root / expected_name)
+    require(len(raw) == reference["bytes"] and digest(raw) == reference["sha256"],
+            "original portable descriptor bytes differ")
+    return raw
+
+
+def original_owner_references(terminals):
+    """Finite hash allowlist; never enumerate a controller or private directory."""
+    require(type(terminals) is list and 0 < len(terminals) <= 512,
+            "bounded original owner allowlist required")
+    result = {}
+    for row in terminals:
+        require(type(row) is dict and type(row.get("owner_id")) is str
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["owner_id"]) is not None
+                and row["owner_id"] not in result and type(row.get("owner_sha256")) is str
+                and re.fullmatch("[0-9a-f]{64}", row["owner_sha256"]) is not None,
+                "safe unique original owner filename and SHA256 required")
+        result[row["owner_id"]] = row["owner_sha256"]
+    return result
+
+
+def original_call_owner_keys(calls, profile_sha256, catalog_sha256):
+    """The exporter's expected_owner_keys algorithm; never retained request bytes."""
+    require(type(calls) is list and calls, "complete original lane calls required")
+    keys = set()
+    for call in calls:
+        require(type(call) is dict and type(call.get("tool")) is str
+                and call["tool"].startswith("hia_") and type(call.get("arguments")) is dict
+                and type(call.get("response")) is dict
+                and call["response"].get("status") == "completed",
+                "a dispatched original MCP call has no completed response")
+        arguments = call["arguments"]
+        if "request_key" in arguments:
+            identity = {"tool": call["tool"], "key": arguments["request_key"]}
+        else:
+            body = {"schema": "hia-agent-worker-request-v1", "tool": call["tool"],
+                "arguments": arguments, "profile_sha256": profile_sha256,
+                "catalog_sha256": catalog_sha256}
+            identity = {"tool": call["tool"], "readonly_request_sha256": digest(wire(body)[:-1])}
+        keys.add("hia-agent-" + digest(wire(identity)[:-1]))
+    return keys
+
+
+def original_business_call(calls, binding, role, profile, catalog):
+    """Select the actual completed lane call for one original business owner."""
+    fields = {"owner_id", "idempotency_key", "request_sha256", "profile_sha256",
+              "stdin_bytes", "stdin_sha256", "process_request_sha256", "worker_report_sha256"}
+    require(type(binding) is dict and set(binding) == fields
+            and type(binding.get("stdin_bytes")) is int and 0 < binding["stdin_bytes"] <= 512 << 10
+            and all(type(binding.get(key)) is str and re.fullmatch("[0-9a-f]{64}", binding[key])
+                    for key in ("request_sha256", "profile_sha256", "stdin_sha256",
+                                "process_request_sha256", "worker_report_sha256"))
+            and binding["profile_sha256"] == profile,
+            "complete original business binding fields required")
+    tool = {"import": "hia_candidate", "core_admission": "hia_verify", "emit": "hia_emit"}[role]
+    selected = [call for call in calls
+                if original_call_owner_keys([call], profile, catalog) == {binding["idempotency_key"]}]
+    require(len(selected) == 1 and selected[0]["tool"] == tool
+            and type(selected[0]["arguments"].get("request_key")) is str
+            and selected[0]["arguments"]["request_key"],
+            "business role differs from its exact original MCP call and tool")
+    return selected[0]
+
+
+def original_portable_worker(subjects, label, row, binding, call, role, profile, installation):
+    """Check retained import/emit bytes; do not synthesize missing process inputs."""
+    prefix = "targets/" + label + "/" + row["name"] + "/"
+    keys = ("import_request", "import_report", "import-request.json", "import-report.json") \
+        if role == "import" else ("worker_request", "worker_report", "emit-request.json", "emit-report.json")
+    request_raw = original_reference(subjects, row.get(keys[0]), prefix + keys[2])
+    report_raw = original_reference(subjects, row.get(keys[1]), prefix + keys[3])
+    request, report = document(request_raw), document(report_raw)
+    require(type(request) is dict and set(request) == {
+                "schema", "tool", "arguments", "profile_sha256", "catalog_sha256", "request_sha256"}
+            and request_raw == wire(request) and request["schema"] == "hia-agent-worker-request-v1"
+            and request["tool"] == call["tool"] and request["arguments"] == call["arguments"]
+            and request["profile_sha256"] == profile
+            and request["catalog_sha256"] == installation["catalog_sha256"]
+            and request["request_sha256"] == binding["request_sha256"]
+            == digest(wire({key: value for key, value in request.items() if key != "request_sha256"})[:-1])
+            and len(request_raw) == binding["stdin_bytes"]
+            and digest(request_raw) == binding["stdin_sha256"],
+            "business role differs from retained original worker request bytes")
+    require(type(report) is dict and report_raw == wire(report)
+            and report.get("schema") == "hia-agent-worker-report-v1" and report.get("complete") is True
+            and all(report.get(key) == request[key] for key in
+                    ("tool", "request_sha256", "profile_sha256", "catalog_sha256"))
+            and all(report.get(key) == value for key, value in installation.items())
+            and "native_helpers_sha256" not in report
+            and report.get("response") == call["response"]
+            and digest(report_raw) == binding["worker_report_sha256"],
+            "business role differs from retained original worker report bytes")
+    return request, report
+
+
+def producer_originals(root, report, subjects, cold_raw):
+    """Bind captures, original owner records and three actual lane ledgers.
+
+    This retains and independently validates metadata. It cannot replace
+    missing raw process requests/stdin or repeat a producer or target subject.
+    """
+    result = producer_primary_originals(root, report)
+    manifest_raw = ordinary(subjects / "subjects.json")
+    manifest = document(manifest_raw)
+    require(digest(manifest_raw) == report["subjects"]["sha256"]
+            and type(manifest) is dict and type(manifest.get("subjects")) is list
+            and len(manifest["subjects"]) == 22
+            and all(type(row) is dict for row in manifest["subjects"])
+            and type(manifest.get("producer_anchors")) is list
+            and len(manifest["producer_anchors"]) == len(TARGETS)
+            and all(type(row) is dict for row in manifest["producer_anchors"])
+            and [row.get("target") for row in manifest["producer_anchors"]] == list(TARGETS),
+            "complete original subjects and producer anchors required")
+    source = manifest.get("producer_source")
+    require(type(source) is dict and source.get("commit") == report["sources"]["hepta"]["commit"]
+            and source.get("tree") == report["sources"]["hepta"]["tree"],
+            "producer subject source differs from original capture source")
+    source_raw = original_reference(subjects, source.get("manifest"), "source-manifest.json")
+    source_map = document(source_raw)
+    require(type(source_map) is dict and source_map
+            and digest(source_raw) == report["source_manifest_sha256"],
+            "complete original portable source bytes required")
+    cold = document(cold_raw)
+    source_manifest = cold.get("source_manifest") if type(cold) is dict else None
+    generations = cold.get("generation_sha256") if type(cold) is dict else None
+    require(type(cold) is dict and cold.get("status") == "COLD_SELFHOST_REPLAY_PASS"
+            and cold.get("qualification_wall_limit_seconds") == 180
+            and cold.get("cleanup_wall_limit_seconds") == 3
+            and type(source_manifest) is dict and source_manifest
+            and type(cold.get("profile")) is str and cold["profile"]
+            and type(generations) is list and len(generations) == 3
+            and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value)
+                    for value in generations + [cold.get("nested_report_sha256")])
+            and len(set(generations)) == 1
+            and "docs/HIA_SELFHOST_CORE_SUPPORT.json" in source_manifest
+            and all(type(name) is str and type(pin) is str
+                    and re.fullmatch("[0-9a-f]{64}", pin) is not None
+                    and type(source_map.get(name)) is dict
+                    and source_map[name].get("sha256") == pin
+                    for name, pin in source_manifest.items()),
+            "original cold source closure differs from the portable source")
+    cold_binding = {"profile": cold["profile"],
+        "source_manifest_sha256": digest(wire(source_manifest)[:-1]),
+        "support_contract_sha256": source_manifest["docs/HIA_SELFHOST_CORE_SUPPORT.json"],
+        "compiler_sha256": generations[0], "nested_report_sha256": cold["nested_report_sha256"]}
+    require(report.get("cold_source_binding") == cold_binding
+            and manifest.get("owner_binding", {}).get("compiler_sha256") == generations[0],
+            "original report, six owners and cold source binding differ")
+    for label, target, selected, anchor in zip(("macos", "android"), TARGETS,
+                                               report["targets"], manifest["producer_anchors"]):
+        require(type(anchor) is dict and set(anchor) == {
+                    "target", "summary", "owner", "installation", "profile_sha256"},
+                "closed original producer anchor required")
+        capture_name = label + "/capture.json"
+        capture = document(result[capture_name])
+        terminals = document(result[label + "/original-owner-inventory/terminals.json"])
+        expected_rows = [row for row in manifest["subjects"] if row.get("target") == target]
+        require(len(expected_rows) == 11
+                and all(type(row.get("name")) is str for row in expected_rows)
+                and len({row["name"] for row in expected_rows}) == 11
+                and capture.get("subjects") == expected_rows,
+                "capture subjects differ from the exact portable target rows")
+        installation, profile = anchor["installation"], anchor["profile_sha256"]
+        require(type(installation) is dict and set(installation) == {
+                    "worker_sha256", "backend_sha256", "catalog_sha256"}
+                and all(type(pin) is str and re.fullmatch("[0-9a-f]{64}", pin)
+                        for pin in [*installation.values(), profile])
+                and capture.get("installation") == installation
+                and capture.get("profile_sha256") == profile
+                and capture.get("cold_source_binding") == cold_binding,
+                "capture installation, profile or cold binding differs from original anchor")
+        summary_raw = original_reference(subjects, anchor["summary"], "producers/" + label + "/summary.json")
+        owned_raw = original_reference(subjects, anchor["owner"], "producers/" + label + "/owned-return.json")
+        summary, owned = document(summary_raw), document(owned_raw)
+        require(type(summary) is dict and type(owned) is dict
+                and summary.get("schema") == "hepta.audit.six-owner-platform-producer.v1"
+                and summary.get("status") == "PASS" and summary.get("target") == target
+                and summary.get("source_tree") == report["sources"]["hepta"]["tree"]
+                and summary.get("source_manifest_sha256") == report["source_manifest_sha256"]
+                and summary.get("subject_records_sha256") == digest(wire(expected_rows))
+                and summary.get("installation") == installation
+                and summary.get("profile_sha256") == profile
+                and summary.get("original_capture_sha256") == digest(result[capture_name])
+                and summary.get("original_request_sha256") == capture.get("request_sha256")
+                and type(capture.get("request_sha256")) is str
+                and re.fullmatch("[0-9a-f]{64}", capture["request_sha256"]) is not None
+                and summary.get("original_worker_inventory") == selected["original_worker_inventory"]
+                and summary.get("owned_result_sha256") == selected.get("owned_return_sha256") == digest(owned_raw)
+                and summary.get("original_owner_receipt_sha256") == selected.get("owner_receipt_sha256")
+                == owned.get("receipt_sha256")
+                and summary.get("original_supervisor_request_sha256") == owned.get("request_sha256")
+                and summary.get("runtime_binary_sha256") == report.get("runtime_binary_sha256")
+                and summary.get("runtime_source") == report["sources"]["runtime"]
+                and summary.get("qualification_sources") == report["qualification_sources"]
+                and type(summary.get("objects")) is int and summary["objects"] == 11
+                and type(summary.get("target_native_calls")) is int and summary["target_native_calls"] == 0,
+                "capture, summary and original owner byte bindings differ")
+        require(owned.get("status") == "OWNED_PROCESS_COMPLETED"
+                and type(owned.get("returncode")) is int and owned["returncode"] == 0
+                and type(owned.get("supervisor_returncode")) is int and owned["supervisor_returncode"] == 0
+                and owned.get("timed_out") is False and owned.get("exit_observed_before_deadline") is True
+                and owned.get("qualification_seconds") == 180 and owned.get("cleanup_seconds") == 3
+                and all(owned.get("cleanup", {}).get(key) is True
+                        for key in ("complete", "leader_reaped", "observed_echild")),
+                "original target owner is not a successful bounded terminal")
+        references = original_owner_references(terminals)
+        owners = {}
+        required_owner = {"execution_mode", "system_jobctl", "id", "host", "ssh_target", "unit",
+            "remote_job_dir", "executable", "args", "cwd", "env_keys", "created_unix_ms",
+            "idempotency_key", "request_fingerprint", "request_digest", "launch_state", "launch_error"}
+        optional_owner = {"manager_scope", "hia_worker_execution_protocol",
+            "hia_worker_verity_execution_protocol", "hia_native_read_execution_protocol"}
+        for owner_id, expected in references.items():
+            name = label + "/original-owner-inventory/" + owner_id + ".json"
+            raw = ordinary(root / name, limit=65536)
+            require(digest(raw) == expected, "original owner metadata SHA differs from its terminal")
+            owner = document(raw)
+            require(type(owner) is dict and required_owner <= set(owner) <= required_owner | optional_owner
+                    and owner.get("id") == owner_id and owner.get("host") == "loopback"
+                    and owner.get("execution_mode") == "operator" and owner.get("system_jobctl") is False
+                    and owner.get("launch_state") == "launched" and owner.get("launch_error") is None
+                    and type(owner.get("idempotency_key")) is str
+                    and re.fullmatch("hia-agent-[0-9a-f]{64}", owner["idempotency_key"]) is not None
+                    and type(owner.get("request_digest")) is str
+                    and re.fullmatch("[0-9a-f]{64}", owner["request_digest"]) is not None
+                    and owner.get("env_keys") == ["HIA_TRANSPORT_ARGUMENTS_SHA256", "LC_ALL"]
+                    and type(owner.get("args")) is list and all(type(arg) is str for arg in owner["args"]),
+                    "closed original Worker owner metadata differs")
+            owners[owner_id] = owner
+            result[name] = raw
+        captured_rows, captured_business, state_directories = [], [], set()
+        for index in range(3):
+            name = label + "/lane-%d/capture.json" % index
+            raw = ordinary(root / name)
+            lane = document(raw)
+            require(type(lane) is dict and lane.get("status") == "CAPTURED"
+                    and type(lane.get("lane")) is int and lane["lane"] == index
+                    and lane.get("target") == target and type(lane.get("subjects")) is list
+                    and type(lane.get("original_business_workers")) is list
+                    and type(lane.get("transport")) is dict
+                    and type(lane["transport"].get("returncode")) is int
+                    and lane["transport"]["returncode"] == 0
+                    and type(lane.get("controller_state_dir")) is str
+                    and lane["controller_state_dir"].startswith("/")
+                    and lane["controller_state_dir"] not in state_directories
+                    and type(lane.get("runtime_config_path")) is str
+                    and lane["runtime_config_path"].startswith("/")
+                    and type(lane.get("runtime_config_sha256")) is str
+                    and re.fullmatch("[0-9a-f]{64}", lane["runtime_config_sha256"]) is not None,
+                    "complete original lane capture differs")
+            state_directories.add(lane["controller_state_dir"])
+            keys = original_call_owner_keys(lane.get("calls"), profile, installation["catalog_sha256"])
+            lane_owners = [owners[row["owner_id"]] for row in terminals if row["controller_lane"] == index]
+            require(len(lane_owners) == len(keys)
+                    and {row["idempotency_key"] for row in lane_owners} == keys,
+                    "original lane owner inventory differs from exact completed MCP calls")
+            lane_ids = {row["id"] for row in lane_owners}
+            require(len(lane["original_business_workers"]) == len(lane["subjects"]),
+                    "original lane business subjects differ")
+            for business in lane["original_business_workers"]:
+                require(type(business) is dict and business.get("name") in {
+                            row.get("name") for row in lane["subjects"] if type(row) is dict}
+                        and type(business.get("target_native_calls")) is int
+                        and business["target_native_calls"] == 0,
+                        "original lane business record differs")
+                calls = {}
+                require(all(type(business.get(role)) is dict for role in ("import", "core_admission", "emit"))
+                        and len({business.get(role, {}).get("owner_id")
+                             for role in ("import", "core_admission", "emit")}) == 3,
+                        "three distinct original business workers required")
+                for role in ("import", "core_admission", "emit"):
+                    binding = business.get(role)
+                    require(type(binding) is dict and binding.get("owner_id") in lane_ids
+                            and binding.get("idempotency_key")
+                                == owners[binding["owner_id"]]["idempotency_key"]
+                            and binding.get("profile_sha256") == profile,
+                            "original business owner differs from the exact lane and profile")
+                    calls[role] = original_business_call(lane["calls"], binding, role,
+                                                        profile, installation["catalog_sha256"])
+                source_row = next(row for row in expected_rows if row["name"] == business["name"])
+                require(re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", business["name"])
+                        and all(type(business.get(key)) is dict for key in ("context", "source", "candidate"))
+                        and all(call["arguments"].get("context") == business["context"]
+                                and call["arguments"].get("catalog_sha256") == installation["catalog_sha256"]
+                                for call in calls.values())
+                        and calls["import"]["arguments"].get("change") == {
+                            "kind": "import", "format": "core-json", "source": business["source"]}
+                        and calls["import"]["response"].get("result", {}).get("candidate") == business["candidate"]
+                        and calls["core_admission"]["arguments"].get("candidate") == business["candidate"]
+                        and calls["core_admission"]["arguments"].get("claims") == ["core_admission"]
+                        and calls["core_admission"]["arguments"].get("subject") == {"kind": "core"}
+                        and calls["emit"]["arguments"].get("candidate") == business["candidate"]
+                        and calls["emit"]["arguments"].get("output_kind") == "object"
+                        and calls["emit"]["arguments"].get("codegen", {}).get("kind") == "canonical",
+                        "business role call changed its original source, context or candidate")
+                admitted = calls["core_admission"]["response"].get("result")
+                require(type(admitted) is dict
+                        and admitted.get("hosted_scalar_object_owner_profile")
+                            == "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                        and admitted.get("target_triple") == target
+                        and admitted.get("object_format") == ("MACHO64" if label == "macos" else "ELF64")
+                        and "hosted_scalar_object_proof_profile" not in admitted
+                        and type(admitted.get("checks")) is list and len(admitted["checks"]) == 1
+                        and type(admitted["checks"][0]) is dict
+                        and admitted["checks"][0].get("claim") == "core_admission"
+                        and admitted["checks"][0].get("status") == "proved"
+                        and type(admitted.get("verification_receipt")) is dict
+                        and admitted["verification_receipt"].get("sha256")
+                            == business.get("verification_receipt_sha256")
+                        and type(business.get("verification_receipt_sha256")) is str
+                        and re.fullmatch("[0-9a-f]{64}", business["verification_receipt_sha256"])
+                        and calls["emit"]["arguments"].get("verification_receipts")
+                            == [admitted["verification_receipt"]],
+                        "Core-admission call or its receipt differs from the original emit call")
+                for role in ("import", "emit"):
+                    original_portable_worker(subjects, label, source_row, business[role],
+                                             calls[role], role, profile, installation)
+            captured_rows.extend(lane["subjects"])
+            captured_business.extend(lane["original_business_workers"])
+            result[name] = raw
+        require(len(captured_rows) == 11
+                and all(type(row) is dict and row.get("target") == target
+                        and type(row.get("name")) is str for row in captured_rows)
+                and len({row["name"] for row in captured_rows}) == 11
+                and {row["name"]: row for row in captured_rows}
+                    == {row["name"]: row for row in expected_rows}
+                and len(captured_business) == 11
+                and len({row["name"] for row in captured_business}) == 11
+                and captured_business == capture.get("original_business_workers"),
+                "complete three-lane subjects or business records differ from capture")
+        require(len(result) <= 1024 and sum(map(len, result.values())) <= 64 << 20,
+                "bounded original producer evidence required")
+    return result
+
+
 def publish(args):
     identity = run_identity(os.environ)
     require(sys.platform == "linux" and platform.machine() == "x86_64", "actual Linux x86-64 producer required")
@@ -427,14 +1138,21 @@ def publish(args):
             and cold.get("qualification_wall_limit_seconds") == 180
             and cold.get("cleanup_wall_limit_seconds") == 3, "original current cold replay required")
     require(ordinary(args.export_output / "original-cold-report.json") == cold_raw, "exporter selected another cold report")
+    originals = producer_originals(args.export_output / "targets", report, subjects, cold_raw)
     # Read only the qualified portable root. Private SSH/controller directories
     # and supervisor environment requests never enter the uploaded artifact.
     args.output.mkdir(mode=0o700)
     for name in sorted(inventory(subjects)):
         create(args.output / "subjects" / name, ordinary(subjects / name))
+    for name, raw in originals.items():
+        destination = args.output / "producer-originals" / name
+        create(destination, raw)
+        require(ordinary(destination) == raw, "retained producer original changed during publication")
     for name, raw in (("producer-report.json", export_raw), ("cold-report.json", cold_raw),
                       ("source-before.json", ordinary(args.source_before)), ("source-after.json", wire(pair))):
         create(args.output / name, raw)
+    require(producer_originals(args.export_output / "targets", report, subjects, cold_raw) == originals,
+            "original producer evidence changed during artifact publication")
     record = {"schema": "hepta.runtime.arm64-github-transfer.v1", "run": identity,
         "source_pair": pair, "subject_manifest_sha256": manifest_sha,
         "producer_report_sha256": digest(export_raw), "cold_report_sha256": digest(cold_raw),
@@ -463,7 +1181,12 @@ def admit_transfer(root, expected_sha, identity):
             and digest(ordinary(root / "cold-report.json")) == transfer.get("cold_report_sha256")
             and digest(ordinary(root / "subjects/subjects.json")) == transfer.get("subject_manifest_sha256"),
             "original producer, cold or subject manifest changed")
-    validate_export(document(report_raw), transfer["source_pair"], transfer["subject_manifest_sha256"])
+    report = document(report_raw)
+    validate_export(report, transfer["source_pair"], transfer["subject_manifest_sha256"])
+    originals = producer_originals(root / "producer-originals", report, root / "subjects",
+                                   ordinary(root / "cold-report.json"))
+    require(inventory(root / "producer-originals") == set(originals),
+            "only the original producer observations and owner allowlist may be transferred")
     require(document(ordinary(root / "source-before.json")) == transfer["source_pair"]
             == document(ordinary(root / "source-after.json")), "producer source snapshots differ")
     return transfer

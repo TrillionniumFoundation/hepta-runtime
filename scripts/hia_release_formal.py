@@ -114,7 +114,10 @@ def load_plan(runtime,core):
     raw=regular(core/wf['path'],1<<20)
     require(pin(raw)=={k:wf[k] for k in ('bytes','sha256')},'original Core workflow bytes differ')
     value=parse_workflow(raw)
-    require(set(value)=={'name','on','permissions','jobs'} and value['on']==['push','pull_request','workflow_dispatch']
+    require(set(value)=={'name','on','permissions','jobs'}
+            and (value['on']==['push','pull_request','workflow_dispatch']
+                 or value['on']=={'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+                                  'pull_request':None,'workflow_dispatch':None})
             and value['permissions']=={'contents':'read'} and set(value['jobs'])==set(PROFILES),
             'complete original formal workflow required')
     plans={}
@@ -407,6 +410,14 @@ def run_profile(runtime,core,expected_runtime,profile,output):
         if report['status']=='PASS' and time.monotonic()>deadline:
             report['status']='FAILED';report['error']='original formal profile deadline exhausted while sealing evidence'
         _replace_receipt(output,report)
+        # The complete final receipt serialization and atomic replacement spend
+        # the same profile deadline as the original commands and retained files.
+        sealed_at=time.monotonic()
+        if report['status']=='PASS' and sealed_at>deadline:
+            report['status']='FAILED'
+            report['error']='original formal profile deadline exhausted during final receipt publication'
+            report['elapsed_seconds']=sealed_at-started
+            _replace_receipt(output,report)
     require(report['status']=='PASS','original formal profile refused: '+str(report['error']))
     return report
 

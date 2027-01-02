@@ -45,7 +45,7 @@ impl Gate {
 	pub(in super::super) fn starts(&self) -> usize {
 		self.hook.starts.load(Ordering::Acquire)
 	}
-	fn step_limits(&self) -> Vec<Duration> {
+	pub(in super::super) fn step_limits(&self) -> Vec<Duration> {
 		self.hook.step_limits.lock().unwrap().clone()
 	}
 }

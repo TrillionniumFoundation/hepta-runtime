@@ -85,6 +85,7 @@ async fn request_phase(core: &Arc<Core>, control: &Arc<AgentControl>, prelease: 
 	let sequence = core.sequence.load(Ordering::Acquire);
 	let (reply, receive) = oneshot::channel();
 	let request = Request {
+		diagnostic_call: 0,
 		host: "fixture".into(),
 		command: "NEVER_DISPATCH".into(),
 		input: vec![],

@@ -61,6 +61,30 @@ must explicitly select `native-pending-v2`; a prior v1 result is not a v2 gate.
 Transactions, decoding, locks, bounded cohorts, deadlines and final snapshot
 fences retain their existing owner.
 
+`hia-native-storage.yml` adds four independent Linux x86-64 LP64 lanes for the
+reviewed storage consumers: `native-har1-v1`, `native-record-json-v1`,
+`native-history-v1`, and all three together with `native-pending-v2`. Every lane
+sets all five build selectors explicitly; unselected consumers use `reference`
+and the catalog build contract remains `default`. The existing reference,
+pending-v1, pending-v2 and manual private release workflows are unchanged.
+
+Each lane retains the original 150-minute full matrix: Rust 1.95.0, nextest
+0.9.137, both locked all-target feature configurations, strict Clippy, unfiltered
+isolated tests with one thread and zero retries, release binaries/examples, and
+the original source, historical fixture and package-list controls. Pushes bind
+the exact source; pull requests bind the actual prospective merge and both
+parents. The paired candidate branch runs only its `[hia-cloud-qualify]` child,
+preserving the separate source-generation parent. Each lane retains evidence
+under its profile, source/head SHA and attempt.
+
+Unconditionally discovered Rust tests compare the compile-time `option_env!`
+selectors with the actual compiled `cfg!` values. A CI lane additionally requires
+all five explicit compile-time values, so a missing native cfg or dropped
+selector cannot silently pass as reference. The independent build-script and
+small Rust tests check selection and refusal only; full lane results are still
+required to qualify linked consumers. These jobs do not install or activate a
+Worker and do not qualify other platforms.
+
 Path-filtered REA workflows obtain public reference dependencies and run fixtures
 on GitHub-hosted runners. The cross-host preview transfers an artifact between
 two such runners. `cloud-compute.yml` runs offline unit tests when its paths

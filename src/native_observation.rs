@@ -9,6 +9,7 @@ use std::future::Future;
 use std::time::{Duration, Instant};
 
 use super::{jobs, ProcessCancelParams, ProcessReadParams, ProcessStartParams};
+use crate::mcp::runtime::observation_timing::{Phase, Span};
 use crate::mcp::runtime::{runtime_config, HostConfig};
 
 #[path = "native_observation_error.rs"]
@@ -168,6 +169,7 @@ where
 	R: Fn(ProcessReadParams) -> RF + Sync,
 	RF: Future<Output = Result<String>> + Send,
 {
+	let initial_phase = Span::begin(Phase::NativeInitial);
 	let initial_started = Instant::now();
 	let initial_fault = |stage, cause, source| {
 		let mut failure = Failure::new(stage, cause, source);
@@ -240,6 +242,8 @@ where
 		));
 	}
 	let initial_observation = initial_started.elapsed();
+	initial_phase.returned();
+	let read_phase = Span::begin(Phase::NativePages);
 	let read_started = Instant::now();
 	let streams = pages::collect(
 		&original.host,
@@ -259,6 +263,8 @@ where
 		error
 	})?;
 	let output_read = read_started.elapsed();
+	read_phase.returned();
+	let final_phase = Span::begin(Phase::NativeFinal);
 	let final_started = Instant::now();
 	let final_fault = |stage, cause, source| {
 		let mut failure = Failure::new(stage, cause, source);
@@ -336,6 +342,7 @@ where
 	})?;
 	let request_digest = jobs::request_digest(original)
 		.map_err(|error| final_fault(Stage::FinalBinding, Cause::BindingMismatch, error))?;
+	final_phase.returned();
 	Ok(Some(NativeTerminalOutput {
 		host: original.host.clone(),
 		key,

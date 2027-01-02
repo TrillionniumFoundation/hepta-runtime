@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE_SOURCE = ("tests/hia_native_helper_mcp_integration.py",
-                 529252, "34567ace29e423551195b94a2de4f2bb9fc0b99b9a7df0f8df2fc47cdd53fd43")
+                 529868, "0f5911e8ed4bc9da9c00246835978e19d3adfc1619e40af35abe0626e84e7c52")
 GROUPS = {
     "native-scalar": {
         "flags": [

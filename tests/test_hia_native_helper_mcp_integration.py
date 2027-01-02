@@ -644,6 +644,143 @@ class SourceImportBindingTests(unittest.TestCase):
         self.assertFalse((self.root / "private-cache").exists())
 
 
+    def test_one_fresh_type_capture_preserves_root_and_selected_package_sources(self):
+        values = {
+            "ordinary.py": b"ROOT_SOURCE = 1\n",
+            "tests/nested/source.py": b"TEST_SOURCE = 2\n",
+            "new_package/__init__.py": b"PACKAGE_SOURCE = 3\n",
+            "new_package/submodule.py": b"SUBMODULE_SOURCE = 4\n",
+            "vendor/unselected.py": b"UNSELECTED_SOURCE = 5\n",
+        }
+        for name, raw in values.items():
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+        self.git("add", ".")
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "additional import roots")
+        expected = {
+            "tools/__init__.py": sha256(b"").hexdigest(),
+            "tools/fixture_gate.py": sha256(self.source.read_bytes()).hexdigest(),
+            **{name: sha256(raw).hexdigest() for name, raw in values.items()
+               if not name.startswith("vendor/")},
+        }
+        original_lstat = Path.lstat
+        observations = []
+        def observed_lstat(path):
+            if path == self.source:
+                # The observed public lstat operation explicitly does not follow links.
+                observations.append(False)
+            return original_lstat(path)
+        with mock.patch.object(Path, "lstat", observed_lstat):
+            first = integration.source_import_inventory(self.repo)
+            second = integration.source_import_inventory(self.repo)
+        self.assertEqual(first, {"files": len(expected),
+                                 "source_sha256": sha256(integration.encoded(expected)).hexdigest()})
+        self.assertEqual(second, first)
+        self.assertEqual(observations, [False, False])
+
+    def test_unselected_non_utf8_descendants_preserve_the_original_import_domain(self):
+        vendor = self.repo / "vendor"
+        vendor.mkdir()
+        (vendor / os.fsdecode(b"unselected-\xff.py")).write_bytes(b"UNSELECTED_SOURCE = 1\n")
+        self.git("add", ".")
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "unrelated tracked bytes")
+        expected = {"tools/__init__.py": sha256(b"").hexdigest(),
+                    "tools/fixture_gate.py": sha256(self.source.read_bytes()).hexdigest()}
+        self.assertEqual(integration.source_import_inventory(self.repo),
+                         {"files": 2, "source_sha256": sha256(integration.encoded(expected)).hexdigest()})
+
+    def test_every_boundary_recollects_git_and_rechecks_complete_python_bytes(self):
+        first = integration.source_import_inventory(self.repo)
+        original = self.source.read_bytes()
+        changed = original.replace(b"'source'", b"'change'")
+        self.assertEqual(len(changed), len(original))
+        self.source.write_bytes(changed)
+        self.git("add", ".")
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "new exact selected HEAD")
+        second = integration.source_import_inventory(self.repo)
+        self.assertEqual(second["files"], first["files"])
+        self.assertNotEqual(second["source_sha256"], first["source_sha256"])
+        stamp = self.source.stat()
+        self.source.write_bytes(original)
+        os.utime(self.source, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        with self.assertRaisesRegex(RuntimeError, "source differs from the selected Git commit"):
+            integration.source_import_inventory(self.repo)
+
+    def test_tracked_python_link_mode_is_rejected_before_type_capture(self):
+        link = self.repo / "tools" / "linked.py"
+        link.symlink_to(self.source.name)
+        self.git("add", ".")
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "tracked symbolic link")
+        with self.assertRaisesRegex(RuntimeError, "Python source must be a tracked ordinary file"):
+            integration.source_import_inventory(self.repo)
+
+    def test_complete_bytes_are_reread_after_each_successful_inventory(self):
+        original_read = Path.read_bytes
+        observed = []
+        def read_all(path):
+            raw = original_read(path)
+            observed.append((path.relative_to(self.repo).as_posix(), len(raw), sha256(raw).hexdigest()))
+            return raw
+        with mock.patch.object(Path, "read_bytes", read_all):
+            first = integration.source_import_inventory(self.repo)
+            second = integration.source_import_inventory(self.repo)
+        expected = sorted([("tools/__init__.py", 0, sha256(b"").hexdigest()),
+                           ("tools/fixture_gate.py", len(self.source.read_bytes()),
+                            sha256(self.source.read_bytes()).hexdigest())] * 2)
+        self.assertEqual(sorted(observed), expected)
+        self.assertEqual(first, second)
+
+
+
+    def test_type_observation_errors_preserve_original_pathlib_refusals(self):
+        original_lstat = Path.lstat
+        for error in (FileNotFoundError, PermissionError, OSError):
+            with self.subTest(error=error.__name__):
+                def inaccessible(path):
+                    if path == self.source:
+                        raise error("retained metadata error")
+                    return original_lstat(path)
+                with mock.patch.object(Path, "lstat", inaccessible):
+                    try:
+                        # These are precisely the original ordered type checks.
+                        integration.require(not self.source.is_symlink(),
+                                            "source import paths cannot be symbolic links")
+                        is_directory = self.source.is_dir()
+                    except OSError as expected:
+                        with self.assertRaises(type(expected)):
+                            integration.source_import_inventory(self.repo)
+                    else:
+                        self.assertFalse(is_directory)
+                        self.assertEqual(integration.source_import_inventory(self.repo)["files"], 2)
+
+
+
+    def test_compiled_shadow_path_diagnostic_is_constructed_only_for_refusal(self):
+        original_relative = Path.relative_to
+        observations = []
+        def observed_relative(path, *args, **kwargs):
+            observations.append(path)
+            return original_relative(path, *args, **kwargs)
+        with mock.patch.object(Path, "relative_to", observed_relative):
+            inventory = integration.source_import_inventory(self.repo)
+        self.assertEqual(inventory["files"], 2)
+        self.assertEqual(observations.count(self.source), 1)
+        shadow = self.repo / "tools" / "refused.pyc"
+        shadow.write_bytes(b"never imported")
+        observations.clear()
+        with mock.patch.object(Path, "relative_to", observed_relative):
+            with self.assertRaisesRegex(RuntimeError,
+                    "^compiled Python cache or extension shadow in source tree: tools/refused\\.pyc$"):
+                integration.source_import_inventory(self.repo)
+        self.assertEqual(observations.count(shadow), 1)
+
+
+
 
 class SelfhostObjectEvidenceControls(unittest.TestCase):
     """Synthetic receipt checks only; these fixtures never execute native code."""

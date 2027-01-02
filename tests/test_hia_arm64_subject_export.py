@@ -317,6 +317,205 @@ class ProducerProgressControls(unittest.TestCase):
         self.assertEqual(self.progress.MAX_BYTES, 64 << 10)
 
 
+class ProducerTimingControls(unittest.TestCase):
+    """Inert transport and real bounded files; no Worker is started."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.path = self.root / "timing.jsonl"
+        self.now = 1000000000
+        self.timing = export.ProducerTiming(self.path, "arm64-apple-macos13", self.now,
+            self.now + 180000000000, clock=lambda: self.now)
+
+    def records(self):
+        return [export.document(raw) for raw in self.path.read_bytes().splitlines()]
+
+    def transport(self, lane=0, *, timing=None):
+        control = self
+        class Base:
+            def __init__(self, command, *, env, timeout):
+                self.command, self.env, self.timeout = command, env, timeout
+                self.effects, self.requests = [], []
+                self.response = {"status": "completed", "result": {"opaque": object()}}
+                self.failure = None
+                self.initialized = self.rpc("initialize", {}, deadline=timeout)
+
+            def rpc(self, method, params, *, deadline=None):
+                self.requests.append((method, params, deadline))
+                control.now += 5
+                if self.failure is not None:
+                    raise self.failure
+                if method == "tools/list":
+                    return {"tools": []}
+                return {"structuredContent": self.response}
+
+            def call(self, tool, arguments):
+                self.effects.append((tool, arguments, self.timeout))
+                return self.rpc("tools/call", {"name": tool, "arguments": arguments},
+                                deadline=self.timeout)["structuredContent"]
+
+            def list_tools(self):
+                return self.rpc("tools/list", {}, deadline=self.timeout)["tools"]
+
+            def close(self):
+                self.closed = True
+
+        command = ["inert-never-executed"]
+        environment = {"PRIVATE_SENTINEL": "not-a-real-credential"}
+        cls = export.observed_transport(Base, timing or self.timing, lane)
+        return cls(command, env=environment, timeout=180), command, environment
+
+    def test_exact_parameters_results_deadlines_and_original_exception_are_preserved(self):
+        transport, command, environment = self.transport()
+        self.assertIs(transport.command, command)
+        self.assertIs(transport.env, environment)
+        self.assertEqual(transport.list_tools(), [])
+        arguments = {"request_key": "private-key-not-to-be-recorded", "source": object()}
+        response = transport.call("hia_candidate", arguments)
+        self.assertIs(response, transport.response)
+        self.assertIs(transport.effects[0][1], arguments)
+        self.assertIs(transport.requests[-1][1]["arguments"], arguments)
+        self.assertEqual([row[2] for row in transport.requests], [180, 180, 180])
+        failure = TimeoutError("private-message-not-to-be-recorded")
+        transport.failure = failure
+        with self.assertRaises(TimeoutError) as raised:
+            transport.call("hia_emit", arguments)
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(transport.effects), 2)
+        self.assertEqual(len(transport.requests), 4)
+        transport.close()
+        self.assertTrue(transport.closed)
+        rows = self.records()
+        self.assertEqual([row["sequence"] for row in rows], list(range(1, len(rows) + 1)))
+        end = [row for row in rows if row["event"] == "raise"]
+        self.assertEqual([(row["scope"], row["error"], row["status"]) for row in end],
+                         [("rpc", "timeout", "unknown"), ("tool", "timeout", "unknown")])
+        raw = self.path.read_bytes()
+        for sentinel in (b"PRIVATE_SENTINEL", b"private-key", b"private-message", b"opaque",
+                         b"inert-never-executed", b"not-a-real-credential"):
+            self.assertNotIn(sentinel, raw)
+
+    def test_observed_deadline_is_not_renewed_or_used_as_an_alternate_gate(self):
+        transport, _, _ = self.transport()
+        deadline = self.timing.deadline_ns
+        for now, expected in ((deadline - 20, "before"), (deadline, "at_or_after")):
+            self.now = now
+            result = transport.call("hia_read", {})
+            self.assertIs(result, transport.response)
+            self.assertEqual(self.records()[-1]["deadline_state"], expected)
+            self.assertEqual(self.timing.deadline_ns, deadline)
+            self.assertEqual(transport.requests[-1][2], 180)
+        transport.failure = TimeoutError("original deadline")
+        with self.assertRaises(TimeoutError):
+            transport.call("hia_read", {})
+        self.assertEqual(self.records()[-1]["deadline_state"], "at_or_after")
+
+    def test_three_lanes_and_original_172_call_shape_fit_without_an_observation_limit(self):
+        fixture_tools = (["hia_artifact"] * 3 + ["hia_context", "hia_artifact", "hia_candidate",
+                         "hia_verify", "hia_emit"] + ["hia_read"] * 6)
+        def run(lane):
+            transport = transports[lane]
+            for tool in ["hia_describe"] + ["hia_read"] * 5:
+                transport.call(tool, {})
+            for _ in range(lane, 11, 3):
+                for tool in fixture_tools:
+                    transport.call(tool, {})
+            # Observe, never launch, the corresponding original terminals.
+            for _ in transport.effects:
+                transport.rpc("tools/call", {"name": "process_status", "arguments": {}}, deadline=180)
+            transport.close()
+        # A real monotonic clock is shared under the writer lock in this case.
+        started = export.time.monotonic_ns()
+        other = self.root / "parallel.jsonl"
+        self.timing = export.ProducerTiming(other, "arm64-apple-macos13", started, started + 180000000000)
+        transports = [self.transport(lane)[0] for lane in range(export.LANES)]
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            list(executor.map(run, range(3)))
+        rows = [export.document(raw) for raw in other.read_bytes().splitlines()]
+        self.assertEqual(sum(len(transport.effects) for transport in transports), 172)
+        self.assertEqual(sum(row["scope"] == "tool" and row["event"] == "start" for row in rows), 172)
+        self.assertEqual(sum(row["scope"] == "tool" and row["event"] == "return"
+                             and row["status"] == "completed" for row in rows), 172)
+        self.assertEqual([row["sequence"] for row in rows], list(range(1, len(rows) + 1)))
+        self.assertTrue(self.timing.enabled)
+        self.assertLess(len(other.read_bytes()), self.timing.MAX_BYTES)
+        self.assertEqual((export.QUALIFICATION_SECONDS, export.CLEANUP_SECONDS, export.LANES), (180, 3, 3))
+
+    def test_saturation_records_a_fixed_stop_without_suppressing_original_calls(self):
+        for bound in ("MAX_EVENTS", "MAX_BYTES"):
+            path = self.root / (bound + ".jsonl")
+            timing = export.ProducerTiming(path, "arm64-apple-macos13", self.now, None,
+                                           clock=lambda: self.now)
+            setattr(timing, bound, 7 if bound == "MAX_EVENTS" else 1600)
+            transport, _, _ = self.transport(timing=timing)
+            for _ in range(12):
+                self.assertIs(transport.call("hia_emit", {}), transport.response)
+            self.assertEqual(len(transport.effects), 12)
+            self.assertEqual(len(transport.requests), 13)
+            self.assertFalse(timing.enabled)
+            rows = [export.document(raw) for raw in path.read_bytes().splitlines()]
+            self.assertEqual(rows[-1]["event"], "stopped")
+            self.assertEqual(rows[-1]["reason"], "event_bound" if bound == "MAX_EVENTS" else "byte_bound")
+            self.assertLessEqual(len(rows), timing.MAX_EVENTS)
+            self.assertLessEqual(path.stat().st_size, timing.MAX_BYTES)
+
+    def test_unsafe_output_and_clock_failures_disable_only_the_observer(self):
+        for tamper in ("replace", "truncate", "hardlink", "symlink", "fifo", "mode", "clock"):
+            path = self.root / (tamper + ".jsonl")
+            timing = export.ProducerTiming(path, "arm64-apple-macos13", self.now, None,
+                                           clock=lambda: self.now)
+            transport, _, _ = self.transport(timing=timing)
+            if tamper == "replace":
+                path.rename(path.with_suffix(".original")); path.write_bytes(b"changed")
+            elif tamper == "truncate":
+                path.write_bytes(b"")
+            elif tamper == "hardlink":
+                os.link(path, path.with_suffix(".alias"))
+            elif tamper == "symlink":
+                path.rename(path.with_suffix(".original")); path.symlink_to(path.with_suffix(".original"))
+            elif tamper == "fifo":
+                path.unlink(); os.mkfifo(path, 0o600)
+            elif tamper == "mode":
+                path.chmod(0o666)
+            else:
+                timing.clock = lambda: (_ for _ in ()).throw(ValueError("inert clock refusal"))
+            before = path.lstat()
+            self.assertIs(transport.call("hia_candidate", {}), transport.response)
+            self.assertFalse(timing.enabled)
+            self.assertEqual(len(transport.effects), 1)
+            after = path.lstat()
+            self.assertEqual(export.stamp(before), export.stamp(after))
+            # The FIFO is only created, lstat-observed, and unlinked; never opened.
+
+    def test_incomplete_write_is_not_retried_and_never_changes_original_exception(self):
+        transport, _, _ = self.transport()
+        original_write = export.os.write
+        written = []
+        def short_write(fd, raw):
+            written.append(raw)
+            return original_write(fd, raw[:-1])
+        failure = ValueError("original inert refusal")
+        transport.failure = failure
+        with patch.object(export.os, "write", side_effect=short_write):
+            with self.assertRaises(ValueError) as raised:
+                transport.call("hia_emit", {})
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(written), 1)
+        self.assertFalse(self.timing.enabled)
+        self.assertFalse(self.path.read_bytes().endswith(b"\n"))
+
+    def test_unrecognized_tool_and_response_fields_are_unknown_without_serializing_them(self):
+        transport, _, _ = self.transport()
+        for value in ({"status": "PRIVATE_STATUS"}, {"status": True}, {"content": "PRIVATE_BODY"}):
+            transport.response = value
+            self.assertIs(transport.call("PRIVATE_TOOL", {"PRIVATE_ARG": "PRIVATE_VALUE"}), value)
+            self.assertEqual(self.records()[-1]["tool"], "other")
+            self.assertEqual(self.records()[-1]["status"], "unknown")
+        self.assertNotIn(b"PRIVATE_", self.path.read_bytes())
+
+
 def worker_metadata():
     pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
     selection = {"label": "macos", "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
@@ -1243,6 +1442,38 @@ class OriginalOperationObservationControls(unittest.TestCase):
         self.assertEqual(observer.records[-1]["response"], result)
         result["status"] = "changed-after-return"
         self.assertEqual(observer.records[-1]["response"]["status"], "completed")
+
+    def test_timing_preserves_original_recovery_and_late_refusal_without_extra_dispatch(self):
+        control = self
+        class Base:
+            def __init__(self):
+                self.timeout = 180
+            def call(self, tool, arguments):
+                return control.call(tool, arguments)
+            def rpc(self, method, params, *, deadline=None):
+                return control.rpc(method, params, deadline=deadline)
+        with tempfile.TemporaryDirectory() as directory:
+            for late in (False, True):
+                self.effects.clear(); self.rpcs.clear(); self.journal.clear()
+                self.delays["process_observe_hia"] = 180000000000 if late else 0
+                path = Path(directory) / ("late.jsonl" if late else "complete.jsonl")
+                timing = export.ProducerTiming(path, "arm64-apple-macos13", self.now,
+                    self.now + 180000000000, clock=lambda: self.now)
+                self.transport = export.observed_transport(Base, timing, 0)()
+                observer = self.observer()
+                if late:
+                    with self.assertRaisesRegex(RuntimeError, "original observation deadline expired"):
+                        observer("hia_candidate", self.arguments)
+                else:
+                    self.assertEqual(observer("hia_candidate", self.arguments), self.domain)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual([row[1]["name"] for row in self.rpcs],
+                                 ["process_status", "process_observe_hia"])
+                self.assertEqual(self.transport.timeout, 180)
+                rows = [export.document(line) for line in path.read_bytes().splitlines()]
+                self.assertEqual([row["status"] for row in rows
+                                  if row["scope"] == "tool" and row["event"] == "return"], ["unknown"])
+                self.assertNotIn(b"request_key", path.read_bytes())
 
     def test_original_success_and_domain_rejection_do_not_trigger_observation(self):
         for status in ("completed", "rejected"):

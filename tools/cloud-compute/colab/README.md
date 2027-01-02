@@ -237,6 +237,25 @@ provider 的相同集成改动另通过 18 项隔离单元验证。结果与精�
 UNKNOWN 的来源、执行次数及账本。真实连接验证须经明确授权的正常只连接诊断；
 科学恢复须由适用的正常 reconciliation 对原 attempt 的完整证据单独判定。
 
+### Integrated public-source qualification
+
+The current source combines the wire-session initializer, the SQLite
+connection-lifetime repair and version 2 private storage with complete
+transaction-plan checks. Its ordinary and scoped discovery contains 167
+natural methods. Historical 49/69-method and private-extension SDK results
+remain bound to their original source hashes.
+
+Use `qualify_public_sdk_session.py` for the complete 30-file public directory.
+This explicit profile preserves all 17 actual SDK cases, pins the real
+`WSSession` implementation, verifies the complete public source manifest and
+requires the original connection guard as an external baseline. Its manifest
+and result belong outside the immutable source directory. The enclosing
+product gate verifies the declared commit and tree before and after execution.
+
+The historical 12-case script and 34-file private-extension qualifier remain
+unchanged. The new public profile requires its own actual result; source
+publication does not activate Colab or reconcile any historical job.
+
 ## Profile 与准备条件
 
 Profile 不含密码、访问 token 或代理 token。示例中的身份值必须来自实际会话：

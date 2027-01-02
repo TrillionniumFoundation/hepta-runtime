@@ -53,6 +53,92 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_active_core_selection(source, testcase, reviewed_inputs, profile_source):
+    """Restore the exact C7 inputs before replaying the retained author inverses."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertIs(type(profile_source), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    encode = lambda document: (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
+    original_inputs_pin = {'bytes': 144554, 'sha256': '4a366d915bf111d983be0a61a9322d84be7fbaa1d8def061679bd15fa89f31bf'}
+    original_profile = {'bytes': 3411, 'git_blob': '613428cdbb22db0d22484905e0ec28a7ed733ade', 'mode': 420, 'sha256': '91f60d15e74e7607ecddce58d530ce8de5d7186a6bade0461625406122d3a7f6'}
+    value = json.loads(reviewed_inputs)
+    testcase.assertEqual(encode(value), reviewed_inputs)
+    profile = profile_source.decode("ascii")
+    declarations = [node for node in ast.parse(profile).body if isinstance(node, ast.Assign)
+                    and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == "SOURCE_PROFILES"]
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0].value, ast.Dict)
+    selections = [entry for key, entry in zip(declarations[0].value.keys, declarations[0].value.values)
+                  if isinstance(key, ast.Name) and key.id == "CURRENT"]
+    testcase.assertEqual(len(selections), 1)
+    testcase.assertIsInstance(selections[0], ast.Dict)
+    cores = [entry for key, entry in zip(selections[0].keys, selections[0].values)
+             if isinstance(key, ast.Constant) and key.value == "core"]
+    testcase.assertEqual(len(cores), 1)
+    selected = cores[0]
+    testcase.assertIsInstance(selected, ast.Constant)
+    testcase.assertIs(type(selected.value), str)
+    testcase.assertEqual(len(selected.value), 40)
+    testcase.assertTrue(all(char in "0123456789abcdef" for char in selected.value))
+    testcase.assertEqual(selected.lineno, selected.end_lineno)
+    testcase.assertEqual(ast.get_source_segment(profile, selected), '"' + selected.value + '"')
+    lines = profile.splitlines(keepends=True)
+    offset = sum(len(line) for line in lines[:selected.lineno - 1]) + selected.col_offset
+    end = offset + selected.end_col_offset - selected.col_offset
+    restored_profile = (profile[:offset] + '"0605017aae16820ec4dbb1a948b3d87914a5bd5f"' + profile[end:]).encode()
+    testcase.assertEqual(identity(restored_profile), {key: original_profile[key] for key in ("bytes", "sha256")})
+    git_blob = lambda raw: hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    testcase.assertEqual(git_blob(restored_profile), original_profile["git_blob"])
+    name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+    testcase.assertEqual(value["files"][name], {**identity(profile_source), "git_blob": git_blob(profile_source), "mode": 0o644})
+    value["files"][name] = original_profile
+    restored_inputs = encode(value)
+    testcase.assertEqual(identity(restored_inputs), original_inputs_pin)
+    declarations = []
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+        if any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN" for target in targets):
+            declarations.append(node)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    current = "INPUTS_PIN = " + repr(identity(reviewed_inputs))
+    testcase.assertEqual(ast.get_source_segment(source, declarations[0]), current)
+    testcase.assertEqual(source.count(current), 1)
+    return source.replace(current, "INPUTS_PIN = " + repr(original_inputs_pin), 1), restored_inputs
+
+
+def inverse_worker_diagnostics_merge(source, testcase, reviewed_inputs):
+    """Reverse only the three exact retained R4 worker-diagnostic inputs."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    current_pin = {'bytes': 144554, 'sha256': '4a366d915bf111d983be0a61a9322d84be7fbaa1d8def061679bd15fa89f31bf'}
+    prior_pin = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}
+    testcase.assertEqual(identity(reviewed_inputs), current_pin)
+    value = json.loads(reviewed_inputs)
+    encode = lambda document: (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
+    testcase.assertEqual(encode(value), reviewed_inputs)
+    changes = {'authoring/worker_terminal_failure_v1/kernel_denial_index.py': ({'bytes': 12595, 'git_blob': '438b6ddefd8f6282785d90a74d5ea9fd8888963a', 'mode': 420, 'sha256': '41bf4ce72047b7cecf088c68d00e2daa5b19f8594cf9a55930f4b32faaacd407'}, {'bytes': 13636, 'git_blob': 'fe6480d1ff6f1bb935338a6f2384f20df0bcace7', 'mode': 420, 'sha256': '01c443397f8faf7599e4382e77bab98b5ab9cee6319c6f2403a6553f114a31bb'}), 'authoring/worker_terminal_failure_v1/kernel_denial_index_tests.py': ({'bytes': 16634, 'git_blob': '3ae778ba951170ac3d6b4bd5d8a591ac23433aab', 'mode': 420, 'sha256': '28ac223bb9b76d54f7f4a7cf4239c41a23b49c9bd7a2502e8f73d49498422566'}, {'bytes': 19348, 'git_blob': '06e2e050524e5a3a8b35a8f18bcdd1a7e6c08cbe', 'mode': 420, 'sha256': '65739f73a0a84a390e554b33d5972188b0efdfaf8737e16d97d9becbc4b66c25'}), 'authoring/worker_terminal_failure_v1/source_profiles.py': ({'bytes': 3411, 'git_blob': '5729a28d9ff32508ba0acf83d061c288fa379d67', 'mode': 420, 'sha256': 'd318d7ff469184b49584e86a48e54b0c640d9e033c3f6c20ab8b3e65ece21f68'}, {'bytes': 3411, 'git_blob': '613428cdbb22db0d22484905e0ec28a7ed733ade', 'mode': 420, 'sha256': '91f60d15e74e7607ecddce58d530ce8de5d7186a6bade0461625406122d3a7f6'})}
+    for name, (before, after) in changes.items():
+        testcase.assertEqual(value["files"][name], after)
+        value["files"][name] = before
+    restored_inputs = encode(value)
+    testcase.assertEqual(identity(restored_inputs), prior_pin)
+    declarations = []
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+        if any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN" for target in targets):
+            declarations.append(node)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    current = "INPUTS_PIN = " + repr(current_pin)
+    testcase.assertEqual(ast.get_source_segment(source, declarations[0]), current)
+    testcase.assertEqual(source.count(current), 1)
+    return source.replace(current, "INPUTS_PIN = " + repr(prior_pin), 1), restored_inputs
+
+
 def inverse_frozen_read_author(source, testcase, reviewed_inputs):
     """Reverse ordered reads and both complete original-source inverse bindings."""
     testcase.assertIs(type(reviewed_inputs), bytes)
@@ -201,6 +287,34 @@ def inverse_publication_author(source, testcase):
     return source
 
 
+# The reviewed current README scope is an exact, reversible source extension.
+README_AUTHOR_EDITS = (('README = "native/README.md"\n', 'README = "native/README.md"\n\n# Retain the reviewed main documentation when the registry writer replays its frozen input.\nREADME_CURRENT_SCOPE_CHANGES = (\n    ("This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The production target has **136 MCP\\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\\n`production_activated` and `old_stack_removal_qualified` remain **false**.",\n     "This directory holds the current HIA implementations, ABI contracts and\\nreproducible qualification inputs. The retained migration target has **136 MCP\\nhandlers**; this is not today\'s production declaration count. No production\\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\\nand `old_stack_removal_qualified` remain **false**."),\n    ("| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |",\n     "| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |"),\n    ("<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->",\n     "### Frozen registration and current production declarations\\n\\nThe generated block below describes the retained 136-name declaration input\\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\\nunregistered routes are snapshot counts, not today\'s production denominator.\\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\\nretained declaration input. These are source counts, not an installed tool\\nlisting or a production replacement qualification.\\n\\nFor the current checkout, run from the repository root:\\n\\n```sh\\npython3 -B scripts/check_hia_rewrite_coverage.py\\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\\n```\\n\\nThe second command returns 2 while current source registration is incomplete.\\nThe compact registration gate below still checks its original frozen domain;\\nits recorded declarations, qualification flags and evidence remain unchanged.\\n\\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"),\n)\n'), ('    documentation = documentation_publication(api, capture, old[README]).decode()\n', '    documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)\n    require(documentation == documentation_publication(api, capture, old[README]),\n            "current and main documentation publications differ")\n    documentation = documentation.decode("utf-8")\n'))
+
+
+def inverse_readme_author(source, testcase):
+    tree = ast.parse(source)
+    references = [node for node in ast.walk(tree)
+                  if isinstance(node, ast.Name)
+                  and node.id == "README_CURRENT_SCOPE_CHANGES"]
+    testcase.assertEqual(len(references), 2)
+    testcase.assertEqual(sum(isinstance(node.ctx, ast.Store) for node in references), 1)
+    testcase.assertEqual(sum(isinstance(node.ctx, ast.Load) for node in references), 1)
+    declaration = README_AUTHOR_EDITS[0][1]
+    assignment = declaration[declaration.index("README_CURRENT_SCOPE_CHANGES = "):]
+    expected, = ast.parse(assignment).body
+    definitions = [node for node in tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name)
+                           and target.id == "README_CURRENT_SCOPE_CHANGES"
+                           for target in node.targets)]
+    testcase.assertEqual(len(definitions), 1)
+    testcase.assertEqual(ast.dump(definitions[0], include_attributes=False),
+                         ast.dump(expected, include_attributes=False))
+    for before, after in reversed(README_AUTHOR_EDITS):
+        testcase.assertEqual(source.count(after), 1)
+        source = source.replace(after, before, 1)
+    return source
+
+
 class CurrentServiceSourceControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -272,7 +386,109 @@ class CurrentServiceSourceControls(unittest.TestCase):
     def test_author_function_bodies_preserve_original_checks(self):
         original = (self.source / "authoring/current_registry_source_v1/integrate_source.py").read_text()
         current = (self.source / self.author.SELF).read_text()
-        reviewed_inputs = (self.source / self.author.INPUTS).read_bytes()
+        admitted_documentation = current
+        current = inverse_readme_author(current, self)
+        declaration = README_AUTHOR_EDITS[0][1]
+        original_declaration = README_AUTHOR_EDITS[0][0]
+        original_assignment = README_AUTHOR_EDITS[1][0]
+        assignment = README_AUTHOR_EDITS[1][1]
+        changes = ast.literal_eval(ast.parse(
+            declaration[declaration.index("README_CURRENT_SCOPE_CHANGES = "):]).body[0].value)
+        self.assertEqual(len(changes), 3)
+        for index, (old_text, new_text) in enumerate(changes):
+            for side, original_text in (("predecessor", old_text), ("current", new_text)):
+                literal = json.dumps(original_text)
+                self.assertEqual(declaration.count(literal), 1)
+                altered_declaration = declaration.replace(
+                    literal, json.dumps(original_text + " unreviewed drift"), 1)
+                mutated = admitted_documentation.replace(declaration, altered_declaration, 1)
+                with self.subTest(readme_pair=index, side=side):
+                    with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                        inverse_readme_author(mutated, self)
+        mutations = {
+            "missing declaration": admitted_documentation.replace(
+                declaration, original_declaration, 1),
+            "duplicate declaration": admitted_documentation.replace(
+                declaration, declaration + declaration, 1),
+            "reordered replacements": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(tuple(reversed(changes))) + "\n", 1),
+            "missing replacement": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(changes[:-1]) + "\n", 1),
+            "duplicate replacement": admitted_documentation.replace(
+                declaration, original_declaration
+                + "README_CURRENT_SCOPE_CHANGES = " + repr(changes + changes[-1:]) + "\n", 1),
+            "unreviewed reference": admitted_documentation.replace(
+                declaration, declaration + "_unreviewed = README_CURRENT_SCOPE_CHANGES\n", 1),
+            "skipped complete replacement": admitted_documentation.replace(
+                assignment, original_assignment, 1),
+            "different decode": admitted_documentation.replace(
+                assignment, assignment.replace('decode("utf-8")', 'decode("ascii")'), 1),
+        }
+        for name, mutated in mutations.items():
+            with self.subTest(readme_author_mutation=name):
+                self.assertNotEqual(mutated, admitted_documentation)
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_readme_author(mutated, self)
+        selected_inputs = (self.source / self.author.INPUTS).read_bytes()
+        selected_profile = (self.source / "authoring/worker_terminal_failure_v1/source_profiles.py").read_bytes()
+        selected_author = current
+        current, merged_inputs = inverse_active_core_selection(
+            selected_author, self, selected_inputs, selected_profile)
+        self.assertEqual((current, merged_inputs), inverse_active_core_selection(
+            selected_author, self, selected_inputs, selected_profile))
+        for profile in (selected_profile + b"\n", selected_profile.replace(
+                b'"terminal_profile": "same-boot-native-terminal-development-v2"',
+                b'"terminal_profile": "unreviewed-profile"', 1)):
+            with self.subTest(core_profile=hashlib.sha256(profile).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(selected_author, self, selected_inputs, profile)
+        for altered in (selected_author.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                        selected_author + "\nINPUTS_PIN = {}\n"):
+            with self.subTest(core_author_inverse=altered[-120:]):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(altered, self, selected_inputs, selected_profile)
+        altered_inputs = json.loads(selected_inputs)
+        mutations = [selected_inputs + b"\n"]
+        profile_name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+        for key in ("bytes", "git_blob", "mode", "sha256"):
+            changed = copy.deepcopy(altered_inputs)
+            changed["files"][profile_name][key] = None
+            mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        changed = copy.deepcopy(altered_inputs)
+        changed["files"]["unreviewed/core-projection.py"] = dict(changed["files"][profile_name])
+        mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        for changed in mutations:
+            with self.subTest(core_input_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_active_core_selection(selected_author, self, changed, selected_profile)
+        admitted_merge = current
+        current, reviewed_inputs = inverse_worker_diagnostics_merge(current, self, merged_inputs)
+        self.assertEqual((current, reviewed_inputs),
+                         inverse_worker_diagnostics_merge(admitted_merge, self, merged_inputs))
+        for changed in (admitted_merge.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                        admitted_merge + "\nINPUTS_PIN = {}\n"):
+            with self.subTest(worker_source_inverse=changed[-120:]):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_diagnostics_merge(changed, self, merged_inputs)
+        changed_inputs = json.loads(merged_inputs)
+        mutations = [merged_inputs + b"\n", reviewed_inputs]
+        for name in ('authoring/worker_terminal_failure_v1/kernel_denial_index.py', 'authoring/worker_terminal_failure_v1/kernel_denial_index_tests.py', 'authoring/worker_terminal_failure_v1/source_profiles.py'):
+            for key in ("bytes", "git_blob", "mode", "sha256"):
+                changed = copy.deepcopy(changed_inputs)
+                changed["files"][name][key] = None
+                mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+            changed = copy.deepcopy(changed_inputs)
+            del changed["files"][name]
+            mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        changed = copy.deepcopy(changed_inputs)
+        changed["files"]["unreviewed/worker.py"] = dict(next(iter(changed["files"].values())))
+        mutations.append((json.dumps(changed, sort_keys=True, indent=2) + "\n").encode())
+        for changed in mutations:
+            with self.subTest(worker_input_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_diagnostics_merge(admitted_merge, self, changed)
         admitted_source = current
         current, frozen_prior_inputs = inverse_frozen_read_author(current, self, reviewed_inputs)
         self.assertEqual(frozen_prior_inputs,

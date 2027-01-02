@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'experiment/hia-terminal-worker-custody-*'
+      - 'integration/hia-runtime-unified-core-source-pair-a79e-r1'
     paths:
       - '.github/workflows/hia-worker-terminal-native.yml'
       - 'hia/authoring/worker_terminal_failure_v1/**'
@@ -35,6 +36,7 @@ concurrency:
 
 jobs:
   original-worker-custody:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Original sealed Worker and same-keeper recovery${{ matrix.name_suffix }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -67,7 +69,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 1419c7764ec2dbcb469ed55aa0055104289b3b2a
+          ref: bd9bf30047abc05bb349a21d9fe914924d36a95f
           path: Hepta
           persist-credentials: false
 
@@ -129,6 +131,7 @@ jobs:
           retention-days: 14
 
   owned-parent-system-manager:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Original Worker with explicit system manager and existing sudo authority
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -150,7 +153,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 1419c7764ec2dbcb469ed55aa0055104289b3b2a
+          ref: bd9bf30047abc05bb349a21d9fe914924d36a95f
           path: Hepta
           persist-credentials: false
 

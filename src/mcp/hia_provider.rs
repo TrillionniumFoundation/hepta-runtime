@@ -17,6 +17,7 @@ use std::path::Path;
 use super::hia_contract::{self, sha256, ContractView, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
+use super::runtime::observation_timing::{Phase, Span};
 
 #[path = "hia_legacy_observation.rs"]
 mod legacy_observation;
@@ -177,6 +178,22 @@ impl ScalarCallExecutionProfile {
 	}
 }
 
+/// Fixed graph and selfhost compiler composition selected only by the operator.
+/// This route produces an object and grants no execution or machine-code proof.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum ModuleSelfhostProfile {
+	#[serde(rename = "hepta.hia.agent.module-selfhost-object.v1")]
+	ObjectV1,
+}
+
+impl ModuleSelfhostProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::ObjectV1 => hia_contract::MODULE_SELFHOST_OBJECT_PROFILE,
+		}
+	}
+}
+
 /// Development-only v9 module producers selected by the administrator.
 /// These routes retain the complete compiler subject and forbid target execution.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -304,6 +321,14 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// The explicit graph selection and existing compiler pair form five fixed fields.
+	/// Omitted fields preserve every previous serialized profile and request identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub module_selfhost_profile: Option<ModuleSelfhostProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub module_selfhost_graph_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub module_selfhost_graph_manifest_sha256: Option<String>,
 	/// Select the paired module manifest instead of the legacy compiler manifest.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
@@ -523,6 +548,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
 	validate_module_selection(config, profile)?;
+	validate_module_selfhost_selection(config, profile)?;
 	validate_scalar_call_execution_selection(config, profile)?;
 	validate_complete_pipeline_selection(config, profile)?;
 	let typed_pairs = match (
@@ -890,6 +916,98 @@ fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile)
 				.any(|prefix| name.starts_with(prefix))
 			}) {
 		bail!("HIA module compilation excludes other helpers, producers, delivery, execution and Worker releases");
+	}
+	Ok(())
+}
+
+/// Resolve all five fixed fields without reading any caller-controlled manifest.
+/// The existing compiler pair alone retains its original producer meaning.
+fn module_selfhost_manifests(profile: &HiaWorkerProfile) -> Result<Option<[(&str, &str); 2]>> {
+	let (graph, graph_sha, compiler, compiler_sha) = match (
+		profile.module_selfhost_profile,
+		profile.module_selfhost_graph_manifest.as_deref(),
+		profile.module_selfhost_graph_manifest_sha256.as_deref(),
+		profile.selfhost_compiler_manifest.as_deref(),
+		profile.selfhost_compiler_sha256.as_deref(),
+	) {
+		(None, None, None, _, _) => return Ok(None),
+		(
+			Some(ModuleSelfhostProfile::ObjectV1),
+			Some(graph),
+			Some(graph_sha),
+			Some(compiler),
+			Some(compiler_sha),
+		) => (graph, graph_sha, compiler, compiler_sha),
+		_ => bail!("HIA module selfhost requires all five fixed administrator fields"),
+	};
+	let selected = serde_json::to_value(profile)?;
+	if profile.execution_mode.is_some()
+		|| profile.macos_clang.is_some()
+		|| profile.macos_sdk.is_some()
+		|| profile.linux_owned.is_some()
+		|| profile.scalar_call_execution_profile.is_some()
+		|| selected
+			.as_object()
+			.context("HIA profile is not an object")?
+			.keys()
+			.any(|name| {
+				(name.starts_with("selfhost_")
+					&& !matches!(
+						name.as_str(),
+						"selfhost_compiler_manifest" | "selfhost_compiler_sha256"
+					)) || [
+					"worker_release_",
+					"native_helpers_",
+					"hosted_scalar_",
+					"typed_scalar_workspace_",
+					"complete_pipeline_source_",
+				]
+				.iter()
+				.any(|prefix| name.starts_with(prefix))
+			}) {
+		bail!("HIA module selfhost excludes other Worker, helper, module, Typed, hosted and execution selections");
+	}
+	if graph == compiler {
+		bail!("HIA module selfhost requires two distinct manifest paths");
+	}
+	let pairs = [(graph, graph_sha), (compiler, compiler_sha)];
+	for (path, digest) in pairs {
+		if !super::rea_provider::is_sha256(digest)
+			|| !super::rea_provider::absolute_normal_path(path)
+			|| Path::new(path).starts_with(&profile.state_root)
+		{
+			bail!(
+				"HIA module selfhost requires exact immutable manifest pins outside mutable state"
+			);
+		}
+	}
+	Ok(Some(pairs))
+}
+
+fn validate_module_selfhost_selection(
+	config: &RuntimeConfig,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	let Some(pairs) = module_selfhost_manifests(profile)? else {
+		return Ok(());
+	};
+	let host = config.host(&profile.host)?;
+	if host.platform != Platform::Linux
+		|| host.execution_mode != super::runtime::config::ExecutionMode::Operator
+	{
+		bail!("HIA module selfhost requires an explicit Linux operator host");
+	}
+	for (path, _) in pairs {
+		if !inside(path, &host.allowed_read_path_prefixes)
+			|| inside(path, &host.protected_path_prefixes)
+		{
+			bail!("HIA module selfhost manifest exceeds the configured host read policy");
+		}
+	}
+	if !profile_contract(profile)?.permits_module_selfhost_profiles() {
+		bail!(
+			"the current official HIA catalog does not declare the module selfhost object profile"
+		);
 	}
 	Ok(())
 }
@@ -1294,6 +1412,120 @@ fn validate_complete_pipeline_request_scope(
 	Ok(())
 }
 
+#[derive(Debug)]
+struct ModuleSelfhostScopeError(&'static str);
+
+impl std::fmt::Display for ModuleSelfhostScopeError {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str(self.0)
+	}
+}
+
+impl std::error::Error for ModuleSelfhostScopeError {}
+
+/// Public request arguments select artifacts, never another producer or effect.
+fn validate_module_selfhost_request_scope(
+	tool: &str,
+	arguments: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if profile.module_selfhost_profile.is_none() {
+		return Ok(());
+	}
+	match tool {
+		"hia_slot_status" | "hia_evaluate" | "hia_adopt" | "hia_rollback" => {
+			bail!(ModuleSelfhostScopeError(
+				"HIA module selfhost does not admit execution, activation or slots"
+			));
+		}
+		"hia_candidate"
+			if arguments["change"]["kind"] != "import"
+				|| arguments["change"]["format"] != "module-workspace-json.v1" =>
+		{
+			bail!(ModuleSelfhostScopeError(
+				"HIA module selfhost requires a declared module workspace import"
+			));
+		}
+		"hia_verify"
+			if arguments["subject"] != json!({"kind":"core"})
+				|| arguments["claims"] != json!(["core_admission"])
+				|| !arguments["base_program"].is_null() =>
+		{
+			bail!(ModuleSelfhostScopeError(
+				"HIA module selfhost admits only Core admission without a base or machine claim"
+			));
+		}
+		"hia_emit"
+			if arguments["output_kind"] != "object"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|receipts| receipts.is_empty()) =>
+		{
+			bail!(ModuleSelfhostScopeError(
+				"HIA module selfhost requires canonical object emission with verification receipts"
+			));
+		}
+		_ => {}
+	}
+	Ok(())
+}
+
+fn validate_module_selfhost_result(
+	tool: &str,
+	arguments: &Value,
+	result: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	validate_module_selfhost_request_scope(tool, arguments, profile)?;
+	if matches!(tool, "hia_verify" | "hia_emit") {
+		match profile.module_selfhost_profile {
+			Some(selected)
+				if result["module_selfhost_profile"] != selected.as_str()
+					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
+					|| result["object_format"] != "elf" =>
+			{
+				bail!("HIA result differs from the selected module selfhost profile or target");
+			}
+			None if result.get("module_selfhost_profile").is_some() => {
+				bail!("HIA result introduced an unselected module selfhost producer");
+			}
+			_ => {}
+		}
+	} else if result.get("module_selfhost_profile").is_some() {
+		bail!("HIA result introduced a module selfhost marker outside verification or emission");
+	}
+	if profile.module_selfhost_profile.is_some() {
+		if tool == "hia_emit"
+			&& (result["codegen_backend"] != "hia-selfhost-module"
+				|| [
+					"linker_used",
+					"native_execution_observed",
+					"adopted",
+					"llvm_codegen_used",
+					"external_assembler_used",
+				]
+				.iter()
+				.any(|field| result[*field] != false))
+		{
+			bail!("HIA module selfhost emission changed its unexecuted object-only scope");
+		}
+		if tool == "hia_verify" {
+			for check in result["checks"]
+				.as_array()
+				.context("HIA module selfhost result omitted its Core admission checks")?
+			{
+				if check["claim"] != "core_admission"
+					|| check["checker"]["method"] != "core_admission"
+				{
+					bail!("HIA module selfhost admission changed its Core-only checker method");
+				}
+			}
+		}
+	}
+	Ok(())
+}
+
 pub(super) fn prepare_request(
 	config: &RuntimeConfig,
 	tool: &str,
@@ -1326,6 +1558,7 @@ pub(super) fn prepare_request(
 	linux_owned::validate_input(tool, &arguments, &profile)?;
 	validate_typed_request_scope(tool, &arguments, &profile)?;
 	validate_complete_pipeline_request_scope(tool, &arguments, &profile)?;
+	validate_module_selfhost_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
 		normalize_capture_path(&mut arguments, workdir, &profile, config)?;
 	}
@@ -1445,6 +1678,24 @@ fn process_params(
 			manifest.clone(),
 			"--selfhost-compiler-sha256".into(),
 			digest.clone(),
+		]);
+	}
+	if let Some(module) = profile.module_selfhost_profile {
+		args.extend([
+			"--module-selfhost-profile".into(),
+			module.as_str().into(),
+			"--module-selfhost-graph-manifest".into(),
+			profile
+				.module_selfhost_graph_manifest
+				.as_ref()
+				.context("HIA module selfhost graph manifest is missing")?
+				.clone(),
+			"--module-selfhost-graph-manifest-sha256".into(),
+			profile
+				.module_selfhost_graph_manifest_sha256
+				.as_ref()
+				.context("HIA module selfhost graph digest is missing")?
+				.clone(),
 		]);
 	}
 	if let Some(module) = profile.selfhost_module_profile {
@@ -1650,6 +1901,7 @@ impl PreparedRequest {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
 		validate_retained_native_profile_scope(contract, &self.profile)?;
+		validate_module_selfhost_request_scope(tool, &self.worker.arguments, &self.profile)?;
 		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
@@ -1736,6 +1988,10 @@ fn validate_retained_native_profile_scope(
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
 	let selected = profile_contract(profile)?;
+	if module_selfhost_manifests(profile)?.is_some() && !contract.permits_module_selfhost_profiles()
+	{
+		bail!("historical HIA owner introduced a module selfhost profile absent from its original catalog");
+	}
 	if contract.is_macos_scalar() != selected.is_macos_scalar()
 		|| contract.is_linux_owned() != selected.is_linux_owned()
 	{
@@ -1806,6 +2062,7 @@ fn validate_result_bindings_with_contract(
 	}
 	validate_complete_pipeline_request_scope(tool, arguments, profile)?;
 	let result = &response["result"];
+	validate_module_selfhost_result(tool, arguments, result, profile)?;
 	if matches!(tool, "hia_evaluate" | "hia_adopt") {
 		match profile.scalar_call_execution_profile {
 			Some(selected)
@@ -1897,6 +2154,7 @@ fn validate_result_bindings_with_contract(
 				&& profile.hosted_scalar_object_owner_profile.is_none()
 				&& profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
+				&& profile.module_selfhost_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -1973,7 +2231,9 @@ fn validate_result_bindings_with_contract(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if profile.complete_pipeline_source_profile.is_some() {
+		let expected = if profile.module_selfhost_profile.is_some() {
+			"hia-selfhost-module"
+		} else if profile.complete_pipeline_source_profile.is_some() {
 			"hia-native-complete-pipeline-source"
 		} else if profile.typed_scalar_workspace_profile.is_some() {
 			"hia-native-typed-modules"
@@ -2088,6 +2348,7 @@ fn validate_result_bindings_with_contract(
 		} else if result.get("hosted_scalar_object_profile").is_some()
 			|| (profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
+				&& profile.module_selfhost_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -2323,7 +2584,10 @@ fn validate_result_bindings_with_contract(
 	}
 	if tool == "hia_candidate" {
 		let workspace_import = typed_workspace_import(arguments);
-		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
+		if (profile.typed_scalar_workspace_profile.is_some()
+			|| profile.module_selfhost_profile.is_some())
+			!= workspace_import
+		{
 			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
 		}
 		let base = if arguments["change"]["kind"] == "patch" {
@@ -2525,6 +2789,7 @@ fn admission_failure(
 		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" }
 			else if error.downcast_ref::<TypedWorkspaceScopeError>().is_some() { "E_HIA_TYPED_WORKSPACE_PROFILE" }
 			else if error.downcast_ref::<CompletePipelineScopeError>().is_some() { "E_HIA_COMPLETE_PIPELINE_PROFILE" }
+			else if error.downcast_ref::<ModuleSelfhostScopeError>().is_some() { "E_HIA_MODULE_SELFHOST_PROFILE" }
 			else { "HIA_ADMISSION_REFUSED" },
 			"phase":"runtime_admission","message":message,
 			"retry_action":if catalog_changed { "refresh_context" } else { "correct_input" },"details_artifact":null}});
@@ -2535,23 +2800,34 @@ fn admission_failure(
 /// Existing bindings never enter an execution path, including after cancellation.
 async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
+	let prepare_phase = Span::begin(Phase::ProviderPrepare);
 	let prepared = match prepare_request(config, tool, arguments.clone(), workdir) {
 		Ok(prepared) => prepared,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
+	prepare_phase.returned();
+	let original_phase = Span::begin(Phase::ProviderOriginal);
 	let original = crate::native::observe_hia_request(prepared.params.clone()).await?;
+	original_phase.returned();
 	let raw = match original {
 		Some(raw) => raw,
 		None => {
 			// This variant forbids relaunch of an uncertain binding even if a
 			// simultaneous request wins the owner lock after our observation.
-			crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
-				.await?
+			let launch_phase = Span::begin(Phase::ProviderLaunch);
+			let result =
+				crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
+					.await?;
+			launch_phase.returned();
+			result
 		}
 	};
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
-	observe_prepared(prepared, raw).await
+	let output_phase = Span::begin(Phase::ProviderOutput);
+	let result = observe_prepared(prepared, raw).await;
+	output_phase.returned();
+	result
 }
 
 async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
@@ -2581,47 +2857,115 @@ fn incomplete_observation_with_contract(
 	)))
 }
 
+/// A terminal domain report is carried only after the original native output
+/// witness and the complete Worker report have both been validated. An arbitrary
+/// public rejection, pending response or physical failure cannot mint this state.
+enum BoundWorkerObservation {
+	TerminalReport(Value),
+	Unconfirmed(Value),
+}
+
+impl BoundWorkerObservation {
+	fn unconfirmed(response: Result<Value>) -> Result<Self> {
+		response.map(Self::Unconfirmed)
+	}
+
+	fn terminal_consumer(&self, contract: ContractView, terminal_selected: bool) -> Option<bool> {
+		if !contract.is_current() {
+			return None;
+		}
+		match self {
+			Self::TerminalReport(_) => Some(false),
+			Self::Unconfirmed(_) => terminal_selected.then_some(true),
+		}
+	}
+
+	fn into_response(self) -> Value {
+		match self {
+			Self::TerminalReport(response) | Self::Unconfirmed(response) => response,
+		}
+	}
+}
+
 async fn observe_prepared_with_contract(
 	contract: ContractView,
 	prepared: PreparedRequest,
 	raw: Value,
 ) -> Result<Value> {
+	Ok(observe_bound_worker_with_contract(contract, prepared, raw)
+		.await?
+		.into_response())
+}
+
+fn classify_original_worker_output(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	original_operation: Value,
+	output: crate::native::NativeTerminalOutput,
+) -> Result<BoundWorkerObservation> {
+	prepared.require_observation_contract(contract)?;
+	if !output.matches_request(&prepared.params)? || output.job_id() != original_operation["job_id"]
+	{
+		return BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it."))));
+	}
+	let exit_code = output.exit_code();
+	let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
+	let (stdout, _stderr) = output.into_streams();
+	if !succeeded {
+		return BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it."))));
+	}
+	let report_phase = Span::begin(Phase::WorkerReport);
+	let result = match validate_report_with_contract(contract, prepared, &stdout, exit_code) {
+		Ok(response) if response["status"] == "rejected"
+			&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
+			BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key."))))
+		}
+		Ok(response) => Ok(BoundWorkerObservation::TerminalReport(response)),
+		Err(_) => BoundWorkerObservation::unconfirmed(pending_with_contract(contract, prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job.")))),
+	};
+	report_phase.returned();
+	result
+}
+
+async fn observe_bound_worker_with_contract(
+	contract: ContractView,
+	prepared: PreparedRequest,
+	raw: Value,
+) -> Result<BoundWorkerObservation> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output_after_observation(
+	let output = crate::native::observe_terminal_output_after_observation(
 		&prepared.params,
 		MAX_WORKER_BYTES,
 		&raw,
 	)
-	.await
-	{
+	.await;
+	classify_original_worker_observation(contract, &prepared, original_operation, &raw, output)
+}
+
+fn classify_original_worker_observation(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	original_operation: Value,
+	raw: &Value,
+	output: Result<Option<crate::native::NativeTerminalOutput>>,
+) -> Result<BoundWorkerObservation> {
+	match output {
 		Ok(Some(output)) => {
-			if !output.matches_request(&prepared.params)?
-				|| output.job_id() != original_operation["job_id"]
-			{
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it.")));
-			}
-			let exit_code = output.exit_code();
-			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
-			let (stdout, _stderr) = output.into_streams();
-			if !succeeded {
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
-			}
-			match validate_report_with_contract(contract, &prepared, &stdout, exit_code) {
-				Ok(response) if response["status"] == "rejected"
-					&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
-					pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key.")))
-				}
-				Ok(response) => Ok(response),
-				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
-			}
+			classify_original_worker_output(contract, prepared, original_operation, output)
 		}
-		Ok(None) => {
-			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
-		}
-		Err(error) => {
-			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
-		}
+		Ok(None) => BoundWorkerObservation::unconfirmed(incomplete_observation_with_contract(
+			contract,
+			prepared,
+			original_operation,
+			raw,
+		)),
+		Err(error) => BoundWorkerObservation::unconfirmed(observation_unavailable_with_contract(
+			contract,
+			prepared,
+			original_operation,
+			&error,
+		)),
 	}
 }
 
@@ -2692,12 +3036,13 @@ async fn observe_frozen(
 				return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
                     "The retained original owner has a different native job identity or execution protocol; do not execute or allocate another owner.")));
 			}
-			let response =
-				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
-			let prospective_failure = owner.terminal.is_some() && response["status"] != "completed";
-			if (response["status"] == "completed" || prospective_failure) && contract.is_current() {
+			let observed =
+				observe_bound_worker_with_contract(contract, owner.prepared.clone(), raw).await?;
+			if let Some(prospective_failure) =
+				observed.terminal_consumer(contract, owner.terminal.is_some())
+			{
 				// Historical observation never obtains terminal-consumer authority.
-				// Domain success does not itself authorize lease release. The
+				// A bound domain report does not itself authorize lease release. The
 				// private consumer independently binds original owner bytes,
 				// native job identity, kernel quiescence and durable proof.
 				if super::runtime::jobs::consume_hia_release_terminal(
@@ -2711,7 +3056,7 @@ async fn observe_frozen(
 					tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
 				}
 			}
-			Ok(response)
+			Ok(observed.into_response())
 		}
 		Ok(None) => {
 			// Historical catalogs remain observation-only without new helper authority.

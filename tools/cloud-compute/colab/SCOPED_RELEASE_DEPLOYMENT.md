@@ -17,9 +17,29 @@ This is single-file atomic CAS with cooperating lifecycle locks and repeated
 source/identity gates. It is not a filesystem-wide atomic transaction against
 arbitrary concurrent same-UID/root writers.
 
-## Qualified source and limits of the result
+## Current integrated source
 
-The current coordinator is 38,726 bytes, SHA256
+The integrated coordinator combines explicit version 2 storage profiles with
+complete transaction-plan binding for qualify, activate, verify and rollback.
+A missing or changed saved plan refuses reconciliation before lifecycle locks
+or a native write request. The SQLite initialization and connection-lifetime
+repair remains in the public provider.
+
+Current scoped_deployment.py: 38979 bytes,
+SHA256 1b8e6cb871fa539832028afffabc0afb8151ed0b5f8a2df2413a7fa1a9496d38.
+
+Current test_scoped_deployment.py: 27308 bytes,
+SHA256 d6e8594411f692aa8f45901745eb3a181f0eaff67762a848f664fdcb6ffe2728.
+
+The complete scoped suite retains the 49 original methods, the 20 explicit
+storage-profile methods and the four transaction-plan binding methods. Its
+73 methods join 94 ordinary Colab methods for 167 natural tests. Qualification
+must bind the actual integrated source; the historical results below retain
+their original source identities and do not qualify these integrated bytes.
+
+## Historical home-profile qualification
+
+The home-profile coordinator recorded by commit b882c2c2a5c0c2705dfae0cd4608bb994ecf4442 is 38,726 bytes, SHA256
 5abb80160d62f6bc490e8f1e4f9133bf8227e24e20aebcf016dcc847ba0b8c0a.
 The test source is 25,086 bytes, SHA256
 37de58063aec4f579f9de5d4d6d4da6c78f3c2f5d06e42cc47aa6a6116c38a32.
@@ -206,7 +226,7 @@ runner. No original UNKNOWN scientific result is closed by this deployment.
 
 ## Home storage profile revision
 
-The earlier 49-case result and source hashes above describe the retained v2 baseline. They are not a result for this revision. This revision is limited to an explicit storage schema and path admission: source scoped_deployment.py is 38,726 bytes, SHA256 5abb80160d62f6bc490e8f1e4f9133bf8227e24e20aebcf016dcc847ba0b8c0a; test_scoped_deployment.py is 25,086 bytes, SHA256 37de58063aec4f579f9de5d4d6d4da6c78f3c2f5d06e42cc47aa6a6116c38a32. The complete 69-case local namespace result is recorded in SCOPED_DEPLOYMENT_TEST_RESULT.json, with its environment and limits. Actual target-host admission remains separate.
+The earlier 49-case result describes the retained version 1 baseline. The following historical home-profile result is limited to an explicit storage schema and path admission: source scoped_deployment.py is 38,726 bytes, SHA256 5abb80160d62f6bc490e8f1e4f9133bf8227e24e20aebcf016dcc847ba0b8c0a; test_scoped_deployment.py is 25,086 bytes, SHA256 37de58063aec4f579f9de5d4d6d4da6c78f3c2f5d06e42cc47aa6a6116c38a32. The complete 69-case local namespace result is recorded in SCOPED_DEPLOYMENT_TEST_RESULT.json, with its environment and limits. Actual target-host admission remains separate.
 
 The two allowed storage profiles are explicit and cannot be used to relabel each other. Every path is canonical, every ancestor is walked through an O_NOFOLLOW directory descriptor, and the original root-owner and writable-ancestor restrictions remain. The sole sticky-directory exception remains root-owned /tmp. A home plan is read only beneath the exact effective-user namespace; its task root then must agree with the hashed plan and request ID. Version 1 plans are preserved as historical inputs and are not silently migrated by this revision.
 

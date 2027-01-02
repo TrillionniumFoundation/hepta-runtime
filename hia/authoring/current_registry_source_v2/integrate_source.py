@@ -38,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'}
-INPUTS_PIN = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}
+INPUTS_PIN = {'bytes': 144554, 'sha256': '8a03418d68e78d4696b4005f368baaacb2f6e4767be89dff194fb717b6b8220a'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -46,6 +46,16 @@ MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 OWNER = "scripts/hia_native_public_source.py"
 PREPARE = ".github/scripts/hia_native_prepare.py"
 README = "native/README.md"
+
+# Retain the reviewed main documentation when the registry writer replays its frozen input.
+README_CURRENT_SCOPE_CHANGES = (
+    ("This directory holds the current HIA implementations, ABI contracts and\nreproducible qualification inputs. The production target has **136 MCP\nhandlers**; no production handler is declared replaced. `whole_runtime_replaced`,\n`production_activated` and `old_stack_removal_qualified` remain **false**.",
+     "This directory holds the current HIA implementations, ABI contracts and\nreproducible qualification inputs. The retained migration target has **136 MCP\nhandlers**; this is not today's production declaration count. No production\nhandler is declared replaced. `whole_runtime_replaced`, `production_activated`\nand `old_stack_removal_qualified` remain **false**."),
+    ("| Production target (`main` snapshot) | `d3d75c30719db966b004756f610007a7c723729e` |",
+     "| Retained migration target (`migration_target.json`) | `0d6496483b0119bc8a55ee08779ac4e4d4ec0366` |"),
+    ("<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->",
+     "### Frozen registration and current production declarations\n\nThe generated block below describes the retained 136-name declaration input\nin `hia/tests/hia_native/catalog_policy_ci/source/catalog-input.json`, which matches\nthe tool inventory in `hia/native/migration_target.json`. Its 39 registered and 97\nunregistered routes are snapshot counts, not today's production denominator.\nAt Runtime `89d4996c01cbdeabc8ba0b9fc84b53517b792712`, `src/mcp/server.rs`\ndeclares 138 handlers: 39 are registered by that native subset and 99 are\nunregistered. `hia_slot_status` and `process_retire_unobserved` are outside the\nretained declaration input. These are source counts, not an installed tool\nlisting or a production replacement qualification.\n\nFor the current checkout, run from the repository root:\n\n```sh\npython3 -B scripts/check_hia_rewrite_coverage.py\npython3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete\n```\n\nThe second command returns 2 while current source registration is incomplete.\nThe compact registration gate below still checks its original frozen domain;\nits recorded declarations, qualification flags and evidence remain unchanged.\n\n<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->"),
+)
 MIGRATION = "native/migration.json"
 BUILDER = "scripts/public_nine_build.py"
 ENTRY = "scripts/hia_native_runtime_mcp_build.py"
@@ -827,7 +837,10 @@ def generate(root, write=False):
     inverse_binding(api, old, current, relation)
     require(api.read(root, MIGRATION) == old[MIGRATION], "source author changed migration qualification")
     registry = api.module(root, REGISTRY)
-    documentation = documentation_publication(api, capture, old[README]).decode()
+    documentation, _ = replace(old[README], README_CURRENT_SCOPE_CHANGES)
+    require(documentation == documentation_publication(api, capture, old[README]),
+            "current and main documentation publications differ")
+    documentation = documentation.decode("utf-8")
     start, end = documentation.index(registry.BEGIN), documentation.index(registry.END) + len(registry.END)
     section = registry.readme_registration(current["source_registration"], current["current_layout"],
                                             reviewed["current_source_count"])

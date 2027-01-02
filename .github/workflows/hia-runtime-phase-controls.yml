@@ -1,0 +1,146 @@
+name: HIA Runtime phase observation source controls
+
+on:
+  push:
+    branches: [codex/hia-runtime-arm-rpc-observation-a79e-r1, codex/hia-runtime-db57-phase-observation-a79e-r1]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  original-and-phase-controls:
+    name: Original 172 and phase 16 source controls
+    runs-on: ubuntu-24.04
+    # Preserve the original ARM workflow's job ceiling. The finite controls
+    # below additionally retain their existing 180/+3 and 570-second bounds.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout exact independent candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install original qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Install original pinned Python dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+
+      - name: Preserve complete source and finite command input
+        env:
+          EXPECTED_SOURCE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          mkdir "$RUNNER_TEMP/hia-runtime-phase-controls"
+          python --version > "$RUNNER_TEMP/hia-runtime-phase-controls/python-version.txt"
+          python -m pip freeze --all > "$RUNNER_TEMP/hia-runtime-phase-controls/python-packages.txt"
+          timeout --version > "$RUNNER_TEMP/hia-runtime-phase-controls/timeout-version.txt"
+          git cat-file commit HEAD > "$RUNNER_TEMP/hia-runtime-phase-controls/SOURCE_COMMIT.raw"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/hia-runtime-phase-controls/SOURCE_IDENTITY.txt"
+          cat > "$RUNNER_TEMP/hia-runtime-phase-controls/capture_source.py" <<'PY'
+          import hashlib, json, os, stat, subprocess, sys
+          from pathlib import Path
+          rows = []
+          for record in subprocess.check_output(['git', 'ls-files', '--stage', '-z']).split(b'\0'):
+              if not record:
+                  continue
+              header, name = record.split(b'\t', 1)
+              mode, expected, stage = header.decode('ascii').split()
+              if stage != '0' or mode not in ('100644', '100755'):
+                  raise SystemExit('unsupported source index entry')
+              path = Path(os.fsdecode(name))
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+                  raise SystemExit('source must be a single-link regular file')
+              raw = path.read_bytes()
+              after = path.lstat()
+              fields = ('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns')
+              if any(getattr(before,k) != getattr(after,k) for k in fields) or stat.S_IMODE(after.st_mode) != (0o755 if mode == '100755' else 0o644):
+                  raise SystemExit('source physical identity changed')
+              blob = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+              if blob != expected:
+                  raise SystemExit('source bytes differ from exact Git index')
+              rows.append({'path':path.as_posix(),'mode':mode,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':blob})
+          raw = (json.dumps(sorted(rows,key=lambda r:r['path']),sort_keys=True,indent=2)+'\n').encode()
+          Path(sys.argv[1]).write_bytes(raw)
+          PY
+          cat > "$RUNNER_TEMP/hia-runtime-phase-controls/run_commands.py" <<'PY'
+          import hashlib, json, os, re, subprocess, sys, time
+          from pathlib import Path
+          output = Path(sys.argv[1])
+          start = time.monotonic()
+          selections = [
+              ('original-export', 'tests/test_hia_arm64_subject_export.py', 117),
+              ('original-transfer', 'tests/test_hia_arm64_github_qualification.py', 55),
+              ('phase', 'tests/test_hia_runtime_phase_diagnostics.py', 16),
+          ]
+          results, closure = [], []
+          def capture(name):
+              subprocess.run([sys.executable,'-I','-B',str(output/'capture_source.py'),str(output/name)],check=True)
+          try:
+              capture('SOURCE_BEFORE.json')
+              for label, path, expected in selections:
+                  command = [sys.executable, '-I', '-B', path, '-v']
+                  owner = ['timeout', '--signal=TERM', '--kill-after=3s', '180s', *command]
+                  request = {'argv':command,'owner_argv':owner,'seconds':180,'cleanup_seconds':3,'expected_tests':expected}
+                  (output/(label+'.REQUEST.json')).write_text(json.dumps(request,sort_keys=True,indent=2)+'\n')
+                  at = time.monotonic()
+                  with (output/(label+'.stdout')).open('xb') as stdout, (output/(label+'.stderr')).open('xb') as stderr:
+                      child = subprocess.run(owner,stdout=stdout,stderr=stderr,check=False)
+                  raw = (output/(label+'.stderr')).read_bytes()
+                  text = raw.decode('utf-8',errors='strict')
+                  counts = re.findall(r'^Ran (\d+) tests? in ',text,re.M)
+                  success = child.returncode == 0 and counts == [str(expected)] and re.search(r'^OK\s*$',text,re.M) is not None
+                  result = {'label':label,'returncode':child.returncode,'elapsed_seconds':time.monotonic()-at,'expected_tests':expected,'observed_counts':counts,'status':'PASS' if success else 'FAIL','stderr_bytes':len(raw),'stderr_sha256':hashlib.sha256(raw).hexdigest(),'cleanup_scope':'GNU timeout owner and original test cleanup; no additional descendant-empty claim'}
+                  results.append(result)
+                  (output/(label+'.RESULT.json')).write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+                  sys.stdout.write(text)
+                  sys.stdout.flush()
+          except Exception as exc:
+              closure.append(type(exc).__name__+': '+str(exc))
+          finally:
+              try:
+                  capture('SOURCE_AFTER.json')
+                  if (output/'SOURCE_BEFORE.json').read_bytes() != (output/'SOURCE_AFTER.json').read_bytes():
+                      raise RuntimeError('complete source changed')
+                  if subprocess.check_output(['git','rev-parse','HEAD','HEAD^{tree}']) != (output/'SOURCE_IDENTITY.txt').read_bytes():
+                      raise RuntimeError('Git identity changed')
+                  if subprocess.check_output(['git','status','--porcelain','--untracked-files=all']):
+                      raise RuntimeError('Git source became dirty')
+              except Exception as exc:
+                  closure.append(type(exc).__name__+': '+str(exc))
+          report = {'schema':'hepta.runtime.phase-controls-ci.v1','results':results,'closure':closure,'original_expected':172,'new_expected':16,'elapsed_seconds':time.monotonic()-start,'status':'PASS' if len(results)==3 and all(r['status']=='PASS' for r in results) and not closure else 'FAIL','product_execution':False}
+          (output/'REPORT.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(report,sort_keys=True),flush=True)
+          if time.monotonic()-start > 570:
+              (output/'LATE_RETURN.json').write_text(json.dumps({'status':'FAIL','reason':'publication crossed original 570-second deadline','elapsed_seconds':time.monotonic()-start},sort_keys=True,indent=2)+'\n')
+              raise SystemExit(1)
+          raise SystemExit(0 if report['status']=='PASS' else 1)
+          PY
+
+      - name: Run complete original and new natural controls
+        run: |
+          set -euo pipefail
+          umask 022
+          timeout --signal=TERM --kill-after=3s 570s \
+            python -I -B "$RUNNER_TEMP/hia-runtime-phase-controls/run_commands.py" \
+            "$RUNNER_TEMP/hia-runtime-phase-controls"
+
+      - name: Retain complete original control records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runtime-phase-controls-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-runtime-phase-controls
+          if-no-files-found: error
+          retention-days: 14

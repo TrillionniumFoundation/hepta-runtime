@@ -8,12 +8,12 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = "c81d8527cd2d41083bb1c3401197edf4d870b16a"
-SEED_PARENT = "dc11721c22f6eff287a4b05ea8f2075b0e94d370"
-CORE = "1419c7764ec2dbcb469ed55aa0055104289b3b2a"
-CORE_TREE = "85021805cc3e41da710240f8bab73e0318441852"
-OLD_CORE = "67bd311e8a30f0a5979d03a438b740931a8f4c10"
-BRANCH = "integration/hia-runtime-current-main-source-pair-a79e-r1"
+BASE = '775fe613f04bc41fe3371b70491508762ef4993c'
+SEED_PARENT = '775fe613f04bc41fe3371b70491508762ef4993c'
+CORE = 'bd9bf30047abc05bb349a21d9fe914924d36a95f'
+CORE_TREE = 'ceb73f92ab08f97523ef63a63a79d983428d43f3'
+OLD_CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
+BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -42,7 +42,8 @@ CONTROL_COUNTS = {
     "source-pair-controls": 8, "catalog-controls": 29, "module-registry-controls": 28,
     "explicit-product-controls": 53, "formal-pair-controls": 1,
     "current-registration-controls": 20, "reviewed-source-refusal-controls": 18,
-    "arm-source-qualification-controls": 48, "arm-exporter-controls": 109,
+    "arm-source-qualification-controls": 105, "arm-exporter-controls": 117,
+    "source-import-controls": 141,
 }
 def require(condition, message):
     if not condition: raise RuntimeError(message)
@@ -112,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {"bytes": 36414, "sha256": "dd7e80bbcddf4d715bd89a44d20ff97595ca47edac5273eac8ee5553bdb1cab5"}
-ARM_EXPORTER_PIN = {"bytes": 106116, "sha256": "f2242c52f14e3640196613a332a51da5cd9d2d2d2b42fc43d8048f397bc86da5"}
+ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '0d33893245fa83a3545f229358a9fcababdc9896b53821746c9b07ccd4ba8d36'}
+ARM_EXPORTER_PIN = {'bytes': 116760, 'sha256': 'e930659fd2b76c7bd1384a0aa17c619f223c620bebc191ecbee3b17202e82ffd'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
@@ -310,6 +311,86 @@ def child_generate(root, core, output, deadline):
     create(output / "GENERATION.json", encoded({"status":"PUBLIC_SOURCE_GENERATION_COMPLETED",
         "core_commit":CORE,"core_tree":CORE_TREE,"allowed_output_paths":sorted(permitted),
         "retained_23_author_gate_executed":False,"native_or_mcp_qualified":False,"final_tuple":None}))
+def child_refresh_same_core(root, core, output, deadline):
+    permitted, sync = allowed(root)
+    sync.check_source_revision(core, CORE)
+    require(git(core, "rev-parse", "HEAD^{tree}").decode().strip() == CORE_TREE, "Core tree differs")
+    originals = {name: (root / name).read_bytes() for name in
+                 set(JSON_PINS) | set(LITERALS) | {ARM_EXPORTER, ARM_QUALIFICATION, REGISTRY_INPUTS, REGISTRY_AUTHOR}}
+    for name, raw in originals.items():
+        require(raw == git(root, "show", BASE + ":" + name), "original production leaf differs: " + name)
+    raw = run_command([sys.executable,"-B","-E","-s","-m","hepta.hia_agent_worker","--installation-manifest"],
+                      core, output, "default-worker-observation", deadline, 45)
+    require(len(raw) <= 65536, "default Worker observation exceeds its original JSON bound")
+    worker = json.loads(raw, object_pairs_hook=sync._unique_object, parse_constant=sync._invalid_constant)
+    require(type(worker) is dict and set(worker) == {"worker_sha256","backend_sha256","catalog_sha256"}
+            and all(type(x) is str and re.fullmatch("[0-9a-f]{64}",x) for x in worker.values()),
+            "default Worker observation has unexpected fields")
+    require(pin((core / "examples/hia_bootstrap/selfhost.hepta").read_bytes()) == {
+        "bytes": 468872,
+        "sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35"},
+        "fixed Worker compiler source changed; a new source/image relation is required")
+    catalog = (core / sync.SOURCE_CATALOG).read_bytes()
+    registry = (core / "docs/HIA_LANGUAGE_REGISTRY.json").read_bytes()
+    support = (core / "docs/HIA_SELFHOST_CORE_SUPPORT.json").read_bytes()
+    require(worker["catalog_sha256"] == pin(catalog)["sha256"], "default Worker catalog differs from full source")
+    pair = json.loads(originals[PAIR]); release = json.loads(originals[RELEASE]); formal = json.loads(originals[FORMAL])
+    require(pair["hepta_source_sha"] == release["core"]["commit"] == formal["core_commit"] == CORE
+            and release["core"]["tree"] == CORE_TREE, "selected current Core pins disagree")
+    require(pair["production_activated"] is False and formal["receipt_authorizes_execution"] is False
+            and formal["full_language_formally_proved"] is False, "original qualification scope differs")
+    require(pair["catalog_bytes"] == len(catalog) and pair["catalog_sha256"] == pin(catalog)["sha256"]
+            and pair["language_registry_sha256"] == pin(registry)["sha256"]
+            and pair["selfhost_support_sha256"] == pin(support)["sha256"]
+            and pair["default_worker_installation"] == worker,
+            "same-Core source documents or actual Worker installation differ")
+    workflow = (core / formal["workflow"]["path"]).read_bytes()
+    require({name: formal["workflow"][name] for name in ("bytes", "sha256")} == pin(workflow),
+            "same-Core formal workflow differs from the selected source")
+    for name, count in LITERALS.items():
+        require(originals[name].count(CORE.encode()) == count, "current active literal count differs: " + name)
+    reviewed = json.loads(originals[REGISTRY_INPUTS],
+                         object_pairs_hook=sync._unique_object,
+                         parse_constant=sync._invalid_constant)
+    require(encoded(reviewed) == originals[REGISTRY_INPUTS],
+            "reviewed input manifest must retain its complete canonical bytes")
+    profile_path = "hia/" + REGISTRY_PROFILE
+    require(reviewed["files"][REGISTRY_PROFILE] == {
+        **pin(originals[profile_path]), "git_blob": blob(originals[profile_path]), "mode": 0o644},
+        "current profile does not match the complete reviewed input")
+    selected_pin = "INPUTS_PIN = " + repr(pin(originals[REGISTRY_INPUTS])) + "\n"
+    require(originals[REGISTRY_AUTHOR].decode("utf-8").count(selected_pin) == 1,
+            "current registry author is not bound to the complete selected input")
+    create(output / "PIN_PROJECTIONS.json", encoded([]))
+    for action in ("--write", "--check"):
+        run_command([sys.executable, "-I", "-B", str(root / REGISTRY_AUTHOR),
+                     "--source", str(root / "hia"), action],
+                    root, output, "registry-source-" + action[2:], deadline, 45)
+    for label, mode in (("default",None),("macos",sync.MACOS_SCALAR_MODE),("linux-owned",sync.LINUX_OWNED_MODE)):
+        for action in ("--write","--check"):
+            argv = [sys.executable,"-I","-B","scripts/sync_hia_catalog.py",action,
+                    "--hepta-root",str(core),"--expected-hepta-sha",CORE]
+            if mode is not None: argv += ["--execution-mode",mode]
+            run_command(argv, root, output, "catalog-"+label+"-"+action[2:], deadline, 45)
+    for action in ("--write","--check"):
+        run_command([sys.executable,"-I","-B","scripts/sync_hia_module_sources.py",action,
+                     "--hepta-root",str(core),"--expected-hepta-sha",CORE],
+                    root, output, "module-source-"+action[2:], deadline, 45)
+    run_command([sys.executable,"-I","-B","scripts/check_hia_source_pair.py","--hepta-root",str(core),
+                 "--observe-default-worker"], root, output, "complete-pair-observation", deadline, 45)
+    for action in ("--write","--check"):
+        run_command([sys.executable,"-I","-B","scripts/generate_hia_product_ancestry.py",
+                     "--runtime-source",str(root),action], root, output, "ancestry-"+action[2:], deadline, 20)
+    for script, label in (("tools/generate_hia_language_registry.py","core-language-registry"),
+                          ("tools/generate_hia_selfhost_contract.py","core-selfhost-support")):
+        run_command([sys.executable,"-I","-B",script,"--check"], core, output, label, deadline, 45)
+    for name, raw in originals.items():
+        require((root / name).read_bytes() == raw,
+                "same-Core refresh changed a fixed production input: " + name)
+    create(output / "GENERATION.json", encoded({"status":"PUBLIC_SOURCE_GENERATION_COMPLETED",
+        "core_commit":CORE,"core_tree":CORE_TREE,"allowed_output_paths":sorted(permitted),
+        "retained_23_author_gate_executed":False,"native_or_mcp_qualified":False,"final_tuple":None}))
+
 def child_controls(root, core, output, deadline):
     commands = [
         ("source-pair-controls",["scripts/test_hia_source_pair.py","-v"]),
@@ -317,6 +398,7 @@ def child_controls(root, core, output, deadline):
         ("module-registry-controls",["tests/test_hia_module_source_registry.py","-v"]),
         ("explicit-product-controls",["tests/test_hia_explicit_product_integration.py","-v"]),
         ("formal-pair-controls",["tests/test_hia_release_formal.py","RepositoryFormalPairControls.test_repository_formal_selection_matches_the_active_release_pair","-v"]),
+        ("source-import-controls",["tests/test_hia_native_helper_mcp_integration.py","-v"]),
     ]
     for label, args in commands:
         run_command([sys.executable,"-I","-B",*args], root, output, label, deadline, 180)
@@ -332,6 +414,27 @@ def check_control_output(output, label):
             and re.search(r"(?m)^OK\s*$", text)
             and "skipped=" not in text,
             "complete original control outcome or count differs: " + label)
+
+def run_source_control_commands(root, output, commands, deadline):
+    """Run the four independent controls inside their one original owner window."""
+    from concurrent.futures import ThreadPoolExecutor
+    require(len(commands) == 4 and len({label for label, _ in commands}) == 4,
+            "source control command labels differ")
+    def execute(label, args):
+        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
+        check_control_output(output, label)
+    failures = []
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [(label, executor.submit(execute, label, args)) for label, args in commands]
+        for label, future in futures:
+            try:
+                future.result()
+            except Exception as error:
+                failures.append((label, error))
+    if failures:
+        raise RuntimeError("original source control groups failed: " +
+                           ", ".join(label for label, _ in failures)) from failures[0][1]
+    remaining(deadline, 180)
 
 def child_source_controls(root, core, output, deadline):
     fixture = output.parent / "historical-source-fixture"
@@ -353,9 +456,7 @@ def child_source_controls(root, core, output, deadline):
         ("arm-source-qualification-controls", ["tests/test_hia_arm64_github_qualification.py", "-v"]),
         ("arm-exporter-controls", ["tests/test_hia_arm64_subject_export.py", "-v"]),
     ]
-    for label, args in commands:
-        run_command([sys.executable, "-I", "-B", *args], root, output, label, deadline, 180)
-        check_control_output(output, label)
+    run_source_control_commands(root, output, commands, deadline)
     create(output / "SOURCE_CONTROLS.json", encoded({
         "status": "SELECTED_ORIGINAL_SOURCE_CONTROLS_COMPLETED",
         "commands": [label for label, _ in commands],
@@ -576,6 +677,147 @@ def outer(args):
             path=output/row[name]
             if path.exists(): print(path.name+":\n"+path.read_text(errors="replace")[-8000:])
     return 1
+def outer_refresh_same_core(args):
+    started = time.monotonic(); whole_deadline = started + 570
+    root, core, output = (Path(v).resolve(strict=True) for v in (args.runtime,args.core,args.output_parent))
+    output = output / "source-pair-generation"
+    require(not output.exists(), "fresh cloud evidence directory required")
+    output.mkdir(mode=0o700)
+    for name in ("steps","logs"): (output / name).mkdir(mode=0o700)
+    report = {"schema":"hepta.runtime.current-main-cloud-source-pair.v1","status":"FAIL",
+        "base_runtime":BASE,"input_runtime":args.expected_runtime,"core_commit":CORE,"core_tree":CORE_TREE,
+        "retained_23_author_gate_executed":False,"complete_201_17_installation_executed":False,
+        "native_or_mcp_qualified":False,"ordinary_source19_qualified":False,"final_tuple":None,
+        "owner_seconds":180,"cleanup_seconds":3,"whole_seconds":570,"owners":[],"closure":[],"error":None}
+    before = core_before = frozen = None
+    files = []
+    original_head = original_core_head = None
+    boundary = formal = local = None
+    try:
+        require(sys.version_info[:2] == (3,14) and sys.platform == "linux"
+                and os.uname().machine == "x86_64", "Python3.14 Linux x86_64 required")
+        require(os.environ.get("GITHUB_REPOSITORY") == "TrillionniumFoundation/hepta-runtime"
+                and os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH, "private candidate branch differs")
+        require(re.fullmatch("[0-9a-f]{40}", args.expected_runtime or "")
+                and re.fullmatch("[0-9a-f]{40}", CORE)
+                and re.fullmatch("[0-9a-f]{40}", CORE_TREE),
+                "exact Runtime event and selected Core commit/tree required")
+        original_head = git(root,"rev-parse","HEAD").decode().strip()
+        original_core_head = git(core,"rev-parse","HEAD").decode().strip()
+        require(original_head == args.expected_runtime and original_core_head == CORE, "actual checkout identity differs")
+        require(git(root,"show","-s","--format=%P","HEAD").decode().strip() == SEED_PARENT,
+                "generation seed must have the exact reviewed predecessor as its sole parent")
+        git(root, "merge-base", "--is-ancestor", BASE, "HEAD")
+        require(git(core,"rev-parse","HEAD^{tree}").decode().strip() == CORE_TREE, "complete Core tree identity differs")
+        sys.path.insert(0,str(root/"scripts"))
+        import source_byte_boundary as boundary
+        import local_qualification as local
+        formal = load("_cloud_original_owner_caller",root/"scripts/hia_release_formal.py")
+        report["runtime_source_before"] = original_source_check(root,root/"scripts")
+        report["core_source_before"] = original_source_check(core,root/"scripts")
+        before = snapshot(root,boundary,whole_deadline); core_before = snapshot(core,boundary,whole_deadline)
+        create(output/"RUNTIME_BEFORE.json",encoded(before)); create(output/"CORE_BEFORE.json",encoded(core_before))
+        permitted, _ = allowed(root)
+        report["allowed_output_paths"] = sorted(permitted)
+        for index, action in enumerate(("generate","controls","source-controls"),1):
+            limit = min(time.monotonic()+180,whole_deadline)
+            command = [sys.executable,"-I","-B",str(Path(__file__).resolve()),
+                "--child",action,"--runtime",str(root),"--core",str(core),"--output-parent",str(output),
+                "--deadline-ns",str(int(limit*1e9))]
+            step = {"index":index,"name":"Prospective cloud "+action,
+                    "run":"set -euo pipefail\n" + shlex.join(command) + "\n","env":{}}
+            row = formal.execute_step(step,root,output,os.environ.copy(),CORE,output,
+                                      os.environ.get("GITHUB_RUN_ATTEMPT","1"),limit)
+            report["owners"].append(row)
+            require(row["returncode"] == 0 and row["error"] is None and not row["interrupted"]
+                    and row["leader_reaped"] and row["observed_echild"]
+                    and row["group_remaining"] is False, "original bounded owner failed: " + action)
+            current = snapshot(root,boundary,whole_deadline)
+            require(set(current) == set(before), "source member set changed")
+            if action == "generate":
+                changed = sorted(name for name in before if current[name] != before[name])
+                require(set(changed) <= permitted, "generator changed an undeclared source path")
+                frozen = current
+                create(output/"RUNTIME_GENERATED.json",encoded(frozen))
+            else:
+                require(current == frozen, "read-only control changed generated source bytes or physical identity")
+        report["status"] = "PASS_PROSPECTIVE_PUBLIC_SOURCE_GENERATION"
+    except BaseException as error:
+        report["error"] = type(error).__name__ + ": " + str(error)
+        create(output/"ERROR.txt",traceback.format_exc().encode())
+    finally:
+        if before is not None and boundary is not None:
+            try:
+                after = snapshot(root,boundary,whole_deadline)
+                create(output/"RUNTIME_AFTER.json",encoded(after))
+                permitted, _ = allowed(root)
+                require(set(after) == set(before), "final source member set differs")
+                require(all(after[n] == before[n] for n in before if n not in permitted),
+                        "immutable Runtime source closure differs")
+                if frozen is not None: require(after == frozen, "generated Runtime tail closure differs")
+                require(not git(root,"ls-files","--others","--exclude-standard","-z"), "new untracked Runtime source appeared")
+                require(git(root,"rev-parse","HEAD").decode().strip() == original_head, "Runtime HEAD changed")
+            except BaseException as error: report["closure"].append("runtime: "+str(error))
+        if core_before is not None and boundary is not None:
+            try:
+                report["core_source_after"] = original_source_check(core,root/"scripts")
+                core_after = snapshot(core,boundary,whole_deadline)
+                create(output/"CORE_AFTER.json",encoded(core_after))
+                require(core_after == core_before, "complete immutable Core source closure differs")
+                require(git(core,"rev-parse","HEAD").decode().strip() == original_core_head, "Core HEAD changed")
+            except BaseException as error: report["closure"].append("core: "+str(error))
+        if report["closure"]: report["status"] = "FAIL"
+        report["elapsed_seconds"] = time.monotonic()-started
+        if report["elapsed_seconds"] > 570:
+            report["closure"].append("whole570 exhausted"); report["status"]="FAIL"
+    if report["status"] == "PASS_PROSPECTIVE_PUBLIC_SOURCE_GENERATION":
+        try:
+            changed = sorted(name for name in before if frozen[name] != before[name])
+            fixed_inputs = set(JSON_PINS) | set(LITERALS) | {
+                ARM_EXPORTER, ARM_QUALIFICATION, REGISTRY_INPUTS, REGISTRY_AUTHOR}
+            require(all({key: frozen[name][key] for key in ("bytes", "sha256", "git_blob", "actual_git_blob")}
+                        == {key: before[name][key] for key in ("bytes", "sha256", "git_blob", "actual_git_blob")}
+                        for name in fixed_inputs), "same-Core publication changed a fixed production input")
+            files = []
+            for name in changed:
+                raw, mode = boundary.read_indexed_file(root,name.encode())
+                require(pin(raw) == {k:frozen[name][k] for k in ("bytes","sha256")}, "publication output changed")
+                files.append({"path":name,"mode":before[name]["mode"],
+                    "before":{k:before[name][k] for k in ("bytes","sha256","git_blob")},
+                    "after":{**pin(raw),"git_blob":blob(raw)}})
+            publication = {"schema":"hepta.runtime.prospective-cloud-publication.v1",
+                "generation_parent":original_head,"runtime_base":BASE,"core_commit":CORE,"core_tree":CORE_TREE,
+                "source_generation_only":True,"final_tuple":None,"files":files,
+                "before_rows":pin(encoded(before)),"after_rows":pin(encoded(frozen))}
+            create(output/"PUBLICATION.json",encoded(publication))
+            archive = output/"PUBLICATION_PAYLOAD.zip"
+            with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as writer:
+                writer.writestr("PUBLICATION.json",encoded(publication))
+                for row in files:
+                    raw, _ = boundary.read_indexed_file(root,row["path"].encode())
+                    require(pin(raw) == {k:row["after"][k] for k in ("bytes","sha256")}, "payload changed before ZIP")
+                    writer.writestr("payload/"+row["path"],raw)
+            with zipfile.ZipFile(archive) as reader: require(reader.testzip() is None,"publication ZIP CRC differs")
+            remaining(whole_deadline,30)
+            report["publication_payload"] = {"path":str(archive),**pin(archive.read_bytes())}
+            report["publication_file_count"] = len(files)
+        except BaseException as error:
+            report["status"]="FAIL"; report["closure"].append("publication: "+str(error))
+    report["elapsed_seconds"]=time.monotonic()-started
+    if report["elapsed_seconds"] > 570:
+        report["closure"].append("whole570 exhausted while sealing publication"); report["status"]="FAIL"
+    create(output/"REPORT.json",encoded(report))
+    print(json.dumps({k:report[k] for k in ("schema","status","input_runtime","core_commit","elapsed_seconds","closure","error")},sort_keys=True))
+    emit_generation_originals(root, output, report, files, whole_deadline)
+    if report["status"] == "PASS_PROSPECTIVE_PUBLIC_SOURCE_GENERATION":
+        remaining(whole_deadline, 30)
+        return 0
+    for row in report["owners"]:
+        for name in ("stdout","stderr"):
+            path=output/row[name]
+            if path.exists(): print(path.name+":\n"+path.read_text(errors="replace")[-8000:])
+    return 1
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime",required=True); parser.add_argument("--core",required=True)

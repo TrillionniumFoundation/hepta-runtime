@@ -40,6 +40,10 @@ pub mod jobs;
 pub mod multi_read;
 #[cfg(unix)]
 mod namespace_version;
+#[cfg(test)]
+#[path = "native_storage_selector_tests.rs"]
+mod native_storage_selector_tests;
+pub mod observation_timing;
 pub mod operator;
 mod privileged_ledger;
 pub mod pty;

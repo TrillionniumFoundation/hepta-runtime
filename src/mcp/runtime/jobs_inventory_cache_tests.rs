@@ -455,33 +455,64 @@ fn source_larger_than_one_step_returns_only_pending_until_every_original_is_chec
 	let mut request = params();
 	let mut pending = 0;
 	let mut ids = Vec::new();
-	for _ in 0..1000 {
+	for index in 0..9 {
+		// Every page owns a fresh complete validation. Polling does not advance
+		// that worker, so hold its first incomplete step instead of assuming a
+		// fixed number of polls is enough for nine observations to finish.
+		let mut gate = pending::tests::block_after_step(&fixture.root);
 		let page = bounded_call(&fixture, &request, &cache, limits).unwrap();
+		gate.wait();
 		assert!(cache.lock().unwrap().bytes <= MAX_SNAPSHOT_BYTES);
-		if page["validation_pending"] == true {
+		assert_eq!(page["validation_pending"], true);
+		assert_eq!(page["jobs"], json!([]));
+		assert_eq!(page["inventory_complete"], false);
+		assert_eq!(page["has_more"], true);
+		assert!(page["next_cursor"]
+			.as_str()
+			.unwrap()
+			.starts_with("pending:"));
+		continue_from(&page, &mut request);
+		pending += 1;
+		let pending_cursor = request.cursor.clone();
+		// A thousand valid polls can still be pending. Keep this case explicit
+		// so a future poll-count shortcut cannot truncate the observed pages.
+		let polls = if index == 0 { 1000 } else { 1 };
+		for _ in 0..polls {
+			let page = bounded_call(&fixture, &request, &cache, limits).unwrap();
 			pending += 1;
-			std::thread::sleep(Duration::from_millis(1));
+			assert_eq!(page["validation_pending"], true);
 			assert_eq!(page["jobs"], json!([]));
 			assert_eq!(page["inventory_complete"], false);
 			assert_eq!(page["has_more"], true);
-			assert!(page["next_cursor"]
-				.as_str()
+			continue_from(&page, &mut request);
+			assert_eq!(request.cursor, pending_cursor);
+			assert_eq!(gate.starts(), 1);
+		}
+		gate.release();
+		pending::tests::wait_finished(&cache);
+		let steps = gate.step_limits();
+		assert!(
+			steps.len() >= 5,
+			"each page must re-read all nine originals"
+		);
+		assert!(steps.iter().all(|time| *time <= limits.time));
+		let page = bounded_call(&fixture, &request, &cache, limits).unwrap();
+		assert_eq!(page["validation_pending"], false);
+		assert_eq!(page["total"], 9);
+		assert_eq!(page["jobs"].as_array().unwrap().len(), 1);
+		assert!(cache.lock().unwrap().bytes <= MAX_SNAPSHOT_BYTES);
+		ids.extend(
+			page["jobs"]
+				.as_array()
 				.unwrap()
-				.starts_with("pending:"));
-		} else {
-			assert_eq!(page["total"], 9);
-			ids.extend(
-				page["jobs"]
-					.as_array()
-					.unwrap()
-					.iter()
-					.map(|row| row["id"].as_str().unwrap().to_owned()),
-			);
-		}
+				.iter()
+				.map(|row| row["id"].as_str().unwrap().to_owned()),
+		);
 		continue_from(&page, &mut request);
-		if request.cursor.is_none() {
-			break;
-		}
+		assert_eq!(request.cursor.is_none(), index == 8);
+		assert_eq!(page["inventory_complete"], index == 8);
+		assert_eq!(page["has_more"], index != 8);
+		assert!(cache.lock().unwrap().pending.is_empty());
 	}
 	assert!(
 		pending >= 9,

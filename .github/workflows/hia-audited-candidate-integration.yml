@@ -23,6 +23,8 @@ on:
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'scripts/hia_audited_group_gate.py'
       - 'tests/test_hia_audited_group_gate.py'
+      - 'scripts/hia_audited_prerequisite_group.py'
+      - 'tests/test_hia_audited_prerequisite_group.py'
       - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
@@ -53,6 +55,8 @@ on:
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'scripts/hia_audited_group_gate.py'
       - 'tests/test_hia_audited_group_gate.py'
+      - 'scripts/hia_audited_prerequisite_group.py'
+      - 'tests/test_hia_audited_prerequisite_group.py'
       - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
@@ -195,6 +199,7 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
           python -I -B tests/test_hia_audited_group_gate.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/profile-group-controls.log"
+          python -I -B tests/test_hia_audited_prerequisite_group.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/prerequisite-process-controls.log"
 
       - name: Preserve complete source-pipeline custody and refusal controls
         id: complete_pipeline_controls
@@ -245,7 +250,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_source.CompletePipelineNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-api.log"
+          python -I -B ../scripts/hia_audited_prerequisite_group.py run \
+            --suite complete_pipeline_api --core "$PWD" --temporary "$RUNNER_TEMP"
 
       - name: Complete source pipeline through original isolated Agent workers
         id: complete_pipeline_agent
@@ -257,7 +263,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_agent.CompletePipelineAgentNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-agent.log"
+          python -I -B ../scripts/hia_audited_prerequisite_group.py result \
+            --suite complete_pipeline_agent --core "$PWD" --temporary "$RUNNER_TEMP" \
+            --expected-report-sha256 "${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}"
 
       - name: Language qualification from the same Hepta source
         id: language
@@ -277,7 +285,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_typed_workspace_installed_pipeline.TypedWorkspaceInstalledNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/typed-installed-tests.log"
+          python -I -B ../scripts/hia_audited_prerequisite_group.py result \
+            --suite typed_installed --core "$PWD" --temporary "$RUNNER_TEMP" \
+            --expected-report-sha256 "${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}"
 
       - name: Original Typed Agent and installed worker controls from the same cold
         id: typed_agent
@@ -289,7 +299,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_typed_workspace_agent.TypedWorkspaceAgentNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/typed-agent-tests.log"
+          python -I -B ../scripts/hia_audited_prerequisite_group.py result \
+            --suite typed_agent --core "$PWD" --temporary "$RUNNER_TEMP" \
+            --expected-report-sha256 "${{ steps.complete_pipeline_api.outputs.prerequisites_sha256 }}"
 
       - name: Bind the original successful Agent fixture manifests for Typed MCP
         id: typed_selection

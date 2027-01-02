@@ -35,6 +35,15 @@ DRIVER = "tests/hia_arm64_subject_export.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 HEPTA_SOURCES = frozenset({
+    "bd9bf30047abc05bb349a21d9fe914924d36a95f",
+    "69ba20ce81f3145cccdcd785db3cbc18cae9a64c",
+    "616daa53ec42f0e155ece0bd0d0af9f102ffdbbc",
+    "b9319740f37d115735655490a5f3a89a5132cd19",
+    "0605017aae16820ec4dbb1a948b3d87914a5bd5f",
+    "17e0d51314f9ba3a1d683da856b62f93ac77fad4",
+    "a84635314c9b3514eb50dab9bb1456e569083fcc",
+    "05aea4bc5e81484af7bfc4d7fd2d063151e310ac",
+    "648fb23d1fb412ea5c520d1db1604c230961d09f",
     "1419c7764ec2dbcb469ed55aa0055104289b3b2a",
     "67bd311e8a30f0a5979d03a438b740931a8f4c10",
     "e271a4c6190bb50e8fc072303a56ba2090f61fbc",
@@ -230,6 +239,175 @@ class ProducerProgress:
                 require(stream.write(raw) == len(raw), "producer progress write incomplete")
             self.events += 1
             self.bytes += len(raw)
+
+
+class ProducerTiming:
+    """Best-effort caller observations, never a Worker or qualification clock.
+
+    A missing end remains unknown. Saturation or unsafe output stops only this
+    observer; it never retries a call, changes its result, or resets a deadline.
+    Only fixed labels are serialized, never arguments, responses or exceptions.
+    """
+
+    SCHEMA = "hepta.runtime.arm64-producer-timing.v1"
+    MAX_EVENTS = 4096
+    MAX_BYTES = 768 << 10
+    SCOPES = frozenset({"transport_open", "transport_close", "discovery", "tool", "rpc"})
+    TOOLS = frozenset({"none", "other", "initialize", "tools/list", "hia_describe",
+        "hia_read", "hia_artifact", "hia_context", "hia_candidate", "hia_verify", "hia_emit",
+        "process_status", "process_read", "process_observe_hia"})
+    STATUSES = frozenset({"completed", "accepted", "rejected", "unknown", "succeeded",
+                         "failed", "running", "queued", "cancelled", "not_applicable"})
+
+    def __init__(self, path, target, started, deadline_ns, *, clock=None):
+        self.path, self.target = Path(path), target
+        self.started, self.deadline_ns = started, deadline_ns
+        self.clock = time.monotonic_ns if clock is None else clock
+        self.events = self.bytes = self.calls = 0
+        self.lock = Lock()
+        self.enabled = False
+        try:
+            require(target in ("arm64-apple-macos13", "aarch64-linux-android")
+                    and type(started) is int and started >= 0
+                    and (deadline_ns is None or type(deadline_ns) is int), "timing identity")
+            create_file(self.path, b"")
+            self.identity = stamp(self.path.lstat())[:5]
+            self.enabled = True
+        except Exception:
+            # The separate diagnostic can be absent; original product guards
+            # and original failures remain authoritative.
+            pass
+
+    @classmethod
+    def tool(cls, value):
+        return value if type(value) is str and value in cls.TOOLS else "other"
+
+    @classmethod
+    def status(cls, value, scope):
+        if scope not in ("tool", "rpc"):
+            return "not_applicable"
+        if type(value) is dict:
+            if value.get("isError") is True:
+                return "unknown"
+            if type(value.get("structuredContent")) is dict:
+                value = value["structuredContent"]
+            status = value.get("status", value.get("state"))
+            if type(status) is str and status in cls.STATUSES:
+                return status
+        # Text-only, absent, malformed or future envelopes are not interpreted.
+        return "unknown"
+
+    def _row(self, event, now, **fields):
+        elapsed = now - self.started
+        require(type(now) is int and 0 <= elapsed < 1 << 64, "timing clock")
+        return {"schema": self.SCHEMA, "target": self.target, "sequence": self.events + 1,
+                "event": event, "elapsed_ns": str(elapsed), **fields}
+
+    def _write(self, row):
+        raw = wire(row)
+        require(self.events < self.MAX_EVENTS and self.bytes + len(raw) <= self.MAX_BYTES,
+                "timing bound")
+        before = self.path.lstat()
+        require(stamp(before)[:5] == self.identity and stat.S_ISREG(before.st_mode)
+                and before.st_uid == os.geteuid() and before.st_nlink == 1
+                and not before.st_mode & 0o022 and before.st_size == self.bytes,
+                "timing output changed")
+        descriptor = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW |
+                              os.O_CLOEXEC | os.O_NONBLOCK)
+        try:
+            require(stamp(os.fstat(descriptor)) == stamp(before), "timing output changed before write")
+            require(os.write(descriptor, raw) == len(raw), "timing write incomplete")
+        finally:
+            os.close(descriptor)
+        self.events += 1
+        self.bytes += len(raw)
+
+    def _append(self, row):
+        # Reserve a complete stop marker so finite saturation is visible even
+        # when the original owner later kills the producer.
+        if self.events >= self.MAX_EVENTS - 1 or self.bytes + len(wire(row)) + 512 > self.MAX_BYTES:
+            reason = "event_bound" if self.events >= self.MAX_EVENTS - 1 else "byte_bound"
+            self._write({key: row[key] for key in ("schema", "target", "sequence", "elapsed_ns")} |
+                        {"event": "stopped", "reason": reason})
+            self.enabled = False
+            return False
+        self._write(row)
+        return True
+
+    def begin(self, scope, tool, lane, parent):
+        if not self.enabled:
+            return None
+        try:
+            with self.lock:
+                if not self.enabled:
+                    return None
+                require(scope in self.SCOPES and type(lane) is int and 0 <= lane < LANES
+                        and type(parent) is int and 0 <= parent <= self.calls, "timing scope")
+                now = self.clock()
+                self.calls += 1
+                fields = {"call": self.calls, "parent": parent, "scope": scope,
+                          "tool": self.tool(tool), "lane": lane}
+                if self._append(self._row("start", now, **fields)):
+                    return fields, now
+        except Exception:
+            self.enabled = False
+        return None
+
+    def end(self, token, *, value=None, error=None):
+        if token is None or not self.enabled:
+            return
+        try:
+            with self.lock:
+                if not self.enabled:
+                    return
+                fields, start = token
+                now = self.clock()
+                require(type(now) is int and 0 <= now - start < 1 << 64, "timing duration")
+                state = ("unknown" if self.deadline_ns is None else
+                         "before" if now < self.deadline_ns else "at_or_after")
+                self._append(self._row("return" if error is None else "raise", now, **fields,
+                    duration_ns=str(now - start), deadline_state=state,
+                    status=self.status(value, fields["scope"]) if error is None else "unknown",
+                    error="none" if error is None else "timeout" if isinstance(error, TimeoutError) else "exception"))
+        except Exception:
+            self.enabled = False
+
+
+def observed_transport(base, timing, lane):
+    """Observe exact inherited invocations; preserve parameters and exception identity."""
+    class ObservedTransport(base):
+        def _observed(self, scope, tool, method, *args, **kwargs):
+            parent = getattr(self, "_producer_timing_parent", 0)
+            token = timing.begin(scope, tool, lane, parent)
+            self._producer_timing_parent = parent if token is None else token[0]["call"]
+            try:
+                result = method(*args, **kwargs)
+            except BaseException as error:
+                timing.end(token, error=error)
+                raise
+            else:
+                timing.end(token, value=result)
+                return result
+            finally:
+                self._producer_timing_parent = parent
+
+        def __init__(self, *args, **kwargs):
+            self._observed("transport_open", "none", super().__init__, *args, **kwargs)
+
+        def rpc(self, method, params, *, deadline=None):
+            tool = (params.get("name") if method == "tools/call" and type(params) is dict else method)
+            return self._observed("rpc", tool, super().rpc, method, params, deadline=deadline)
+
+        def call(self, tool, arguments):
+            return self._observed("tool", tool, super().call, tool, arguments)
+
+        def list_tools(self):
+            return self._observed("discovery", "none", super().list_tools)
+
+        def close(self):
+            return self._observed("transport_close", "none", super().close)
+
+    return ObservedTransport
 
 
 def put_bundle(root, name, raw):
@@ -668,12 +846,24 @@ def close_observation_transport(value, environment):
     parent.rmdir()
 
 
-def runtime_invocation(runtime, output, config_path, config, environment, observation=None):
+def runtime_invocation(runtime, output, config_path, config, environment, observation=None, *, phase_timing_path=None):
     arguments = [str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)]
     if observation is not None:
         extra, environment = check_observation_transport(observation, environment,
             config["hosts"]["loopback"]["ssh_target"])
         arguments.extend(extra)
+    if phase_timing_path is not None:
+        require(observation is not None and type(phase_timing_path) is type(Path())
+                and phase_timing_path.is_absolute() and phase_timing_path.resolve(strict=False) == phase_timing_path
+                and phase_timing_path.parent.parent == output
+                and phase_timing_path.parent.name in {"lane-0", "lane-1", "lane-2"}
+                and phase_timing_path.name in {"runtime-phase-initial.jsonl", "runtime-phase-terminal.jsonl"}
+                and not phase_timing_path.exists() and not phase_timing_path.is_symlink(),
+                "explicit bounded original-lane Runtime phase observation required")
+        parent = phase_timing_path.parent.lstat()
+        require(stat.S_ISDIR(parent.st_mode) and parent.st_uid == os.geteuid() and not parent.st_mode & 0o022,
+                "private original-lane Runtime phase directory required")
+        arguments.extend(["--runtime-observation-phase-timing", str(phase_timing_path)])
     return arguments, environment
 
 
@@ -1271,9 +1461,10 @@ def produce_target(argv):
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
-    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns"}
+    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns", "runtime_phase_timing"}
     require(type(request) is dict and request_fields <= set(request) <= request_fields | request_optional
         and ("observation_transport" not in request or type(request["observation_transport"]) is dict)
+        and ("runtime_phase_timing" not in request or type(request["runtime_phase_timing"]) is bool)
         and request["schema"] == REQUEST_SCHEMA,
         "closed current-source target request required")
     deadline_ns = producer_deadline(request)
@@ -1281,6 +1472,8 @@ def produce_target(argv):
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
     progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
+    timing = ProducerTiming(output / "timing.jsonl", request["selection"]["target"],
+                            progress.started, deadline_ns)
     progress.record("target_started")
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
@@ -1307,6 +1500,8 @@ def produce_target(argv):
     require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
     config = document(config_raw)
     observation = request.get("observation_transport")
+    require(not request.get("runtime_phase_timing", False) or observation is not None,
+            "Runtime phase diagnostics require the explicitly selected bounded observation transport")
     if observation is not None:
         check_observation_transport(observation, environment, config["hosts"]["loopback"]["ssh_target"])
     pins, selection = request["installation"], request["selection"]
@@ -1347,13 +1542,21 @@ def produce_target(argv):
         lanes.append({"index": index, "output": lane_output, "config": lane_config,
                       "config_path": lane_path, "config_raw": lane_raw})
 
+    phase_opens = [0] * LANES
+
     def open_transport(index):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
                 "original lane Runtime configuration changed before opening or recovery")
+        phase_path = None
+        if request.get("runtime_phase_timing", False):
+            require(phase_opens[index] < 2, "only original and terminal-inventory Runtime observations")
+            phase_path = selected["output"] / ("runtime-phase-" + ("initial", "terminal")[phase_opens[index]] + ".jsonl")
+            phase_opens[index] += 1
         arguments, selected_environment = runtime_invocation(runtime, output, selected["config_path"],
-            selected["config"], environment, observation)
-        return MCPStdio(arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
+            selected["config"], environment, observation, phase_timing_path=phase_path)
+        return observed_transport(MCPStdio, timing, index)(
+            arguments, cwd=runtime_source, env=selected_environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
         progress.record("lane_started", lane=index)
@@ -1468,6 +1671,8 @@ def argument_parser():
                         help="existing private Runtime SSH configuration; only existing-dev direct transport")
     parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--observation-transport", choices=("direct", OBSERVATION_POOL), default="direct")
+    parser.add_argument("--runtime-phase-timing", action="store_true",
+                        help="retain optional fixed-label Runtime phase observations; never qualification")
     return parser
 
 
@@ -1560,6 +1765,8 @@ def main(argv=None):
                                                 for key in ("runtime", "runtime_source", "hepta", "cold_report"))
     support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
     workspace = common.environment_workspace(args, os.environ)
+    require(not args.runtime_phase_timing or args.observation_transport == OBSERVATION_POOL,
+            "Runtime phase diagnostics require explicit bounded job observations")
     require(args.observation_transport == "direct" or args.environment_profile == GITHUB_ENVIRONMENT,
             "bounded job-observation pool requires the explicitly selected disposable SSH environment")
     environment = common.preserved_environment(os.environ)
@@ -1695,6 +1902,8 @@ def main(argv=None):
                 "cold_report_sha256": digest(cold_raw)}
             if observation is not None:
                 request["observation_transport"] = observation
+            if args.runtime_phase_timing:
+                request["runtime_phase_timing"] = True
             selected_rows, anchor, observed = run_target(support, request, requests / (selection["label"] + ".json"),
                 hepta=hepta, environment=ssh.env, source_identity=source_identity,
                 source_manifest_sha256=digest(source_raw), bundle=bundle)

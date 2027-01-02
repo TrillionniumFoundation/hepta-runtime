@@ -50,6 +50,7 @@ async fn slow_retirement(core: &Arc<Core>) {
 	let (reply, receive) = oneshot::channel();
 	sender
 		.send(Request {
+			diagnostic_call: 0,
 			host: "cold".into(),
 			command: "controlled-dispatch".into(),
 			input: vec![],
@@ -246,6 +247,7 @@ async fn idle_rearm(core: &Arc<Core>) {
 	let (reply, response) = oneshot::channel();
 	sender
 		.send(Request {
+			diagnostic_call: 0,
 			host: "fixture".into(),
 			command: "background-after-idle".into(),
 			input: vec![],
@@ -347,6 +349,7 @@ async fn idle_pending_cancellation(core: &Arc<Core>) {
 	let (reply, response) = oneshot::channel();
 	sender
 		.send(Request {
+			diagnostic_call: 0,
 			host: "fixture".into(),
 			command: "cancel-active-request".into(),
 			input: vec![],

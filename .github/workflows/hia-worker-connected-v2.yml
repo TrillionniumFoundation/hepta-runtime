@@ -1,7 +1,7 @@
 name: Worker connected execution v2 lifecycle qualification
 on:
   push:
-    branches: [main, 'experiment/hia-connected-worker-v2-a79e']
+    branches: [main, 'experiment/hia-connected-worker-v2-a79e', 'integration/hia-runtime-unified-core-source-pair-a79e-r1']
     paths:
       - '.github/workflows/hia-worker-connected-v2.yml'
       - 'config/hia-source-pair.json'
@@ -36,6 +36,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   connected-worker-custody:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Connected Worker v2 and original eight same-keeper lifecycle controls
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -57,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 1419c7764ec2dbcb469ed55aa0055104289b3b2a
+          ref: bd9bf30047abc05bb349a21d9fe914924d36a95f
           path: Hepta
           persist-credentials: false
 

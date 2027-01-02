@@ -1196,6 +1196,22 @@
           "max_map_records": 2097152,
           "module_workspace": {
             "additional_native_owner": false,
+            "cli": {
+              "action": "module-source-map",
+              "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+              "graph_selection": "explicit existing native module graph manifest",
+              "optional_options": [
+                "--output"
+              ],
+              "output": "complete non-executable map; new output path only",
+              "position_owner": "unselected hosted JSON positions",
+              "required_options": [
+                "--graph-manifest",
+                "--target"
+              ],
+              "selected_native_cli_precedence": true,
+              "selected_producer_fallback": false
+            },
             "contract_locations": [
               "params",
               "results",
@@ -1204,10 +1220,39 @@
               "targets"
             ],
             "input_format": "module-workspace-json.v1",
+            "interface_refusals": {
+              "coordinates": "same captured original position arena; no parser or graph replay",
+              "core_admission_claimed": false,
+              "identifier_refusals": {
+                "code": "E_HIA_NAME",
+                "exception_type_changed": false,
+                "fields": [
+                  "module namespace",
+                  "import alias",
+                  "import namespace",
+                  "import symbol",
+                  "export symbol"
+                ],
+                "schema": "hepta.hia.core-diagnostic.v1"
+              },
+              "object_shape_refusals": "the original containing object; missing fields are not invented",
+              "refusal_paths_per_role_limit": 32,
+              "schema": "hepta.hia.module-interface-diagnostic.v1",
+              "sdk_cli_mcp_preserve_module_error_code": true,
+              "source_paths": "original wrapper JSON pointers from the refusing check",
+              "truncated_path_inventory_explicit": true,
+              "unavailable_positions": "original refusal retained with explicit unavailable metadata",
+              "unmapped_api_exception_shape_changed": false
+            },
+            "max_source_bytes": 8388608,
             "name_resolution": "actual graph function inventory; no generated-name decoding",
             "native_graph_invocations": 1,
             "same_link_receipt_and_original_positions_required": true,
             "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+            "targets": [
+              "aarch64-unknown-linux-gnu",
+              "x86_64-unknown-linux-gnu"
+            ],
             "typed_mcp_uses_existing_hosted_positions": true,
             "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
           },
@@ -1345,6 +1390,54 @@
         "link_api": "hepta.hia_core_api.link_module_workspace",
         "selfhost_continuation": {
           "MCP_available": false,
+          "MCP_operator_route": {
+            "MCP_available": false,
+            "Rust_MCP_transport_qualified": false,
+            "candidate_import_format": "module-workspace-json.v1",
+            "codegen_backend": "hia-selfhost-module",
+            "compiler_pin_is_correctness_proof": false,
+            "complete_canonical_core_required": true,
+            "complete_source_map": "same native graph; explicit availability in candidate diagnostics",
+            "core_schemas": [
+              "hepta.hia.program.v8",
+              "hepta.hia.program.v9"
+            ],
+            "default_selected": false,
+            "fresh_graph_and_interface_admission_before_compile": true,
+            "hosted_codegen_fallback": false,
+            "machine_map_available": false,
+            "machine_refinement_proved": false,
+            "module_adapter_inlining_used": false,
+            "operator_flags": [
+              "--module-selfhost-profile",
+              "--module-selfhost-graph-manifest",
+              "--module-selfhost-graph-manifest-sha256",
+              "--selfhost-compiler-manifest",
+              "--selfhost-compiler-sha256"
+            ],
+            "operator_selection_required": true,
+            "output_kinds": [
+              "object"
+            ],
+            "profile": "hepta.hia.agent.module-selfhost-object.v1",
+            "slot_invocation_supported": false,
+            "supported_claims": [
+              "core_admission"
+            ],
+            "target": "x86_64-unknown-linux-gnu",
+            "target_execution_enabled": false,
+            "tools": [
+              "hia_candidate",
+              "hia_verify",
+              "hia_emit",
+              "hia_read"
+            ],
+            "whole_native_delivery_qualified": false,
+            "worker_entry": "python -m hepta.hia_agent_worker",
+            "workspace_schemas": [
+              "hepta.hia.module-workspace.v1"
+            ]
+          },
           "api_entries": [
             "hepta.hia_core_api.build_module_workspace",
             "hepta.hia_core_api.build_locked_module_package"
@@ -1422,6 +1515,54 @@
         "relative_paths_only": true,
         "selfhost_continuation": {
           "MCP_available": false,
+          "MCP_operator_route": {
+            "MCP_available": false,
+            "Rust_MCP_transport_qualified": false,
+            "candidate_import_format": "module-workspace-json.v1",
+            "codegen_backend": "hia-selfhost-module",
+            "compiler_pin_is_correctness_proof": false,
+            "complete_canonical_core_required": true,
+            "complete_source_map": "same native graph; explicit availability in candidate diagnostics",
+            "core_schemas": [
+              "hepta.hia.program.v8",
+              "hepta.hia.program.v9"
+            ],
+            "default_selected": false,
+            "fresh_graph_and_interface_admission_before_compile": true,
+            "hosted_codegen_fallback": false,
+            "machine_map_available": false,
+            "machine_refinement_proved": false,
+            "module_adapter_inlining_used": false,
+            "operator_flags": [
+              "--module-selfhost-profile",
+              "--module-selfhost-graph-manifest",
+              "--module-selfhost-graph-manifest-sha256",
+              "--selfhost-compiler-manifest",
+              "--selfhost-compiler-sha256"
+            ],
+            "operator_selection_required": true,
+            "output_kinds": [
+              "object"
+            ],
+            "profile": "hepta.hia.agent.module-selfhost-object.v1",
+            "slot_invocation_supported": false,
+            "supported_claims": [
+              "core_admission"
+            ],
+            "target": "x86_64-unknown-linux-gnu",
+            "target_execution_enabled": false,
+            "tools": [
+              "hia_candidate",
+              "hia_verify",
+              "hia_emit",
+              "hia_read"
+            ],
+            "whole_native_delivery_qualified": false,
+            "worker_entry": "python -m hepta.hia_agent_worker",
+            "workspace_schemas": [
+              "hepta.hia.module-workspace.v1"
+            ]
+          },
           "api_entries": [
             "hepta.hia_core_api.build_module_workspace",
             "hepta.hia_core_api.build_locked_module_package"
@@ -1756,6 +1897,22 @@
       "max_map_records": 2097152,
       "module_workspace": {
         "additional_native_owner": false,
+        "cli": {
+          "action": "module-source-map",
+          "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+          "graph_selection": "explicit existing native module graph manifest",
+          "optional_options": [
+            "--output"
+          ],
+          "output": "complete non-executable map; new output path only",
+          "position_owner": "unselected hosted JSON positions",
+          "required_options": [
+            "--graph-manifest",
+            "--target"
+          ],
+          "selected_native_cli_precedence": true,
+          "selected_producer_fallback": false
+        },
         "contract_locations": [
           "params",
           "results",
@@ -1764,10 +1921,39 @@
           "targets"
         ],
         "input_format": "module-workspace-json.v1",
+        "interface_refusals": {
+          "coordinates": "same captured original position arena; no parser or graph replay",
+          "core_admission_claimed": false,
+          "identifier_refusals": {
+            "code": "E_HIA_NAME",
+            "exception_type_changed": false,
+            "fields": [
+              "module namespace",
+              "import alias",
+              "import namespace",
+              "import symbol",
+              "export symbol"
+            ],
+            "schema": "hepta.hia.core-diagnostic.v1"
+          },
+          "object_shape_refusals": "the original containing object; missing fields are not invented",
+          "refusal_paths_per_role_limit": 32,
+          "schema": "hepta.hia.module-interface-diagnostic.v1",
+          "sdk_cli_mcp_preserve_module_error_code": true,
+          "source_paths": "original wrapper JSON pointers from the refusing check",
+          "truncated_path_inventory_explicit": true,
+          "unavailable_positions": "original refusal retained with explicit unavailable metadata",
+          "unmapped_api_exception_shape_changed": false
+        },
+        "max_source_bytes": 8388608,
         "name_resolution": "actual graph function inventory; no generated-name decoding",
         "native_graph_invocations": 1,
         "same_link_receipt_and_original_positions_required": true,
         "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "targets": [
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-gnu"
+        ],
         "typed_mcp_uses_existing_hosted_positions": true,
         "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
       },
@@ -2137,7 +2323,7 @@
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
           "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-          "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+          "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
           "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
           "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -2405,7 +2591,7 @@
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
           "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-          "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+          "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
           "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
           "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -2701,7 +2887,7 @@
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
           "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-          "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+          "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
           "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
           "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -2971,7 +3157,7 @@
       "module-workspace-json.v1"
     ],
     "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-    "catalog_sha256": "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb",
+    "catalog_sha256": "54fb97b30be7eec5c31762178f4aa8c8fd7a14591882def388f7be22db57f573",
     "schema_projection": "hepta.hia_language_registry.mcp_schema_projection",
     "tool_names": [
       "hia_describe",
@@ -3856,6 +4042,54 @@
     "return_loans": "zero-based parameter index or null per result",
     "selfhost_continuation": {
       "MCP_available": false,
+      "MCP_operator_route": {
+        "MCP_available": false,
+        "Rust_MCP_transport_qualified": false,
+        "candidate_import_format": "module-workspace-json.v1",
+        "codegen_backend": "hia-selfhost-module",
+        "compiler_pin_is_correctness_proof": false,
+        "complete_canonical_core_required": true,
+        "complete_source_map": "same native graph; explicit availability in candidate diagnostics",
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "fresh_graph_and_interface_admission_before_compile": true,
+        "hosted_codegen_fallback": false,
+        "machine_map_available": false,
+        "machine_refinement_proved": false,
+        "module_adapter_inlining_used": false,
+        "operator_flags": [
+          "--module-selfhost-profile",
+          "--module-selfhost-graph-manifest",
+          "--module-selfhost-graph-manifest-sha256",
+          "--selfhost-compiler-manifest",
+          "--selfhost-compiler-sha256"
+        ],
+        "operator_selection_required": true,
+        "output_kinds": [
+          "object"
+        ],
+        "profile": "hepta.hia.agent.module-selfhost-object.v1",
+        "slot_invocation_supported": false,
+        "supported_claims": [
+          "core_admission"
+        ],
+        "target": "x86_64-unknown-linux-gnu",
+        "target_execution_enabled": false,
+        "tools": [
+          "hia_candidate",
+          "hia_verify",
+          "hia_emit",
+          "hia_read"
+        ],
+        "whole_native_delivery_qualified": false,
+        "worker_entry": "python -m hepta.hia_agent_worker",
+        "workspace_schemas": [
+          "hepta.hia.module-workspace.v1"
+        ]
+      },
       "api_entries": [
         "hepta.hia_core_api.build_module_workspace",
         "hepta.hia_core_api.build_locked_module_package"
@@ -3917,6 +4151,22 @@
       "closed_core_intake_supported": false,
       "complete_map": {
         "additional_native_owner": false,
+        "cli": {
+          "action": "module-source-map",
+          "description": "Map original module JSON and its explicit interfaces through one selected native module graph and the existing whole-Core checks. The mapped program is neither compiled nor executed.",
+          "graph_selection": "explicit existing native module graph manifest",
+          "optional_options": [
+            "--output"
+          ],
+          "output": "complete non-executable map; new output path only",
+          "position_owner": "unselected hosted JSON positions",
+          "required_options": [
+            "--graph-manifest",
+            "--target"
+          ],
+          "selected_native_cli_precedence": true,
+          "selected_producer_fallback": false
+        },
         "contract_locations": [
           "params",
           "results",
@@ -3925,10 +4175,39 @@
           "targets"
         ],
         "input_format": "module-workspace-json.v1",
+        "interface_refusals": {
+          "coordinates": "same captured original position arena; no parser or graph replay",
+          "core_admission_claimed": false,
+          "identifier_refusals": {
+            "code": "E_HIA_NAME",
+            "exception_type_changed": false,
+            "fields": [
+              "module namespace",
+              "import alias",
+              "import namespace",
+              "import symbol",
+              "export symbol"
+            ],
+            "schema": "hepta.hia.core-diagnostic.v1"
+          },
+          "object_shape_refusals": "the original containing object; missing fields are not invented",
+          "refusal_paths_per_role_limit": 32,
+          "schema": "hepta.hia.module-interface-diagnostic.v1",
+          "sdk_cli_mcp_preserve_module_error_code": true,
+          "source_paths": "original wrapper JSON pointers from the refusing check",
+          "truncated_path_inventory_explicit": true,
+          "unavailable_positions": "original refusal retained with explicit unavailable metadata",
+          "unmapped_api_exception_shape_changed": false
+        },
+        "max_source_bytes": 8388608,
         "name_resolution": "actual graph function inventory; no generated-name decoding",
         "native_graph_invocations": 1,
         "same_link_receipt_and_original_positions_required": true,
         "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "targets": [
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-gnu"
+        ],
         "typed_mcp_uses_existing_hosted_positions": true,
         "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
       },
@@ -4020,6 +4299,54 @@
     "relative_paths_only": true,
     "selfhost_continuation": {
       "MCP_available": false,
+      "MCP_operator_route": {
+        "MCP_available": false,
+        "Rust_MCP_transport_qualified": false,
+        "candidate_import_format": "module-workspace-json.v1",
+        "codegen_backend": "hia-selfhost-module",
+        "compiler_pin_is_correctness_proof": false,
+        "complete_canonical_core_required": true,
+        "complete_source_map": "same native graph; explicit availability in candidate diagnostics",
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "fresh_graph_and_interface_admission_before_compile": true,
+        "hosted_codegen_fallback": false,
+        "machine_map_available": false,
+        "machine_refinement_proved": false,
+        "module_adapter_inlining_used": false,
+        "operator_flags": [
+          "--module-selfhost-profile",
+          "--module-selfhost-graph-manifest",
+          "--module-selfhost-graph-manifest-sha256",
+          "--selfhost-compiler-manifest",
+          "--selfhost-compiler-sha256"
+        ],
+        "operator_selection_required": true,
+        "output_kinds": [
+          "object"
+        ],
+        "profile": "hepta.hia.agent.module-selfhost-object.v1",
+        "slot_invocation_supported": false,
+        "supported_claims": [
+          "core_admission"
+        ],
+        "target": "x86_64-unknown-linux-gnu",
+        "target_execution_enabled": false,
+        "tools": [
+          "hia_candidate",
+          "hia_verify",
+          "hia_emit",
+          "hia_read"
+        ],
+        "whole_native_delivery_qualified": false,
+        "worker_entry": "python -m hepta.hia_agent_worker",
+        "workspace_schemas": [
+          "hepta.hia.module-workspace.v1"
+        ]
+      },
       "api_entries": [
         "hepta.hia_core_api.build_module_workspace",
         "hepta.hia_core_api.build_locked_module_package"
@@ -4796,7 +5123,7 @@
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
               "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-              "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+              "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
               "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
               "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -5074,7 +5401,7 @@
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
               "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-              "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+              "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
               "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
               "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -5406,7 +5733,7 @@
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
               "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
-              "hia_safe_core.py": "d11d4a743439a6976c4a5fe7815e5ef67b2f48a9d043297c89db051c192f70ac",
+              "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
               "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
               "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
@@ -5635,7 +5962,7 @@
   "ordinary_execution_catalogs": {
     "linux-owned-native-v1": {
       "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-      "catalog_sha256": "d8c6c3b967fbfef14f460e43e2522132787f31ec5e17d882f7e1910c2affb432",
+      "catalog_sha256": "c8cdf256a5ef6f483532f20b126ad83b3d85b70be4b6cced628d2da5c779b727",
       "execution_mode": "linux-owned-native-v1",
       "schema": "hepta.hia.mcp-schema-projection.v1",
       "tools": [
@@ -7802,7 +8129,7 @@
             "openWorldHint": false,
             "readOnlyHint": false
           },
-          "description": "Create an isolated candidate by importing source, explicitly migrating through a declared hosted adapter, or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. Migration binds the exact original source artifact, adapter, legacy profile and target canonical Core version. It retains the original adapter relation separately from admission and proves no behavioral equivalence. Selected native or producer modes reject migration without fallback. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.",
+          "description": "Create an isolated candidate by importing source, explicitly migrating through a declared hosted adapter, or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. Migration binds the exact original source artifact, adapter, legacy profile and target canonical Core version. It retains the original adapter relation separately from admission and proves no behavioral equivalence. Selected native or producer modes reject migration without fallback. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority. An exclusive operator-pinned module-selfhost-object profile accepts only declared module-workspace-json.v1. It runs the original native graph and complete interface/Core checks, retaining the original wrapper and full canonical Core. Tool arguments cannot select either executable.",
           "inputSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -8520,7 +8847,7 @@
             "openWorldHint": false,
             "readOnlyHint": false
           },
-          "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions. The separately selected compile-only Typed workspace profile permits only subject.kind=core, base_program=null and core_admission. It binds an actual fresh graph/whole-Core observation to the original workspace, canonical candidate and three installed owners. This does not expand the v1-v7 translation proof profile, prove cross-module machine behavior or enable encoding, equivalence or refinement. The complete-pipeline source object profile supports only Core admission with a core subject and no base. This performs no native entry and proves no machine refinement.",
+          "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions. The separately selected compile-only Typed workspace profile permits only subject.kind=core, base_program=null and core_admission. It binds an actual fresh graph/whole-Core observation to the original workspace, canonical candidate and three installed owners. This does not expand the v1-v7 translation proof profile, prove cross-module machine behavior or enable encoding, equivalence or refinement. The complete-pipeline source object profile supports only Core admission with a core subject and no base. This performs no native entry and proves no machine refinement. Module selfhost supports only fresh graph/interface/Core admission, with subject.kind=core and no base. No machine-code, equivalence or execution proof is offered.",
           "inputSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -9452,241 +9779,1475 @@
                             "additionalProperties": false,
                             "allOf": [
                               {
-                                "if": {
-                                  "anyOf": [
+                                "else": {
+                                  "additionalProperties": false,
+                                  "allOf": [
                                     {
-                                      "required": [
-                                        "hosted_scalar_object_proof_profile"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "target_triple"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "object_format"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "hosted_scalar_object_owner_profile"
-                                      ]
-                                    }
-                                  ]
-                                },
-                                "then": {
-                                  "anyOf": [
-                                    {
-                                      "required": [
-                                        "hosted_scalar_object_proof_profile"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "hosted_scalar_object_owner_profile"
-                                      ]
-                                    }
-                                  ],
-                                  "required": [
-                                    "target_triple",
-                                    "object_format"
-                                  ]
-                                }
-                              },
-                              {
-                                "if": {
-                                  "required": [
-                                    "hosted_scalar_object_proof_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "required": [
-                                    "hosted_scalar_object_proof_profile",
-                                    "target_triple",
-                                    "object_format"
-                                  ]
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "target_triple": {
-                                      "const": "arm64-apple-macos13"
-                                    }
-                                  },
-                                  "required": [
-                                    "target_triple"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "object_format": {
-                                      "const": "MACHO64"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "target_triple": {
-                                      "const": "aarch64-linux-android"
-                                    }
-                                  },
-                                  "required": [
-                                    "target_triple"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "object_format": {
-                                      "const": "ELF64"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "not": {
-                                    "required": [
-                                      "hosted_scalar_object_proof_profile"
-                                    ]
-                                  },
-                                  "required": [
-                                    "hosted_scalar_object_owner_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "checks": {
-                                      "items": {
-                                        "properties": {
-                                          "checker": {
-                                            "properties": {
-                                              "method": {
-                                                "const": "core_admission"
-                                              }
-                                            }
+                                      "if": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_proof_profile"
+                                            ]
                                           },
-                                          "claim": {
-                                            "const": "core_admission"
+                                          {
+                                            "required": [
+                                              "target_triple"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "object_format"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_owner_profile"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "then": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_proof_profile"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_owner_profile"
+                                            ]
+                                          }
+                                        ],
+                                        "required": [
+                                          "target_triple",
+                                          "object_format"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile",
+                                          "target_triple",
+                                          "object_format"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "target_triple": {
+                                            "const": "arm64-apple-macos13"
+                                          }
+                                        },
+                                        "required": [
+                                          "target_triple"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "object_format": {
+                                            "const": "MACHO64"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "target_triple": {
+                                            "const": "aarch64-linux-android"
+                                          }
+                                        },
+                                        "required": [
+                                          "target_triple"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "object_format": {
+                                            "const": "ELF64"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "not": {
+                                          "required": [
+                                            "hosted_scalar_object_proof_profile"
+                                          ]
+                                        },
+                                        "required": [
+                                          "hosted_scalar_object_owner_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "checks": {
+                                            "items": {
+                                              "properties": {
+                                                "checker": {
+                                                  "properties": {
+                                                    "method": {
+                                                      "const": "core_admission"
+                                                    }
+                                                  }
+                                                },
+                                                "claim": {
+                                                  "const": "core_admission"
+                                                },
+                                                "subject": {
+                                                  "properties": {
+                                                    "kind": {
+                                                      "const": "core"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "maxItems": 1
                                           },
                                           "subject": {
+                                            "additionalProperties": false,
                                             "properties": {
                                               "kind": {
                                                 "const": "core"
                                               }
-                                            }
+                                            },
+                                            "required": [
+                                              "kind"
+                                            ],
+                                            "type": "object"
                                           }
                                         }
-                                      },
-                                      "maxItems": 1
+                                      }
                                     },
-                                    "subject": {
-                                      "additionalProperties": false,
-                                      "properties": {
-                                        "kind": {
-                                          "const": "core"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind"
-                                      ],
-                                      "type": "object"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "checks": {
-                                      "contains": {
+                                    {
+                                      "if": {
                                         "properties": {
-                                          "checker": {
-                                            "properties": {
-                                              "method": {
-                                                "const": "arm64-scalar-supplied-object-smt-v1"
+                                          "checks": {
+                                            "contains": {
+                                              "properties": {
+                                                "checker": {
+                                                  "properties": {
+                                                    "method": {
+                                                      "const": "arm64-scalar-supplied-object-smt-v1"
+                                                    }
+                                                  }
+                                                }
                                               }
                                             }
                                           }
                                         }
+                                      },
+                                      "then": {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile",
+                                          "target_triple",
+                                          "object_format"
+                                        ]
                                       }
-                                    }
-                                  }
-                                },
-                                "then": {
-                                  "required": [
-                                    "hosted_scalar_object_proof_profile",
-                                    "target_triple",
-                                    "object_format"
-                                  ]
-                                }
-                              },
-                              {
-                                "if": {
-                                  "required": [
-                                    "hosted_scalar_object_proof_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "checks": {
-                                      "items": {
-                                        "oneOf": [
-                                          {
-                                            "properties": {
-                                              "checker": {
-                                                "properties": {
-                                                  "method": {
-                                                    "const": "core_admission"
+                                    },
+                                    {
+                                      "if": {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "checks": {
+                                            "items": {
+                                              "oneOf": [
+                                                {
+                                                  "properties": {
+                                                    "checker": {
+                                                      "properties": {
+                                                        "method": {
+                                                          "const": "core_admission"
+                                                        }
+                                                      }
+                                                    },
+                                                    "claim": {
+                                                      "const": "core_admission"
+                                                    },
+                                                    "subject": {
+                                                      "properties": {
+                                                        "kind": {
+                                                          "const": "core"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "properties": {
+                                                    "checker": {
+                                                      "properties": {
+                                                        "method": {
+                                                          "const": "arm64-scalar-supplied-object-smt-v1"
+                                                        }
+                                                      }
+                                                    },
+                                                    "claim": {
+                                                      "const": "lowering_refinement"
+                                                    },
+                                                    "subject": {
+                                                      "properties": {
+                                                        "base_core_sha256": {
+                                                          "const": null
+                                                        },
+                                                        "base_program": {
+                                                          "const": null
+                                                        },
+                                                        "kind": {
+                                                          "const": "native_artifact"
+                                                        }
+                                                      }
+                                                    }
                                                   }
                                                 }
-                                              },
-                                              "claim": {
-                                                "const": "core_admission"
-                                              },
-                                              "subject": {
+                                              ]
+                                            },
+                                            "maxItems": 1
+                                          },
+                                          "subject": {
+                                            "oneOf": [
+                                              {
+                                                "additionalProperties": false,
                                                 "properties": {
                                                   "kind": {
                                                     "const": "core"
                                                   }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          {
-                                            "properties": {
-                                              "checker": {
-                                                "properties": {
-                                                  "method": {
-                                                    "const": "arm64-scalar-supplied-object-smt-v1"
-                                                  }
-                                                }
+                                                },
+                                                "required": [
+                                                  "kind"
+                                                ],
+                                                "type": "object"
                                               },
-                                              "claim": {
-                                                "const": "lowering_refinement"
-                                              },
-                                              "subject": {
+                                              {
+                                                "additionalProperties": false,
                                                 "properties": {
-                                                  "base_core_sha256": {
-                                                    "const": null
+                                                  "backend_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
                                                   },
-                                                  "base_program": {
-                                                    "const": null
+                                                  "build_receipt": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
                                                   },
                                                   "kind": {
                                                     "const": "native_artifact"
+                                                  },
+                                                  "native_artifact": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "backend_profile",
+                                                  "native_artifact",
+                                                  "build_receipt"
+                                                ],
+                                                "type": "object"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "properties": {
+                                    "adopted": {
+                                      "const": false
+                                    },
+                                    "candidate": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "checks": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "allOf": [
+                                          {
+                                            "if": {
+                                              "properties": {
+                                                "checker": {
+                                                  "properties": {
+                                                    "method": {
+                                                      "const": "independent_scalar_call_core_equivalence"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "then": {
+                                              "properties": {
+                                                "checker": {
+                                                  "properties": {
+                                                    "name": {
+                                                      "const": "hepta.hia_scalar_call_equivalence.validate_equivalence"
+                                                    }
+                                                  }
+                                                },
+                                                "claim": {
+                                                  "const": "behavior_equivalence"
+                                                },
+                                                "property": {
+                                                  "properties": {
+                                                    "id": {
+                                                      "const": "behavior_equivalence"
+                                                    }
+                                                  }
+                                                },
+                                                "subject": {
+                                                  "properties": {
+                                                    "base_core_sha256": {
+                                                      "pattern": "^[0-9a-f]{64}$",
+                                                      "type": "string"
+                                                    },
+                                                    "base_program": {
+                                                      "additionalProperties": false,
+                                                      "properties": {
+                                                        "id": {
+                                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                          "type": "string"
+                                                        },
+                                                        "sha256": {
+                                                          "pattern": "^[0-9a-f]{64}$",
+                                                          "type": "string"
+                                                        },
+                                                        "uri": {
+                                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "id",
+                                                        "sha256",
+                                                        "uri"
+                                                      ],
+                                                      "type": "object"
+                                                    },
+                                                    "kind": {
+                                                      "const": "core"
+                                                    }
                                                   }
                                                 }
                                               }
                                             }
                                           }
-                                        ]
+                                        ],
+                                        "properties": {
+                                          "assumptions": {
+                                            "items": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "maxLength": 128,
+                                                  "minLength": 1,
+                                                  "type": "string"
+                                                },
+                                                "statement": {
+                                                  "maxLength": 2048,
+                                                  "minLength": 1,
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "statement"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "maxItems": 16,
+                                            "minItems": 1,
+                                            "type": "array"
+                                          },
+                                          "assumptions_artifact": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "id": {
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                "type": "string"
+                                              },
+                                              "sha256": {
+                                                "pattern": "^[0-9a-f]{64}$",
+                                                "type": "string"
+                                              },
+                                              "uri": {
+                                                "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "sha256",
+                                              "uri"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "checker": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "auxiliary_checker_sha256": {
+                                                "anyOf": [
+                                                  {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "installation": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "backend_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "catalog_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "native_helpers_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "worker_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "worker_sha256",
+                                                  "backend_sha256",
+                                                  "catalog_sha256"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              "method": {
+                                                "enum": [
+                                                  "core_admission",
+                                                  "canonical_core_identity",
+                                                  "finite_domain",
+                                                  "compositional_scalar_effect",
+                                                  "context_budget_exhausted",
+                                                  "checked_explicit_machine_choices",
+                                                  "canonical_lowering_unsupported",
+                                                  "complete_native_rederivation",
+                                                  "independent_safe_core_machine_validation",
+                                                  "independent_scalar_call_supplied_elf_validation",
+                                                  "independent_borrowed_word64_supplied_elf_validation",
+                                                  "independent_scalar_call_core_equivalence",
+                                                  "independent_selfhost_scalar_shared_validation",
+                                                  "independent_selfhost_scalar_leaf_validation",
+                                                  "arm64-scalar-supplied-object-smt-v1"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "maxLength": 256,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "native_selection_sha256": {
+                                                "pattern": "^[0-9a-f]{64}$",
+                                                "type": "string"
+                                              },
+                                              "python": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "implementation": {
+                                                    "maxLength": 64,
+                                                    "minLength": 1,
+                                                    "type": "string"
+                                                  },
+                                                  "version": {
+                                                    "maxLength": 64,
+                                                    "minLength": 1,
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "implementation",
+                                                  "version"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              "solver": {
+                                                "anyOf": [
+                                                  {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "binding_sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "library_sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "name": {
+                                                        "maxLength": 64,
+                                                        "minLength": 1,
+                                                        "type": "string"
+                                                      },
+                                                      "version": {
+                                                        "maxLength": 64,
+                                                        "minLength": 1,
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "name",
+                                                      "version",
+                                                      "binding_sha256",
+                                                      "library_sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "method",
+                                              "installation",
+                                              "native_selection_sha256",
+                                              "python",
+                                              "auxiliary_checker_sha256",
+                                              "solver"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "claim": {
+                                            "enum": [
+                                              "core_admission",
+                                              "behavior_equivalence",
+                                              "lowering_refinement",
+                                              "encoding_check"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "domain": {
+                                            "maxLength": 2048,
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          "evidence_artifact": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "id": {
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                "type": "string"
+                                              },
+                                              "sha256": {
+                                                "pattern": "^[0-9a-f]{64}$",
+                                                "type": "string"
+                                              },
+                                              "uri": {
+                                                "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "sha256",
+                                              "uri"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "execution_authority_granted": {
+                                            "const": false
+                                          },
+                                          "global_safety_proved": {
+                                            "const": false
+                                          },
+                                          "profile": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "id": {
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                "type": "string"
+                                              },
+                                              "sha256": {
+                                                "pattern": "^[0-9a-f]{64}$",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "sha256"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "property": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "id": {
+                                                "enum": [
+                                                  "core_admission",
+                                                  "behavior_equivalence",
+                                                  "lowering_refinement",
+                                                  "encoding_check"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "statement": {
+                                                "maxLength": 2048,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "statement"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "schema": {
+                                            "const": "hepta.hia.agent.proof-result.v1"
+                                          },
+                                          "status": {
+                                            "enum": [
+                                              "proved",
+                                              "refuted",
+                                              "unknown",
+                                              "unsupported",
+                                              "not_run"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "subject": {
+                                            "oneOf": [
+                                              {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "base_core_sha256": {
+                                                    "anyOf": [
+                                                      {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "base_program": {
+                                                    "anyOf": [
+                                                      {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                            "type": "string"
+                                                          },
+                                                          "sha256": {
+                                                            "pattern": "^[0-9a-f]{64}$",
+                                                            "type": "string"
+                                                          },
+                                                          "uri": {
+                                                            "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                            "type": "string"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "id",
+                                                          "sha256",
+                                                          "uri"
+                                                        ],
+                                                        "type": "object"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "candidate": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "candidate_core_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "context": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "kind": {
+                                                    "const": "core"
+                                                  },
+                                                  "target_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "context",
+                                                  "target_profile",
+                                                  "candidate",
+                                                  "candidate_core_sha256",
+                                                  "base_program",
+                                                  "base_core_sha256"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "backend_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "base_core_sha256": {
+                                                    "anyOf": [
+                                                      {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "base_program": {
+                                                    "anyOf": [
+                                                      {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                            "type": "string"
+                                                          },
+                                                          "sha256": {
+                                                            "pattern": "^[0-9a-f]{64}$",
+                                                            "type": "string"
+                                                          },
+                                                          "uri": {
+                                                            "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                            "type": "string"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "id",
+                                                          "sha256",
+                                                          "uri"
+                                                        ],
+                                                        "type": "object"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "candidate": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "candidate_core_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "context": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "kind": {
+                                                    "const": "canonical_lowering"
+                                                  },
+                                                  "lowering_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "target_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "backend_profile",
+                                                  "lowering_profile",
+                                                  "context",
+                                                  "target_profile",
+                                                  "candidate",
+                                                  "candidate_core_sha256",
+                                                  "base_program",
+                                                  "base_core_sha256"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "backend_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "base_core_sha256": {
+                                                    "anyOf": [
+                                                      {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "base_program": {
+                                                    "anyOf": [
+                                                      {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                            "type": "string"
+                                                          },
+                                                          "sha256": {
+                                                            "pattern": "^[0-9a-f]{64}$",
+                                                            "type": "string"
+                                                          },
+                                                          "uri": {
+                                                            "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                            "type": "string"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "id",
+                                                          "sha256",
+                                                          "uri"
+                                                        ],
+                                                        "type": "object"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "candidate": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "candidate_core_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "context": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "kind": {
+                                                    "const": "agent_machine_plan"
+                                                  },
+                                                  "plan": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "plan_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "target_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "backend_profile",
+                                                  "plan_profile",
+                                                  "plan",
+                                                  "context",
+                                                  "target_profile",
+                                                  "candidate",
+                                                  "candidate_core_sha256",
+                                                  "base_program",
+                                                  "base_core_sha256"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "backend_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "base_core_sha256": {
+                                                    "anyOf": [
+                                                      {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "base_program": {
+                                                    "anyOf": [
+                                                      {
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                            "type": "string"
+                                                          },
+                                                          "sha256": {
+                                                            "pattern": "^[0-9a-f]{64}$",
+                                                            "type": "string"
+                                                          },
+                                                          "uri": {
+                                                            "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                            "type": "string"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "id",
+                                                          "sha256",
+                                                          "uri"
+                                                        ],
+                                                        "type": "object"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "build_receipt": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "candidate": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "candidate_core_sha256": {
+                                                    "pattern": "^[0-9a-f]{64}$",
+                                                    "type": "string"
+                                                  },
+                                                  "context": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "kind": {
+                                                    "const": "native_artifact"
+                                                  },
+                                                  "native_artifact": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      },
+                                                      "uri": {
+                                                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256",
+                                                      "uri"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "target_profile": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "id": {
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                        "type": "string"
+                                                      },
+                                                      "sha256": {
+                                                        "pattern": "^[0-9a-f]{64}$",
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "sha256"
+                                                    ],
+                                                    "type": "object"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "backend_profile",
+                                                  "native_artifact",
+                                                  "build_receipt",
+                                                  "context",
+                                                  "target_profile",
+                                                  "candidate",
+                                                  "candidate_core_sha256",
+                                                  "base_program",
+                                                  "base_core_sha256"
+                                                ],
+                                                "type": "object"
+                                              }
+                                            ]
+                                          },
+                                          "unproved_obligations": {
+                                            "items": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "maxLength": 128,
+                                                  "minLength": 1,
+                                                  "type": "string"
+                                                },
+                                                "statement": {
+                                                  "maxLength": 2048,
+                                                  "minLength": 1,
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "statement"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "maxItems": 16,
+                                            "minItems": 1,
+                                            "type": "array"
+                                          },
+                                          "validator": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "id": {
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                "type": "string"
+                                              },
+                                              "sha256": {
+                                                "pattern": "^[0-9a-f]{64}$",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "sha256"
+                                            ],
+                                            "type": "object"
+                                          }
+                                        },
+                                        "required": [
+                                          "schema",
+                                          "claim",
+                                          "status",
+                                          "domain",
+                                          "subject",
+                                          "property",
+                                          "profile",
+                                          "validator",
+                                          "assumptions",
+                                          "checker",
+                                          "unproved_obligations",
+                                          "global_safety_proved",
+                                          "execution_authority_granted",
+                                          "assumptions_artifact",
+                                          "evidence_artifact"
+                                        ],
+                                        "type": "object"
                                       },
-                                      "maxItems": 1
+                                      "maxItems": 16,
+                                      "minItems": 1,
+                                      "type": "array"
+                                    },
+                                    "hosted_scalar_object_owner_profile": {
+                                      "enum": [
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "hosted_scalar_object_proof_profile": {
+                                      "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+                                    },
+                                    "object_format": {
+                                      "enum": [
+                                        "MACHO64",
+                                        "ELF64"
+                                      ],
+                                      "type": "string"
                                     },
                                     "subject": {
                                       "oneOf": [
@@ -9699,6 +11260,130 @@
                                           },
                                           "required": [
                                             "kind"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "backend_profile": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                  "type": "string"
+                                                },
+                                                "sha256": {
+                                                  "pattern": "^[0-9a-f]{64}$",
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "sha256"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "kind": {
+                                              "const": "canonical_lowering"
+                                            },
+                                            "lowering_profile": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                  "type": "string"
+                                                },
+                                                "sha256": {
+                                                  "pattern": "^[0-9a-f]{64}$",
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "sha256"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "backend_profile",
+                                            "lowering_profile"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "backend_profile": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                  "type": "string"
+                                                },
+                                                "sha256": {
+                                                  "pattern": "^[0-9a-f]{64}$",
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "sha256"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "kind": {
+                                              "const": "agent_machine_plan"
+                                            },
+                                            "plan": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                  "type": "string"
+                                                },
+                                                "sha256": {
+                                                  "pattern": "^[0-9a-f]{64}$",
+                                                  "type": "string"
+                                                },
+                                                "uri": {
+                                                  "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "sha256",
+                                                "uri"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "plan_profile": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "id": {
+                                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                                  "type": "string"
+                                                },
+                                                "sha256": {
+                                                  "pattern": "^[0-9a-f]{64}$",
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "id",
+                                                "sha256"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "backend_profile",
+                                            "plan_profile",
+                                            "plan"
                                           ],
                                           "type": "object"
                                         },
@@ -9782,8 +11467,132 @@
                                           "type": "object"
                                         }
                                       ]
+                                    },
+                                    "target_triple": {
+                                      "enum": [
+                                        "arm64-apple-macos13",
+                                        "aarch64-linux-android"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "verification_receipt": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "type": "object"
                                     }
-                                  }
+                                  },
+                                  "required": [
+                                    "candidate",
+                                    "subject",
+                                    "verification_receipt",
+                                    "checks",
+                                    "adopted"
+                                  ],
+                                  "type": "object"
+                                },
+                                "if": {
+                                  "required": [
+                                    "typed_scalar_workspace_profile"
+                                  ]
+                                },
+                                "then": {
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_owner_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "selfhost_delivery_profile"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "properties": {
+                                    "checks": {
+                                      "items": {
+                                        "properties": {
+                                          "checker": {
+                                            "properties": {
+                                              "method": {
+                                                "const": "core_admission"
+                                              }
+                                            }
+                                          },
+                                          "claim": {
+                                            "const": "core_admission"
+                                          },
+                                          "subject": {
+                                            "properties": {
+                                              "base_core_sha256": {
+                                                "const": null
+                                              },
+                                              "base_program": {
+                                                "const": null
+                                              },
+                                              "kind": {
+                                                "const": "core"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "maxItems": 1
+                                    },
+                                    "object_format": {
+                                      "const": "elf"
+                                    },
+                                    "subject": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "kind": {
+                                          "const": "core"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "target_triple": {
+                                      "const": "x86_64-unknown-linux-gnu"
+                                    }
+                                  },
+                                  "required": [
+                                    "typed_scalar_workspace_profile",
+                                    "target_triple",
+                                    "object_format"
+                                  ]
                                 }
                               }
                             ],
@@ -10914,7 +12723,8 @@
                               "object_format": {
                                 "enum": [
                                   "MACHO64",
-                                  "ELF64"
+                                  "ELF64",
+                                  "elf"
                                 ],
                                 "type": "string"
                               },
@@ -11140,9 +12950,13 @@
                               "target_triple": {
                                 "enum": [
                                   "arm64-apple-macos13",
-                                  "aarch64-linux-android"
+                                  "aarch64-linux-android",
+                                  "x86_64-unknown-linux-gnu"
                                 ],
                                 "type": "string"
+                              },
+                              "typed_scalar_workspace_profile": {
+                                "const": "hepta.hia.agent.typed-scalar-workspace-elf.v1"
                               },
                               "verification_receipt": {
                                 "additionalProperties": false,
@@ -11179,7 +12993,7 @@
                           },
                           "if": {
                             "required": [
-                              "typed_scalar_workspace_profile"
+                              "complete_pipeline_source_profile"
                             ]
                           },
                           "then": {
@@ -11203,6 +13017,11 @@
                                 {
                                   "required": [
                                     "selfhost_delivery_profile"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "typed_scalar_workspace_profile"
                                   ]
                                 }
                               ]
@@ -11258,7 +13077,7 @@
                               }
                             },
                             "required": [
-                              "typed_scalar_workspace_profile",
+                              "complete_pipeline_source_profile",
                               "target_triple",
                               "object_format"
                             ]
@@ -12377,6 +14196,9 @@
                           "minItems": 1,
                           "type": "array"
                         },
+                        "complete_pipeline_source_profile": {
+                          "const": "hepta.hia.agent.complete-pipeline-source-object.v1"
+                        },
                         "hosted_scalar_object_owner_profile": {
                           "enum": [
                             "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
@@ -12662,7 +14484,7 @@
                     },
                     "if": {
                       "required": [
-                        "complete_pipeline_source_profile"
+                        "module_selfhost_profile"
                       ]
                     },
                     "then": {
@@ -12691,6 +14513,11 @@
                           {
                             "required": [
                               "typed_scalar_workspace_profile"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "complete_pipeline_source_profile"
                             ]
                           }
                         ]
@@ -12746,7 +14573,7 @@
                         }
                       },
                       "required": [
-                        "complete_pipeline_source_profile",
+                        "module_selfhost_profile",
                         "target_triple",
                         "object_format"
                       ]
@@ -13880,6 +15707,9 @@
                   "hosted_scalar_object_proof_profile": {
                     "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
                   },
+                  "module_selfhost_profile": {
+                    "const": "hepta.hia.agent.module-selfhost-object.v1"
+                  },
                   "object_format": {
                     "enum": [
                       "MACHO64",
@@ -14176,7 +16006,7 @@
             "openWorldHint": true,
             "readOnlyHint": false
           },
-          "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. Callers cannot choose an executable, compiler pin or delivery/execution profile. The separately selected selfhost-scalar-leaf-v1 accepts only explicit_scalar_leaf with a complete v1 register-plan artifact; its HIA generator owns frame admission, encoding and object bytes. Fresh LEAF_LAYOUT final-byte proof is mandatory. selfhost-scalar-leaf-execution-v1 separately enables fresh proof/load execution for that layout. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic. An explicit administrator Typed workspace selection provides canonical executable output only: a fresh graph is checked against the retained Core before actual HIA module objects and the HIA ELF linker run. The result names hia-native-typed-modules and retains the original workspace/Core, every module source, packet and object, raw build.json and final unexecuted ELF. Callers cannot select these owners or supply arbitrary prebuilt objects. Emission requires the same candidate Core receipt. Completed replay validates original bytes without reissuing byte production. All other producers reject executable output; Typed execution, evaluation, adoption, rollback and machine refinement remain unavailable. The complete-pipeline source object profile calls build_core_pipeline_object under its unchanged public deadline, returning hia-native-complete-pipeline-source for an unexecuted canonical object. Both original output files and all inner limitations survive in the outer build receipt. Inner capture metadata is retained without inventing stderr bodies. Replay does not recompile; evaluate, adopt and rollback remain unsupported.",
+          "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. Callers cannot choose an executable, compiler pin or delivery/execution profile. The separately selected selfhost-scalar-leaf-v1 accepts only explicit_scalar_leaf with a complete v1 register-plan artifact; its HIA generator owns frame admission, encoding and object bytes. Fresh LEAF_LAYOUT final-byte proof is mandatory. selfhost-scalar-leaf-execution-v1 separately enables fresh proof/load execution for that layout. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic. An explicit administrator Typed workspace selection provides canonical executable output only: a fresh graph is checked against the retained Core before actual HIA module objects and the HIA ELF linker run. The result names hia-native-typed-modules and retains the original workspace/Core, every module source, packet and object, raw build.json and final unexecuted ELF. Callers cannot select these owners or supply arbitrary prebuilt objects. Emission requires the same candidate Core receipt. Completed replay validates original bytes without reissuing byte production. All other producers reject executable output; Typed execution, evaluation, adoption, rollback and machine refinement remain unavailable. The complete-pipeline source object profile calls build_core_pipeline_object under its unchanged public deadline, returning hia-native-complete-pipeline-source for an unexecuted canonical object. Both original output files and all inner limitations survive in the outer build receipt. Inner capture metadata is retained without inventing stderr bodies. Replay does not recompile; evaluate, adopt and rollback remain unsupported. Module selfhost repeats graph/interface/Core admission and compares all issued canonical bytes before the original pinned selfhost compiler emits an object. No inline, direct-emitter or linker fallback occurs. Replay checks original bytes without codegen. Source maps are separate from the unimplemented machine map; execution, adoption and slots remain unavailable.",
           "inputSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -14693,175 +16523,416 @@
                             "additionalProperties": false,
                             "allOf": [
                               {
-                                "if": {
-                                  "properties": {
-                                    "codegen_backend": {
-                                      "const": "hia-selfhost"
-                                    }
-                                  }
-                                },
-                                "then": {
-                                  "else": {
-                                    "properties": {
-                                      "linker_used": {
-                                        "const": false
+                                "else": {
+                                  "additionalProperties": false,
+                                  "allOf": [
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "codegen_backend": {
+                                            "const": "hia-selfhost"
+                                          }
+                                        }
+                                      },
+                                      "then": {
+                                        "else": {
+                                          "properties": {
+                                            "linker_used": {
+                                              "const": false
+                                            }
+                                          }
+                                        },
+                                        "if": {
+                                          "required": [
+                                            "selfhost_delivery_profile"
+                                          ]
+                                        },
+                                        "then": {
+                                          "properties": {
+                                            "linker_used": {
+                                              "const": true
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "required": [
+                                          "selfhost_delivery_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "codegen_backend": {
+                                            "const": "hia-selfhost"
+                                          },
+                                          "linker_used": {
+                                            "const": true
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_profile"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_proof_profile"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "hosted_scalar_object_owner_profile"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "target_triple"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "object_format"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "codegen_backend": {
+                                            "enum": [
+                                              "hia-direct",
+                                              "hia-native-arm64"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "linker_used": {
+                                            "const": false
+                                          }
+                                        },
+                                        "required": [
+                                          "hosted_scalar_object_profile",
+                                          "target_triple",
+                                          "object_format"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "required": [
+                                          "hosted_scalar_object_owner_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "codegen_backend": {
+                                            "const": "hia-native-arm64"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "codegen_backend": {
+                                            "const": "hia-native-arm64"
+                                          }
+                                        }
+                                      },
+                                      "then": {
+                                        "required": [
+                                          "hosted_scalar_object_owner_profile",
+                                          "hosted_scalar_object_profile",
+                                          "target_triple",
+                                          "object_format"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "hosted_scalar_object_profile": {
+                                            "const": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"
+                                          }
+                                        },
+                                        "required": [
+                                          "hosted_scalar_object_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "object_format": {
+                                            "const": "MACHO64"
+                                          },
+                                          "target_triple": {
+                                            "const": "arm64-apple-macos13"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "if": {
+                                        "properties": {
+                                          "hosted_scalar_object_profile": {
+                                            "const": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
+                                          }
+                                        },
+                                        "required": [
+                                          "hosted_scalar_object_profile"
+                                        ]
+                                      },
+                                      "then": {
+                                        "properties": {
+                                          "object_format": {
+                                            "const": "ELF64"
+                                          },
+                                          "target_triple": {
+                                            "const": "aarch64-linux-android"
+                                          }
+                                        }
                                       }
                                     }
-                                  },
-                                  "if": {
-                                    "required": [
-                                      "selfhost_delivery_profile"
-                                    ]
-                                  },
-                                  "then": {
-                                    "properties": {
-                                      "linker_used": {
-                                        "const": true
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "required": [
-                                    "selfhost_delivery_profile"
-                                  ]
-                                },
-                                "then": {
+                                  ],
                                   "properties": {
-                                    "codegen_backend": {
-                                      "const": "hia-selfhost"
+                                    "adopted": {
+                                      "const": false
                                     },
-                                    "linker_used": {
-                                      "const": true
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "anyOf": [
-                                    {
+                                    "backend_profile": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        }
+                                      },
                                       "required": [
-                                        "hosted_scalar_object_profile"
-                                      ]
+                                        "id",
+                                        "sha256"
+                                      ],
+                                      "type": "object"
                                     },
-                                    {
+                                    "build_receipt": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                          "type": "string"
+                                        }
+                                      },
                                       "required": [
-                                        "hosted_scalar_object_proof_profile"
-                                      ]
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "type": "object"
                                     },
-                                    {
+                                    "candidate": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                          "type": "string"
+                                        }
+                                      },
                                       "required": [
-                                        "hosted_scalar_object_owner_profile"
-                                      ]
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "type": "object"
                                     },
-                                    {
-                                      "required": [
-                                        "target_triple"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "object_format"
-                                      ]
-                                    }
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
                                     "codegen_backend": {
                                       "enum": [
                                         "hia-direct",
+                                        "hia-selfhost",
                                         "hia-native-arm64"
                                       ],
                                       "type": "string"
                                     },
-                                    "linker_used": {
+                                    "external_assembler_used": {
                                       "const": false
+                                    },
+                                    "hosted_scalar_object_owner_profile": {
+                                      "enum": [
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "hosted_scalar_object_profile": {
+                                      "enum": [
+                                        "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+                                        "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "hosted_scalar_object_proof_profile": {
+                                      "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+                                    },
+                                    "linker_used": {
+                                      "type": "boolean"
+                                    },
+                                    "llvm_codegen_used": {
+                                      "const": false
+                                    },
+                                    "native_artifact": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "native_execution_observed": {
+                                      "const": false
+                                    },
+                                    "object_format": {
+                                      "enum": [
+                                        "MACHO64",
+                                        "ELF64"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "selfhost_delivery_profile": {
+                                      "enum": [
+                                        "selfhost-scalar-shared-v1",
+                                        "selfhost-scalar-leaf-v1"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "target_profile": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                                          "type": "string"
+                                        },
+                                        "sha256": {
+                                          "pattern": "^[0-9a-f]{64}$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sha256"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "target_triple": {
+                                      "enum": [
+                                        "arm64-apple-macos13",
+                                        "aarch64-linux-android"
+                                      ],
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
-                                    "hosted_scalar_object_profile",
+                                    "candidate",
+                                    "native_artifact",
+                                    "build_receipt",
+                                    "backend_profile",
+                                    "target_profile",
+                                    "codegen_backend",
+                                    "llvm_codegen_used",
+                                    "external_assembler_used",
+                                    "linker_used",
+                                    "native_execution_observed",
+                                    "adopted"
+                                  ],
+                                  "type": "object"
+                                },
+                                "if": {
+                                  "required": [
+                                    "typed_scalar_workspace_profile"
+                                  ]
+                                },
+                                "then": {
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_owner_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "hosted_scalar_object_proof_profile"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "selfhost_delivery_profile"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "properties": {
+                                    "codegen_backend": {
+                                      "const": "hia-native-typed-modules"
+                                    },
+                                    "linker_used": {
+                                      "const": true
+                                    },
+                                    "object_format": {
+                                      "const": "elf"
+                                    },
+                                    "target_triple": {
+                                      "const": "x86_64-unknown-linux-gnu"
+                                    }
+                                  },
+                                  "required": [
+                                    "typed_scalar_workspace_profile",
                                     "target_triple",
                                     "object_format"
                                   ]
-                                }
-                              },
-                              {
-                                "if": {
-                                  "required": [
-                                    "hosted_scalar_object_owner_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "codegen_backend": {
-                                      "const": "hia-native-arm64"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "codegen_backend": {
-                                      "const": "hia-native-arm64"
-                                    }
-                                  }
-                                },
-                                "then": {
-                                  "required": [
-                                    "hosted_scalar_object_owner_profile",
-                                    "hosted_scalar_object_profile",
-                                    "target_triple",
-                                    "object_format"
-                                  ]
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "hosted_scalar_object_profile": {
-                                      "const": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"
-                                    }
-                                  },
-                                  "required": [
-                                    "hosted_scalar_object_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "object_format": {
-                                      "const": "MACHO64"
-                                    },
-                                    "target_triple": {
-                                      "const": "arm64-apple-macos13"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "if": {
-                                  "properties": {
-                                    "hosted_scalar_object_profile": {
-                                      "const": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
-                                    }
-                                  },
-                                  "required": [
-                                    "hosted_scalar_object_profile"
-                                  ]
-                                },
-                                "then": {
-                                  "properties": {
-                                    "object_format": {
-                                      "const": "ELF64"
-                                    },
-                                    "target_triple": {
-                                      "const": "aarch64-linux-android"
-                                    }
-                                  }
                                 }
                               }
                             ],
@@ -14937,7 +17008,8 @@
                                 "enum": [
                                   "hia-direct",
                                   "hia-selfhost",
-                                  "hia-native-arm64"
+                                  "hia-native-arm64",
+                                  "hia-native-typed-modules"
                                 ],
                                 "type": "string"
                               },
@@ -14998,7 +17070,8 @@
                               "object_format": {
                                 "enum": [
                                   "MACHO64",
-                                  "ELF64"
+                                  "ELF64",
+                                  "elf"
                                 ],
                                 "type": "string"
                               },
@@ -15030,9 +17103,13 @@
                               "target_triple": {
                                 "enum": [
                                   "arm64-apple-macos13",
-                                  "aarch64-linux-android"
+                                  "aarch64-linux-android",
+                                  "x86_64-unknown-linux-gnu"
                                 ],
                                 "type": "string"
+                              },
+                              "typed_scalar_workspace_profile": {
+                                "const": "hepta.hia.agent.typed-scalar-workspace-elf.v1"
                               }
                             },
                             "required": [
@@ -15052,7 +17129,7 @@
                           },
                           "if": {
                             "required": [
-                              "typed_scalar_workspace_profile"
+                              "complete_pipeline_source_profile"
                             ]
                           },
                           "then": {
@@ -15077,15 +17154,20 @@
                                   "required": [
                                     "selfhost_delivery_profile"
                                   ]
+                                },
+                                {
+                                  "required": [
+                                    "typed_scalar_workspace_profile"
+                                  ]
                                 }
                               ]
                             },
                             "properties": {
                               "codegen_backend": {
-                                "const": "hia-native-typed-modules"
+                                "const": "hia-native-complete-pipeline-source"
                               },
                               "linker_used": {
-                                "const": true
+                                "const": false
                               },
                               "object_format": {
                                 "const": "elf"
@@ -15095,7 +17177,7 @@
                               }
                             },
                             "required": [
-                              "typed_scalar_workspace_profile",
+                              "complete_pipeline_source_profile",
                               "target_triple",
                               "object_format"
                             ]
@@ -15175,9 +17257,13 @@
                             "hia-direct",
                             "hia-selfhost",
                             "hia-native-arm64",
-                            "hia-native-typed-modules"
+                            "hia-native-typed-modules",
+                            "hia-native-complete-pipeline-source"
                           ],
                           "type": "string"
+                        },
+                        "complete_pipeline_source_profile": {
+                          "const": "hepta.hia.agent.complete-pipeline-source-object.v1"
                         },
                         "external_assembler_used": {
                           "const": false
@@ -15295,7 +17381,7 @@
                     },
                     "if": {
                       "required": [
-                        "complete_pipeline_source_profile"
+                        "module_selfhost_profile"
                       ]
                     },
                     "then": {
@@ -15325,12 +17411,17 @@
                             "required": [
                               "typed_scalar_workspace_profile"
                             ]
+                          },
+                          {
+                            "required": [
+                              "complete_pipeline_source_profile"
+                            ]
                           }
                         ]
                       },
                       "properties": {
                         "codegen_backend": {
-                          "const": "hia-native-complete-pipeline-source"
+                          "const": "hia-selfhost-module"
                         },
                         "linker_used": {
                           "const": false
@@ -15343,7 +17434,7 @@
                         }
                       },
                       "required": [
-                        "complete_pipeline_source_profile",
+                        "module_selfhost_profile",
                         "target_triple",
                         "object_format"
                       ]
@@ -15424,7 +17515,8 @@
                       "hia-selfhost",
                       "hia-native-arm64",
                       "hia-native-typed-modules",
-                      "hia-native-complete-pipeline-source"
+                      "hia-native-complete-pipeline-source",
+                      "hia-selfhost-module"
                     ],
                     "type": "string"
                   },
@@ -15458,6 +17550,9 @@
                   },
                   "llvm_codegen_used": {
                     "const": false
+                  },
+                  "module_selfhost_profile": {
+                    "const": "hepta.hia.agent.module-selfhost-object.v1"
                   },
                   "native_artifact": {
                     "additionalProperties": false,
@@ -18870,7 +20965,7 @@
     },
     "macos-arm64-scalar-executable": {
       "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-      "catalog_sha256": "d74485c6b99ad88fb52a8bd150887805b079ead42e1b349595a51fcc13ccfdeb",
+      "catalog_sha256": "43166f3fd0d25b57476ce55d869e429448adad22aade55975108f417cc8e1919",
       "execution_mode": "macos-arm64-scalar-executable",
       "schema": "hepta.hia.mcp-schema-projection.v1",
       "tools": [
@@ -21124,7 +23219,7 @@
       ]
     }
   ],
-  "registry_sha256": "592584a679e663526f2f04ecdab887348a3e1c7cc9ca1ace2c18cbb0ac366730",
+  "registry_sha256": "2d822d7d319166b14048d280a61335ca4e422b254e0c41c9c1ea5c7fa93c522d",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",

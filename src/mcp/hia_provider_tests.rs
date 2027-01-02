@@ -7325,3 +7325,9 @@ fn native_core_module_keeps_object_only_emission_and_effect_refusals() {
 
 #[path = "hia_module_provider_tests.rs"]
 mod module;
+
+#[path = "hia_module_selfhost_provider_tests.rs"]
+mod module_selfhost;
+
+#[path = "hia_selected_terminal_provider_tests.rs"]
+mod selected_terminal;

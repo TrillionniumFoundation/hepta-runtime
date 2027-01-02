@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import unittest
 from unittest import mock
@@ -23,7 +24,7 @@ class BindLedgerTests(unittest.TestCase):
                 return self.sessions
             if method == "POST" and route == "/api/sessions":
                 self.assertTrue((self.c.jobs / "jobs.sqlite3").is_file())
-                with sqlite3.connect(self.c.jobs / "jobs.sqlite3") as db:
+                with closing(sqlite3.connect(self.c.jobs / "jobs.sqlite3")) as db, db:
                     self.assertEqual(db.execute("SELECT count(*) FROM jobs").fetchone()[0], 0)
                 current = self.c.f.journal.load(self.c.f.key)
                 self.assertTrue(current["jobs_ledger_initialized_before_kernel"])

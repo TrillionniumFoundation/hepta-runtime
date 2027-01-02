@@ -581,6 +581,9 @@ class Deployment:
         else:
             with parent_fd(self.transaction / ".validate", private=True, task_root=self.task_root):
                 pass
+            binding, _ = checked(self.transaction / "plan-binding.private.json", private=True,
+                                 task_root=self.task_root)
+            need(unique(binding) == {"plan_sha256": self.plan_sha256}, "TRANSACTION_PLAN_CHANGED")
         with ExitStack() as stack:
             self.acquire(stack)
             if mode == "activate":

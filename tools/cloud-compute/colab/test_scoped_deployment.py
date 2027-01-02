@@ -369,6 +369,10 @@ class LifecycleFixtureTests(Temporary):
         obj.plan={"coordinator_sha256":m.sha(b"coordinator")}
         obj.task_root=self.root
         obj.transaction=self.root/"transaction";obj.transaction.mkdir(mode=0o700)
+        obj.plan_sha256=m.sha(m.canonical(obj.plan))
+        binding=obj.transaction/"plan-binding.private.json"
+        binding.write_bytes(m.canonical({"plan_sha256":obj.plan_sha256}))
+        binding.chmod(0o600)
         obj.shim=self.root/"active"
         obj.old_shim_bytes=b"before";obj.new_shim_bytes=b"after"
         for name in ("acquire","modules","candidate","verify_bookends"):
@@ -382,7 +386,10 @@ class LifecycleFixtureTests(Temporary):
     @contextmanager
     def checked_fixture(self,obj,current=b"after"):
         metadata={"version":"1:2:3:4:5","uid":os.geteuid(),"gid":os.getegid(),"mode":0o700,"xattrs":{}}
+        original_checked=m.checked
         def read(path,**kwargs):
+            if Path(path)==obj.transaction/"plan-binding.private.json":
+                return original_checked(path,**kwargs)
             return (b"coordinator",metadata) if Path(path)==Path(m.__file__) else (current,metadata)
         with patch.object(m,"checked",side_effect=read):yield
     def test_any_new_job_prevents_rollback_before_native_request(self):
@@ -415,6 +422,41 @@ class LifecycleFixtureTests(Temporary):
         for path in obj.transaction.iterdir():path.chmod(0o600)
         with self.assertRaisesRegex(m.Refused,"PRIOR_CAS_REQUEST_EXISTS_USE_VERIFY"):obj.run("activate",10)
         obj.modules.assert_not_called()
+
+    def test_verify_missing_transaction_plan_binding_refuses_before_locks(self):
+        obj=self.skeleton()
+        (obj.transaction/"plan-binding.private.json").unlink()
+        with self.checked_fixture(obj):
+            with self.assertRaises(FileNotFoundError):obj.run("verify",10)
+        obj.acquire.assert_not_called()
+        obj.verify_bookends.assert_not_called()
+        obj.wait_commit.assert_not_called()
+    def test_rollback_missing_transaction_plan_binding_refuses_before_locks(self):
+        obj=self.skeleton()
+        (obj.transaction/"plan-binding.private.json").unlink()
+        with self.checked_fixture(obj):
+            with self.assertRaises(FileNotFoundError):obj.run("rollback",10)
+        obj.acquire.assert_not_called()
+        obj.verify_bookends.assert_not_called()
+        obj.wait_commit.assert_not_called()
+    def test_verify_changed_complete_plan_refuses_before_locks(self):
+        obj=self.skeleton()
+        obj.plan["host"]="different-fixture-host"
+        obj.plan_sha256=m.sha(m.canonical(obj.plan))
+        with self.checked_fixture(obj):
+            with self.assertRaisesRegex(m.Refused,"TRANSACTION_PLAN_CHANGED"):obj.run("verify",10)
+        obj.acquire.assert_not_called()
+        obj.verify_bookends.assert_not_called()
+        obj.wait_commit.assert_not_called()
+    def test_rollback_changed_complete_plan_refuses_before_locks(self):
+        obj=self.skeleton()
+        obj.plan["scientific_source"]={"path":str(self.root/"different.py"),"bytes":1,"sha256":"c"*64}
+        obj.plan_sha256=m.sha(m.canonical(obj.plan))
+        with self.checked_fixture(obj):
+            with self.assertRaisesRegex(m.Refused,"TRANSACTION_PLAN_CHANGED"):obj.run("rollback",10)
+        obj.acquire.assert_not_called()
+        obj.verify_bookends.assert_not_called()
+        obj.wait_commit.assert_not_called()
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
