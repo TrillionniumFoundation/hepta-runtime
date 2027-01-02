@@ -147,8 +147,12 @@ type Record = record_schema::Record<String>;
 #[path = "request_audit_native_codec.rs"]
 mod record_native_codec;
 
-#[cfg(all(unix, hia_request_history_native))]
+#[cfg(all(unix, hia_request_history_native, not(hia_request_history_native_v2)))]
 #[path = "request_history_native.rs"]
+mod history_native;
+
+#[cfg(all(unix, hia_request_history_native_v2))]
+#[path = "request_history_native_v2.rs"]
 mod history_native;
 
 /// The private owner and state-directory handle are deliberately not printable.
@@ -2318,6 +2322,11 @@ fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<
 #[cfg(all(unix, hia_request_history_native))]
 fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<String> {
 	let page = history_native::Page::admit(owner, &params)?;
+	history_native_at(root, page)
+}
+
+#[cfg(all(unix, hia_request_history_native))]
+fn history_native_at(root: &Path, page: history_native::Page) -> Result<String> {
 	let _guard = store_lock()?;
 	let directory = open_store(root)?;
 	let retained = entries(&directory)?;
@@ -2351,6 +2360,37 @@ pub async fn history(owner: &str, params: RequestHistoryParams) -> Result<String
 				anyhow!("request history unavailable to this session or private metadata refused")
 			}
 		})
+}
+
+/// Render the resolved session or credential scope inside the selected HIA owner.
+pub async fn scoped_history(
+	scope: &super::caller_scope::OwnerScope,
+	params: RequestHistoryParams,
+) -> Result<String> {
+	#[cfg(all(unix, hia_request_history_native_v2))]
+	{
+		let root = runtime_config()?.state_dir.clone();
+		let scope = scope.clone();
+		tokio::task::spawn_blocking(move || {
+			let page = history_native::Page::admit_scoped(&scope, &params)?;
+			history_native_at(&root, page)
+		})
+		.await
+		.map_err(|_| anyhow!("request history unavailable to this session"))?
+		.map_err(|error| {
+			if error.to_string() == "request history cursor expired or unavailable to this session" {
+				error
+			} else {
+				anyhow!("request history unavailable to this session or private metadata refused")
+			}
+		})
+	}
+	#[cfg(not(all(unix, hia_request_history_native_v2)))]
+	{
+		history(scope.owner(), params)
+			.await
+			.and_then(|text| scope.annotate(text, false))
+	}
 }
 
 #[cfg(all(test, unix))]

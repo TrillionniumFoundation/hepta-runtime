@@ -339,8 +339,35 @@ def inverse_publication_author(source, testcase):
     return source
 
 
+def inverse_scoped_history_author(source, testcase, reviewed_inputs):
+    """Require the complete new pair and restore the exact 2f3397 source pair."""
+    testcase.assertIs(type(source), str)
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertEqual(identity(source.encode()), {'bytes': 52806, 'sha256': 'efc75b39ea73432a25f8cf5948b69d76ce770c18e3a0ff3c8fc700c49695c26b'})
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 152078, 'sha256': '1922641c9bb62a6a7dbdce4e86366dbe7ecc4406fed30f2d69eea02ff0bd8a87'})
+    value = json.loads(reviewed_inputs)
+    testcase.assertEqual(tuple(value[key] for key in
+                               ("source_file_count", "added_source_count", "current_source_count")),
+                         (536, 513, 3869))
+    for name, expected in {'native/request_history_page_v2.hepta': {'bytes': 200137, 'sha256': '867c2696061df94eb154294d521106a1eb740f188e71ed2dc8b131c115d1cf61', 'git_blob': '8904cac30fc20b343e19d54b7dae0baa75321d40', 'mode': 420}, 'scripts/generate_hia_request_history_page_v2.py': {'bytes': 13791, 'sha256': '6ee1f736a1218f94b40dd1166bb6003c4455edc32a044cf58da8e07d1768a045', 'git_blob': '7d05fa96d405857025d4e96fccb94f46bbfcd281', 'mode': 420}}.items():
+        testcase.assertEqual(value["files"].pop(name), expected)
+    for name, (before, after) in {'authoring/public_process_list_page_native_v1/SOURCE_COMPOSITION.json': [{'bytes': 85884, 'git_blob': 'ff7afb6f5aee2c476faeb115a596fd0ab72fd977', 'mode': 420, 'sha256': '957af9b140b937a5e2d9c975a834afb51fc744bec41a27c0051d3065bf16685d'}, {'bytes': 129514, 'sha256': '8743848b5f8c1e16de3f5cd3b66cc1baadde9cd7e4677bab43d75da258305f69', 'git_blob': '867539b3b9aac3556684672cdf257b6c7a778379', 'mode': 420}], 'authoring/public_process_list_page_native_v1/SOURCE_DOMAIN.json': [{'bytes': 14587, 'git_blob': '84ef77a2cce69292628243489c8fc6b5fed8fc17', 'mode': 420, 'sha256': '0dadd9da58bd3b843102146fa9380f49632a522070f5edbdc744bf0c76db6a57'}, {'bytes': 17340, 'sha256': '9e6904495e43428040c555957a8b8b045321a73fe034f31f506c7e2066b43875', 'git_blob': '6cce2f5bab101dc17bdd3f49585e4bda68279ad2', 'mode': 420}], 'authoring/public_process_list_page_native_v1/source_domain.py': [{'bytes': 20270, 'git_blob': '57629fa9040272aa2446da552aa2016cee3556c1', 'mode': 420, 'sha256': '6adcfffde6f60e0c0115fa0c226b621fc2d9785d085ad90615473b5dc3103676'}, {'bytes': 21594, 'sha256': '72a2a94cefbfbeafd826e002d6fe6d5eb944f42a9f759aa024b3d8e3b4aac650', 'git_blob': 'c0dc376e8e30788866b7ec0f38b936c49fa00c2a', 'mode': 420}]}.items():
+        testcase.assertEqual(value["files"][name], after)
+        value["files"][name] = before
+    value["source_file_count"], value["added_source_count"], value["current_source_count"] = (534, 511, 3867)
+    restored_inputs = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(restored_inputs), {'bytes': 151587, 'sha256': '5da8bcb6285a59085a5f9a09b6c82501504c4f9766bc7bbf57469f567fd9d9a4'})
+    before, after = ("INPUTS_PIN = {'bytes': 151587, 'sha256': '5da8bcb6285a59085a5f9a09b6c82501504c4f9766bc7bbf57469f567fd9d9a4'}", "INPUTS_PIN = {'bytes': 152078, 'sha256': '1922641c9bb62a6a7dbdce4e86366dbe7ecc4406fed30f2d69eea02ff0bd8a87'}")
+    testcase.assertEqual(source.count(after), 1)
+    restored = source.replace(after, before, 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52806, 'sha256': 'f96a348ceeb629edae2051fc24a18de3e29f627341f1a5ba1d257941c1d9c5e9'})
+    return restored, restored_inputs
+
+
 def inverse_format_history_author(source, testcase, reviewed_inputs):
     """Admit the entire source successor and recover the exact ed586 pair."""
+    source, reviewed_inputs = inverse_scoped_history_author(source, testcase, reviewed_inputs)
     testcase.assertIs(type(source), str)
     testcase.assertIs(type(reviewed_inputs), bytes)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
@@ -1357,7 +1384,7 @@ class CurrentServiceSourceControls(unittest.TestCase):
         affected = sorted({name for parent in parents for name in joint["files"]
                            if parent["files"].get(name) != joint["files"][name]})
         self.assertEqual(len(affected), 34)
-        pagination = sorted(set(current["files"]) - set(joint["files"]))
+        pagination = sorted(set(json.loads(inverse_scoped_history_author(source, self, raw)[1])["files"]) - set(joint["files"]))
         self.assertEqual(pagination, ['authoring/public_process_list_page_native_v1/SOURCE_COMPOSITION.json', 'authoring/public_process_list_page_native_v1/SOURCE_DOMAIN.json', 'authoring/public_process_list_page_native_v1/source_domain.py', 'authoring/public_process_list_page_native_v1/source_domain_controls.py'])
         self.assertEqual(self.api.encode({name: current["files"][name] for name in joint["files"]}),
                          self.api.encode(joint["files"]))
@@ -1439,6 +1466,45 @@ class CurrentServiceSourceControls(unittest.TestCase):
                 project(source, self, bytearray(raw))
 
 
+    def test_scoped_history_registration_restores_the_complete_prior_source_domain(self):
+        source = (self.source / self.author.SELF).read_text()
+        raw = (self.source / self.author.INPUTS).read_bytes()
+        current = json.loads(raw)
+        previous_source, previous_raw = inverse_scoped_history_author(source, self, raw)
+        previous = json.loads(previous_raw)
+        self.assertEqual(tuple(current[key] for key in
+                               ("source_file_count", "added_source_count", "current_source_count")),
+                         (536, 513, 3869))
+        self.assertEqual(tuple(previous[key] for key in
+                               ("source_file_count", "added_source_count", "current_source_count")),
+                         (534, 511, 3867))
+        new = sorted(set(current["files"]) - set(previous["files"]))
+        self.assertEqual(new, ["native/request_history_page_v2.hepta", "scripts/generate_hia_request_history_page_v2.py"])
+        for name in new:
+            for mutation in ("missing", "body", "mode", "type"):
+                changed = copy.deepcopy(current)
+                if mutation == "missing":
+                    del changed["files"][name]
+                elif mutation == "body":
+                    changed["files"][name]["sha256"] = "0" * 64
+                elif mutation == "mode":
+                    changed["files"][name]["mode"] = 0o755
+                else:
+                    changed["files"][name]["bytes"] = float(changed["files"][name]["bytes"])
+                with self.subTest(path=name, mutation=mutation), self.assertRaises(AssertionError):
+                    inverse_scoped_history_author(source, self, self.api.encode(changed))
+        for key in ("source_file_count", "added_source_count", "current_source_count"):
+            changed = copy.deepcopy(current); changed[key] += 1
+            with self.subTest(count=key), self.assertRaises(AssertionError):
+                inverse_scoped_history_author(source, self, self.api.encode(changed))
+        for changed_source, changed_raw in ((source + "\n", raw), (source, raw + b"\n")):
+            with self.assertRaises(AssertionError):
+                inverse_scoped_history_author(changed_source, self, changed_raw)
+        self.assertEqual(raw, (self.source / self.author.INPUTS).read_bytes())
+        self.assertEqual(source, (self.source / self.author.SELF).read_text())
+
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--historical-fixture", required=True, type=Path,
@@ -1447,7 +1513,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 26 and result.testsRun == expected
+    complete = expected == 27 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)

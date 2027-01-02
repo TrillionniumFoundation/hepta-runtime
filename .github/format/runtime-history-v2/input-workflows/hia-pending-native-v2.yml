@@ -26,6 +26,7 @@ env:
   CARGO_BUILD_JOBS: '1'
   HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2
   HEPTA_HIA_USAGE_PROFILE: native-usage-v1
+  HEPTA_HIA_REQUEST_HISTORY_PROFILE: native-history-v2
 
 jobs:
   pending-native:
@@ -77,6 +78,8 @@ jobs:
           /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
           /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check
           /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_v2_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_v2_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
@@ -220,4 +223,6 @@ jobs:
                             "usage_bindings": usage_bindings}))
           PY
           /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check \
+            --package-list "$RUNNER_TEMP/hia-pending-source-package.list"
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_v2_package.py --check \
             --package-list "$RUNNER_TEMP/hia-pending-source-package.list"

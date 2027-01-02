@@ -910,9 +910,8 @@ impl OctofsServer {
 			.owner_binding
 			.resolve(&context, self.search_owner.as_ref().as_deref())
 			.map_err(|error| error.to_string())?;
-		runtime::request_audit::history(scope.owner(), params)
+		runtime::request_audit::scoped_history(&scope, params)
 			.await
-			.and_then(|result| scope.annotate(result, false))
 			.map_err(|error| error.to_string())
 	}
 
