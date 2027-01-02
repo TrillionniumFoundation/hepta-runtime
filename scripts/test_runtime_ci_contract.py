@@ -523,5 +523,99 @@ class MacScalarCatalogCiContractTests(unittest.TestCase):
                     self._mac_catalog(changed)
 
 
+
+class RequestUsageNativeCiContractTests(unittest.TestCase):
+    PROFILE = "  HEPTA_HIA_USAGE_PROFILE: native-usage-v1\n"
+    COMMAND = "/usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v"
+    FILES = ('build.rs', 'src/mcp/runtime/request_archive_index.rs', 'src/mcp/runtime/request_usage_native.rs', 'src/mcp/runtime/request_usage_native_pins.rs', 'src/mcp/runtime/request_usage_native_tests.rs', 'src/mcp/runtime/request_usage_projection_tests.rs', 'src/mcp/runtime/request_usage_projection_v1_x86_64.bin', 'hia/native/request_usage_projection_v1.hepta', 'hia/scripts/generate_hia_request_usage_projection_v1.py', 'scripts/test_hia_request_usage_native_build.py', '.github/workflows/hia-pending-native-v2.yml', 'scripts/check_hia_request_usage_policy_matrix.py')
+
+    def _native_usage(self, source):
+        environment = re.search(r"^env:\n(.*?)(?=^\S|\Z)", source,
+                                re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(environment)
+        self.assertEqual(source.count("HEPTA_HIA_USAGE_PROFILE"), 1)
+        self.assertIn(self.PROFILE, environment.group(1))
+        self.assertEqual(source.count(self.COMMAND), 1)
+        self.assertEqual(len(re.findall(r"^          " + re.escape(self.COMMAND) + r"$",
+                                        source, re.MULTILINE)), 1)
+        blocks = re.findall(r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)",
+                            source, re.MULTILINE | re.DOTALL)
+        selected = [block for block in blocks if self.COMMAND in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("        run: |\n", selected[0])
+        self.assertIn("          set -euo pipefail\n", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^\s+(?:if|continue-on-error):")
+        self.assertLess(source.index(self.COMMAND), source.index("- name: Format"))
+
+    def test_usage_is_enabled_in_the_existing_full_native_matrix(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        self._native_usage(source)
+        original = RuntimeCiContractTests("test_native_pending_v2_candidate_has_independent_full_source_lanes")
+        original.setUpClass()
+        original.test_native_pending_v2_candidate_has_independent_full_source_lanes()
+
+    def test_all_usage_sources_and_the_real_selector_are_required_locally(self):
+        root = WORKFLOW.parents[2]
+        for name in self.FILES:
+            with self.subTest(source=name):
+                self.assertEqual(REQUIRED_QUALIFICATION_FILES.count(name), 1)
+                self.assertTrue((root / name).is_file())
+        commands = [command for _name, command in CHECKS]
+        selector = (sys.executable, "-I", "-B", "scripts/test_hia_request_usage_native_build.py", "-v")
+        self.assertEqual(commands.count(selector), 1)
+        self.assertLess(commands.index(selector),
+                        commands.index(("cargo", "fmt", "--all", "--", "--check")))
+
+    def test_removed_reference_duplicate_optional_or_late_usage_admission_is_rejected(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        line = "          " + self.COMMAND + "\n"
+        variants = (
+            source.replace(self.PROFILE, "", 1),
+            source.replace(self.PROFILE, self.PROFILE.replace("native-usage-v1", "reference"), 1),
+            source.replace(self.PROFILE, self.PROFILE + self.PROFILE, 1),
+            source.replace(line, "", 1),
+            source.replace(line, line + line, 1),
+            source.replace(line, "", 1) + line,
+            source.replace("      - name: Candidate build admission and qualification guard regressions\n",
+                           "      - name: Candidate build admission and qualification guard regressions\n        if: success()\n", 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, source)
+                with self.assertRaises(AssertionError):
+                    self._native_usage(changed)
+
+
+    def _policy_matrix(self, source):
+        command = '/usr/bin/python3 -I -B scripts/check_hia_request_usage_policy_matrix.py --output "$RUNNER_TEMP/hia-usage-policy-matrix"'
+        self.assertEqual(source.count(command), 1)
+        self.assertEqual(len(re.findall(r"^          " + re.escape(command) + r"$", source, re.MULTILINE)), 1)
+        blocks = re.findall(r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)", source, re.MULTILINE | re.DOTALL)
+        selected = [block for block in blocks if command in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("        run: |\n", selected[0])
+        self.assertIn("          set -euo pipefail\n", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^\s+(?:if|continue-on-error):")
+        self.assertLess(source.index("- name: Test without remote filesystem in isolated processes"), source.index(command))
+        self.assertLess(source.index(command), source.index("- name: Build candidate release binaries and examples"))
+
+    def test_independent_usage_policies_follow_the_complete_no_default_build(self):
+        self._policy_matrix(WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8"))
+
+    def test_missing_duplicate_optional_or_moved_policy_matrix_is_rejected(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        line = "          " + '/usr/bin/python3 -I -B scripts/check_hia_request_usage_policy_matrix.py --output "$RUNNER_TEMP/hia-usage-policy-matrix"' + "\n"
+        variants = (
+            source.replace(line, "", 1),
+            source.replace(line, line + line, 1),
+            source.replace(line, "", 1) + line,
+            source.replace("      - name: Independent usage overflow and assertion policies\n", "      - name: Independent usage overflow and assertion policies\n        if: success()\n", 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, source)
+                with self.assertRaises(AssertionError):
+                    self._policy_matrix(changed)
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,6 +25,7 @@ env:
   CARGO_INCREMENTAL: '0'
   CARGO_BUILD_JOBS: '1'
   HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2
+  HEPTA_HIA_USAGE_PROFILE: native-usage-v1
 
 jobs:
   pending-native:
@@ -70,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
@@ -148,6 +150,23 @@ jobs:
           cargo nextest run --locked --all-targets --no-default-features \
             --test-threads 1 --retries 0 --no-fail-fast
 
+      - name: Independent usage overflow and assertion policies
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/check_hia_request_usage_policy_matrix.py --output "$RUNNER_TEMP/hia-usage-policy-matrix"
+
+      - name: Retain usage policy results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: usage-policy-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-usage-policy-matrix/*.log
+            ${{ runner.temp }}/hia-usage-policy-matrix/RESULT.json
+            ${{ runner.temp }}/hia-usage-policy-matrix/usage_policy_matrix.rs
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Descriptor-relative file safety
         run: /usr/bin/python3 -B tests/file_capabilities.py
 
@@ -181,9 +200,11 @@ jobs:
               raise SystemExit("invalid source crate inventory path")
           prefix = "src/mcp/runtime/fixtures/hia_pending_transition_v1/"
           required = {prefix + "README.txt", prefix + "oracle-input.bin", prefix + "oracle-output.bin"}
-          missing = sorted(required.difference(members))
+          usage_required = {'src/mcp/runtime/request_usage_native.rs', 'src/mcp/runtime/request_usage_projection_v1_x86_64.bin', 'src/mcp/runtime/request_usage_native_tests.rs', 'hia/scripts/generate_hia_request_usage_projection_v1.py', 'src/mcp/runtime/request_usage_native_pins.rs', 'hia/native/request_usage_projection_v1.hepta'}
+          missing = sorted((required | usage_required).difference(members))
           if missing or prefix + "README.md" in members:
               raise SystemExit("pending fixture source package differs: " + repr(missing))
           print(json.dumps({"source_crate_inventory": "PASS", "members": len(members),
-                            "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required)}))
+                            "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required),
+                            "usage_component": sorted(usage_required)}))
           PY
