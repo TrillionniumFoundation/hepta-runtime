@@ -8,11 +8,11 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = 'c03b732a53d848624c876f683880f835b10931d2'
-SEED_PARENT = 'ea3fdce136161c85d073e58e7168d3a2d6845f00'
-CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
-CORE_TREE = '33398686d46206fbc5cc370a81c83d6d8c8acfc0'
-OLD_CORE = '616daa53ec42f0e155ece0bd0d0af9f102ffdbbc'
+BASE = '775fe613f04bc41fe3371b70491508762ef4993c'
+SEED_PARENT = '775fe613f04bc41fe3371b70491508762ef4993c'
+CORE = 'bd9bf30047abc05bb349a21d9fe914924d36a95f'
+CORE_TREE = 'ceb73f92ab08f97523ef63a63a79d983428d43f3'
+OLD_CORE = '69ba20ce81f3145cccdcd785db3cbc18cae9a64c'
 BRANCH = "codex/hia-runtime-frozen-main-pair-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
@@ -113,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '85543742e011071da83f9cc1234b161b9db3df8c8ed027e2975c1cf5551bebc1'}
-ARM_EXPORTER_PIN = {'bytes': 116712, 'sha256': '4b4bcf2e1601874e5a55493478ff3fd08406b3db0225dc39695f952c1354b09f'}
+ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '0d33893245fa83a3545f229358a9fcababdc9896b53821746c9b07ccd4ba8d36'}
+ARM_EXPORTER_PIN = {'bytes': 116760, 'sha256': 'e930659fd2b76c7bd1384a0aa17c619f223c620bebc191ecbee3b17202e82ffd'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")
