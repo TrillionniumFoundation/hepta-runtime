@@ -8,8 +8,8 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
-SEED_PARENT = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
+BASE = 'f17893246c05b0f85da4a2e62b7050f2213e6f9d'
+SEED_PARENT = 'f17893246c05b0f85da4a2e62b7050f2213e6f9d'
 CORE = '2135f4db66a556ada97772935cb3075f4bfb8227'
 CORE_TREE = 'e1f7449b8b458d88412c97a2b0d1f4129397ff42'
 OLD_CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
