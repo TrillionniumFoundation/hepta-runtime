@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+# Copyright 2026-2027 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Freeze the registered HIA contract and verify an actual native tools/list.
 
 The HIA-only contract uses an exact build-profile allowlist: twelve current tools
@@ -164,6 +164,84 @@ def verify_native(value, build_contract_profile="default", *, execution_mode=Non
     return actual
 
 
+# Only these two source declarations may use the reviewed, non-executed reexport.
+_ARM64_PROFILE_REEXPORTS = {
+    "hepta/hia_arm64_scalar.py": (("MACOS_PROFILE", "PROFILE"), ("MACOS_TARGET", "TARGET")),
+    "hepta/hia_android_arm64_scalar.py": (("ANDROID_PROFILE", "PROFILE"), ("ANDROID_TARGET", "TARGET")),
+}
+_ARM64_PROFILE_CONSTANTS = {
+    "MACOS_PROFILE": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+    "MACOS_TARGET": "arm64-apple-macos13",
+    "ANDROID_PROFILE": "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+    "ANDROID_TARGET": "aarch64-linux-android",
+}
+
+
+def _worker_profile_value(core_source, parsed, relative, name):
+    if relative not in parsed:
+        parsed[relative] = ast.parse((core_source / relative).read_bytes(), filename=relative)
+    tree = parsed[relative]
+    imports = []
+    if name == "PROFILE" and relative in _ARM64_PROFILE_REEXPORTS:
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and (
+                    isinstance(node, ast.ImportFrom) and node.module == "hia_arm64_scalar_profiles"
+                    or any((alias.asname or alias.name.split(".")[0]) in {"PROFILE", "TARGET"}
+                           for alias in node.names)):
+                imports.append(node)
+    if not imports:
+        assignments = [node.value for node in tree.body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+        if (len(assignments) != 1 or not isinstance(assignments[0], ast.Constant)
+                or type(assignments[0].value) is not str):
+            raise ValueError("One literal Core profile declaration required: " + relative + ":" + name)
+        return assignments[0].value
+
+    expected = _ARM64_PROFILE_REEXPORTS[relative]
+    selected = imports[0]
+    if (len(imports) != 1 or selected not in tree.body
+            or not isinstance(selected, ast.ImportFrom) or selected.level != 1
+            or selected.module != "hia_arm64_scalar_profiles"
+            or tuple((alias.name, alias.asname) for alias in selected.names) != expected
+            or any(isinstance(node, ast.ImportFrom)
+                   and any(alias.name == "*" for alias in node.names)
+                   for node in ast.walk(tree))):
+        raise ValueError("Exact reviewed Core profile reexport required: " + relative)
+    # Reject explicit shadowing anywhere in this finite source form. This is a
+    # declaration check, not a general evaluator or a proof of Python execution.
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))
+                and node.id in {"PROFILE", "TARGET"}
+                or isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                                     ast.ExceptHandler, ast.MatchAs, ast.MatchStar))
+                and node.name in {"PROFILE", "TARGET"}
+                or isinstance(node, ast.arg) and node.arg in {"PROFILE", "TARGET"}
+                or isinstance(node, ast.MatchMapping) and node.rest in {"PROFILE", "TARGET"}):
+            raise ValueError("Core profile reexport cannot be shadowed: " + relative)
+
+    shared = "hepta/hia_arm64_scalar_profiles.py"
+    if shared not in parsed:
+        parsed[shared] = ast.parse((core_source / shared).read_bytes(), filename=shared)
+    body = parsed[shared].body
+    if (body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant)
+            and type(body[0].value.value) is str):
+        body = body[1:]
+    values = {}
+    for node in body:
+        if (not isinstance(node, ast.Assign) or len(node.targets) != 1
+                or not isinstance(node.targets[0], ast.Name)
+                or node.targets[0].id not in _ARM64_PROFILE_CONSTANTS
+                or node.targets[0].id in values
+                or not isinstance(node.value, ast.Constant) or type(node.value.value) is not str
+                or node.value.value != _ARM64_PROFILE_CONSTANTS[node.targets[0].id]):
+            raise ValueError("Four fixed literal ARM64 profile constants required")
+        values[node.targets[0].id] = node.value.value
+    if values != _ARM64_PROFILE_CONSTANTS:
+        raise ValueError("Four fixed literal ARM64 profile constants required")
+    return values[expected[0][0]]
+
+
 def verify_worker_profiles(configurations, core_source=None, *, execution_mode=None):
     """Check current example catalog/profile declarations without launching Core.
 
@@ -196,15 +274,7 @@ def verify_worker_profiles(configurations, core_source=None, *, execution_mode=N
         if core_source is not None:
             declared = []
             for relative, name in sources:
-                if relative not in parsed:
-                    parsed[relative] = ast.parse((core_source / relative).read_bytes(), filename=relative)
-                assignments = [node.value for node in parsed[relative].body
-                    if isinstance(node, ast.Assign) and len(node.targets) == 1
-                    and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
-                if (len(assignments) != 1 or not isinstance(assignments[0], ast.Constant)
-                        or type(assignments[0].value) is not str):
-                    raise ValueError("One literal Core profile declaration required: " + relative + ":" + name)
-                declared.append(assignments[0].value)
+                declared.append(_worker_profile_value(core_source, parsed, relative, name))
             if len(set(declared)) != len(declared) or set(declared) != accepted[field]:
                 raise ValueError("Selected Core profile differs from Runtime catalog: " + field)
     for configuration in configurations:

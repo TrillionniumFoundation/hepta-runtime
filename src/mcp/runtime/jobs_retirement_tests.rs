@@ -1,5 +1,5 @@
 // Copyright 2026 Muvon Un Limited
-// Copyright 2026 TrillionniumFoundation
+// Copyright 2026-2027 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Entry/ACK and frozen-profile controls; real original-launch races run separately.
 use super::*;
@@ -582,4 +582,48 @@ fn retirement_pre_compatibility_ack_only_resyncs_the_exact_original_fence() {
 		);
 	}
 	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn retirement_diagnostic_errors_preserve_original_cleanup() {
+	use base64::Engine;
+	use std::process::{Command, Stdio};
+	let payload = json!({
+		"controls": include_str!("jobs_retirement_controls.py"),
+		"archive_base64": base64::engine::general_purpose::STANDARD
+			.encode(include_bytes!("fixtures/launch_retirement_build2_inputs.tar.xz")),
+	});
+	let mut child = Command::new("python3")
+		.args([
+			"-I",
+			"-S",
+			"-B",
+			"-c",
+			include_str!("jobs_retirement_diagnostics_tests.py"),
+		])
+		.stdin(Stdio::piped())
+		.stdout(Stdio::piped())
+		.stderr(Stdio::piped())
+		.spawn()
+		.unwrap();
+	{
+		let input = child.stdin.take().unwrap();
+		serde_json::to_writer(input, &payload).unwrap();
+	}
+	let output = child.wait_with_output().unwrap();
+	assert!(
+		output.status.success(),
+		"retirement diagnostic isolation controls failed:\n{}\n{}",
+		String::from_utf8_lossy(&output.stdout),
+		String::from_utf8_lossy(&output.stderr)
+	);
+	let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+	assert_eq!(report["all_passed"], true);
+	assert_eq!(report["tests_run"], 5);
+	assert_eq!(report["failures"], 0);
+	assert_eq!(report["errors"], 0);
+	assert_eq!(report["skips"], 0);
+	assert_eq!(report["fixture_processes_started"], 0);
+	assert_eq!(report["frozen_tests_executed"], false);
 }

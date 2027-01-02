@@ -1,4 +1,4 @@
-# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+# Copyright 2026-2027 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Recovered real-filesystem controls and current-launcher compatibility.
 
 The historical archive is immutable input. Only its four test inputs are read;
@@ -100,6 +100,17 @@ def run_suite(label, case, result_class, reports):
     class DiagnosticResult(result_class):
         def addFailure(self, test, error):
             super().addFailure(test, error)
+            try:
+                self._observe_original_failure(test)
+            except Exception as diagnostic_error:
+                # Observation must not interrupt the original fixture cleanup.
+                try:
+                    self.stream.writeln("original fixture diagnostic unavailable: "
+                                        + type(diagnostic_error).__name__)
+                except Exception:
+                    pass
+
+        def _observe_original_failure(self, test):
             # Preserve original child diagnostics when a real barrier fails.
             # Neither its deadline nor its assertions are changed or retried.
             fixture = getattr(test, "f", None)

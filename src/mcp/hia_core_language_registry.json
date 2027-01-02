@@ -859,7 +859,21 @@
         "--selfhost-manifest-sha256"
       ],
       "self_hosted_compiler": true,
+      "structural_limits": {
+        "blocks_per_function": 256,
+        "blocks_total": 1536,
+        "core_structural_nodes": 262144,
+        "explicit_scalar_exports": 128,
+        "functions_total": 128,
+        "instruction_results": 3,
+        "instructions_total_excluding_terminators": 8192,
+        "internal_function_results": 3,
+        "parameters_or_arguments": 16,
+        "relative_relocations": 12000,
+        "ssa_names_per_function": 2048
+      },
       "support_contract": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "support_profile": "selfhost-core-linux-x86_64-v95-core-json-v9-word-memory64-owned-buffer-exec",
       "target": "x86_64-unknown-linux-gnu",
       "target_selects_backend": false,
       "whole_language_self_hosted": false,
@@ -2238,6 +2252,14 @@
           "hepta.hia.program.v9"
         ],
         "explicit_exported_entries": 1,
+        "machine_layout": {
+          "alignment_rule": "A valid explicit alignment plan can emit padding outside function symbols; that artifact is unsupported by this profile. Alignment 1 avoids alignment padding but does not establish the other ELF or semantic obligations.",
+          "alignment_value_alone_decides_artifact_admission": false,
+          "checked_input": "actual supplied object/final function extents and complete text bytes",
+          "function_extents_exactly_partition_text": true,
+          "machine_plan_admission_implies_artifact_admission": false,
+          "unowned_inter_function_or_trailing_padding_supported": false
+        },
         "minimum_functions": 2,
         "operations": [
           "bit.and",
@@ -4897,6 +4919,14 @@
               "hepta.hia.program.v9"
             ],
             "explicit_exported_entries": 1,
+            "machine_layout": {
+              "alignment_rule": "A valid explicit alignment plan can emit padding outside function symbols; that artifact is unsupported by this profile. Alignment 1 avoids alignment padding but does not establish the other ELF or semantic obligations.",
+              "alignment_value_alone_decides_artifact_admission": false,
+              "checked_input": "actual supplied object/final function extents and complete text bytes",
+              "function_extents_exactly_partition_text": true,
+              "machine_plan_admission_implies_artifact_admission": false,
+              "unowned_inter_function_or_trailing_padding_supported": false
+            },
             "minimum_functions": 2,
             "operations": [
               "bit.and",
@@ -21124,7 +21154,7 @@
       ]
     }
   ],
-  "registry_sha256": "592584a679e663526f2f04ecdab887348a3e1c7cc9ca1ace2c18cbb0ac366730",
+  "registry_sha256": "dfb4155273054349f21067203eabe0c9d2fc81b3e34e37ae00e15be83a947875",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",

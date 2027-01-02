@@ -22,10 +22,20 @@ Both requests and complete worker reports are checked against that contract.
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
 summary when HIA is configured. It identifies the configured host alias, the
-runtime's build-selected contract (`default` or `c703-native-v1`), selected
-component presence and finite Typed/ARM/complete-source profile names. The original host
-permission fields remain the authority for configured execution and write flags.
-If HIA is absent, this field is omitted and the existing result shape is preserved.
+runtime's selected contract (`default`, `c703-native-v1`, or an explicit
+ordinary execution mode), selected component presence and finite
+Typed/ARM/complete-source profile names. Ordinary execution reports its actual
+enabled HIA tool list: four Mac scalar tools, fourteen Linux owned tools under
+mutating access, or four Linux owned observations under `observe_only` access.
+The original host permission fields remain the authority for configured
+execution and write flags. If HIA is absent, this field is omitted.
+
+The independently configured Android scalar adapter has its own
+`android_scalar` summary. Its profile and mode describe the finite configured
+device adapter; device execution qualification and automatic business retry
+remain false. Neither projection includes operator paths, bindings or permit
+contents. Original-result retention checks both projections against the complete
+current public summary and their closed field and capability allowlists.
 
 This is a strict allowlist projection of the validated loaded configuration.
 It reads no worker files and starts no worker process, so an unavailable HIA
@@ -1268,8 +1278,12 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current source pair selects Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b
-and catalog 12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd.
+The current source pair is identified by
+[`config/hia-source-pair.json`](../config/hia-source-pair.json) and the matching
+[`deploy/contracts/hia-release-pair.json`](../deploy/contracts/hia-release-pair.json).
+Read the exact Core commit, catalog digest and language-registry digest from
+those declarations for the selected Runtime revision. Historical pairs above
+retain their original qualification scope.
 The complete original Core language registry is retained in
 src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
 drives the five current module source capabilities reported by effective_config
@@ -1293,13 +1307,13 @@ Likewise the explicit NativeRead installation and evidence domain for business
 Core826 remains a retained source domain. Pairing this Runtime with the current
 Core does not relabel that installation or its helper-author/seed provenance.
 
-For `classic-v9-native-core`, the original registry also carries the closed
-v1 and v2 source-count declarations. Its current build arguments explicitly
-select `--source-count-contract module-and-cold-source-domains-v2`. The module
-member bound remains 2048. The complete cold source domain and the separate
-generated support contract remain captured under the original source-map,
-manifest and per-file byte limits. Other profile rows do not acquire these
-fields. These are source declarations and grant no execution qualification.
+For `classic-v9-native-core`, the original registry carries the closed v1,
+v2 and v3 source-count declarations. Its current build arguments explicitly
+select `--source-count-contract module-and-cold-source-domains-v3`. The module
+member bound remains 2048. The complete capture, including the separate
+generated support contract, has a 4096-file bound and retains the original
+source-map, manifest and per-file byte limits. Other profile rows do not acquire
+these fields. These source declarations require separate execution qualification.
 
 ## Explicit NativeRead source domains
 

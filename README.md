@@ -39,16 +39,26 @@ code-generation fallback or external assembler fallback. Verification, emission,
 measurement and adoption have separate receipts and claims. Repeat unchanged
 requests to observe their existing operation after an uncertain response.
 
-The provider requires a configured Linux worker. The default producer emits
-x86-64 code and ELF output; explicit profiles also deliver finite macOS or
-Android ARM64 objects. Those object profiles do not link, load or execute the
-output on the target device. Read the installed manifest's target, backend and
-validation resources for the selected input domain, artifact kinds and proof
-scope before authoring a program. A client connected from another device does
-not make that device a supported native HIA execution target. The standard worker
-path is Python-hosted; selecting native helper images alone does not establish a
-wholly native worker. See the integration guide for exact source, installation
-and qualification boundaries.
+The default provider uses a configured Linux worker and emits x86-64 machine
+code with ELF objects or shared images. Explicit ARM64 object profiles also
+deliver finite macOS or Android objects; those object-only profiles stop before
+target linking, loading or execution.
+
+Separate operator selections expose additional finite execution routes.
+[Ordinary macOS ARM64 scalar slots](docs/HIA_MACOS_SCALAR_ORDINARY_SLOTS.md)
+select the four-tool `macos-arm64-scalar-executable` contract for pure wrapping
+scalar programs. The `linux-owned-native-v1` contract has fourteen tools,
+with four read-only tools enabled under its `observe_only` operator access.
+The independent Linux-resident Android scalar adapter exposes
+`process_android_scalar_call` and `process_android_scalar_observe` for its
+pinned device installation. Each route has its own program domain, installation
+identity and execution qualification.
+
+Read the installed manifest's target, backend and validation resources before
+authoring a program. Portable Core source needs an admitted backend, ABI and
+runtime for each target. The standard worker path is Python-hosted; native
+helper selection alone does not establish a wholly native worker. See the
+integration guide for exact source, installation and qualification boundaries.
 
 
 ## HIA rewrite coverage
