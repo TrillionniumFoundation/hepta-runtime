@@ -1,0 +1,61 @@
+name: Fixed ed586 source26 only
+
+on:
+  push:
+    branches:
+      - source/hia-pagination-source26-ed586-5ff1fe7-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fixed-pagination-source26-ed586-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original-source26:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    # Envelope for exact input checkouts, the original 90s fixture,
+    # the independent 9000s/+3 source26 owner, and evidence upload.
+    timeout-minutes: 165
+    steps:
+      - name: Checkout the exact carrier and its fixed source parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 5
+        with:
+          ref: ${{ github.sha }}
+          path: carrier
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Acquire the exact original historical Git object
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 5
+        with:
+          ref: 8dadd4d2a2beb46cbe730bfeca941320ffdcf712
+          path: historical-donor
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Run complete26 including original16 with all41 consumer inputs
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          GIT_OPTIONAL_LOCKS: '0'
+        shell: bash
+        run: |
+          python3 -I -B "$GITHUB_WORKSPACE/carrier/.github/scripts/hia_joint_source26_hosted.py" \
+            --carrier "$GITHUB_WORKSPACE/carrier" \
+            --historical-donor "$GITHUB_WORKSPACE/historical-donor" \
+            --output "$RUNNER_TEMP/hia-source26-$GITHUB_RUN_ID-1"
+      - name: Preserve complete streams, physical frames, fixture and terminal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pagination-source26-ed586-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-source26-${{ github.run_id }}-1/evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

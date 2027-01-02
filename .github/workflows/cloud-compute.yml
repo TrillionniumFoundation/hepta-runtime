@@ -3,6 +3,8 @@ name: Cloud Compute Offline Tests
 on:
   workflow_call:
   push:
+    branches-ignore:
+      - 'source/hia-pagination-source26-ed586-5ff1fe7-v1'
     paths:
       - 'tools/cloud-compute/**'
       - '.github/workflows/cloud-compute.yml'
