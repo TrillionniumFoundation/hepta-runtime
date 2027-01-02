@@ -6,6 +6,7 @@ on:
       - main
       - 'experiment/hia-terminal-worker-custody-*'
       - 'integration/hia-runtime-unified-core-source-pair-a79e-r1'
+      - 'codex/hia-runtime-core-main-d5d9-a79e-r1'
     paths:
       - '.github/workflows/hia-worker-terminal-native.yml'
       - 'hia/authoring/worker_terminal_failure_v1/**'
@@ -36,7 +37,7 @@ concurrency:
 
 jobs:
   original-worker-custody:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Original sealed Worker and same-keeper recovery${{ matrix.name_suffix }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -131,7 +132,7 @@ jobs:
           retention-days: 14
 
   owned-parent-system-manager:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Original Worker with explicit system manager and existing sudo authority
     runs-on: ubuntu-24.04
     timeout-minutes: 25

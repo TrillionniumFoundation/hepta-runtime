@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - codex/hia-runtime-frozen-main-pair-a79e-r1
+      - codex/hia-runtime-core-main-d5d9-a79e-r1
   pull_request:
     branches:
       - main
@@ -18,7 +19,7 @@ env:
 
 jobs:
   native-storage:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/codex/hia-runtime-frozen-main-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: HIA native storage ${{ matrix.profile }}
     strategy:
       fail-fast: false

@@ -4,7 +4,7 @@ name: HIA Ubuntu 22.04 source pair qualification
 # Existing Ubuntu 24.04 workflows and every original gate remain required.
 on:
   push:
-    branches: [main, 'integration/hia-runtime-unified-core-source-pair-a79e-r1']
+    branches: [main, 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1']
     paths:
       - 'src/**'
       - 'hia/**'
@@ -45,14 +45,14 @@ concurrency:
 
 jobs:
   common:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Ubuntu 22.04 common source pair
     uses: ./.github/workflows/hia-common-native-integration.yml
     with:
       ubuntu_22_04: true
 
   audited:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Ubuntu 22.04 original audited routes
     uses: ./.github/workflows/hia-audited-candidate-integration.yml
     with:
@@ -60,14 +60,14 @@ jobs:
       ubuntu_22_04: true
 
   explicit:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Ubuntu 22.04 explicit product routes
     uses: ./.github/workflows/hia-explicit-product-integration.yml
     with:
       ubuntu_22_04: true
 
   arm:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
+    if: github.event_name != 'push' || (github.ref != 'refs/heads/integration/hia-runtime-unified-core-source-pair-a79e-r1' && github.ref != 'refs/heads/codex/hia-runtime-core-main-d5d9-a79e-r1') || contains(github.event.head_commit.message, '[hia-cloud-qualify]')
     name: Ubuntu 22.04 producer and its original Mac consumer
     # This call contains its own single producer -> Mac dependency. Neither job
     # depends on an Ubuntu 24.04 producer or another caller's artifact.
