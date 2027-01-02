@@ -64,7 +64,11 @@ fn one_validated_view_has_exact_private_counts_for_four_owners() {
 	let deadline = Instant::now() + QUERY_BUDGET;
 	let view = PendingView::default();
 	content::verify_members(&database, &archive, &view, deadline).unwrap();
+	#[cfg(hia_usage_projection_native)]
+	let usage_before = usage_native::call_count();
 	let observed = usage_from_view(&database, &view, &owners, deadline).unwrap();
+	#[cfg(hia_usage_projection_native)]
+	assert_eq!(usage_native::call_count() - usage_before, 4);
 	assert!(!observed.large);
 	let values: Vec<_> = observed.values.into_iter().map(Result::unwrap).collect();
 	assert_eq!(values[0]["total_requests"], 2);
@@ -139,12 +143,16 @@ fn legitimate_completion_and_addition_share_the_same_readonly_pending_view() {
 	#[cfg(hia_pending_view_native)]
 	assert_eq!(pending_native::call_count() - native_before, pending.len());
 	content::verify_members(&database, &archive, &view, deadline).unwrap();
+	#[cfg(hia_usage_projection_native)]
+	let usage_before = usage_native::call_count();
 	let values: Vec<_> = usage_from_view(&database, &view, &owners, deadline)
 		.unwrap()
 		.values
 		.into_iter()
 		.map(Result::unwrap)
 		.collect();
+	#[cfg(hia_usage_projection_native)]
+	assert_eq!(usage_native::call_count() - usage_before, 3);
 	assert_eq!(values[0]["completed"], 1);
 	assert_eq!(values[0]["unknown"], 0);
 	assert_eq!(values[0]["total_requests"], 1);
@@ -190,6 +198,8 @@ fn a_real_owner_wire_budget_error_stays_local_in_the_shared_projection_transacti
 		}
 	}
 	transaction.commit().unwrap();
+	#[cfg(hia_usage_projection_native)]
+	let usage_before = usage_native::call_count();
 	let mut values = usage_from_view(
 		&database,
 		&PendingView::default(),
@@ -205,6 +215,8 @@ fn a_real_owner_wire_budget_error_stays_local_in_the_shared_projection_transacti
 		.unwrap_err()
 		.to_string()
 		.contains("wire budget"));
+	#[cfg(hia_usage_projection_native)]
+	assert_eq!(usage_native::call_count() - usage_before, 1);
 	let healthy = values.next().unwrap().unwrap();
 	assert_eq!(healthy["total_requests"], 0);
 	assert_eq!(healthy["tool_counts"], json!({}));

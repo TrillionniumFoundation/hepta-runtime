@@ -133,6 +133,17 @@ apply the root patch to consumers. Its file list is not a supported release
 contract. Historical retirement reduces that list without changing the manual
 release workflow's tracked `deploy/` payload.
 
+The native usage component retains two exact release inputs under
+`src/mcp/runtime/fixtures/hia_request_usage_projection_v1/`: its complete HIA
+source and original Python author. Cargo omits the canonical `hia/` directory
+because it is a nested package. After a reviewed canonical change, run
+`python3 -I -B scripts/sync_hia_request_usage_package.py --write`, then `--check`.
+The Rust source pin is checked against the packaged HIA bytes. The native-v2
+inventory gate still requires all six original usage inputs, maps only the two
+nested paths to these copies, and checks complete canonical/package byte
+equality. This source-crate check does not qualify a registry release or replace
+the private release workflow.
+
 `src/mcp/weight_guard_journal.rs` embeds the complete Cargo manifest in persistent
 request identity. Packaging-only manifest edits can therefore change journal
 selection after rebuilding. The repository cleanup preserves `Cargo.toml` and

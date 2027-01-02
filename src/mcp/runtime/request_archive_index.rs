@@ -19,6 +19,10 @@ use std::time::Duration;
 #[path = "request_archive_content.rs"]
 mod content;
 
+#[cfg(hia_usage_projection_native)]
+#[path = "request_usage_native.rs"]
+mod usage_native;
+
 #[cfg(hia_pending_view_native)]
 #[path = "request_pending_native.rs"]
 mod pending_native;
@@ -2904,14 +2908,21 @@ fn usage_for_owner(
 			last = Some(last.map_or(time, |before| before.max(time)));
 		}
 	}
-	let unknown = values[0]
-		.checked_sub(active)
-		.ok_or_else(|| anyhow!("archive active count changed"))?;
-	let value = json!({"schema":"hepta-private-usage-v1","total_requests":values.iter().sum::<u64>(),"completed":values[1],"failed":values[2],"unknown":unknown,"active":active,"tool_counts":tools,"first_accepted_unix_ms":first,"last_accepted_unix_ms":last,"retention":"archive_metadata_not_evicted_with_hot_cache","coverage":"metadata_retained_at_archive_introduction_and_subsequent_admitted_requests","semantics":"dispatch_observation_not_transport_delivery_or_business_success","contains_parameters_or_output":false,"scope":"same_verified_credential_or_native_session"});
-	if wire_size(&value)? > MAX_PAGE_BYTES {
-		bail!("usage statistics wire budget exceeded");
+	#[cfg(hia_usage_projection_native)]
+	{
+		usage_native::project(values, active, &tools, first, last)
 	}
-	Ok(value)
+	#[cfg(not(hia_usage_projection_native))]
+	{
+		let unknown = values[0]
+			.checked_sub(active)
+			.ok_or_else(|| anyhow!("archive active count changed"))?;
+		let value = json!({"schema":"hepta-private-usage-v1","total_requests":values.iter().sum::<u64>(),"completed":values[1],"failed":values[2],"unknown":unknown,"active":active,"tool_counts":tools,"first_accepted_unix_ms":first,"last_accepted_unix_ms":last,"retention":"archive_metadata_not_evicted_with_hot_cache","coverage":"metadata_retained_at_archive_introduction_and_subsequent_admitted_requests","semantics":"dispatch_observation_not_transport_delivery_or_business_success","contains_parameters_or_output":false,"scope":"same_verified_credential_or_native_session"});
+		if wire_size(&value)? > MAX_PAGE_BYTES {
+			bail!("usage statistics wire budget exceeded");
+		}
+		Ok(value)
+	}
 }
 
 #[cfg(test)]
