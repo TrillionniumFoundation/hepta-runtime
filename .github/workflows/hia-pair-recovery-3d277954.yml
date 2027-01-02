@@ -1,0 +1,84 @@
+name: Reviewed Runtime source pair recovery
+
+on:
+  push:
+    branches: ['audit/runtime-pair-recovery-20270101-3d277954']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-pair-recovery-${{ github.sha }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  source-pair-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact diagnostic child of Runtime07017
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Checkout complete immutable Core source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3757d05fe4fb4b55ecf696f0463f4e6d3d4f6b5
+          path: core
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Checkout actual07017 ancestry author and its real parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 07017c8578e863e016431debe4cc2fb9c3916233
+          path: ancestry
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Acquire exact normal Git historical donor before original preparation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 8dadd4d2a2beb46cbe730bfeca941320ffdcf712
+          path: historical
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install fixed original qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+      - name: Install original declared source qualification dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0 PyYAML==6.0.3
+          mkdir -m 700 "$RUNNER_TEMP/runtime-pair-bootstrap-3d277954"
+          python --version > "$RUNNER_TEMP/runtime-pair-bootstrap-3d277954/python.txt"
+          git --version > "$RUNNER_TEMP/runtime-pair-bootstrap-3d277954/git.txt"
+      - name: Generate full reviewed pair and execute every retained source control
+        env:
+          RECOVERY_EXPECTED_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_pair_recovery_3d277954.py" \
+            --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/core" \
+            --ancestry "$GITHUB_WORKSPACE/ancestry" --historical "$GITHUB_WORKSPACE/historical" \
+            --output-parent "$RUNNER_TEMP" --expected-runtime "$RECOVERY_EXPECTED_RUNTIME" \
+            2>&1 | tee "$RUNNER_TEMP/runtime-pair-bootstrap-3d277954/driver.log"
+      - name: Retain original source controls, owners, full patch and file identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-pair-recovery-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/runtime-pair-recovery-3d277954/
+            ${{ runner.temp }}/runtime-pair-bootstrap-3d277954/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
