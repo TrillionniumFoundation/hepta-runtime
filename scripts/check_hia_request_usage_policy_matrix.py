@@ -158,6 +158,7 @@ def main() -> int:
             "src/mcp/runtime/request_usage_native_pins.rs",
             "src/mcp/runtime/request_usage_projection_v1_x86_64.bin",
             "hia/native/request_usage_projection_v1.hepta",
+            "src/mcp/runtime/fixtures/hia_request_usage_projection_v1/request_usage_projection_v1.hepta",
         )]
         inputs = {str(path): fingerprint(path) for path in paths}
         version = run("rust-version", ["rustc", "+1.95.0", "--version", "--verbose"], 15)

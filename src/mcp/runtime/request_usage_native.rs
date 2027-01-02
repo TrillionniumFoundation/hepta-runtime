@@ -53,7 +53,8 @@ unsafe extern "C" {
 }
 
 const IMAGE: &[u8] = include_bytes!("request_usage_projection_v1_x86_64.bin");
-const SOURCE: &[u8] = include_bytes!("../../../hia/native/request_usage_projection_v1.hepta");
+const SOURCE: &[u8] =
+	include_bytes!("fixtures/hia_request_usage_projection_v1/request_usage_projection_v1.hepta");
 include!("request_usage_native_pins.rs");
 
 fn admitted() -> bool {

@@ -72,6 +72,8 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v
           /usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_usage_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_usage_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
@@ -187,6 +189,7 @@ jobs:
           /usr/bin/python3 -I -B - "$RUNNER_TEMP/hia-pending-source-package.list" <<'PY'
           import hashlib
           import json
+          import runpy
           import sys
           from pathlib import Path, PurePosixPath
           raw = Path(sys.argv[1]).read_bytes()
@@ -201,10 +204,15 @@ jobs:
           prefix = "src/mcp/runtime/fixtures/hia_pending_transition_v1/"
           required = {prefix + "README.txt", prefix + "oracle-input.bin", prefix + "oracle-output.bin"}
           usage_required = {'src/mcp/runtime/request_usage_native.rs', 'src/mcp/runtime/request_usage_projection_v1_x86_64.bin', 'src/mcp/runtime/request_usage_native_tests.rs', 'hia/scripts/generate_hia_request_usage_projection_v1.py', 'src/mcp/runtime/request_usage_native_pins.rs', 'hia/native/request_usage_projection_v1.hepta'}
-          missing = sorted((required | usage_required).difference(members))
+          package_inputs = runpy.run_path("scripts/sync_hia_request_usage_package.py")
+          usage_packaged = package_inputs["packaged_usage_paths"](usage_required)
+          missing = sorted((required | usage_packaged).difference(members))
           if missing or prefix + "README.md" in members:
               raise SystemExit("pending fixture source package differs: " + repr(missing))
+          usage_bindings = package_inputs["package_bindings"](Path.cwd(), usage_required)
           print(json.dumps({"source_crate_inventory": "PASS", "members": len(members),
                             "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required),
-                            "usage_component": sorted(usage_required)}))
+                            "usage_component": sorted(usage_required),
+                            "packaged_usage_component": sorted(usage_packaged),
+                            "usage_bindings": usage_bindings}))
           PY

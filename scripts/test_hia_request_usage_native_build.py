@@ -44,7 +44,8 @@ class UsageNativeBuildTests(unittest.TestCase):
         self.assertEqual(selected.stdout.splitlines().count(SELECTED), 1)
         for path in ('src/mcp/runtime/request_usage_projection_v1_x86_64.bin',
                      'src/mcp/runtime/request_usage_native_pins.rs',
-                     'hia/native/request_usage_projection_v1.hepta'):
+                     'hia/native/request_usage_projection_v1.hepta',
+                     'src/mcp/runtime/fixtures/hia_request_usage_projection_v1/request_usage_projection_v1.hepta'):
             self.assertIn('cargo:rerun-if-changed=' + path, selected.stdout.splitlines())
         for target in ({'arch': 'aarch64'}, {'arch': 'x86'}, {'os_name': 'macos'},
                        {'os_name': 'windows'}, {'width': '32'}, {'width': ''}):
