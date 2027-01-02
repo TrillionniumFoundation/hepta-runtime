@@ -137,7 +137,30 @@ class SuccessorSourceIdentityTests(unittest.TestCase):
                     current_driver.project_arm_sources(changed)
 
 
+RETAINED_CURRENT_SOURCE = '9e435ebd6971759a70a109badce109fcdc6f5354'
+RETAINED_CURRENT_FACTORY = {'bytes': 56446, 'sha256': 'f99534b70f01bdade8172f6a5678a9b8247de72350c416cea070fd08d8ac862d', 'git_blob': 'baa1f6c7b9c1c3fa2492d534b1dd459759b2616a'}
+
 class CurrentBaseSourceIdentityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # These four original projections remain the actual f178 -> Core2135 preimage controls.
+        # The explicit same-Core source controls below run against the new selected source.
+        global current_driver
+        original = current_driver
+        raw = original.git(ROOT, "show", RETAINED_CURRENT_SOURCE + ":.github/scripts/hia_cloud_source_pair.py")
+        if {**original.pin(raw), "git_blob": original.blob(raw)} != RETAINED_CURRENT_FACTORY:
+            raise RuntimeError("complete retained current-projection factory differs")
+        retained = type(sys)("retained_9e_current_projection_factory")
+        retained.__file__ = str(ROOT / ".github/scripts/hia_cloud_source_pair.py")
+        exec(compile(raw, "retained-9e-factory", "exec", dont_inherit=True), retained.__dict__)
+        cls.original_driver = original
+        current_driver = retained
+
+    @classmethod
+    def tearDownClass(cls):
+        global current_driver
+        current_driver = cls.original_driver
+
     def current_sources(self):
         exporter = current_driver.git(ROOT, "show", current_driver.BASE + ":" + current_driver.ARM_EXPORTER)
         qualifier = current_driver.git(ROOT, "show", current_driver.BASE + ":" + current_driver.ARM_QUALIFICATION)

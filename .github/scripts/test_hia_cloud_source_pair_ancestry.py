@@ -432,6 +432,34 @@ CURRENT_BINDING = {'CORE': '2135f4db66a556ada97772935cb3075f4bfb8227', 'CORE_TRE
 ADDITIONAL_STAGE = '      - name: Check additional current witnesses and retained main source controls\n        env:\n          EXPECTED_RUNTIME: ${{ github.sha }}\n        run: |\n          set -euo pipefail\n          python -I -B runtime/.github/scripts/hia_main_source_controls.py \\\n            --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \\\n            --generation "$RUNNER_TEMP/hia-cloud-pair/source-pair-generation" \\\n            --output "$RUNNER_TEMP/hia-cloud-pair/main-source-controls" \\\n            --expected-runtime "$EXPECTED_RUNTIME" \\\n            2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/additional-source-controls.log"\n'
 
 
+
+RETAINED_9E = '9e435ebd6971759a70a109badce109fcdc6f5354'
+RETAINED_9E_SOURCES = {'.github/scripts/hia_cloud_source_pair.py': {'bytes': 56446, 'sha256': 'f99534b70f01bdade8172f6a5678a9b8247de72350c416cea070fd08d8ac862d', 'git_blob': 'baa1f6c7b9c1c3fa2492d534b1dd459759b2616a'}, '.github/workflows/hia-cloud-source-pair.yml': {'bytes': 8989, 'sha256': 'ea6bdb5ece7aba812ad6337fa695137cfc3067d5de7d3cb71bc1296d6567a5c1', 'git_blob': '4e43ac2025e4534d9fc162f15b00c1780fe64c0e'}, '.github/scripts/hia_cloud_checkout.py': {'bytes': 29579, 'sha256': '2eb54be3496b12a800c02967bad3abee2cf1685e56b4d52671bf99348d2c9612', 'git_blob': '01607d48c42773ab8c43c5e23c20ebf5ca5220d2'}}
+
+def retained_9e_source(path):
+    expected = RETAINED_9E_SOURCES.get(path)
+    if expected is None:
+        raise RuntimeError("unlisted retained 9e source")
+    env = {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+           "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1",
+           "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"}
+    def command(*args):
+        result = subprocess.run(["git", "--no-replace-objects", "-C", str(ROOT), *args],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=10)
+        if result.returncode != 0:
+            raise RuntimeError("retained 9e source read failed")
+        return result.stdout
+    row = command("ls-tree", "-z", RETAINED_9E, "--", path)
+    if row != ("100644 blob " + expected["git_blob"] + "\t" + path + "\0").encode():
+        raise RuntimeError("retained 9e indexed source differs")
+    raw = command("cat-file", "blob", expected["git_blob"])
+    actual = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+    if actual != expected:
+        raise RuntimeError("retained 9e full source differs")
+    return raw
+
 class _RetainedHelperBytes:
     def read_bytes(self):
         return retained_b5_source(".github/scripts/hia_cloud_checkout.py")
@@ -440,7 +468,7 @@ class _RetainedHelperBytes:
 OLD = _RetainedHelperBytes()
 FILE = ROOT / ".github/scripts/hia_cloud_checkout.py"
 D = {"__name__": "_merge_checkout_controls", "__file__": str(FILE)}
-exec(compile(FILE.read_bytes(), str(FILE), "exec"), D)
+exec(compile(retained_9e_source(".github/scripts/hia_cloud_checkout.py"), "retained-9e:" + str(FILE), "exec"), D)
 packet = MERGE_PACKET
 fixed = {row["oid"]: base64.b64decode(row["base64"], validate=True)
          for row in packet["objects"]}
@@ -563,7 +591,7 @@ for name,fn in mutations.items():setattr(MergeCheckoutProfileTests,'test_refuse_
 
 class CurrentCheckoutBindingsTests(unittest.TestCase):
     def test_current_workflow_has_complete_b5ef_and_full_history_inverses(self):
-        raw = (ROOT / ".github/workflows/hia-cloud-source-pair.yml").read_bytes()
+        raw = retained_9e_source(".github/workflows/hia-cloud-source-pair.yml")
         retained = current_workflow_projection(raw, D)
         original_branch = ", '" + D["LEGACY_CONFIG"]["factory"]["BRANCH"] + "'"
         self.assertEqual(retained.decode().count(FETCH_STEP), 1)
@@ -582,7 +610,7 @@ class CurrentCheckoutBindingsTests(unittest.TestCase):
                         names.index("Retain every original owner, source row and generated output"))
 
     def test_rehashed_workflow_cannot_change_stage_branch_core_or_original_body(self):
-        raw = (ROOT / ".github/workflows/hia-cloud-source-pair.yml").read_bytes()
+        raw = retained_9e_source(".github/workflows/hia-cloud-source-pair.yml")
         branch = (", '" + CURRENT_BINDING["BRANCH"] + "'").encode()
         changes = [
             raw.replace(ADDITIONAL_STAGE.encode(), b"", 1),
@@ -603,7 +631,7 @@ class CurrentCheckoutBindingsTests(unittest.TestCase):
                         current_workflow_projection(changed, D)
 
     def test_current_factory_requires_exact_core_branch_and_parent_equality(self):
-        raw = (ROOT / ".github/scripts/hia_cloud_source_pair.py").read_bytes()
+        raw = retained_9e_source(".github/scripts/hia_cloud_source_pair.py")
         values = D["factory_constants"](raw)
         self.assertEqual({key: values[key] for key in CURRENT_BINDING}, CURRENT_BINDING)
         for key in CURRENT_BINDING:

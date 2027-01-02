@@ -562,7 +562,7 @@ def child(args):
     remaining(deadline, 1)
     return 0
 
-def admit_original_owners(formal, factory, root, core, generation, report, source_rows):
+def admit_original_owners(formal, factory, root, core, generation, report, source_rows, same_core=False):
     """Reuse the unchanged release admission, then bind each original action."""
     source = {"sources": {"runtime": {"files": [
         {"path": name, **row} for name, row in sorted(source_rows.items())]}}}
@@ -591,6 +591,8 @@ def admit_original_owners(formal, factory, root, core, generation, report, sourc
         command = [sys.executable, "-I", "-B", str(Path(factory.__file__).resolve()),
                    "--child", action, "--runtime", str(root), "--core", str(core),
                    "--output-parent", str(generation), "--deadline-ns", str(request["deadline_ns"])]
+        if same_core:
+            command.append("--refresh-same-core")
         script = ("set -euo pipefail\n" + shlex.join(command) + "\n").encode()
         require(regular(generation / row["script"])[0] == script
                 and {key: pin(script)[key] for key in ("bytes", "sha256")} == row["run"],
@@ -609,7 +611,33 @@ def admit_original_owners(formal, factory, root, core, generation, report, sourc
     return originals
 
 
-def admitted_generation(formal, factory, root, core, generation, expected):
+def admit_refresh_parent(factory, root, report):
+    require(report.get("generation_mode") == factory.SAME_CORE_MODE
+            and report.get("same_core_source") == factory.SAME_CORE_SOURCE,
+            "actual same-Core generation profile required")
+    expected = {
+        factory.BASE: ([factory.SAME_CORE_SOURCE], factory.SAME_CORE_PARENT_TREE),
+        factory.SAME_CORE_SOURCE: ([factory.SAME_CORE_RETAINED_SEED], factory.SAME_CORE_SOURCE_TREE),
+        factory.SAME_CORE_RETAINED_SEED: ([factory.SAME_CORE_RETAINED_MERGE], "4ebd43687cf5077b10d5c2f9dd1fc34252015464"),
+        factory.SAME_CORE_RETAINED_MERGE: ([BASE, EXTRA], "8dec93f37166356f36c3022cf040ff3830930f15"),
+    }
+    require(len(expected) == 4, "distinct actual same-Core predecessor chain required")
+    for oid, (parents, tree) in expected.items():
+        raw = factory.git(root, "cat-file", "commit", oid)
+        require(hashlib.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == oid,
+                "actual raw refresh commit identity differs")
+        header, boundary, _ = raw.partition(b"\n\n")
+        lines = header.split(b"\n")
+        require(boundary and [line[5:].decode("ascii") for line in lines if line.startswith(b"tree ")] == [tree]
+                and [line[7:].decode("ascii") for line in lines if line.startswith(b"parent ")] == parents,
+                "actual raw same-Core tree or ordered parents differ")
+        require(factory.git(root, "cat-file", "commit", oid) == raw,
+                "actual same-Core predecessor raw changed")
+    return {"profile": factory.SAME_CORE_MODE, "source_parent": factory.BASE,
+            "published_source": factory.SAME_CORE_SOURCE, "retained_merge": factory.SAME_CORE_RETAINED_MERGE,
+            "retained_merge_parents": [BASE, EXTRA], "current_source_parent_is_merge": False}
+
+def admitted_generation(formal, factory, root, core, generation, expected, same_core=False):
     report_raw, _ = regular(generation / "REPORT.json", 16 << 20)
     publication_raw, _ = regular(generation / "PUBLICATION.json", 4 << 20)
     report, publication = decode(report_raw), decode(publication_raw)
@@ -633,8 +661,12 @@ def admitted_generation(formal, factory, root, core, generation, expected):
     require(factory.git(root, "rev-parse", "HEAD").decode().strip() == expected
             and factory.git(root, "show", "-s", "--format=%P", "HEAD").decode().strip() == factory.SEED_PARENT,
             "actual generation seed or sole parent differs")
-    parents = factory.git(root, "show", "-s", "--format=%P", factory.BASE).decode().strip().split()
-    require(parents == [BASE, EXTRA], "actual reviewed merge parent order differs")
+    if same_core:
+        admit_refresh_parent(factory, root, report)
+    else:
+        require("generation_mode" not in report, "refresh generation cannot use the historical merge profile")
+        parents = factory.git(root, "show", "-s", "--format=%P", factory.BASE).decode().strip().split()
+        require(parents == [BASE, EXTRA], "actual reviewed merge parent order differs")
     require(factory.git(core, "rev-parse", "HEAD").decode().strip() == factory.CORE
             and factory.git(core, "rev-parse", "HEAD^{tree}").decode().strip() == factory.CORE_TREE,
             "actual selected Core differs")
@@ -645,7 +677,7 @@ def admitted_generation(formal, factory, root, core, generation, expected):
             and {key: pin(frozen_raw)[key] for key in ("bytes", "sha256")} == publication["after_rows"],
             "complete original generated source rows differ")
     source_rows = decode(after_raw)
-    owners = admit_original_owners(formal, factory, root, core, generation, report, source_rows)
+    owners = admit_original_owners(formal, factory, root, core, generation, report, source_rows, same_core=same_core)
     return report, publication, source_rows, decode(core_raw), {
         "original_report": pin(report_raw), "original_publication": pin(publication_raw),
         "original_runtime_rows": pin(after_raw), "original_core_rows": pin(core_raw),
@@ -737,7 +769,7 @@ def outer(args):
         import source_byte_boundary as boundary
         formal = load("_additional_original_lifecycle", root / "scripts/hia_release_formal.py")
         _, _, expected_rows, expected_core, original_pins = admitted_generation(
-            formal, factory, root, core, generation, args.expected_runtime)
+            formal, factory, root, core, generation, args.expected_runtime, same_core=args.refresh_same_core)
         report.update(original_pins)
         report["core"] = factory.CORE
         report["core_tree"] = factory.CORE_TREE
@@ -813,6 +845,7 @@ def main():
     parser.add_argument("--work")
     parser.add_argument("--deadline-ns", type=int)
     parser.add_argument("--child", action="store_true")
+    parser.add_argument("--refresh-same-core", action="store_true")
     parser.add_argument("--observe", type=Path)
     parser.add_argument("--events", type=Path)
     args, trailing = parser.parse_known_args()

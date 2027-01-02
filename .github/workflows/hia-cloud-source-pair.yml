@@ -2,7 +2,7 @@ name: Current-main Runtime and Core source pairing
 
 on:
   push:
-    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1', 'codex/hia-runtime-exact-checkout-core43-a79e-r1', 'codex/hia-runtime-main0445-scheduler-a79e-r1']
+    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1', 'codex/hia-runtime-exact-checkout-core43-a79e-r1', 'codex/hia-runtime-main0445-scheduler-a79e-r1', 'codex/hia-runtime9e435-repair-same-core-a79e-r1', 'codex/hia-runtime9e435-repair-same-core-a79e-r2']
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: runtime
-          fetch-depth: 5
+          fetch-depth: 8
           persist-credentials: false
       - name: Checkout complete immutable ordinary Core source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -78,6 +78,11 @@ jobs:
           set -euo pipefail
           python -I -B runtime/.github/scripts/test_hia_cloud_source_pair_ancestry.py \
             2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/ancestry-controls.log"
+      - name: Check exact same-Core source, history and repair routing
+        run: |
+          set -euo pipefail
+          python -I -B runtime/.github/scripts/test_hia_same_core_refresh.py -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/same-core-refresh-controls.log"
       - name: Run explicit public generators with original lifecycle owner
         env:
           EXPECTED_RUNTIME: ${{ github.sha }}
@@ -86,7 +91,7 @@ jobs:
           python -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("runtime/.github/scripts/hia_cloud_source_pair.py").read_bytes())'
           python -I -B runtime/.github/scripts/hia_cloud_source_pair.py \
             --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
-            --output-parent "$RUNNER_TEMP/hia-cloud-pair" --expected-runtime "$EXPECTED_RUNTIME" \
+            --output-parent "$RUNNER_TEMP/hia-cloud-pair" --expected-runtime "$EXPECTED_RUNTIME" --refresh-same-core \
             2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/driver.log"
       - name: Check additional current witnesses and retained main source controls
         env:
@@ -97,7 +102,7 @@ jobs:
             --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
             --generation "$RUNNER_TEMP/hia-cloud-pair/source-pair-generation" \
             --output "$RUNNER_TEMP/hia-cloud-pair/main-source-controls" \
-            --expected-runtime "$EXPECTED_RUNTIME" \
+            --expected-runtime "$EXPECTED_RUNTIME" --refresh-same-core \
             2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/additional-source-controls.log"
       - name: Retain every original owner, source row and generated output
         if: always()

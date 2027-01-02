@@ -21,6 +21,15 @@ CONFIG = json.loads('{"factory":{"CORE":"2135f4db66a556ada97772935cb3075f4bfb822
 FIELDS = ("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns")
 
 
+
+MERGE_CONFIG = json.loads(json.dumps(CONFIG))
+REFRESH_PROFILE = 'runtime-same-core-thirteen-prefix-three-historical-commits.v1'
+REFRESH_GRAPH = {'source': '9e435ebd6971759a70a109badce109fcdc6f5354', 'source_tree': '9093b89b8f50ef48fa6f57d16f24d85a0edb6522', 'source_parent': 'f8b7560efb55f11e7c12def96fc5c1722318bb7e', 'source_parent_tree': '8b5e30454d88d9cc936ffe86bca7cebf5800c809', 'retained_seed': '7f910f914b705ecca59c06ba6754e370ca280ecb', 'retained_merge': 'f17893246c05b0f85da4a2e62b7050f2213e6f9d', 'fetch_depth': 8}
+REFRESH_RETAINED_COMMITS = {'7f910f914b705ecca59c06ba6754e370ca280ecb': {'oid': '7f910f914b705ecca59c06ba6754e370ca280ecb', 'tree': '4ebd43687cf5077b10d5c2f9dd1fc34252015464', 'parents': ['f17893246c05b0f85da4a2e62b7050f2213e6f9d'], 'bytes': 549, 'sha256': '9fb6f8e1450c1f060f9e005490322143de2870dda9c1d1aa2c944371060eafab'}, 'f17893246c05b0f85da4a2e62b7050f2213e6f9d': {'oid': 'f17893246c05b0f85da4a2e62b7050f2213e6f9d', 'tree': '8dec93f37166356f36c3022cf040ff3830930f15', 'parents': ['b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b', '0445f8a66ccfb0612674092d86076587739156a1'], 'bytes': 601, 'sha256': 'c5d37c8c30a91755f05f8aae8db290eb0ca79716c1c87da098c1a325b6f300f3'}}
+REFRESH_CAPSULE_PIN = {'bytes': 236469, 'sha256': '4f300fdf40ff13d64679aeedd4e9fa1837991878da3d2077bd7e3ee458e94e47', 'git_blob': '4bc36e400e3f0259fc18faeb55afb62d0c0d8da3'}
+CONFIG = json.loads('{"factory":{"CORE":"2135f4db66a556ada97772935cb3075f4bfb8227","CORE_TREE":"e1f7449b8b458d88412c97a2b0d1f4129397ff42","OLD_CORE":"43f93b153cf2342e11b0e041eac1078a9b9d2107","BRANCH":"codex/hia-runtime9e435-repair-same-core-a79e-r2"},"prefix_order":["9e435ebd6971759a70a109badce109fcdc6f5354","7f910f914b705ecca59c06ba6754e370ca280ecb","f17893246c05b0f85da4a2e62b7050f2213e6f9d","b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b","ffcb70b875efc203fd1bbcb6e7b18950c98583c7","4875b2c97140f4762d3c02b24c19e52dfd374ef3","0445f8a66ccfb0612674092d86076587739156a1","36c55cb9092473eef5ebecd9b2eca7b02cceea27","0625f5ce50d15d9442e49bd4a8ef78227c1c9793","b718ae768519f9e02fa16c65e9174d4e3141a8e6","56bb94b318e343605c54b333685af245fb81ef29"],"historical_order":["db57d18fba2ea3b3cee3cc5a97ab5467a6d32d2f","cfc3efb85d459b3f10464d5a12ea23b17c3f4140","aee6d010728ff90bca162b042bac357a3e1e6d80"],"fixed_commits":{"b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b":{"oid":"b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b","tree":"4bb55b6fd915395247ab14ab4fb01ada6c7f32cf","parents":["ffcb70b875efc203fd1bbcb6e7b18950c98583c7"],"bytes":334,"sha256":"2b19365771a4dcaf01168febf47ff0dec491d41e721b4cf0788d7c32d316c6d0"},"ffcb70b875efc203fd1bbcb6e7b18950c98583c7":{"oid":"ffcb70b875efc203fd1bbcb6e7b18950c98583c7","tree":"bd327425c37117b5d82499d33693509d0002e745","parents":["4875b2c97140f4762d3c02b24c19e52dfd374ef3"],"bytes":1125,"sha256":"3ae9bfdeb06db4464dfbde27b089556795fb8a04826f5d13b21cff2146350d85"},"4875b2c97140f4762d3c02b24c19e52dfd374ef3":{"oid":"4875b2c97140f4762d3c02b24c19e52dfd374ef3","tree":"122538076f6fe60e7dfe73e1362324025b29792d","parents":["bcb9aa7b5aacc21d4a14269ec0b72527fb33fa09"],"bytes":1204,"sha256":"aa38eb52111770b4fd4354a435740b2b396f236566a0faf53fe86603e394d486"},"0445f8a66ccfb0612674092d86076587739156a1":{"oid":"0445f8a66ccfb0612674092d86076587739156a1","tree":"de363cab580d6115b9029d2b867228d62da032f5","parents":["36c55cb9092473eef5ebecd9b2eca7b02cceea27","0625f5ce50d15d9442e49bd4a8ef78227c1c9793"],"bytes":945,"sha256":"a8d6c0fed7c5f2f619749d71aa4bd48713079857c2465e5d4dbdb6c1162cc5b5"},"36c55cb9092473eef5ebecd9b2eca7b02cceea27":{"oid":"36c55cb9092473eef5ebecd9b2eca7b02cceea27","tree":"07201dd081a8466a7f99a0bc2f99ddfaf4124096","parents":["b718ae768519f9e02fa16c65e9174d4e3141a8e6"],"bytes":1267,"sha256":"ae56d2bcf015a591d442a10516152c3d6e081a972fffd8ce0a8de71de9cf4819"},"0625f5ce50d15d9442e49bd4a8ef78227c1c9793":{"oid":"0625f5ce50d15d9442e49bd4a8ef78227c1c9793","tree":"aca92add3f56338b8a534320d739b32fe50e0720","parents":["56bb94b318e343605c54b333685af245fb81ef29"],"bytes":322,"sha256":"3063e59d2e9f4f978c77018e7ad7f0d87a9164c3a0849d0aadfc10ccd50a45d8"},"b718ae768519f9e02fa16c65e9174d4e3141a8e6":{"oid":"b718ae768519f9e02fa16c65e9174d4e3141a8e6","tree":"bfce2d2d18ab20573bab8f46d6059b1333685ce1","parents":["07017c8578e863e016431debe4cc2fb9c3916233"],"bytes":821,"sha256":"7539eeea9630fbe545e4726fee36203d02d5e5ca14c5e79f85de506ad7f9f446"},"56bb94b318e343605c54b333685af245fb81ef29":{"oid":"56bb94b318e343605c54b333685af245fb81ef29","tree":"75bc594695c0483c9e0d46ca8f4cddb2a26b5ca7","parents":["0210d0ffc174b9ac095d0b30fc78a9a78ac5d8c1"],"bytes":320,"sha256":"6eef5390883766175e9b0ad8769fda6d1eac9ef0733e0094f02cf495fbb4264e"},"db57d18fba2ea3b3cee3cc5a97ab5467a6d32d2f":{"oid":"db57d18fba2ea3b3cee3cc5a97ab5467a6d32d2f","bytes":1148,"sha256":"5f9b4b6a80697d58df8047428ec57ae72038b9a15eb46d075bc43a531296dfd8","tree":"824f47f15aaee9ebba5dbaea51cb1bfe33318734","parents":["910d94e0dadfadb4b00a41984e6a3345dd9a9c97"]},"cfc3efb85d459b3f10464d5a12ea23b17c3f4140":{"oid":"cfc3efb85d459b3f10464d5a12ea23b17c3f4140","bytes":1360,"sha256":"4836ee26326aee5b0236696a1a83eaa570e979a1239ddcdcf868b4adab7abd25","tree":"ed8d15ddf808c97881d30df0562e6d0a72da5f67","parents":["4f641fc4a317081895c79adb6d0e6afcddb9ea0a"]},"aee6d010728ff90bca162b042bac357a3e1e6d80":{"oid":"aee6d010728ff90bca162b042bac357a3e1e6d80","bytes":567,"sha256":"317f051f3bd971bc37e6c89da97fef853f3671a8d1fd72a98ebbd81581c04277","tree":"04642f979549af3774a5a411c04cbe136b3d3ebe","parents":["3befa882ddebc073920c183618e24e3dcc415e97"]},"7f910f914b705ecca59c06ba6754e370ca280ecb":{"oid":"7f910f914b705ecca59c06ba6754e370ca280ecb","tree":"4ebd43687cf5077b10d5c2f9dd1fc34252015464","parents":["f17893246c05b0f85da4a2e62b7050f2213e6f9d"],"bytes":549,"sha256":"9fb6f8e1450c1f060f9e005490322143de2870dda9c1d1aa2c944371060eafab"},"f17893246c05b0f85da4a2e62b7050f2213e6f9d":{"oid":"f17893246c05b0f85da4a2e62b7050f2213e6f9d","tree":"8dec93f37166356f36c3022cf040ff3830930f15","parents":["b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b","0445f8a66ccfb0612674092d86076587739156a1"],"bytes":601,"sha256":"c5d37c8c30a91755f05f8aae8db290eb0ca79716c1c87da098c1a325b6f300f3"}},"files":[{"commit":"db57d18fba2ea3b3cee3cc5a97ab5467a6d32d2f","path":".github/scripts/hia_cloud_source_pair.py","bytes":54438,"sha256":"88865fe02507d765b66f1e8076f9edef758b5ce5eb2261bd5349ad644820a1cf","git_blob":"b424929c1b3064c1813dd1ec1193807a76a15d97"},{"commit":"cfc3efb85d459b3f10464d5a12ea23b17c3f4140","path":"tests/hia_arm64_subject_export.py","bytes":114422,"sha256":"84679ee86355d1d0706c9eede3f8be49dfc5b7d42c741900fd907222c42f1a2e","git_blob":"7ac1cf4b0d2a9118ade8cf45f39931422ae0cac6"},{"commit":"aee6d010728ff90bca162b042bac357a3e1e6d80","path":".github/scripts/hia_cloud_source_pair.py","bytes":54411,"sha256":"da3d99f6ea2704dda18b1846266c85fdec74de451cdbe0c7718f2783d87564be","git_blob":"df9523977bd82d6e90cca13b58ffcf8d1029464d"},{"commit":"aee6d010728ff90bca162b042bac357a3e1e6d80","path":"tests/hia_arm64_subject_export.py","bytes":116664,"sha256":"ee6370cfa82c8394b62bf7a620c6fb2ed946d94722b2155c2fd78575b1bed384","git_blob":"d57b2634fccb554db35361461cc5d3d35c075cb3"},{"commit":"aee6d010728ff90bca162b042bac357a3e1e6d80","path":"tests/hia_arm64_github_qualification.py","bytes":51976,"sha256":"361fa364690fc82354a2160f1a12eef2f618346b822843ac1f07778a6335488d","git_blob":"4522d105cde3c32794a908f43f87ec5825dc7b9a"}],"capsule_anchor":"bcb9aa7b5aacc21d4a14269ec0b72527fb33fa09","capsule_pin":{"bytes":236469,"sha256":"4f300fdf40ff13d64679aeedd4e9fa1837991878da3d2077bd7e3ee458e94e47","git_blob":"4bc36e400e3f0259fc18faeb55afb62d0c0d8da3"},"workflow_pin":{"bytes":9411,"sha256":"c37f984ffa2c41fff11da1b7228eae8f06dd40c8cdb37feb1335d4a30c049046","git_blob":"51fe70c0cfbd8a2fd204ce472498f50fc85c517e"},"merge_graph":{"extra_parent":"0445f8a66ccfb0612674092d86076587739156a1","parents":{"b5ef09d2ce8d73d14fdb6d1fb3fc1bcd8424293b":["ffcb70b875efc203fd1bbcb6e7b18950c98583c7"],"ffcb70b875efc203fd1bbcb6e7b18950c98583c7":["4875b2c97140f4762d3c02b24c19e52dfd374ef3"],"4875b2c97140f4762d3c02b24c19e52dfd374ef3":["bcb9aa7b5aacc21d4a14269ec0b72527fb33fa09"],"0445f8a66ccfb0612674092d86076587739156a1":["36c55cb9092473eef5ebecd9b2eca7b02cceea27","0625f5ce50d15d9442e49bd4a8ef78227c1c9793"],"36c55cb9092473eef5ebecd9b2eca7b02cceea27":["b718ae768519f9e02fa16c65e9174d4e3141a8e6"],"0625f5ce50d15d9442e49bd4a8ef78227c1c9793":["56bb94b318e343605c54b333685af245fb81ef29"],"b718ae768519f9e02fa16c65e9174d4e3141a8e6":["07017c8578e863e016431debe4cc2fb9c3916233"],"56bb94b318e343605c54b333685af245fb81ef29":["0210d0ffc174b9ac095d0b30fc78a9a78ac5d8c1"]},"shallow_prefix":["4875b2c97140f4762d3c02b24c19e52dfd374ef3","b718ae768519f9e02fa16c65e9174d4e3141a8e6","56bb94b318e343605c54b333685af245fb81ef29"]},"refresh_graph":{"source":"9e435ebd6971759a70a109badce109fcdc6f5354","source_tree":"9093b89b8f50ef48fa6f57d16f24d85a0edb6522","source_parent":"f8b7560efb55f11e7c12def96fc5c1722318bb7e","source_parent_tree":"8b5e30454d88d9cc936ffe86bca7cebf5800c809","retained_seed":"7f910f914b705ecca59c06ba6754e370ca280ecb","retained_merge":"f17893246c05b0f85da4a2e62b7050f2213e6f9d","fetch_depth":8}}')
+PROFILE = REFRESH_PROFILE
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -174,7 +183,76 @@ def verify_merge_shallow(raw):
     return [r.decode("ascii") for r in rows]
 
 
+REFRESH_BRANCH = 'codex/hia-runtime9e435-repair-same-core-a79e-r2'
+
+def verify_refresh_configuration():
+    graph = REFRESH_GRAPH
+    order = [graph["source"], graph["retained_seed"], graph["retained_merge"], *MERGE_CONFIG["prefix_order"]]
+    require(type(CONFIG) is dict and set(CONFIG) == set(MERGE_CONFIG) | {"refresh_graph"},
+            "closed same-Core refresh configuration required")
+    require(CONFIG["refresh_graph"] == graph and CONFIG["prefix_order"] == order
+            and graph["fetch_depth"] == 8 and CONFIG["capsule_pin"] == REFRESH_CAPSULE_PIN,
+            "exact same-Core source, capsule and depth required")
+    require(CONFIG["merge_graph"] == MERGE_CONFIG["merge_graph"]
+            and CONFIG["historical_order"] == MERGE_CONFIG["historical_order"]
+            and CONFIG["files"] == MERGE_CONFIG["files"]
+            and CONFIG["capsule_anchor"] == MERGE_CONFIG["capsule_anchor"],
+            "original merge and historical source domains changed")
+    expected_fixed = {**MERGE_CONFIG["fixed_commits"], **REFRESH_RETAINED_COMMITS}
+    require(CONFIG["fixed_commits"] == expected_fixed
+            and set(expected_fixed) == set(order[1:] + CONFIG["historical_order"]),
+            "exact retained raw source domain changed")
+    require(CONFIG["factory"] == {**MERGE_CONFIG["factory"], "BRANCH": REFRESH_BRANCH},
+            "selected same-Core branch or Core changed")
+    return order, graph
+
+def verify_refresh_rows(result, head, base):
+    order, graph = verify_refresh_configuration()
+    expected = [head, base, *order]
+    require(base == graph["source_parent"] and len(expected) == len(set(expected)) == 13,
+            "actual same-Core source parent and thirteen commits required")
+    require([row["oid"] for row in result] == expected, "complete ordered refresh commit domain required")
+    edges = {head: [base], base: [graph["source"]], graph["source"]: [graph["retained_seed"]],
+             graph["retained_seed"]: [graph["retained_merge"]],
+             graph["retained_merge"]: [MERGE_CONFIG["prefix_order"][0], MERGE_CONFIG["merge_graph"]["extra_parent"]],
+             **MERGE_CONFIG["merge_graph"]["parents"]}
+    require(set(edges) == set(expected), "refresh parent map is not closed")
+    for row in result:
+        require(row["parents"] == edges[row["oid"]], "exact ordered refresh parent edge differs")
+    by_oid = {row["oid"]: row for row in result}
+    require(by_oid[base]["tree"] == graph["source_parent_tree"]
+            and by_oid[graph["source"]]["tree"] == graph["source_tree"],
+            "actual repaired source or published source tree differs")
+    frontier, seen = [head], {head}
+    for _ in range(graph["fetch_depth"] - 1):
+        frontier = [parent for oid in frontier for parent in edges[oid] if parent not in seen]
+        require(len(frontier) == len(set(frontier)), "duplicate refresh frontier refused")
+        seen.update(frontier)
+    require(seen == set(expected) and set(frontier) == set(MERGE_CONFIG["merge_graph"]["shallow_prefix"]),
+            "actual depth-eight refresh reachability differs")
+    return result
+
+def verify_refresh_prefix(raws, head, base):
+    order, _ = verify_refresh_configuration()
+    expected = [head, base, *order]
+    require(set(raws) == set(expected) and len(raws) == 13,
+            "thirteen exact local refresh commit bodies required")
+    return verify_refresh_rows([parse_commit(raws[oid], oid, CONFIG["fixed_commits"].get(oid))
+                                for oid in expected], head, base)
+
+def verify_refresh_shallow(raw):
+    verify_refresh_configuration()
+    require(type(raw) is bytes and raw.endswith(b"\n"), "original refresh shallow bytes required")
+    rows = raw[:-1].split(b"\n")
+    require(len(rows) == len(set(rows)) == 6 and all(re.fullmatch(b"[0-9a-f]{40}", r) for r in rows),
+            "six unique original refresh shallow boundaries required")
+    require({r.decode("ascii") for r in rows} == set(MERGE_CONFIG["merge_graph"]["shallow_prefix"] + CONFIG["historical_order"]),
+            "normal refresh shallow boundary set differs")
+    return [r.decode("ascii") for r in rows]
+
 def selected_prefix(raws, head, base):
+    if PROFILE == REFRESH_PROFILE:
+        return verify_refresh_prefix(raws, head, base)
     if PROFILE == LEGACY_PROFILE:
         return verify_prefix(raws, head, base)
     require(PROFILE == MERGE_PROFILE, "unknown checkout profile refused")
@@ -182,6 +260,8 @@ def selected_prefix(raws, head, base):
 
 
 def selected_shallow(raw):
+    if PROFILE == REFRESH_PROFILE:
+        return verify_refresh_shallow(raw)
     if PROFILE == LEGACY_PROFILE:
         return verify_shallow(raw)
     require(PROFILE == MERGE_PROFILE, "unknown checkout profile refused")
