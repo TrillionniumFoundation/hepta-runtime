@@ -329,3 +329,86 @@ recovery, and the original native Worker. A hosted response proves only the
 actual declared Python service route. It does not turn the old default memfd
 EACCES into success, create full native Worker qualification, or establish
 cross-boot recovery.
+
+## Original operator acceptance observations and upgrade matrices
+
+The standalone `tests/operator_acceptance.py` remains the original single-host
+SSH/MCP canary. Its JSON is an output of that test, with ten checks or thirteen
+when its existing sudo option is explicitly selected. It is not an upgrade
+matrix. The historical six-host harnesses remain unchanged: their summaries,
+paths, and old source/binary fields cannot be relabelled as the new format.
+
+Both current package layouts include `deploy/capture-operator-acceptance.py`,
+the unchanged canary and HTTP client, and the exact three original lifecycle
+sources `hia_release_formal_owner.py`, `hia_release_formal.py`, and
+`hia_release_bundle.py`. A package that declares matrix-capable upgrade code
+without this complete capture source set is refused. Legacy v2 packages without
+that capability keep their original package domain.
+
+The capture entry is an explicit Linux caller. It does not run during packaging,
+package admission, help, matrix assembly, or an inactive request. A separately
+reviewed request must contain exactly these fields:
+
+```json
+{
+  "schema": "hepta.runtime.operator-acceptance-capture.v1",
+  "ready": false,
+  "intent_id": null,
+  "release_manifest": null,
+  "expected_release_manifest_sha256": null,
+  "binary": null,
+  "hosts": [],
+  "host": null,
+  "sudo_smoke": false,
+  "evidence_directory": null
+}
+```
+
+This is an inactive template, not an execution request. Fill it from the actual
+selected package, installed host selection, and a new private evidence path.
+Each host row must have exactly `host`, `ssh_target`, integer `uid`, and
+`platform` (`linux` or `macos`). Every call selects the same complete host set
+and one member of that set. Existing aliases and authorization are used as
+selected; the entry does not install keys, change SSH configuration, or change
+sudo policy. The sudo option is explicit and preserves the original test body.
+
+After separate authorization of that concrete request, the entry accepts the
+literal invocation `/absolute/python -I -B /absolute/package/deploy/capture-operator-acceptance.py --request /absolute/request.json --request-sha256 <full-sha256>`.
+The Python path must be canonical. The request digest, package admission,
+source/binary/pair identity, complete original program bytes, and selected
+interpreter/shell file identities are checked before the original call.
+The create-only intent and original request are written before dispatch.
+A repeated evidence path is refused; there is no retry loop.
+
+The entry passes the original canary argv to the unchanged lifecycle owner.
+It shares the original 360-second deadline and the owner's original three-second
+cleanup bound. Owner use here establishes child lifecycle custody only; it does
+not turn this canary into a formal proof. Complete owner requests, returns,
+script, both output streams and the canary's complete JSON are retained.
+Each admitted input and retained result is read again, including after final
+owner validation, before a usable `OBSERVATION.json` is published. Failure
+records remain failures; an old summary is never filled in with new identities.
+
+Assembly is read-only. Its plan has schema
+`hepta.runtime.operator-matrix-assembly.v1`, the same explicit `hosts` list,
+and one `observations` item per host containing an absolute `path` and its
+independently selected full `sha256`. Run the package verifier's existing
+manifest/binary selection with `--assemble-operator-matrix /absolute/plan.json`.
+Only a fully admitted matrix is written to stdout. Source files, host services,
+and the observations are not changed. Select original successful observations
+through the operator's trusted custody channel; SHA-256 checks content and does
+not authenticate the producer.
+
+The assembler and upgrade entry use one validator. It requires exact booleans
+and integer exit statuses, one ordered row per selected host, complete original
+call/return identities and output bytes, unchanged input identities, matching
+Runtime source tree, binary and complete Core pair, and successful original
+owner cleanup. Missing, duplicate, extra, contradictory, changed or mismatched
+records are refused. Upgrade performs this validation before reading its token,
+taking its installation lock, or contacting services.
+
+A valid matrix records the original canary observations. It does not authenticate
+a publisher, authorize installation, prove cross-boot recovery, or establish
+that a service has been installed. The existing explicit upgrade/recovery path
+still owns its actual installation, restart, rollback and recovery checks.
+No package smoke/help result or metadata-control result substitutes for them.

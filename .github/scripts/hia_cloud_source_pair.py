@@ -10,10 +10,10 @@ import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat
 from pathlib import Path
 BASE = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
 SEED_PARENT = '4875b2c97140f4762d3c02b24c19e52dfd374ef3'
-CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
-CORE_TREE = '54ff8596c8e6d1920bb710c76d644c3f48133bd4'
-OLD_CORE = 'bc2d5b987a10075e98cf156ad229f16d6574cf72'
-BRANCH = "codex/hia-runtime-exact-checkout-core43-a79e-r1"
+CORE = 'b2f05e9d7b03226b15c6c85ed86ac5e37a75bf0e'
+CORE_TREE = '8efd0fd0c19e9783d4080e9aaf059060d8f9f315'
+OLD_CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
+BRANCH = "codex/hia-runtime-main0445-coreb2f-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -113,8 +113,8 @@ def allowed(root):
 
 ARM_EXPORTER = "tests/hia_arm64_subject_export.py"
 ARM_QUALIFICATION = "tests/hia_arm64_github_qualification.py"
-ARM_QUALIFICATION_PIN = {'bytes': 84840, 'sha256': '9ef9cf954efcdabb4526bd283f96ccf0059b7098b4e2ad01abee61ccd43819f5'}
-ARM_EXPORTER_PIN = {'bytes': 116856, 'sha256': '2ad768d84a7bf2b38c2f40344f1b68d1f2f49fa1ced45f2644788c4548055594'}
+ARM_QUALIFICATION_PIN = {'bytes': 96757, 'sha256': '76cb754931024ed3f6a9461d931436f3a033684c845103de09f90e9c9d739a13'}
+ARM_EXPORTER_PIN = {'bytes': 116904, 'sha256': '4457cb51bdd8170ea0d5a2ad3113414daefa74d78e8133816dbb8f2ef75f910d'}
 def project_arm_sources(raw):
     """Add only this observed source identity; preserve every historical member."""
     require(pin(raw) == ARM_EXPORTER_PIN, "ARM exporter full preimage differs")

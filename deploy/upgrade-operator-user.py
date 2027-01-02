@@ -221,22 +221,33 @@ def main():
     home = pathlib.Path.home()
     conf = home / '.config/hepta-runtime-operator'
     unit = home / '.config/systemd/user' / SERVICE
-    manifest = json.loads((conf / 'manifest.json').read_text())
-    matrix = json.loads(pathlib.Path(a.matrix).read_text())
+    manifest = _release_package.json_value((conf / 'manifest.json').read_bytes())
+    matrix_path = pathlib.Path(a.matrix).absolute()
+    matrix_pin, matrix_raw = _release_package.read_member(
+        _release_package.canonical_root(matrix_path.parent), matrix_path.name,
+        retain=True, limit=_release_package.MAX_JSON_BYTES)
+    matrix = _release_package.json_value(matrix_raw)
     binary = pathlib.Path(a.binary).resolve(strict=True)
     digest = sha(binary)
-    if not matrix.get('complete') or matrix.get('binary_sha256') != digest:
-        raise RuntimeError('release has no matching successful real-host matrix')
-    if release_selection is not None and matrix.get('source_revision') != release_selection['source_commit']:
-        raise RuntimeError('real-host matrix source differs from the selected package declaration')
     if manifest.get('endpoint') != URL or manifest.get('service') != SERVICE:
         raise RuntimeError('unexpected installation; no changes made')
     hosts = manifest['hosts']
-    targets = configured_probe_targets(hosts, json.loads((conf / 'runtime.json').read_text()))
-    if {x['host'] for x in matrix['results']} != set(hosts):
-        raise RuntimeError('matrix does not cover the installed host set')
-    if any(x['exit_code'] != 0 or not x['acceptance']['complete'] for x in matrix['results']):
-        raise RuntimeError('incomplete host acceptance')
+    config = _release_package.json_value((conf / 'runtime.json').read_bytes())
+    targets = configured_probe_targets(hosts, config)
+    expected_hosts = [
+        {'host': name, 'ssh_target': config['hosts'][name].get('ssh_target'),
+         'uid': metadata.get('uid'), 'platform': metadata.get('platform')}
+        for name, metadata in hosts.items()
+    ]
+    revision = tree = None
+    if release_selection is None:
+        revision = run(['git', '-C', str(ROOT), 'rev-parse', '--verify', 'HEAD'])
+        tree = run(['git', '-C', str(ROOT), 'rev-parse', '--verify', 'HEAD^{tree}'])
+        run(['git', '-C', str(ROOT), 'diff', '--quiet', 'HEAD', '--'])
+    binding = _release_package.operator_matrix_binding(
+        ROOT, digest, release_selection, source_revision=revision, source_tree=tree)
+    _release_package.validate_operator_acceptance_matrix(
+        matrix, expected_hosts, binding, require_sudo_smoke=a.sudo_smoke)
     token = (conf / 'token').read_text().strip()
 
     def connect():
@@ -282,6 +293,7 @@ def main():
         atomic(conf / ('rollback-' + stamp + '.manifest.json'), json.dumps(manifest, indent=2))
         probe_attempt = secrets.token_hex(16)
         report = {'source_revision': matrix['source_revision'], 'binary_sha256': digest,
+                  'operator_matrix': {'path': str(matrix_path), 'input': matrix_pin, 'binding': binding},
                   'previous_binary_sha256': old_sha, 'recorded_at': stamp,
                   'service': SERVICE, 'endpoint': URL, 'rollback_unit': str(backup),
                   'independent_recovery_before': recovery_before, 'checks': checks,

@@ -2,7 +2,7 @@ name: Current-main Runtime and Core source pairing
 
 on:
   push:
-    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1', 'codex/hia-runtime-exact-checkout-core43-a79e-r1']
+    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1', 'codex/hia-runtime-exact-checkout-core43-a79e-r1', 'codex/hia-runtime-main0445-coreb2f-a79e-r1']
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 43f93b153cf2342e11b0e041eac1078a9b9d2107
+          ref: b2f05e9d7b03226b15c6c85ed86ac5e37a75bf0e
           path: Core
           persist-credentials: false
       - name: Checkout the exact retained historical source donor
@@ -88,6 +88,17 @@ jobs:
             --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
             --output-parent "$RUNNER_TEMP/hia-cloud-pair" --expected-runtime "$EXPECTED_RUNTIME" \
             2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/driver.log"
+      - name: Check additional current witnesses and retained main source controls
+        env:
+          EXPECTED_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B runtime/.github/scripts/hia_main_source_controls.py \
+            --runtime "$GITHUB_WORKSPACE/runtime" --core "$GITHUB_WORKSPACE/Core" \
+            --generation "$RUNNER_TEMP/hia-cloud-pair/source-pair-generation" \
+            --output "$RUNNER_TEMP/hia-cloud-pair/main-source-controls" \
+            --expected-runtime "$EXPECTED_RUNTIME" \
+            2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/additional-source-controls.log"
       - name: Retain every original owner, source row and generated output
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -123,11 +134,11 @@ jobs:
           pair=json.loads(pathlib.Path("config/hia-source-pair.json").read_bytes())
           release=json.loads(pathlib.Path("deploy/contracts/hia-release-pair.json").read_bytes())
           formal=json.loads(pathlib.Path("deploy/contracts/hia-release-formal.json").read_bytes())
-          expected="43f93b153cf2342e11b0e041eac1078a9b9d2107"
+          expected="b2f05e9d7b03226b15c6c85ed86ac5e37a75bf0e"
           assert git("rev-parse","HEAD")==os.environ["EXPECTED_RUNTIME"]
           assert git("show","-s","--format=%P","HEAD")==os.environ["EXPECTED_PARENT"]
           assert pair["hepta_source_sha"]==release["core"]["commit"]==formal["core_commit"]==expected
-          assert release["core"]["tree"]=="54ff8596c8e6d1920bb710c76d644c3f48133bd4"
+          assert release["core"]["tree"]=="8efd0fd0c19e9783d4080e9aaf059060d8f9f315"
           assert pair["production_activated"] is False
           result={"runtime":git("rev-parse","HEAD"),"tree":git("rev-parse","HEAD^{tree}"),
                   "parent":os.environ["EXPECTED_PARENT"],"core":expected,"final_tuple":None,
