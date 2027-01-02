@@ -69,6 +69,10 @@ class Entry:
     def report(self,hosts,config,output):
         values={'meta':copy.deepcopy(hosts),'hosts':copy.deepcopy(hosts),
                 'matrix':{'source_revision':'a'*40},'digest':'b'*64,'old_sha':'c'*64,
+                # Report-expression inputs only; this fixture does not admit or execute a matrix.
+                'matrix_path':output.with_suffix('.matrix.json'),
+                'matrix_pin':{'bytes':29,'sha256':'d'*64},
+                'binding':{'fixture':'already-admitted-matrix-context'},
                 'stamp':'test-attempt','backup':output.with_suffix('.service'),
                 'recovery_before':{'selection':{'profile':'desktop-commander-user-v1'},
                                    'service':{'pid':123}},
@@ -474,6 +478,18 @@ class OperatorClientContractTests(unittest.TestCase):
         result=subprocess.run([sys.executable,'-I','-B','-c',self.upgrade.scope['PROBE_DIRECTORY_CODE'],str(target)],
                               capture_output=True,text=True,timeout=10)
         self.assertNotEqual(result.returncode,0);self.assertFalse((real/target.name).exists())
+
+    def test_upgrade_report_preserves_original_matrix_context_without_effects(self):
+        values=self.values(self.upgrade)
+        self.upgrade.persist(values)
+        retained=json.loads(Path(values['a'].out).read_text())
+        self.assertEqual(retained['operator_matrix'],
+                         {'path':str(values['matrix_path']),
+                          'input':values['matrix_pin'],'binding':values['binding']})
+        self.assertEqual(retained,values['report'])
+        self.assertEqual(self.fixture.calls,[])
+        self.assertEqual(self.fixture.effects,0)
+
 
     def test_main_admission_and_persisted_keys_precede_service_changes(self):
         nodes=list(ast.walk(self.upgrade.main))

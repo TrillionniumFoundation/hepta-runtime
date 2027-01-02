@@ -640,6 +640,24 @@ def write_json(path, value):
             os.unlink(temporary)
 
 
+def refresh_mapping(root, inputs, mapping, environment, stored):
+    """Regenerate the current projection from the pinned immutable snapshot.
+
+    The unchanged check authenticates the snapshot against repository pins and
+    rechecks current source, mapping and observations. Historical qualifications
+    are recomputed from their own evidence; stored PASS fields are never copied.
+    This does not reauthenticate the raw upstream catalogs or execute a target.
+    """
+    require(stored.get("schema") == "hepta.rea.compatibility-ledger.v1",
+            "unsupported ledger schema")
+    snapshots = snapshot_rows(stored["tools"])
+    require(digest_json(snapshots) == inputs["catalog_snapshot_sha256"],
+            "stored immutable catalog snapshot drift")
+    pin = published_pin(root, inputs)
+    expected = assemble_ledger(root, pin, inputs, mapping, environment, snapshots)
+    return check_mapping(root, inputs, mapping, environment, expected)
+
+
 def restore(cache, inputs, gh):
     """Acquire exact read-only GitHub inputs; no target/provider execution."""
     cache.mkdir(parents=True, exist_ok=True)
@@ -694,7 +712,7 @@ def restore(cache, inputs, gh):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("generate", "check", "restore", "check-mapping"))
+    parser.add_argument("command", choices=("generate", "check", "restore", "check-mapping", "refresh-mapping"))
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--inputs", default=INPUTS_PATH)
@@ -705,12 +723,16 @@ def main(argv=None):
     parser.add_argument("--gh", default="gh")
     args = parser.parse_args(argv)
     inputs = read_json(relative_path(args.root, args.inputs))
-    if args.command == "check-mapping":
-        require(args.cache is None, "check-mapping does not read --cache; use check for full authentication")
+    if args.command in ("check-mapping", "refresh-mapping"):
+        require(args.cache is None, args.command + " does not read --cache; use check for full authentication")
         mapping = read_json(relative_path(args.root, args.mapping))
         environment = read_json(relative_path(args.root, args.environment))
         stored = read_json(relative_path(args.root, args.ledger))
-        ledger = check_mapping(args.root, inputs, mapping, environment, stored)
+        if args.command == "refresh-mapping":
+            ledger = refresh_mapping(args.root, inputs, mapping, environment, stored)
+            write_json(relative_path(args.root, args.ledger), ledger)
+        else:
+            ledger = check_mapping(args.root, inputs, mapping, environment, stored)
         print(json.dumps({"mapping_check": "PASS", "raw_reference_authenticity": "NOT_REVERIFIED",
                           "parity_gate": "OPEN" if ledger["summary"]["open_tools"] else "QUALIFIED", **ledger["summary"]}, sort_keys=True))
         return 3 if args.require_parity and ledger["summary"]["open_tools"] else 0

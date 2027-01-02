@@ -417,6 +417,107 @@ class LedgerIntegrityTests(unittest.TestCase):
                 ledger.check_mapping(root, inputs, mapping, environment, stored)
 
 
+    def test_refresh_mapping_updates_current_source_deterministically_without_raw_execution(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs, mapping, environment, stored = self.offline_fixture(root)
+            immutable = ledger.snapshot_rows(stored["tools"])
+            probe_before = (root / "probe.py").read_bytes()
+            environment_before = (root / ledger.ENVIRONMENT_PATH).read_bytes()
+            server = root / "src/mcp/server.rs"
+            server.write_text(server.read_text() + "// current source revision\n")
+            with self.assertRaisesRegex(ledger.LedgerError, "stored ledger differs"):
+                ledger.check_mapping(root, inputs, mapping, environment, stored)
+            output = io.StringIO()
+            with mock.patch.object(ledger, "verify_inputs", side_effect=AssertionError("raw cache used")), \
+                    mock.patch.object(ledger.subprocess, "run", side_effect=AssertionError("process used")), \
+                    redirect_stdout(output):
+                self.assertEqual(ledger.main(["refresh-mapping", "--root", str(root)]), 0)
+            current = ledger.read_json(root / ledger.LEDGER_PATH)
+            self.assertEqual(ledger.snapshot_rows(current["tools"]), immutable)
+            self.assertEqual(current["tools"], stored["tools"])
+            self.assertEqual(current["summary"], stored["summary"])
+            self.assertNotEqual(current["runtime"]["source_manifest_sha256"],
+                                stored["runtime"]["source_manifest_sha256"])
+            self.assertEqual((root / "probe.py").read_bytes(), probe_before)
+            self.assertEqual((root / ledger.ENVIRONMENT_PATH).read_bytes(), environment_before)
+            self.assertEqual(json.loads(output.getvalue())["raw_reference_authenticity"], "NOT_REVERIFIED")
+            first = (root / ledger.LEDGER_PATH).read_bytes()
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ledger.main(["refresh-mapping", "--root", str(root)]), 0)
+                self.assertEqual(ledger.main(["check-mapping", "--root", str(root)]), 0)
+            self.assertEqual((root / ledger.LEDGER_PATH).read_bytes(), first)
+
+    def test_refresh_mapping_refuses_changed_immutable_snapshot_without_writing(self):
+        for mutation in ("schema", "count", "name", "order", "index", "family", "contract", "fingerprint", "annotation"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                _, _, _, stored = self.offline_fixture(root)
+                if mutation == "schema":
+                    stored["schema"] = "unreviewed"
+                elif mutation == "count":
+                    stored["tools"].pop()
+                elif mutation == "name":
+                    stored["tools"][0]["upstream_tool"] = "invented_tool"
+                elif mutation == "order":
+                    stored["tools"].reverse()
+                elif mutation == "index":
+                    stored["tools"][0]["catalog_index"] = 7
+                else:
+                    field, replacement = {
+                        "family": ("family", "invented"),
+                        "contract": ("source_contract_paths", ["src/forged.ts"]),
+                        "fingerprint": ("schema_fingerprints", {"full_input": "f" * 64}),
+                        "annotation": ("upstream_annotations", {"readOnlyHint": False}),
+                    }[mutation]
+                    stored["tools"][0][field] = replacement
+                path = root / ledger.LEDGER_PATH
+                ledger.write_json(path, stored)
+                before, identity = path.read_bytes(), path.stat()
+                with self.assertRaises(ledger.LedgerError):
+                    ledger.main(["refresh-mapping", "--root", str(root)])
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_ino, path.stat().st_mtime_ns),
+                                 (identity.st_ino, identity.st_mtime_ns))
+                self.assertEqual(list(path.parent.glob(".rea-ledger-*")), [])
+
+    def test_refresh_mapping_refuses_changed_probe_and_unmapped_handlers_before_write(self):
+        for mutation in ("probe", "handler", "mapping"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                _, mapping, _, _ = self.offline_fixture(root)
+                if mutation == "probe":
+                    (root / "probe.py").write_bytes(b"changed original probe")
+                elif mutation == "handler":
+                    path = root / "src/mcp/server.rs"
+                    path.write_text(path.read_text() + "    pub async fn rea_unmapped(\n")
+                else:
+                    mapping["qualification"] = "PASS"
+                    ledger.write_json(root / ledger.MAP_PATH, mapping)
+                path = root / ledger.LEDGER_PATH
+                before = path.read_bytes()
+                with self.assertRaises(ledger.LedgerError):
+                    ledger.main(["refresh-mapping", "--root", str(root)])
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_refresh_mapping_recomputes_qualification_and_preserves_parity_refusal(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, _, stored = self.offline_fixture(root)
+            stored["tools"][0]["qualification"].update(status="QUALIFIED", passed_gates=["results"])
+            stored["summary"].update(qualified_tools=2, open_tools=0)
+            ledger.write_json(root / ledger.LEDGER_PATH, stored)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ledger.main(["refresh-mapping", "--root", str(root), "--require-parity"]), 3)
+            current = ledger.read_json(root / ledger.LEDGER_PATH)
+            self.assertEqual(current["summary"]["qualified_tools"], 0)
+            self.assertEqual(current["summary"]["open_tools"], 2)
+            self.assertTrue(all(row["qualification"]["status"] == "OPEN" for row in current["tools"]))
+            self.assertTrue(all(row["qualification"]["passed_gates"] == [] for row in current["tools"]))
+            with self.assertRaisesRegex(ledger.LedgerError, "does not read --cache"):
+                ledger.main(["refresh-mapping", "--root", str(root), "--cache", str(root / "missing")])
+
+
 class RedactedDiscoveryPublicationTests(unittest.TestCase):
     def environment(self):
         return ledger.read_json(ROOT / ledger.ENVIRONMENT_PATH)
