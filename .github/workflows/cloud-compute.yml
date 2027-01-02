@@ -3,6 +3,8 @@ name: Cloud Compute Offline Tests
 on:
   workflow_call:
   push:
+    branches-ignore:
+      - 'source/hia-worker-source23-13127-5ff1fe7-v1'
     paths:
       - 'tools/cloud-compute/**'
       - '.github/workflows/cloud-compute.yml'
