@@ -37,7 +37,11 @@ pub(super) fn validate_selection(profile: &HiaWorkerProfile, contract: ContractV
 	// A positive allowlist also rejects partial competing selections. Future
 	// administrator fields require an explicit compatibility review here.
 	let value = serde_json::to_value(profile)?;
-	for key in value.as_object().context("HIA profile is not an object")?.keys() {
+	for key in value
+		.as_object()
+		.context("HIA profile is not an object")?
+		.keys()
+	{
 		if !matches!(
 			key.as_str(),
 			"host"
@@ -64,8 +68,7 @@ pub(super) fn tool_permitted(profile: &HiaWorkerProfile, tool: &str) -> bool {
 			tool,
 			"hia_describe"
 				| "hia_artifact"
-				| "hia_read"
-				| "hia_resource_read"
+				| "hia_read" | "hia_resource_read"
 				| "hia_context"
 				| "hia_candidate"
 				| "hia_inspect"
@@ -132,4 +135,3 @@ pub(super) fn validate_result(
 	}
 	Ok(())
 }
-

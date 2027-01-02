@@ -23,7 +23,8 @@ fn base() -> RuntimeConfig {
 			"backend_sha256":"b".repeat(64), "catalog_sha256":hia_contract::catalog_sha256(),
 			"timeout_seconds":120, "memory_max_bytes":1073741824_u64
 		}
-	})).unwrap()
+	}))
+	.unwrap()
 }
 
 fn selected() -> RuntimeConfig {
@@ -48,23 +49,39 @@ fn native_program_none_is_omitted_and_ordinary_argv_is_unchanged() {
 	let old = prepare_request(&cfg, "hia_artifact", artifact(), Path::new("/controller")).unwrap();
 	value["native_program_profile"] = Value::Null;
 	let explicit: HiaWorkerProfile = serde_json::from_value(value).unwrap();
-	assert_eq!(serde_json::to_value(profile).unwrap(), serde_json::to_value(&explicit).unwrap());
+	assert_eq!(
+		serde_json::to_value(profile).unwrap(),
+		serde_json::to_value(&explicit).unwrap()
+	);
 	let mut changed = cfg.clone();
 	changed.hia_worker = Some(explicit);
 	let new = prepare_request(
-		&changed, "hia_artifact", artifact(), Path::new("/controller"),
-	).unwrap();
+		&changed,
+		"hia_artifact",
+		artifact(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	assert_eq!(
 		serde_json::to_value(&old.params).unwrap(),
 		serde_json::to_value(&new.params).unwrap(),
 	);
-	assert!(!new.params.args.iter().any(|s| s == "--native-program-profile"));
+	assert!(!new
+		.params
+		.args
+		.iter()
+		.any(|s| s == "--native-program-profile"));
 }
 
 #[test]
 fn native_program_unknown_selections_fail_deserialization() {
 	let original = serde_json::to_value(base().hia_worker.unwrap()).unwrap();
-	for value in [json!("automatic"), json!("r50-scalar-rne-canonical-v1"), json!(""), json!(4)] {
+	for value in [
+		json!("automatic"),
+		json!("r50-scalar-rne-canonical-v1"),
+		json!(""),
+		json!(4),
+	] {
 		let mut row = original.clone();
 		row["native_program_profile"] = value;
 		assert!(serde_json::from_value::<HiaWorkerProfile>(row).is_err());
@@ -75,21 +92,40 @@ fn native_program_unknown_selections_fail_deserialization() {
 #[test]
 fn native_program_selection_binds_argv_body_but_not_a_new_mutation_owner() {
 	let old = prepare_request(
-		&base(), "hia_artifact", artifact(), Path::new("/controller"),
-	).unwrap();
+		&base(),
+		"hia_artifact",
+		artifact(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	let first = prepare_request(
-		&selected(), "hia_artifact", artifact(), Path::new("/controller"),
-	).unwrap();
+		&selected(),
+		"hia_artifact",
+		artifact(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	let second = prepare_request(
-		&selected(), "hia_artifact", artifact(), Path::new("/controller"),
-	).unwrap();
+		&selected(),
+		"hia_artifact",
+		artifact(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	assert_eq!(first.params.idempotency_key, old.params.idempotency_key);
 	assert_eq!(first.params.stdin, second.params.stdin);
 	assert_eq!(first.worker.request_sha256, second.worker.request_sha256);
 	assert_ne!(first.worker.request_sha256, old.worker.request_sha256);
 	assert_ne!(first.worker.profile_sha256, old.worker.profile_sha256);
-	assert_eq!(first.params.args.windows(2)
-		.filter(|w| w[0] == "--native-program-profile" && w[1] == R50).count(), 1);
+	assert_eq!(
+		first
+			.params
+			.args
+			.windows(2)
+			.filter(|w| w[0] == "--native-program-profile" && w[1] == R50)
+			.count(),
+		1
+	);
 	assert!(!first.params.env.keys().any(|s| s.starts_with("HEPTA_HIA_")));
 	let mut args = artifact();
 	args["native_program_profile"] = json!(R50);
@@ -104,7 +140,10 @@ fn native_program_refuses_partial_and_complete_mixed_admin_fields() {
 		("native_helpers_manifest", json!("/srv/helpers")),
 		("native_helpers_sha256", json!("a".repeat(64))),
 		("selfhost_compiler_manifest", json!("/srv/compiler")),
-		("selfhost_execution_profile", json!("selfhost-scalar-shared-execution-v1")),
+		(
+			"selfhost_execution_profile",
+			json!("selfhost-scalar-shared-execution-v1"),
+		),
 		("worker_release_manifest", json!("/srv/release")),
 		("typed_scalar_workspace_graph_manifest", json!("/srv/graph")),
 		("complete_pipeline_source_root", json!("/srv/pipeline")),
@@ -123,13 +162,25 @@ fn native_program_refuses_partial_and_complete_mixed_admin_fields() {
 #[test]
 fn native_program_refuses_execution_including_forged_completed_reports() {
 	let profile = selected().hia_worker.unwrap();
-	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback", "hia_slot_status",
-		"hia_scalar_slot", "hia_owned_slot", "hia_owned_observe", "future_native_call"] {
+	for tool in [
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+		"hia_slot_status",
+		"hia_scalar_slot",
+		"hia_owned_slot",
+		"hia_owned_observe",
+		"future_native_call",
+	] {
 		assert!(!native_program::tool_permitted(&profile, tool));
 		assert!(native_program::validate_request(&profile, tool, &json!({})).is_err());
 		assert!(native_program::validate_result(
-			&profile, tool, &json!({}), &json!({"status":"completed", "result":{}})
-		).is_err());
+			&profile,
+			tool,
+			&json!({}),
+			&json!({"status":"completed", "result":{}})
+		)
+		.is_err());
 	}
 }
 
@@ -147,7 +198,10 @@ fn native_program_refuses_machine_plan_and_false_execution_claim() {
 	}});
 	assert!(native_program::validate_result(&profile, "hia_emit", &args, &report).is_ok());
 	for field in [
-		"native_execution_observed", "adopted", "llvm_codegen_used", "external_assembler_used",
+		"native_execution_observed",
+		"adopted",
+		"llvm_codegen_used",
+		"external_assembler_used",
 	] {
 		report["result"][field] = json!(true);
 		assert!(native_program::validate_result(&profile, "hia_emit", &args, &report).is_err());
@@ -159,8 +213,12 @@ fn native_program_refuses_machine_plan_and_false_execution_claim() {
 #[test]
 fn native_program_report_requires_the_selected_request_and_backend_identity() {
 	let prepared = prepare_request(
-		&selected(), "hia_artifact", artifact(), Path::new("/controller"),
-	).unwrap();
+		&selected(),
+		"hia_artifact",
+		artifact(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	let mut report = json!({
 		"schema":"hia-agent-worker-report-v1", "tool":prepared.worker.tool,
 		"request_sha256":prepared.worker.request_sha256,
@@ -173,7 +231,12 @@ fn native_program_report_requires_the_selected_request_and_backend_identity() {
 			"message":"mock refusal", "retry_action":"correct_input", "details_artifact":null}}
 	});
 	validate_report(&prepared, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
-	for name in ["request_sha256", "profile_sha256", "backend_sha256", "worker_sha256"] {
+	for name in [
+		"request_sha256",
+		"profile_sha256",
+		"backend_sha256",
+		"worker_sha256",
+	] {
 		let old = report[name].clone();
 		report[name] = json!("f".repeat(64));
 		assert!(
@@ -189,4 +252,3 @@ fn native_program_report_requires_the_selected_request_and_backend_identity() {
 fn native_program_is_not_silently_enabled_in_the_other_catalog_build() {
 	assert!(validate_profile(&selected()).is_err());
 }
-
