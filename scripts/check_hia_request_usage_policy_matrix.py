@@ -25,6 +25,67 @@ TESTS = (
     "usage_native::tests::private_abi_refusal_never_returns_the_former_successful_projection",
     "usage_native::tests::repeated_independent_contexts_preserve_complete_tool_maps",
 )
+DEPENDENCIES = ("anyhow", "serde_json", "sha2")
+TARGET_TRIPLE = "x86_64-unknown-linux-gnu"
+
+
+def dependency_specs(metadata: dict, repo: Path) -> dict:
+    """Bind the three normal dependencies to the locked Runtime resolution."""
+    packages = {row["id"]: row for row in metadata["packages"]}
+    nodes = {row["id"]: row for row in metadata["resolve"]["nodes"]}
+    if len(packages) != len(metadata["packages"]) or len(nodes) != len(metadata["resolve"]["nodes"]):
+        raise RuntimeError("Cargo dependency identities are duplicated")
+    root = metadata["resolve"]["root"]
+    if packages[root]["name"] != "hepta-runtime" or Path(packages[root]["manifest_path"]) != repo / "Cargo.toml":
+        raise RuntimeError("Cargo metadata belongs to another source repository")
+    selected = {}
+    for name in DEPENDENCIES:
+        ids = [row["pkg"] for row in nodes[root]["deps"] if row["name"] == name
+               and any(kind["kind"] is None for kind in row["dep_kinds"])]
+        if len(ids) != 1 or packages[ids[0]]["name"] != name:
+            raise RuntimeError("Cargo did not resolve one normal dependency: " + name)
+        package = packages[ids[0]]
+        targets = [row for row in package["targets"] if row["name"] == name and row["kind"] == ["lib"]]
+        if len(targets) != 1:
+            raise RuntimeError("Cargo library target is ambiguous: " + name)
+        selected[name] = {"package_id": package["id"], "version": package["version"],
+                          "features": sorted(nodes[package["id"]]["features"]),
+                          "target": targets[0]}
+    return selected
+
+
+def select_dependency_artifacts(log: bytes, selected: dict, target: Path) -> dict:
+    """Use exact Cargo identities and the explicit target, including root rlibs."""
+    events = [json.loads(line) for line in log.splitlines() if line.startswith(b"{")]
+    finished = [row for row in events if row.get("reason") == "build-finished"]
+    if len(finished) != 1 or finished[0].get("success") is not True:
+        raise RuntimeError("Cargo dependency build did not finish successfully")
+    directory = target / TARGET_TRIPLE / "debug"
+    artifacts = {}
+    target_fields = ("name", "kind", "crate_types", "src_path", "edition")
+    for name, wanted in selected.items():
+        matches = []
+        for event in events:
+            if event.get("reason") != "compiler-artifact" or event.get("package_id") != wanted["package_id"]:
+                continue
+            if any(event.get("target", {}).get(key) != wanted["target"][key] for key in target_fields):
+                continue
+            libraries = [Path(value) for value in event["filenames"] if value.endswith(".rlib")]
+            # Cargo reports a selected package's top-level rlib; dependencies
+            # use debug/deps. Both must belong to this explicit target triple.
+            libraries = [path for path in libraries if path.is_absolute()
+                         and path.parent in (directory, directory / "deps")]
+            if not libraries:
+                continue
+            if len(libraries) != 1 or sorted(event["features"]) != wanted["features"]:
+                raise RuntimeError("Cargo artifact differs from the Runtime feature closure: " + name)
+            if event["profile"]["test"] is not False or event.get("executable") is not None:
+                raise RuntimeError("Cargo did not produce a normal dependency library: " + name)
+            matches.append({"library": str(libraries[0]), "artifact": event})
+        if len(matches) != 1:
+            raise RuntimeError("Cargo target artifact is missing or ambiguous: " + name)
+        artifacts[name] = matches[0]
+    return artifacts
 
 
 def fingerprint(path: Path) -> dict:
@@ -73,8 +134,7 @@ def main() -> int:
     finally:
         os.environ.update(saved_job_env)
     target = (args.cargo_target or repo / "target").resolve()
-    env.update(CARGO_TARGET_DIR=str(target), CARGO_MANIFEST_DIR=str(repo),
-               CARGO_BUILD_JOBS="1", CARGO_INCREMENTAL="0")
+    env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS="1", CARGO_INCREMENTAL="0")
     report = {"schema": "hia.runtime.usage.rust-policy-matrix.v1", "status": "RUNNING",
               "whole_runtime_qualified": False, "commands": [], "policies": []}
 
@@ -93,40 +153,42 @@ def main() -> int:
     inputs = {}
     try:
         paths = [repo / path for path in (
-            "Cargo.lock", "src/mcp/runtime/request_usage_native.rs",
+            "Cargo.toml", "Cargo.lock", "src/mcp/runtime/request_usage_native.rs",
             "src/mcp/runtime/request_usage_native_tests.rs",
             "src/mcp/runtime/request_usage_native_pins.rs",
             "src/mcp/runtime/request_usage_projection_v1_x86_64.bin",
             "hia/native/request_usage_projection_v1.hepta",
         )]
         inputs = {str(path): fingerprint(path) for path in paths}
-        version = run("rust-version", ["rustc", "+1.95.0", "--version"], 15)
-        if not version.startswith(b"rustc 1.95.0 "):
-            raise RuntimeError("policy matrix requires the pinned Rust compiler")
-        # CI calls this after the full no-default-features build. Exact Cargo
-        # artifact messages identify dependencies without selecting a glob.
-        cargo_log = run("existing-dependency-artifacts", [
-            "cargo", "+1.95.0", "test", "--locked", "--offline", "--no-run",
-            "--lib", "--no-default-features", "--message-format=json",
+        version = run("rust-version", ["rustc", "+1.95.0", "--version", "--verbose"], 15)
+        if not version.startswith(b"rustc 1.95.0 ") or ("\nhost: " + TARGET_TRIPLE + "\n").encode() not in version:
+            raise RuntimeError("policy matrix requires the pinned native Rust compiler")
+        graph_log = run("locked-runtime-dependency-graph", [
+            "cargo", "+1.95.0", "metadata", "--locked", "--offline", "--format-version=1",
+            "--no-default-features", "--filter-platform", TARGET_TRIPLE,
         ], 60, 16 * 1024 * 1024)
-        dependencies = {name: set() for name in ("anyhow", "serde_json", "sha2")}
-        successful_builds = 0
-        for line in cargo_log.splitlines():
-            if not line.startswith(b"{"):
-                continue
-            event = json.loads(line)
-            if event.get("reason") == "build-finished" and event.get("success") is True:
-                successful_builds += 1
-            name = event.get("target", {}).get("name")
-            if event.get("reason") == "compiler-artifact" and name in dependencies:
-                dependencies[name].update(x for x in event["filenames"] if x.endswith(".rlib"))
-        if successful_builds != 1 or any(len(paths) != 1 for paths in dependencies.values()):
-            raise RuntimeError("Cargo did not identify one exact artifact for each direct dependency")
-        libraries = {name: Path(next(iter(paths))) for name, paths in dependencies.items()}
+        graphs = [json.loads(line) for line in graph_log.splitlines() if line.startswith(b"{")]
+        if len(graphs) != 1:
+            raise RuntimeError("Cargo did not emit one complete dependency graph")
+        selected = dependency_specs(graphs[0], repo)
+        # Selecting only these libraries avoids rebuilding the entire Runtime.
+        # Cargo owns feature selection; every resulting feature set must equal
+        # the original no-default-features Runtime resolution above.
+        command = ["cargo", "+1.95.0", "build", "--lib", "--locked", "--offline",
+                   "--target", TARGET_TRIPLE, "--message-format=json"]
+        for name, wanted in sorted(selected.items()):
+            command.extend(["--package", name + "@" + wanted["version"]])
+        cargo_log = run("exact-dependency-artifacts", command, 60, 16 * 1024 * 1024)
+        artifacts = select_dependency_artifacts(cargo_log, selected, target)
+        libraries = {name: Path(row["library"]) for name, row in artifacts.items()}
+        report.update(target_triple=TARGET_TRIPLE, resolved_dependencies=selected,
+                      dependency_artifacts=artifacts)
+        save()
         for path in libraries.values():
-            if not path.is_absolute() or target not in path.parents:
-                raise RuntimeError("dependency artifact is outside the selected Cargo target")
+            if path.resolve(strict=True) != path:
+                raise RuntimeError("dependency artifact is not a canonical Cargo output")
             inputs[str(path)] = fingerprint(path)
+        env["CARGO_MANIFEST_DIR"] = str(repo)
         source = output / "usage_policy_matrix.rs"
         module = json.dumps(str(repo / "src/mcp/runtime/request_usage_native.rs"), ensure_ascii=False)
         source.write_text("#[path = " + module + "]\nmod usage_native;\n" + r'''
@@ -150,7 +212,8 @@ fn independent_compiler_flags_are_effective() {
                         "--crate-name", "hia_usage_policy_matrix", "-C", "opt-level=1",
                         "-C", "debuginfo=0", "-C", "overflow-checks=" + ("yes" if overflow else "no"),
                         "-C", "debug-assertions=" + ("yes" if debug else "no"),
-                        "-L", "dependency=" + str(target / "debug/deps"), "-o", str(binary)]
+                        "--target", TARGET_TRIPLE,
+                        "-L", "dependency=" + str(target / TARGET_TRIPLE / "debug/deps"), "-o", str(binary)]
                 for dependency, path in sorted(libraries.items()):
                     argv.extend(["--extern", dependency + "=" + str(path)])
                 run(name + "-compile", argv, 60)

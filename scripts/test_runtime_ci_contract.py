@@ -5,6 +5,8 @@ native-runtime execution result. Runtime behavior has its own Rust regressions.
 """
 
 import ast
+import copy
+import json
 from pathlib import Path
 import sys
 import textwrap
@@ -616,6 +618,66 @@ class RequestUsageNativeCiContractTests(unittest.TestCase):
                 self.assertNotEqual(changed, source)
                 with self.assertRaises(AssertionError):
                     self._policy_matrix(changed)
+
+    def _usage_dependency_fixture(self):
+        from check_hia_request_usage_policy_matrix import TARGET_TRIPLE
+        repo, target = Path("/tmp/hia-policy-source"), Path("/tmp/hia-policy-target")
+        root = "path+file:///tmp/hia-policy-source#hepta-runtime@0.1.0"
+        packages = [{"id": root, "name": "hepta-runtime", "manifest_path": str(repo / "Cargo.toml")}]
+        nodes = [{"id": root, "deps": []}]
+        events = []
+        for name, version, features in (
+            ("anyhow", "1.0.104", ["default", "std"]),
+            ("serde_json", "1.0.151", ["alloc", "default", "float_roundtrip", "raw_value", "std"]),
+            ("sha2", "0.11.0", ["alloc", "default", "oid"]),
+        ):
+            package_id = "registry+https://github.com/rust-lang/crates.io-index#" + name + "@" + version
+            library = {"name": name, "kind": ["lib"], "crate_types": ["lib"],
+                       "src_path": "/registry/" + name + "/lib.rs", "edition": "2021"}
+            packages.append({"id": package_id, "name": name, "version": version, "targets": [library]})
+            nodes.append({"id": package_id, "features": features})
+            nodes[0]["deps"].append({"name": name, "pkg": package_id,
+                                     "dep_kinds": [{"kind": None, "target": None}]})
+            events.append({"reason": "compiler-artifact", "package_id": package_id, "target": library,
+                           "features": features, "profile": {"test": False}, "executable": None,
+                           "filenames": [str(target / TARGET_TRIPLE / "debug" / ("lib" + name + ".rlib"))]})
+        events.append({"reason": "build-finished", "success": True})
+        return repo, target, {"packages": packages, "resolve": {"root": root, "nodes": nodes}}, events
+
+    def test_usage_dependencies_distinguish_build_host_and_target_root_libraries(self):
+        from check_hia_request_usage_policy_matrix import dependency_specs, select_dependency_artifacts
+        repo, target, metadata, events = self._usage_dependency_fixture()
+        host = copy.deepcopy(events[1])
+        host["features"] = ["default", "std"]
+        host["filenames"] = [str(target / "debug/deps/libserde_json-build-host.rlib")]
+        wire = ("\n".join(json.dumps(row) for row in [host, *events]) + "\n").encode()
+        selected = dependency_specs(metadata, repo)
+        actual = select_dependency_artifacts(wire, selected, target)
+        self.assertEqual(set(actual), {"anyhow", "serde_json", "sha2"})
+        for name, value in actual.items():
+            self.assertEqual(value["artifact"]["package_id"], selected[name]["package_id"])
+            self.assertEqual(value["artifact"]["features"], selected[name]["features"])
+            self.assertEqual(Path(value["library"]).name, "lib" + name + ".rlib")
+
+    def test_usage_dependency_feature_identity_target_and_completion_mismatches_are_rejected(self):
+        from check_hia_request_usage_policy_matrix import dependency_specs, select_dependency_artifacts
+        repo, target, metadata, events = self._usage_dependency_fixture()
+        selected = dependency_specs(metadata, repo)
+        variants = []
+        changed = copy.deepcopy(events); changed[1]["features"] = ["default", "std"]; variants.append(changed)
+        changed = copy.deepcopy(events); changed[0]["package_id"] += "-different"; variants.append(changed)
+        changed = copy.deepcopy(events); changed[2]["filenames"] = ["/tmp/other-target/libsha2.rlib"]; variants.append(changed)
+        changed = copy.deepcopy(events); changed[-1]["success"] = False; variants.append(changed)
+        variants.extend((copy.deepcopy(events[:-1]), [*copy.deepcopy(events), copy.deepcopy(events[0])]))
+        for index, changed in enumerate(variants):
+            with self.subTest(artifact=index), self.assertRaises(RuntimeError):
+                select_dependency_artifacts(("\n".join(json.dumps(row) for row in changed) + "\n").encode(), selected, target)
+        duplicate = copy.deepcopy(metadata)
+        duplicate["resolve"]["nodes"][0]["deps"].append(copy.deepcopy(duplicate["resolve"]["nodes"][0]["deps"][0]))
+        wrong_root = copy.deepcopy(metadata); wrong_root["packages"][0]["manifest_path"] = "/tmp/other/Cargo.toml"
+        for changed in (duplicate, wrong_root):
+            with self.assertRaises(RuntimeError):
+                dependency_specs(changed, repo)
 
 if __name__ == "__main__":
     unittest.main()
