@@ -934,23 +934,36 @@ impl OctofsServer {
 			.owner_binding
 			.resolve(&context, self.search_owner.as_ref().as_deref())
 			.map_err(|e| e.to_string())?;
-		let async_observation =
+		let async_observation = {
+			#[cfg(all(test, unix, hia_request_status_native))]
+			let _test_phase = runtime::request_results::status_public_test_support::phase(
+				scope.owner(), &params.request_id, runtime::request_results::status_public_test_support::Phase::Handler);
 			runtime::request_async::observation(scope.owner(), &params.request_id)
 				.await
-				.map_err(|error| error.to_string())?;
+				.map_err(|error| error.to_string())?
+		};
 		let request_id = params.request_id.clone();
 		let text = match runtime::request_results::request_status(scope.owner(), params).await {
 			Ok(text) => text,
 			Err(error) => {
+				#[cfg(hia_request_status_native)]
+				if runtime::request_results::native_status_projection_failed(&error) {
+					return Err(error.to_string());
+				}
 				let absent_at_first_observation = async_observation
 					.as_ref()
 					.and_then(|observation| observation.get("audit_metadata_available"))
 					== Some(&serde_json::Value::Bool(false));
 				if !absent_at_first_observation
-					|| runtime::request_audit::optional_observation(scope.owner(), &request_id)
-						.await
-						.map_err(|error| error.to_string())?
-						.is_some()
+					|| {
+						#[cfg(all(test, unix, hia_request_status_native))]
+						let _test_phase = runtime::request_results::status_public_test_support::phase(
+							scope.owner(), &request_id, runtime::request_results::status_public_test_support::Phase::Recheck);
+						runtime::request_audit::optional_observation(scope.owner(), &request_id)
+							.await
+							.map_err(|error| error.to_string())?
+							.is_some()
+					}
 				{
 					return Err(error.to_string());
 				}
@@ -4303,6 +4316,9 @@ impl ServerHandler for OctofsServer {
 							.and_then(serde_json::Value::as_str)
 						{
 							Some(id) => {
+								#[cfg(all(test, unix, hia_request_status_native))]
+								let _test_phase = runtime::request_results::status_public_test_support::phase(
+									scope.owner(), id, runtime::request_results::status_public_test_support::Phase::Admission);
 								runtime::request_async::audit_read_target(scope.owner(), id)
 									.await
 									.map_err(|_| {
