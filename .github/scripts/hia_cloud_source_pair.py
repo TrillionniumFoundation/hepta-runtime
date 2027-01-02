@@ -8,12 +8,12 @@ Installation, native execution, and release qualification remain separate gates.
 from __future__ import annotations
 import argparse, ast, base64, hashlib, importlib.util, json, os, re, shlex, stat, subprocess, sys, time, traceback, zipfile
 from pathlib import Path
-BASE = 'f17893246c05b0f85da4a2e62b7050f2213e6f9d'
-SEED_PARENT = 'f17893246c05b0f85da4a2e62b7050f2213e6f9d'
+BASE = 'f8b7560efb55f11e7c12def96fc5c1722318bb7e'
+SEED_PARENT = 'f8b7560efb55f11e7c12def96fc5c1722318bb7e'
 CORE = '2135f4db66a556ada97772935cb3075f4bfb8227'
 CORE_TREE = 'e1f7449b8b458d88412c97a2b0d1f4129397ff42'
 OLD_CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
-BRANCH = 'codex/hia-runtime-main0445-scheduler-a79e-r1'
+BRANCH = 'codex/hia-runtime9e435-repair-same-core-a79e-r1'
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,
@@ -99,6 +99,16 @@ def snapshot(root, boundary, deadline):
         require(bool(mode & 0o111) == (indexed["mode"] == "100755"), "source mode differs: " + name)
         rows[name] = {**indexed, **pin(raw), "actual_git_blob": blob(raw), "native9": before}
     return rows
+
+
+SAME_CORE_MODE = 'hepta.runtime.same-core-repair-refresh.v1'
+SAME_CORE_SOURCE = '9e435ebd6971759a70a109badce109fcdc6f5354'
+SAME_CORE_SOURCE_TREE = '9093b89b8f50ef48fa6f57d16f24d85a0edb6522'
+SAME_CORE_PARENT_TREE = '8b5e30454d88d9cc936ffe86bca7cebf5800c809'
+SAME_CORE_RETAINED_SEED = '7f910f914b705ecca59c06ba6754e370ca280ecb'
+SAME_CORE_RETAINED_MERGE = 'f17893246c05b0f85da4a2e62b7050f2213e6f9d'
+REFRESH_LEDGER_OUTPUTS = ('docs/rea-native/compatibility/REA_6_8_0_LEDGER.json', 'docs/qualification/rea-original-discovery-20261225/LEDGER.json')
+REFRESH_CONTROL_SPECS = [{'label': 'rea-mapping-refresh-controls', 'path': 'tests/rea_compatibility_ledger_tests.py', 'count': 43, 'ids': ['__main__.LedgerIntegrityTests.test_authenticated_catalog_requires_both_independent_profiles', '__main__.LedgerIntegrityTests.test_auxiliary_cli_is_separate_from_published_tool_count_and_detects_drift', '__main__.LedgerIntegrityTests.test_catalog_compaction_preserves_string_and_number_tokens', '__main__.LedgerIntegrityTests.test_discovery_cannot_be_used_as_provider_qualification', '__main__.LedgerIntegrityTests.test_duplicate_json_members_are_not_silently_overwritten', '__main__.LedgerIntegrityTests.test_handwritten_pass_is_refused_in_interfaces_auxiliary_and_gate_declarations', '__main__.LedgerIntegrityTests.test_having_no_external_dependencies_does_not_close_code_or_differential_blockers', '__main__.LedgerIntegrityTests.test_malformed_catalog_is_not_hashed_as_valid', '__main__.LedgerIntegrityTests.test_mapping_cannot_declare_a_passed_qualification', '__main__.LedgerIntegrityTests.test_mapping_cannot_invent_an_upstream_tool_or_native_handler', '__main__.LedgerIntegrityTests.test_mapping_cannot_rename_partial_to_equivalent', '__main__.LedgerIntegrityTests.test_nonfinite_constants_are_refused', '__main__.LedgerIntegrityTests.test_offline_check_binds_immutable_snapshot_beyond_name_digest', '__main__.LedgerIntegrityTests.test_offline_check_binds_observation_and_probe_bytes', '__main__.LedgerIntegrityTests.test_offline_check_cannot_hide_cli_coverage_by_emptying_auxiliary_map', '__main__.LedgerIntegrityTests.test_offline_check_detects_stale_source_bytes_and_unmapped_handlers', '__main__.LedgerIntegrityTests.test_offline_check_needs_no_cache_network_process_or_current_git_head', '__main__.LedgerIntegrityTests.test_offline_check_rejects_count_name_order_and_index_drift', '__main__.LedgerIntegrityTests.test_offline_check_rejects_row_and_summary_fake_qualification', '__main__.LedgerIntegrityTests.test_offline_check_reprojects_mapping_even_if_mapping_digest_is_updated', '__main__.LedgerIntegrityTests.test_offline_check_retains_strict_parity_gate_and_rejects_cache_argument', '__main__.LedgerIntegrityTests.test_operation_candidate_is_not_a_qualification_without_receipts', '__main__.LedgerIntegrityTests.test_optional_empty_index_preserves_inventory_and_fake_pass_is_rejected', '__main__.LedgerIntegrityTests.test_raw_pin_update_cannot_hide_wrong_catalog_semantic_digest', '__main__.LedgerIntegrityTests.test_reference_byte_tamper_is_refused_before_classification', '__main__.LedgerIntegrityTests.test_refresh_mapping_recomputes_qualification_and_preserves_parity_refusal', '__main__.LedgerIntegrityTests.test_refresh_mapping_refuses_changed_immutable_snapshot_without_writing', '__main__.LedgerIntegrityTests.test_refresh_mapping_refuses_changed_probe_and_unmapped_handlers_before_write', '__main__.LedgerIntegrityTests.test_refresh_mapping_updates_current_source_deterministically_without_raw_execution', '__main__.LedgerIntegrityTests.test_relative_paths_and_symlink_escapes_are_refused', '__main__.LedgerIntegrityTests.test_restore_rejects_duplicate_zip_members_without_network', '__main__.LedgerIntegrityTests.test_runtime_inventory_detects_added_and_deleted_native_handlers', '__main__.LedgerIntegrityTests.test_unknown_mapping_gate_is_refused', '__main__.RedactedDiscoveryPublicationTests.test_every_redacted_leaf_is_bound_including_selected_paths', '__main__.RedactedDiscoveryPublicationTests.test_extra_semantic_changes_are_rejected_even_with_self_updated_pins', '__main__.RedactedDiscoveryPublicationTests.test_original_stdout_and_job_references_cannot_be_replaced', '__main__.RedactedDiscoveryPublicationTests.test_publication_does_not_promote_discovery_or_components', '__main__.RedactedDiscoveryPublicationTests.test_publication_keeps_probe_source_binding_and_host_completeness', '__main__.RedactedDiscoveryPublicationTests.test_publication_metadata_is_closed_and_type_sensitive', '__main__.RedactedDiscoveryPublicationTests.test_redacted_payload_cannot_masquerade_as_original_stdout_v1', '__main__.RedactedDiscoveryPublicationTests.test_redaction_set_cannot_add_drop_duplicate_or_retarget_a_leaf', '__main__.RedactedDiscoveryPublicationTests.test_reviewed_publication_keeps_original_stdout_separate_from_payload', '__main__.RedactedDiscoveryPublicationTests.test_v1_offline_fixture_retains_original_stdout_validation'], 'source': {'bytes': 40690, 'sha256': 'd4f6fd57700985bd0382361a7e6a864347509e812d64f4971cb0cc86cef4ea6f', 'git_blob': '8d792feb655ba14237943ac4cce11f574d4a52e9'}}, {'label': 'operator-client-report-controls', 'path': 'tests/test_operator_client_contract.py', 'count': 27, 'ids': ['__main__.OperatorClientContractTests.test_actual_http_client_preserves_missing_key_refusal', '__main__.OperatorClientContractTests.test_all_129_sessions_are_read_through_original_cursor', '__main__.OperatorClientContractTests.test_changed_request_cannot_reuse_an_original_uid_key', '__main__.OperatorClientContractTests.test_confirmed_exit_and_signal_admit_even_when_capture_is_incomplete', '__main__.OperatorClientContractTests.test_directory_preparation_is_create_only_in_selected_owned_parent', '__main__.OperatorClientContractTests.test_directory_preparation_refuses_parent_alias', '__main__.OperatorClientContractTests.test_empty_pty_inventory_admits_without_mutation', '__main__.OperatorClientContractTests.test_incomplete_or_changed_target_configuration_is_refused', '__main__.OperatorClientContractTests.test_invalid_or_nonadvancing_pty_pages_are_refused', '__main__.OperatorClientContractTests.test_main_admission_and_persisted_keys_precede_service_changes', '__main__.OperatorClientContractTests.test_maximum_installer_host_name_stays_within_key_bound', '__main__.OperatorClientContractTests.test_new_attempts_and_hosts_receive_distinct_uid_keys', '__main__.OperatorClientContractTests.test_new_restart_attempt_never_reuses_previous_probe', '__main__.OperatorClientContractTests.test_non_authoritative_and_incomplete_exit_receipts_are_refused', '__main__.OperatorClientContractTests.test_optional_sudo_canary_key_replays_and_rejects_changed_request', '__main__.OperatorClientContractTests.test_persistent_running_pty_is_refused_after_current_read', '__main__.OperatorClientContractTests.test_pty_read_must_return_original_host_and_session', '__main__.OperatorClientContractTests.test_restart_probes_keep_each_host_key_and_target_directory', '__main__.OperatorClientContractTests.test_restart_requires_complete_output_and_exact_once_count', '__main__.OperatorClientContractTests.test_running_or_unknown_session_on_second_page_is_refused', '__main__.OperatorClientContractTests.test_selected_hosts_have_no_main_or_controller_home_assumption', '__main__.OperatorClientContractTests.test_two_aliases_for_one_target_get_distinct_owned_directories', '__main__.OperatorClientContractTests.test_uid_requests_keep_persisted_identity_for_same_attempt', '__main__.OperatorClientContractTests.test_unavailable_target_read_refuses_upgrade', '__main__.OperatorClientContractTests.test_unicode_pty_requests_use_recorded_per_host_keys', '__main__.OperatorClientContractTests.test_unknown_pty_states_are_refused', '__main__.OperatorClientContractTests.test_upgrade_report_preserves_original_matrix_context_without_effects'], 'source': {'bytes': 30307, 'sha256': '3de315bfbf34252f19cdc8283ced68d48d4bd2d4728fac78530186e59332b1cc', 'git_blob': '1a0eaf5f95a748d71511ccf361daa4458037b039'}}]
 
 def allowed(root):
     sync = load("_cloud_catalog", root / "scripts/sync_hia_catalog.py")
@@ -311,8 +321,12 @@ def child_generate(root, core, output, deadline):
     create(output / "GENERATION.json", encoded({"status":"PUBLIC_SOURCE_GENERATION_COMPLETED",
         "core_commit":CORE,"core_tree":CORE_TREE,"allowed_output_paths":sorted(permitted),
         "retained_23_author_gate_executed":False,"native_or_mcp_qualified":False,"final_tuple":None}))
+def allowed_refresh(root):
+    names, sync = allowed(root)
+    return names | set(REFRESH_LEDGER_OUTPUTS), sync
+
 def child_refresh_same_core(root, core, output, deadline):
-    permitted, sync = allowed(root)
+    permitted, sync = allowed_refresh(root)
     sync.check_source_revision(core, CORE)
     require(git(core, "rev-parse", "HEAD^{tree}").decode().strip() == CORE_TREE, "Core tree differs")
     originals = {name: (root / name).read_bytes() for name in
@@ -384,6 +398,12 @@ def child_refresh_same_core(root, core, output, deadline):
     for script, label in (("tools/generate_hia_language_registry.py","core-language-registry"),
                           ("tools/generate_hia_selfhost_contract.py","core-selfhost-support")):
         run_command([sys.executable,"-I","-B",script,"--check"], core, output, label, deadline, 45)
+    for label, extra in (("current", []), ("original-discovery", [
+            "--environment", "docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json",
+            "--ledger", "docs/qualification/rea-original-discovery-20261225/LEDGER.json"])):
+        for action in ("refresh-mapping", "check-mapping"):
+            run_command([sys.executable, "-I", "-B", "scripts/rea_compatibility_ledger.py", action, *extra],
+                        root, output, "rea-" + label + "-" + action, deadline, 45)
     for name, raw in originals.items():
         require((root / name).read_bytes() == raw,
                 "same-Core refresh changed a fixed production input: " + name)
@@ -405,6 +425,28 @@ def child_controls(root, core, output, deadline):
         check_control_output(output, label)
     create(output / "CONTROLS.json", encoded({"status":"SELECTED_ORIGINAL_SOURCE_CONTROLS_COMPLETED",
         "commands":[name for name,_ in commands],"native_or_mcp_qualified":False,"final_tuple":None}))
+
+def child_controls_refresh(root, core, output, deadline):
+    # Original six commands and every original natural source control run first.
+    child_controls(root, core, output, deadline)
+    results = []
+    for spec in REFRESH_CONTROL_SPECS:
+        raw = (root / spec["path"]).read_bytes()
+        require({**pin(raw), "git_blob": blob(raw)} == spec["source"], "repair control source differs")
+        run_command([sys.executable, "-I", "-B", spec["path"], "-v"],
+                    root, output, spec["label"], deadline, 180)
+        stderr = (output / "commands" / spec["label"] / "stderr").read_bytes().decode("utf-8")
+        counts = re.findall(r"(?m)^Ran ([0-9]+) tests? in ", stderr)
+        ids = re.findall(r"(?m)^test_[^\n]*?\((__main__\.[A-Za-z_][A-Za-z_0-9]*\.test_[A-Za-z_0-9]+)\) \.\.\. ok$", stderr)
+        require(counts == [str(spec["count"])] and re.search(r"(?m)^OK\s*$", stderr)
+                and "skipped=" not in stderr and sorted(ids) == spec["ids"]
+                and len(ids) == len(set(ids)), "complete repair control domain differs: " + spec["label"])
+        require((root / spec["path"]).read_bytes() == raw, "repair control source changed")
+        results.append({"label": spec["label"], "count": spec["count"], "ids": ids, "source": spec["source"]})
+    create(output / "commands" / "same-core-repair-control-domain.json", encoded({
+        "mode": SAME_CORE_MODE, "status": "PASS", "original_source_controls_replaced": False,
+        "original_outer_count": 520, "original_nested_count": 16, "additional_count": 70,
+        "controls": results, "host_or_service_qualified": False}))
 
 def check_control_output(output, label):
     raw = (output / "commands" / label / "stderr").read_bytes()
@@ -710,7 +752,8 @@ def outer_refresh_same_core(args):
         "base_runtime":BASE,"input_runtime":args.expected_runtime,"core_commit":CORE,"core_tree":CORE_TREE,
         "retained_23_author_gate_executed":False,"complete_201_17_installation_executed":False,
         "native_or_mcp_qualified":False,"ordinary_source19_qualified":False,"final_tuple":None,
-        "owner_seconds":180,"cleanup_seconds":3,"whole_seconds":570,"owners":[],"closure":[],"error":None}
+        "owner_seconds":180,"cleanup_seconds":3,"whole_seconds":570,"owners":[],"closure":[],"error":None,
+        "generation_mode":SAME_CORE_MODE,"same_core_source":SAME_CORE_SOURCE}
     before = core_before = frozen = None
     files = []
     original_head = original_core_head = None
@@ -739,13 +782,13 @@ def outer_refresh_same_core(args):
         report["core_source_before"] = original_source_check(core,root/"scripts")
         before = snapshot(root,boundary,whole_deadline); core_before = snapshot(core,boundary,whole_deadline)
         create(output/"RUNTIME_BEFORE.json",encoded(before)); create(output/"CORE_BEFORE.json",encoded(core_before))
-        permitted, _ = allowed(root)
+        permitted, _ = allowed_refresh(root)
         report["allowed_output_paths"] = sorted(permitted)
         for index, action in enumerate(("generate","controls","source-controls"),1):
             limit = min(time.monotonic()+180,whole_deadline)
             command = [sys.executable,"-I","-B",str(Path(__file__).resolve()),
                 "--child",action,"--runtime",str(root),"--core",str(core),"--output-parent",str(output),
-                "--deadline-ns",str(int(limit*1e9))]
+                "--deadline-ns",str(int(limit*1e9)),"--refresh-same-core"]
             step = {"index":index,"name":"Prospective cloud "+action,
                     "run":"set -euo pipefail\n" + shlex.join(command) + "\n","env":{}}
             row = formal.execute_step(step,root,output,os.environ.copy(),CORE,output,
@@ -772,7 +815,7 @@ def outer_refresh_same_core(args):
             try:
                 after = snapshot(root,boundary,whole_deadline)
                 create(output/"RUNTIME_AFTER.json",encoded(after))
-                permitted, _ = allowed(root)
+                permitted, _ = allowed_refresh(root)
                 require(set(after) == set(before), "final source member set differs")
                 require(all(after[n] == before[n] for n in before if n not in permitted),
                         "immutable Runtime source closure differs")
@@ -845,12 +888,14 @@ def main():
     parser.add_argument("--runtime",required=True); parser.add_argument("--core",required=True)
     parser.add_argument("--output-parent",required=True); parser.add_argument("--expected-runtime")
     parser.add_argument("--child",choices=("generate","controls","source-controls")); parser.add_argument("--deadline-ns",type=int)
+    parser.add_argument("--refresh-same-core", action="store_true")
     args=parser.parse_args()
+    require(args.refresh_same_core is True, "explicit same-Core refresh profile required")
     if args.child:
         require(args.deadline_ns is not None,"actual owner deadline required")
         root,core,output=(Path(v).resolve(strict=True) for v in (args.runtime,args.core,args.output_parent))
-        {"generate": child_generate, "controls": child_controls,
+        {"generate": child_refresh_same_core, "controls": child_controls_refresh,
          "source-controls": child_source_controls}[args.child](root, core, output, args.deadline_ns/1e9)
         return 0
-    return outer(args)
+    return outer_refresh_same_core(args)
 if __name__=="__main__": raise SystemExit(main())
