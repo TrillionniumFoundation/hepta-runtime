@@ -13,7 +13,7 @@ SEED_PARENT = 'f45f143ea017cc436d45888057a849bf53693c0d'
 CORE = '43f93b153cf2342e11b0e041eac1078a9b9d2107'
 CORE_TREE = '54ff8596c8e6d1920bb710c76d644c3f48133bd4'
 OLD_CORE = 'bc2d5b987a10075e98cf156ad229f16d6574cf72'
-BRANCH = "codex/hia-runtime-core-main-d5d9-a79e-r1"
+BRANCH = "codex/hia-runtime-exact-checkout-core43-a79e-r1"
 LITERALS = {
     "hia/authoring/worker_terminal_failure_v1/source_profiles.py": 1,
     ".github/workflows/hia-arm64-retained-subjects.yml": 1,

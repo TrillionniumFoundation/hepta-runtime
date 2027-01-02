@@ -2,7 +2,7 @@ name: Current-main Runtime and Core source pairing
 
 on:
   push:
-    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1']
+    branches: ['integration/hia-runtime-core648-source-pair-a79e-r1', 'integration/hia-runtime-unified-core-source-pair-a79e-r1', 'codex/hia-runtime-frozen-main-pair-a79e-r1', 'codex/hia-runtime-core-main-d5d9-a79e-r1', 'codex/hia-runtime-exact-checkout-core43-a79e-r1']
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: runtime
-          fetch-depth: 0
+          fetch-depth: 5
           persist-credentials: false
       - name: Checkout complete immutable ordinary Core source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -52,6 +52,22 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/hia-cloud-pair"
           python --version > "$RUNNER_TEMP/hia-cloud-pair/python.txt"
           git --version > "$RUNNER_TEMP/hia-cloud-pair/git.txt"
+      - name: Fetch and verify the exact retained source-control history
+        env:
+          EXPECTED_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git -C runtime -c http.sslVerify=true fetch --no-tags --no-recurse-submodules \
+            --no-auto-maintenance --no-write-fetch-head --depth=1 \
+            https://github.com/TrillionniumFoundation/hepta-runtime.git \
+            db57d18fba2ea3b3cee3cc5a97ab5467a6d32d2f \
+            cfc3efb85d459b3f10464d5a12ea23b17c3f4140 \
+            aee6d010728ff90bca162b042bac357a3e1e6d80 \
+            2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/checkout-fetch.log"
+          python -I -B runtime/.github/scripts/hia_cloud_checkout.py \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$EXPECTED_RUNTIME" \
+            --output "$RUNNER_TEMP/hia-cloud-pair/checkout-profile.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-cloud-pair/checkout-profile.log"
       - name: Check exact observed environment projection and unchanged rejection guard
         run: |
           set -euo pipefail
