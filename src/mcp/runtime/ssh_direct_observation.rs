@@ -2,7 +2,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Bounded, non-initializing observations of the original direct SSH owner.
-use super::{DIRECT, FIRST_ADMISSION_FREEZE, FROZEN, Proxy};
+use super::{Proxy, DIRECT, FIRST_ADMISSION_FREEZE, FROZEN};
 use anyhow::{bail, Result};
 use serde::Serialize;
 use serde_json::{json, Value};

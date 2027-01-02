@@ -1474,7 +1474,9 @@ async fn direct_ssh_owner_status_is_bounded_non_initializing_over_real_mcp() {
 	);
 	assert!(match tool.input_schema.get("properties") {
 		None => true,
-		Some(value) => value.as_object().is_some_and(|properties| properties.is_empty()),
+		Some(value) => value
+			.as_object()
+			.is_some_and(|properties| properties.is_empty()),
 	});
 	let annotations = tool.annotations.as_ref().unwrap();
 	assert_eq!(annotations.read_only_hint, Some(true));
@@ -1491,7 +1493,10 @@ async fn direct_ssh_owner_status_is_bounded_non_initializing_over_real_mcp() {
 	assert_eq!(first["scope"], "current_controller_process");
 	assert_eq!(first["owner"]["initialization"], "not_published");
 	assert_eq!(first["process_admission_frozen"], false);
-	assert_eq!(first["owner_initialization_or_replacement_performed"], false);
+	assert_eq!(
+		first["owner_initialization_or_replacement_performed"],
+		false
+	);
 	assert_eq!(first["network_or_child_process_started"], false);
 	assert_eq!(first["original_owner_join_or_signal_performed"], false);
 	assert_eq!(first["remote_job_state"], "not_observed");

@@ -42,7 +42,10 @@ fn unpublished_and_frozen_metadata_never_initialize_a_registry() {
 		assert_eq!(value["owner"]["initialization"], "not_published");
 		assert_eq!(value["process_admission_frozen"], frozen);
 		assert!(registry.get().is_none());
-		assert_eq!(value["owner_initialization_or_replacement_performed"], false);
+		assert_eq!(
+			value["owner_initialization_or_replacement_performed"],
+			false
+		);
 	}
 }
 
@@ -83,7 +86,11 @@ fn busy_locks_are_unknown_and_never_waited_on_or_repaired() {
 	let children = proxy.core.children.lock().unwrap();
 	let join = proxy.join.state.lock().unwrap();
 	let value = snapshot(Some(&original), false, None);
-	for field in ["submission_gate", "retained_child_registry", "original_join"] {
+	for field in [
+		"submission_gate",
+		"retained_child_registry",
+		"original_join",
+	] {
 		assert_eq!(value["owner"][field]["state"], "busy");
 		assert!(value["owner"][field]["value"].is_null());
 	}
@@ -104,7 +111,10 @@ fn poisoned_lock_is_reported_without_clearing_or_stopping_owner() {
 	assert!(panic.is_err());
 	let original = Ok(proxy.clone());
 	let value = snapshot(Some(&original), false, None);
-	assert_eq!(value["owner"]["retained_child_registry"]["state"], "poisoned");
+	assert_eq!(
+		value["owner"]["retained_child_registry"]["state"],
+		"poisoned"
+	);
 	assert!(value["owner"]["retained_child_registry"]["value"].is_null());
 	assert!(proxy.core.children.is_poisoned());
 	assert!(!proxy.core.stop.is_cancelled());
@@ -144,7 +154,9 @@ fn completed_failed_join_is_retained_and_redacted_without_rejoin() {
 fn request_schema_rejects_host_target_and_recovery_parameters() {
 	use super::super::super::DirectTransportStatusParams;
 	assert!(serde_json::from_value::<DirectTransportStatusParams>(json!({})).is_ok());
-	for field in ["host", "target", "pid", "restart", "replace", "reset", "job_id"] {
+	for field in [
+		"host", "target", "pid", "restart", "replace", "reset", "job_id",
+	] {
 		let mut supplied = json!({});
 		supplied[field] = json!("caller-controlled");
 		assert!(serde_json::from_value::<DirectTransportStatusParams>(supplied).is_err());
