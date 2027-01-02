@@ -188,6 +188,62 @@ class RuntimeCiContractTests(unittest.TestCase):
         self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
 
 
+    def _native_pending_v2_release_source(self, reusable, collector):
+        """Require the real wrapper step and its unchanged original Cargo call."""
+        expected_step = "      - name: Build candidate release binaries and examples\n        env:\n          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}\n          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}\n        run: |\n          set -euo pipefail\n          /usr/bin/python3 -I -B scripts/collect_hia_request_history_v2_build.py build \\\n            --source-root \"$GITHUB_WORKSPACE\" --expected-source \"$EXPECTED_SOURCE_SHA\" \\\n            --expected-head \"$EXPECTED_HEAD_SHA\" \\\n            --budget \"$RUNNER_TEMP/runtime-history-v2-job-budget/BUDGET.json\" \\\n            --out \"$RUNNER_TEMP/runtime-history-v2-release-build\"\n\n"
+        steps = re.findall(
+            r"^      - name: Build candidate release binaries and examples\n.*?(?=^      - name:|\Z)",
+            reusable, re.MULTILINE | re.DOTALL,
+        )
+        self.assertEqual(len(steps), 1, "exactly one mandatory release build step")
+        self.assertEqual(steps[0].rstrip("\n"), expected_step.rstrip("\n"))
+        self.assertEqual(reusable.count("scripts/collect_hia_request_history_v2_build.py build"), 1)
+        try:
+            tree = ast.parse(collector)
+        except SyntaxError as error:
+            self.fail("collector source is not valid Python: " + str(error))
+        bindings = [
+            node for node in tree.body if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "BUILD_ARGV"
+                    for target in node.targets)
+        ]
+        self.assertEqual(len(bindings), 1, "one top-level original Cargo argv")
+        self.assertEqual(len(bindings[0].targets), 1)
+        try:
+            argv = ast.literal_eval(bindings[0].value)
+        except (ValueError, TypeError) as error:
+            self.fail("original Cargo argv must be a literal: " + str(error))
+        self.assertEqual(argv, [
+            "cargo", "build", "--locked", "--all-features", "--release", "--bins", "--examples",
+        ])
+        assignments = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node.id == "BUILD_ARGV"
+        ]
+        self.assertEqual(len(assignments), 1, "the original argv cannot be rebound")
+        children = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "child_main"]
+        self.assertEqual(len(children), 1)
+        child = children[0]
+        expected_args = ast.parse("def child_main(request_path, expected_pin): pass").body[0].args
+        self.assertEqual(ast.dump(child.args, include_attributes=False),
+                         ast.dump(expected_args, include_attributes=False))
+        expected_call = ast.parse(
+            "command(root, private, commands, 'original-release-build', BUILD_ARGV, deadline)"
+        ).body[0]
+        owned = [node for node in child.body if isinstance(node, ast.Try)]
+        self.assertEqual(len(owned), 1, "one direct owned build/evidence body")
+        actual = [node for node in owned[0].body
+                  if ast.dump(node, include_attributes=False) == ast.dump(expected_call, include_attributes=False)]
+        self.assertEqual(len(actual), 1, "the original Cargo command must execute directly in the owned body")
+        calls = [node for node in ast.walk(child)
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "command"
+                 and len(node.args) >= 4 and isinstance(node.args[3], ast.Constant)
+                 and node.args[3].value == "original-release-build"]
+        self.assertEqual(len(calls), 1, "one original release invocation")
+        self.assertFalse(any(isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
+                             and node.id == "command" for node in ast.walk(child)),
+                         "the build child cannot replace the command helper")
+
     def test_native_pending_v2_candidate_has_independent_full_source_lanes(self):
         reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
         for name in ("runtime-pending-native-v2-head-ci", "runtime-pending-native-v2-merge-ci"):
@@ -221,9 +277,10 @@ class RuntimeCiContractTests(unittest.TestCase):
             f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
             "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
             "cargo fmt --all -- --check",
-            "cargo build --locked --all-features --release --bins --examples",
         ):
             self.assertIn(required, commands)
+        collector = (WORKFLOW.parents[2] / "scripts/collect_hia_request_history_v2_build.py").read_text(encoding="utf-8")
+        self._native_pending_v2_release_source(reusable, collector)
         for feature in ("--all-features", "--no-default-features"):
             self.assertIn(f"cargo check --locked --all-targets {feature}", commands)
             self.assertIn(f"cargo clippy --locked --all-targets {feature} -- -D warnings", commands)
@@ -235,6 +292,54 @@ class RuntimeCiContractTests(unittest.TestCase):
             self.assertIn(f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v", commands)
         self.assertNotIn("continue-on-error:", reusable)
         self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
+
+    def test_native_pending_v2_release_missing_optional_or_commented_step_is_rejected(self):
+        reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        collector = (WORKFLOW.parents[2] / "scripts/collect_hia_request_history_v2_build.py").read_text(encoding="utf-8")
+        self._native_pending_v2_release_source(reusable, collector)
+        line = "          /usr/bin/python3 -I -B scripts/collect_hia_request_history_v2_build.py build \\\n"
+        self.assertEqual(reusable.count(line), 1)
+        variants = (
+            reusable.replace(line, "", 1),
+            reusable.replace(line, line.replace("/usr/bin/python3", "# /usr/bin/python3"), 1),
+            reusable.replace("      - name: Build candidate release binaries and examples\n",
+                             "      - name: Build candidate release binaries and examples\n        if: success()\n", 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index), self.assertRaises(AssertionError):
+                self._native_pending_v2_release_source(changed, collector)
+
+    def test_native_pending_v2_release_missing_commented_or_mutated_argv_is_rejected(self):
+        reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        collector = (WORKFLOW.parents[2] / "scripts/collect_hia_request_history_v2_build.py").read_text(encoding="utf-8")
+        self._native_pending_v2_release_source(reusable, collector)
+        line = "BUILD_ARGV = ['cargo', 'build', '--locked', '--all-features', '--release', '--bins', '--examples']\n"
+        self.assertEqual(collector.count(line), 1)
+        variants = (
+            collector.replace(line, "", 1),
+            collector.replace(line, "# " + line, 1),
+            collector.replace(line, line.replace("'--release', ", ""), 1),
+            collector.replace(line, line.replace("'--all-features'", "'--no-default-features'"), 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index), self.assertRaises(AssertionError):
+                self._native_pending_v2_release_source(reusable, changed)
+
+    def test_native_pending_v2_release_missing_conditional_or_commented_call_is_rejected(self):
+        reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        collector = (WORKFLOW.parents[2] / "scripts/collect_hia_request_history_v2_build.py").read_text(encoding="utf-8")
+        self._native_pending_v2_release_source(reusable, collector)
+        line = "        command(root, private, commands, 'original-release-build', BUILD_ARGV, deadline)\n"
+        self.assertEqual(collector.count(line), 1)
+        variants = (
+            collector.replace(line, "", 1),
+            collector.replace(line, "        # " + line.lstrip(), 1),
+            collector.replace(line, "        if False:\n    " + line, 1),
+            collector.replace(line, line.replace("BUILD_ARGV", "['cargo', 'build']"), 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index), self.assertRaises(AssertionError):
+                self._native_pending_v2_release_source(reusable, changed)
 
     def test_current_coverage_inputs_cannot_be_omitted(self):
         root = WORKFLOW.parents[2]

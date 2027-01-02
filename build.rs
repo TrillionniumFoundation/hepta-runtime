@@ -38,20 +38,28 @@ fn main() -> ExitCode {
 	println!("cargo:rerun-if-changed=hia/native/request_history_page_v1.hepta");
 	println!("cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_history_page_v1/request_history_page_v1.hepta");
 	println!("cargo:rustc-check-cfg=cfg(hia_request_history_native)");
+	println!("cargo:rustc-check-cfg=cfg(hia_request_history_native_v2)");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_page_v2_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_history_native_v2_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_history_page_v2.hepta");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_history_page_v2/request_history_page_v2.hepta");
 	match env::var("HEPTA_HIA_REQUEST_HISTORY_PROFILE") {
 		Err(env::VarError::NotPresent) => {}
 		Ok(value) if value == "reference" => {}
 		Ok(value)
-			if value == "native-history-v1"
+			if matches!(value.as_str(), "native-history-v1" | "native-history-v2")
 				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
 				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
 				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
 		{
 			println!("cargo:rustc-cfg=hia_request_history_native");
+			if value == "native-history-v2" {
+				println!("cargo:rustc-cfg=hia_request_history_native_v2");
+			}
 		}
 		_ => {
 			eprintln!(
-				"HEPTA_HIA_REQUEST_HISTORY_PROFILE must be absent, reference, or native-history-v1 on Linux x86_64"
+				"HEPTA_HIA_REQUEST_HISTORY_PROFILE must be absent, reference, native-history-v1, or native-history-v2 on Linux x86_64"
 			);
 			return ExitCode::FAILURE;
 		}

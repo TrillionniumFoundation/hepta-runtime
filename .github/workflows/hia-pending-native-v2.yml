@@ -26,6 +26,7 @@ env:
   CARGO_BUILD_JOBS: '1'
   HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2
   HEPTA_HIA_USAGE_PROFILE: native-usage-v1
+  HEPTA_HIA_REQUEST_HISTORY_PROFILE: native-history-v2
 
 jobs:
   pending-native:
@@ -59,6 +60,15 @@ jobs:
           fi
           printf 'SOURCE_SHA=%s HEAD_SHA=%s\n' "$EXPECTED_SOURCE_SHA" "$EXPECTED_HEAD_SHA"
 
+      - name: Capture the original job deadline for scoped history evidence
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/hia_request_history_v2_job_budget.py \
+            --expected-head "$EXPECTED_HEAD_SHA" \
+            --out "$RUNNER_TEMP/runtime-history-v2-job-budget"
+
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -75,8 +85,11 @@ jobs:
           /usr/bin/python3 -I -B scripts/sync_hia_request_usage_package.py --check
           /usr/bin/python3 -I -B scripts/test_hia_request_usage_package.py -v
           /usr/bin/python3 -I -B scripts/test_hia_request_history_native_build.py -v
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_v2_build_collector.py -v
           /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check
           /usr/bin/python3 -I -B scripts/test_hia_request_history_package.py -v
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_v2_package.py --check
+          /usr/bin/python3 -I -B scripts/test_hia_request_history_v2_package.py -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
@@ -182,7 +195,16 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s tests -p 'rea_*tests.py' -v
 
       - name: Build candidate release binaries and examples
-        run: cargo build --locked --all-features --release --bins --examples
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/collect_hia_request_history_v2_build.py build \
+            --source-root "$GITHUB_WORKSPACE" --expected-source "$EXPECTED_SOURCE_SHA" \
+            --expected-head "$EXPECTED_HEAD_SHA" \
+            --budget "$RUNNER_TEMP/runtime-history-v2-job-budget/BUDGET.json" \
+            --out "$RUNNER_TEMP/runtime-history-v2-release-build"
 
       - name: Verify source crate retains pending fixtures
         timeout-minutes: 2
@@ -221,3 +243,41 @@ jobs:
           PY
           /usr/bin/python3 -I -B scripts/sync_hia_request_history_package.py --check \
             --package-list "$RUNNER_TEMP/hia-pending-source-package.list"
+          /usr/bin/python3 -I -B scripts/sync_hia_request_history_v2_package.py --check \
+            --package-list "$RUNNER_TEMP/hia-pending-source-package.list"
+
+      - name: Public scoped history v2 acceptance on the actual release binary
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/collect_hia_request_history_v2_build.py public \
+            --source-root "$GITHUB_WORKSPACE" --expected-source "$EXPECTED_SOURCE_SHA" \
+            --expected-head "$EXPECTED_HEAD_SHA" \
+            --budget "$RUNNER_TEMP/runtime-history-v2-job-budget/BUDGET.json" \
+            --out "$RUNNER_TEMP/runtime-history-v2-release-build"
+
+      - name: Export scoped history public evidence
+        if: always()
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ -d "$RUNNER_TEMP/runtime-history-v2-release-build" ]; then
+            /usr/bin/python3 -I -B scripts/collect_hia_request_history_v2_build.py export \
+              --source-root "$GITHUB_WORKSPACE" --expected-source "$EXPECTED_SOURCE_SHA" \
+              --expected-head "$EXPECTED_HEAD_SHA" \
+              --budget "$RUNNER_TEMP/runtime-history-v2-job-budget/BUDGET.json" \
+              --out "$RUNNER_TEMP/runtime-history-v2-release-build"
+          fi
+
+      - name: Retain scoped history public evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: request-history-v2-public-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/runtime-history-v2-release-build/PUBLIC_EVIDENCE.zip
+          if-no-files-found: ignore
+          retention-days: 14

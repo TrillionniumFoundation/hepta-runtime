@@ -72,9 +72,9 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         result = author.generate(HIA)
         self.assertEqual(result["status"], "SOURCE_SUCCESSOR_REPLAY_PASS")
         self.assertEqual(result["predecessor_source_count"], 3321)
-        # The joint domain binds the complete Compiler and Worker input union.
-        self.assertEqual(result["current_source_count"], 3863)
-        self.assertEqual(result["reviewed_source_inputs"], 530)
+        # The joint Compiler/Worker, pagination and scoped-history source domains are complete.
+        self.assertEqual(result["current_source_count"], 3869)
+        self.assertEqual(result["reviewed_source_inputs"], 536)
         self.assertTrue(result["whole_predecessor_binding_inverse_exact"])
         self.assertTrue(result["whole_predecessor_map_inverse_exact"])
         self.assertTrue(result["original_registration_unchanged"])
