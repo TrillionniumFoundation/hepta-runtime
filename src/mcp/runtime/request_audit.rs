@@ -250,7 +250,7 @@ fn optional_observation_at(root: &Path, owner: &str, id: &str) -> Result<Option<
 		DurableState::Completed => "completed",
 		DurableState::Failed => "failed",
 	};
-	Ok(Some(AuditObservation {
+	let observation = AuditObservation {
 		identity: RequestIdentity {
 			request_id: r.request_id,
 			owner: r.owner,
@@ -259,7 +259,13 @@ fn optional_observation_at(root: &Path, owner: &str, id: &str) -> Result<Option<
 		},
 		state,
 		elapsed_ms: r.elapsed_ms,
-	}))
+	};
+	#[cfg(all(test, unix, hia_request_status_native))]
+	let observation = super::request_results::status_public_test_support::audit_return(
+		root, owner, id, observation);
+	#[cfg(not(all(test, unix, hia_request_status_native)))]
+	let observation = Some(observation);
+	Ok(observation)
 }
 
 /// The archive is the durable admission ledger; hot eviction does not revoke it.
@@ -2413,3 +2419,52 @@ mod query_tests;
 #[cfg(all(test, unix))]
 #[path = "request_archive_capacity_tests.rs"]
 mod capacity_tests;
+
+/// Read-only setup evidence for the separate public projection test. Resolve
+/// the real archive backend; a fresh archive may already use v12 shards.
+#[cfg(all(test, unix, hia_request_status_native))]
+pub(crate) fn public_status_fixture(
+	root: &Path,
+	id: &str,
+) -> Result<(RequestIdentity, serde_json::Value, Vec<u8>)> {
+	use std::os::unix::fs::MetadataExt;
+	if !valid_id(id) {
+		bail!("invalid public status fixture identity");
+	}
+	let _guard = store_lock()?;
+	let hot = open_store(root)?;
+	let archive = open_archive(root)?;
+	let record = retained_record(&hot, &archive, id)?
+		.ok_or_else(|| anyhow!("public status fixture is absent"))?;
+	if record.request_id != id || record.tool_name != "host_list"
+		|| record.state != DurableState::Completed {
+		bail!("public status fixture is not the actual completed host_list request");
+	}
+	let filename = format!("{id}.json");
+	let directory = archive.directory_for_existing(&filename)?;
+	let mut file = open_at(directory, &filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;
+	validate_file(&file)?;
+	let stamp = |value: &std::fs::Metadata| (
+		value.dev(), value.ino(), value.mode(), value.nlink(), value.uid(), value.gid(),
+		value.len(), value.mtime(), value.mtime_nsec(), value.ctime(), value.ctime_nsec(),
+	);
+	let before = file.metadata()?;
+	let mut raw = Vec::new();
+	Read::by_ref(&mut file).take((MAX_RECORD_BYTES + 1) as u64).read_to_end(&mut raw)?;
+	validate_file(&file)?;
+	if raw.len() > MAX_RECORD_BYTES || raw.len() as u64 != before.len()
+		|| stamp(&file.metadata()?) != stamp(&before) {
+		bail!("public status fixture changed during its complete raw read");
+	}
+	archive.fence_record(&filename, directory)?;
+	archive.fence_at(archive.root())?;
+	let decoded: Record = serde_json::from_slice(&raw)?;
+	if decoded != record || archive.read_record(&filename)? != record {
+		bail!("public status fixture raw bytes do not describe the original retained record");
+	}
+	let identity = RequestIdentity {
+		request_id: record.request_id.clone(), owner: record.owner.clone(),
+		tool_name: record.tool_name.clone(), accepted_unix_ms: record.accepted_unix_ms,
+	};
+	Ok((identity, serde_json::to_value(&record)?, raw))
+}

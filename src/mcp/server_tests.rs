@@ -1940,3 +1940,7 @@ async fn explicit_hia_observer_is_not_exposed_without_runtime_policy() {
 		.iter()
 		.any(|tool| tool.name == "process_observe_hia"));
 }
+
+#[cfg(all(test, unix, hia_request_status_native))]
+#[path = "request_status_public_tests.rs"]
+mod request_status_public_tests;

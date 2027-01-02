@@ -489,6 +489,57 @@ class BuildCollectorControls(unittest.TestCase):
         self.assertEqual(emitted[2], b'complete original stderr')
         self.assertTrue(r['streams']['stderr']['complete'])
 
+    def test_34_status_and_result_build_profiles_are_independently_required(self):
+        root = (self.base / 'source').resolve()
+        root.mkdir()
+        environment = {
+            'GITHUB_WORKSPACE': str(root), 'GITHUB_JOB': 'pending-native',
+            'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux', 'RUNNER_ARCH': 'X64',
+            'CARGO_INCREMENTAL': '0', 'CARGO_BUILD_JOBS': '1',
+            'HEPTA_HIA_REQUEST_HISTORY_PROFILE': 'native-history-v2',
+            'HEPTA_HIA_PENDING_VIEW_PROFILE': 'native-pending-v2',
+            'HEPTA_HIA_USAGE_PROFILE': 'native-usage-v1',
+            'HEPTA_HIA_REQUEST_STATUS_PROFILE': 'native-status-v1',
+            'HEPTA_HIA_REQUEST_RESULT_PROFILE': 'native-result-v1',
+        }
+        with mock.patch.dict(os.environ, environment, clear=True):
+            C.validate_host(root)
+        for key in ('HEPTA_HIA_REQUEST_STATUS_PROFILE', 'HEPTA_HIA_REQUEST_RESULT_PROFILE'):
+            for value in (None, 'reference', 'invalid'):
+                changed = environment.copy()
+                if value is None:
+                    del changed[key]
+                else:
+                    changed[key] = value
+                with self.subTest(key=key, value=value), mock.patch.dict(os.environ, changed, clear=True):
+                    with self.assertRaisesRegex(ValueError, 'actual reviewed build profile differs'):
+                        C.validate_host(root)
+
+    def test_35_actual_status_and_result_cfg_lines_are_both_required_once(self):
+        root = self.base / 'source'
+        history = (b'cargo:rustc-cfg=hia_request_history_native\n'
+                   b'cargo:rustc-cfg=hia_request_history_native_v2\n')
+        status = b'cargo:rustc-cfg=hia_request_status_native\n'
+        result = b'cargo:rustc-cfg=hia_request_result_native\n'
+        original = history + status + result
+        path = write(root / 'target/release/build/hepta-runtime-one/output', original)
+        evidence = self.base / 'accepted-evidence'
+        selected = C.select_build_script(root, evidence, time.monotonic() + 2)
+        self.assertEqual((evidence / 'actual-build-script.stdout').read_bytes(), original)
+        self.assertEqual(selected['record']['sha256'], hashlib.sha256(original).hexdigest())
+        for index, changed in enumerate((
+            history + result, history + status,
+            history + b'# ' + status + result,
+            history + status + b'# ' + result,
+            original + status, original + result,
+            history + b'HEPTA_HIA_REQUEST_STATUS_PROFILE=native-status-v1\n' + result,
+        )):
+            path.write_bytes(changed)
+            out = self.base / ('refused-evidence-' + str(index))
+            with self.subTest(case=index), self.assertRaisesRegex(ValueError, 'actual status/result build selection'):
+                C.select_build_script(root, out, time.monotonic() + 2)
+            self.assertFalse((out / 'actual-build-script.stdout').exists())
+
 
 if __name__ == '__main__':
     unittest.main()

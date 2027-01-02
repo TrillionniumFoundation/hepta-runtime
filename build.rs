@@ -164,5 +164,49 @@ fn main() -> ExitCode {
 		eprintln!("{error}");
 		return ExitCode::FAILURE;
 	}
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_REQUEST_RESULT_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_result_page_v1_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_result_native_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_result_page_v1.hepta");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_result_page_v1/request_result_page_v1.hepta");
+	println!("cargo:rustc-check-cfg=cfg(hia_request_result_native)");
+	match env::var("HEPTA_HIA_REQUEST_RESULT_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-result-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_request_result_native");
+		}
+		_ => {
+			eprintln!("HEPTA_HIA_REQUEST_RESULT_PROFILE must be absent, reference, or native-result-v1 on Linux x86_64");
+			return ExitCode::FAILURE;
+		}
+	}
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_REQUEST_STATUS_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_status_projection_v1_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_status_native_pins.rs");
+	println!("cargo:rerun-if-changed=hia/native/request_status_projection_v1.hepta");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/fixtures/hia_request_status_projection_v1/request_status_projection_v1.hepta");
+	println!("cargo:rustc-check-cfg=cfg(hia_request_status_native)");
+	match env::var("HEPTA_HIA_REQUEST_STATUS_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-status-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_request_status_native");
+		}
+		_ => {
+			eprintln!("HEPTA_HIA_REQUEST_STATUS_PROFILE must be absent, reference, or native-status-v1 on Linux x86_64");
+			return ExitCode::FAILURE;
+		}
+	}
 	ExitCode::SUCCESS
 }

@@ -43,7 +43,9 @@ BUILD_OVERRIDES = {'CARGO_TARGET_DIR', 'CARGO_BUILD_TARGET', 'CARGO_BUILD_RUSTC'
     'CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER', 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER',
     'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS'}
 PROFILES = {'HEPTA_HIA_REQUEST_HISTORY_PROFILE': 'native-history-v2',
-            'HEPTA_HIA_PENDING_VIEW_PROFILE': 'native-pending-v2', 'HEPTA_HIA_USAGE_PROFILE': 'native-usage-v1'}
+            'HEPTA_HIA_PENDING_VIEW_PROFILE': 'native-pending-v2', 'HEPTA_HIA_USAGE_PROFILE': 'native-usage-v1',
+            'HEPTA_HIA_REQUEST_STATUS_PROFILE': 'native-status-v1',
+            'HEPTA_HIA_REQUEST_RESULT_PROFILE': 'native-result-v1'}
 
 
 def require(value, message):
@@ -267,6 +269,9 @@ def select_build_script(root, private, deadline):
     require('cargo:rustc-cfg=hia_request_history_native' in lines and
             'cargo:rustc-cfg=hia_request_history_native_v2' in lines, 'actual v2 build selection output missing')
     require('cargo:rustc-cfg=hia_request_history_native_v1' not in lines, 'mixed v1/v2 build selection')
+    require(all(lines.count(line) == 1 for line in (
+        'cargo:rustc-cfg=hia_request_status_native', 'cargo:rustc-cfg=hia_request_result_native')),
+        'actual status/result build selection output missing or repeated')
     private_write(private / 'actual-build-script.stdout', raw)
     return {'source_path': str(paths[0]), 'record': row, 'retained': 'private-originals/actual-build-script.stdout'}
 
