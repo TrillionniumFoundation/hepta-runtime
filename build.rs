@@ -6,6 +6,9 @@
 use std::env;
 use std::process::ExitCode;
 
+#[path = "src/mcp/runtime/fixtures/hia_process_list_page_v1/build.rs"]
+mod inventory_page_build;
+
 fn main() -> ExitCode {
 	println!("cargo:rerun-if-env-changed=HEPTA_HIA_USAGE_PROFILE");
 	println!("cargo:rerun-if-changed=src/mcp/runtime/request_usage_projection_v1_x86_64.bin");
@@ -147,6 +150,10 @@ fn main() -> ExitCode {
 			);
 			return ExitCode::FAILURE;
 		}
+	}
+	if let Err(error) = inventory_page_build::select() {
+		eprintln!("{error}");
+		return ExitCode::FAILURE;
 	}
 	ExitCode::SUCCESS
 }

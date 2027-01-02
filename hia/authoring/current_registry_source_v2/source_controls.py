@@ -339,8 +339,34 @@ def inverse_publication_author(source, testcase):
     return source
 
 
+def inverse_pagination_author(source, testcase, reviewed_inputs):
+    """Admit the entire new pair and restore the exact joint 666 source pair."""
+    testcase.assertIs(type(source), str)
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertEqual(identity(source.encode()), {'bytes': 52806, 'sha256': '8cb77dae0ba25a88483ba4190f3968319844c72934f2d9018fcd1e7ee3f33070'})
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 151585, 'sha256': 'cb65848f8eae1648826b2363ab989a3cd415a33ad0fe415148475e859d5ccde1'})
+    value = json.loads(reviewed_inputs)
+    rows = {'authoring/public_process_list_page_native_v1/SOURCE_COMPOSITION.json': {'bytes': 8152, 'sha256': 'e18b6953198744ad68c14daa9bec7bc544851bb2b716fe723e2360d8d2d98716', 'git_blob': 'b47c3d74362e68f65141e2749704ce642a671e77', 'mode': 420}, 'authoring/public_process_list_page_native_v1/SOURCE_DOMAIN.json': {'bytes': 11368, 'sha256': 'b71b3dfefa88727b5631f223f8a41b90b192c63551719a8e97424c594df7ebe0', 'git_blob': '08c9dd7a5456eb6c7b2b8620fa81802714b65cf1', 'mode': 420}, 'authoring/public_process_list_page_native_v1/source_domain.py': {'bytes': 10383, 'sha256': '4301611044d95a305114759f9094e2c55c3ae7a86b4afbb6a1221281925c28a5', 'git_blob': '7dd90c60268cbf628535820388aea61da65025f3', 'mode': 420}, 'authoring/public_process_list_page_native_v1/source_domain_controls.py': {'bytes': 8814, 'sha256': '3d4dec2a36297950b54f9460be3dc7983e8167960f449233467b9bf341227455', 'git_blob': 'e0631f10a71ddfe54a6926f4f4cdc37ec5d3dc80', 'mode': 420}}
+    for name, expected in rows.items():
+        testcase.assertEqual(value["files"].pop(name), expected)
+    testcase.assertEqual(tuple(value[key] for key in
+                               ("source_file_count", "added_source_count", "current_source_count")),
+                         (534, 511, 3867))
+    value["source_file_count"], value["added_source_count"], value["current_source_count"] = (530, 507, 3863)
+    restored_inputs = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(restored_inputs), {'bytes': 150513, 'sha256': 'ea5070c6101649303c5f4b7b4f12e0f2c387865f7377c90e2ebcfaa7312ec791'})
+    restored = source
+    for before, after in reversed([("INPUTS_PIN = {'bytes': 150513, 'sha256': 'ea5070c6101649303c5f4b7b4f12e0f2c387865f7377c90e2ebcfaa7312ec791'}", "INPUTS_PIN = {'bytes': 151585, 'sha256': 'cb65848f8eae1648826b2363ab989a3cd415a33ad0fe415148475e859d5ccde1'}"), ('def generate(root, write=False):\n', 'def pagination_sources(root, api, capture):\n    name = "authoring/public_process_list_page_native_v1/source_domain.py"\n    helper = api.module(root, name, capture.take(name))\n    return helper.admit(root, api, capture.take(helper.DOMAIN),\n                        capture.take(helper.COMPOSITION))\n\n\ndef generate(root, write=False):\n'), ('    reviewed = inputs(root, api, capture, old)\n', '    reviewed = inputs(root, api, capture, old)\n    pagination = pagination_sources(root, api, capture)\n'), ('    capture.recheck()\n    return {"status": "SOURCE_SUCCESSOR_REPLAY_PASS",', '    capture.recheck()\n    pagination.recheck()\n    return {"status": "SOURCE_SUCCESSOR_REPLAY_PASS",')]):
+        testcase.assertEqual(restored.count(after), 1)
+        restored = restored.replace(after, before, 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52426, 'sha256': 'f32bdb4d60fcf118dca8d11309db424fe494e5374ed213df42038b773bc53aaa'})
+    return restored, restored_inputs
+
+
 def inverse_joint_compiler_author(source, testcase, reviewed_inputs):
     """Admit the entire joint pair, then restore the exact compiler source pair."""
+    source, reviewed_inputs = inverse_pagination_author(source, testcase, reviewed_inputs)
     testcase.assertIs(type(source), str)
     testcase.assertIs(type(reviewed_inputs), bytes)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
@@ -369,6 +395,7 @@ def inverse_joint_compiler_author(source, testcase, reviewed_inputs):
 
 def inverse_joint_worker_author(source, testcase, reviewed_inputs):
     """Admit the entire joint pair, then restore the exact worker source pair."""
+    source, reviewed_inputs = inverse_pagination_author(source, testcase, reviewed_inputs)
     testcase.assertIs(type(source), str)
     testcase.assertIs(type(reviewed_inputs), bytes)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
@@ -579,6 +606,8 @@ class CurrentServiceSourceControls(unittest.TestCase):
         shutil.copytree(ROOT, cls.source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         cls.author = module("current_service_source_under_test", cls.source / HERE / "integrate_source.py")
         cls.api = cls.author.api_at(cls.source)
+        pagination = cls.api.module(ROOT, "authoring/public_process_list_page_native_v1/source_domain.py")
+        pagination.copy_runtime_fixture(ROOT, cls.source, cls.api)
         cls.original = cls.api.decode((cls.source / HERE / "retained/native/runtime_mcp_sources.json").read_bytes())
         cls.history = cls.author.HistoricalFixture(HISTORICAL_FIXTURE, ROOT, cls.author.api_at(ROOT))
         cls.reviewed = cls.api.decode((cls.source / HERE / "INPUTS.json").read_bytes())
@@ -1278,7 +1307,7 @@ class CurrentServiceSourceControls(unittest.TestCase):
         raw = (self.source / self.author.INPUTS).read_bytes()
         compiler, compiler_raw = inverse_joint_compiler_author(source, self, raw)
         worker, worker_raw = inverse_joint_worker_author(source, self, raw)
-        self.assertEqual(tuple(json.loads(raw)[key] for key in
+        self.assertEqual(tuple(json.loads(inverse_pagination_author(source, self, raw)[1])[key] for key in
                                ("source_file_count", "added_source_count", "current_source_count")),
                          (530, 507, 3863))
         self.assertEqual(len(json.loads(compiler_raw)["files"]), 527)

@@ -38,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4986, 'sha256': 'b26e46b20b0532eee510dc778f2d7b904dcf05115c1a213c90417420b34bee5f'}
-INPUTS_PIN = {'bytes': 150513, 'sha256': 'ea5070c6101649303c5f4b7b4f12e0f2c387865f7377c90e2ebcfaa7312ec791'}
+INPUTS_PIN = {'bytes': 151585, 'sha256': 'cb65848f8eae1648826b2363ab989a3cd415a33ad0fe415148475e859d5ccde1'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -789,6 +789,13 @@ def documentation_publication(api, capture, old_readme):
     return result
 
 
+def pagination_sources(root, api, capture):
+    name = "authoring/public_process_list_page_native_v1/source_domain.py"
+    helper = api.module(root, name, capture.take(name))
+    return helper.admit(root, api, capture.take(helper.DOMAIN),
+                        capture.take(helper.COMPOSITION))
+
+
 def generate(root, write=False):
     root = Path(root).resolve(strict=True)
     api = api_at(root)
@@ -796,6 +803,7 @@ def generate(root, write=False):
     capture.take(BASE_API)
     old = retained(root, api, capture)
     reviewed = inputs(root, api, capture, old)
+    pagination = pagination_sources(root, api, capture)
 
     def publish(name, raw, mode=0o644):
         path = api.source_path(root, name)
@@ -842,6 +850,7 @@ def generate(root, write=False):
             and api.read(root, PREPARE) == preparation(api, old, binding_raw, mapping_raw, owner),
             "generated complete source changed after admission")
     capture.recheck()
+    pagination.recheck()
     return {"status": "SOURCE_SUCCESSOR_REPLAY_PASS", "profile": PROFILE,
             "predecessor_source_count": PRIOR_COUNT, "current_source_count": len(current["sources"]),
             "reviewed_source_inputs": len(reviewed["files"]),

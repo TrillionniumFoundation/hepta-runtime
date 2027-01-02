@@ -36,6 +36,13 @@ pub(super) struct ContentObservation {
 	elapsed_ms: u64,
 }
 
+#[cfg(hia_process_list_page_native)]
+impl ContentObservation {
+	pub(super) fn native_words(self) -> [u64; 3] {
+		[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms]
+	}
+}
+
 // Pins prevent directory inode reuse while a snapshot is retained. Individual
 // receipts are never trusted from timestamps or directory watch state alone.
 pub(super) struct SourceProof {

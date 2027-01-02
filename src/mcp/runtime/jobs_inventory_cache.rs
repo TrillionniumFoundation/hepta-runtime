@@ -12,6 +12,10 @@ use std::time::Instant;
 mod pending;
 use pending::Pending;
 
+#[cfg(hia_process_list_page_native)]
+#[path = "jobs_inventory_native.rs"]
+mod native;
+
 const IDLE_SNAPSHOT_TARGET: usize = 4;
 const MAX_SNAPSHOT_BYTES: usize = MAX_INVENTORY_RETAINED_BYTES;
 const SNAPSHOT_TTL: Duration = Duration::from_secs(300);
@@ -269,6 +273,7 @@ enum Cursor<'a> {
 	Pending(&'a str, u64),
 }
 
+#[cfg(any(not(hia_process_list_page_native), test))]
 fn valid_token(token: &str) -> bool {
 	token.len() == 64
 		&& token
@@ -277,6 +282,18 @@ fn valid_token(token: &str) -> bool {
 }
 
 fn checked_cursor(params: &ProcessListPageParams) -> Result<Option<Cursor<'_>>> {
+	#[cfg(hia_process_list_page_native)]
+	{
+		native::checked_cursor(params)
+	}
+	#[cfg(not(hia_process_list_page_native))]
+	{
+		checked_cursor_reference(params)
+	}
+}
+
+#[cfg(any(not(hia_process_list_page_native), test))]
+fn checked_cursor_reference(params: &ProcessListPageParams) -> Result<Option<Cursor<'_>>> {
 	if !(1..=128).contains(&params.limit.unwrap_or(128)) {
 		bail!("invalid durable job inventory page");
 	}
@@ -430,6 +447,24 @@ fn prepare_validation_page(
 }
 
 fn render_with_lease(
+	snapshot: &Snapshot,
+	params: &ProcessListPageParams,
+	after: Option<&str>,
+	validation: Option<ObservationInterval>,
+	lease: Value,
+) -> Result<(String, bool, usize)> {
+	#[cfg(hia_process_list_page_native)]
+	{
+		native::render_with_lease(snapshot, params, after, validation, lease)
+	}
+	#[cfg(not(hia_process_list_page_native))]
+	{
+		render_with_lease_reference(snapshot, params, after, validation, lease)
+	}
+}
+
+#[cfg(any(not(hia_process_list_page_native), test))]
+fn render_with_lease_reference(
 	snapshot: &Snapshot,
 	params: &ProcessListPageParams,
 	after: Option<&str>,

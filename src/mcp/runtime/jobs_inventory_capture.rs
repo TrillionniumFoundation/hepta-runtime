@@ -17,6 +17,14 @@ pub(in super::super) struct CaptureInterval {
 	publication_gate_held_ms: u64,
 }
 
+#[cfg(hia_process_list_page_native)]
+impl CaptureInterval {
+	pub(in super::super) fn native_words(self) -> [u64; 5] {
+		[self.started_unix_ms, self.completed_unix_ms, self.elapsed_ms,
+			self.publication_gate_wait_ms, self.publication_gate_held_ms]
+	}
+}
+
 pub(super) struct CapturedMembership {
 	id: u64,
 	root: PathBuf,
