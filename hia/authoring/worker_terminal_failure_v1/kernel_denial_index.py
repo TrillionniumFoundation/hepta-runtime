@@ -202,3 +202,104 @@ def index(root, case):
     except Exception as error:
         result["observation_error"] = (type(error).__name__ + ": " + str(error))[:4096]
     return result
+
+
+def receive_time_exclusions(root, case, original_index):
+    """Explain time exclusions without changing or extending the original match.
+
+    All original custody and matching checks run unchanged before and after this
+    bounded read of the same retained stream. An excluded receive timestamp is
+    not a syscall timestamp, child-birth binding, cause or authorization.
+    """
+    result = {
+        "schema": "hepta.runtime.original-worker-receive-time-exclusions.v1",
+        "status": "UNAVAILABLE", "diagnostic_only": True,
+        "execution_proved": False, "lease_release_authorized": False,
+        "permission_cause_determined": False,
+        "kernel_events_attributed_to_worker": False,
+        "kernel_event_birth_identity_proved": False,
+        "journal_receive_time_only": True,
+        "original_matcher_result_changed": False,
+        "original_window_widened": False,
+        "source_timestamp_substituted": False,
+        "new_kernel_observation_started": False,
+    }
+    try:
+        root = Path(root)
+        verified = index(root, case)
+        require(type(original_index) is dict
+                and p.canonical(verified) == p.canonical(original_index),
+                "original matcher result changed before exclusion indexing")
+        require(verified.get("status") in (
+                    "MATCHING_REPORTED_DENIAL", "NO_UNIQUE_MATCH")
+                and type(verified.get("matched_event_count")) is int,
+                "complete original matcher result is unavailable")
+        original_case = p.capture(root / "CASE.json", LIMIT)
+        require(digest(original_case) == verified["original_case_sha256"],
+                "original failed case changed before exclusion indexing")
+        fixed_case = p.decode(original_case)
+        require(p.canonical(fixed_case) == p.canonical(case),
+                "original failed case value changed")
+        window = fixed_case["kernel_audit_window"]
+        diagnostic = fixed_case["failure_observations"]["files"][
+            "worker-release-launch-diagnostic.json"]["value"]
+        record = diagnostic["child_preexec"]["record"]
+        image = record["image"]
+        profile = record["kernel_context"]["lsm_current"]["value"]["text"][:-11]
+        uids = record["process_status"]["fields"]["Uid"].split()
+        started, observed = record["started_monotonic"], diagnostic["observed_monotonic"]
+        lower = math.floor(started * 1e6)
+        upper = math.ceil(observed * 1e6)
+        wanted = {"apparmor": "DENIED", "operation": "exec", "class": "file", "error": "-13",
+            "profile": profile, "name": diagnostic["target"], "pid": str(record["pid"]),
+            "fsuid": uids[3], "ouid": str(image["uid"]), "requested_mask": "x", "denied_mask": "x"}
+        stream = window["original_streams"]["stdout"]
+        raw = retained(root, stream, "kernel-audit.stdout.bin")
+        lines = raw.splitlines()
+        require(len(lines) <= RECORD_LIMIT, "journal record limit reached")
+        excluded = []
+        boot = uuid.UUID(window["before_start"]["boot_id"]).hex
+        for line_number, line in enumerate(lines, 1):
+            event = p.decode(line)
+            require(event.get("_BOOT_ID") == boot
+                    and event.get("_TRANSPORT") in ("kernel", "audit"),
+                    "journal envelope differs")
+            fields = message_fields(event.get("MESSAGE"))
+            if fields is None or any(fields.get(key) != value for key, value in wanted.items()):
+                continue
+            receive = event.get("__MONOTONIC_TIMESTAMP")
+            require(type(receive) is str and re.fullmatch(r"[0-9]{1,20}", receive),
+                    "journal receive time unavailable")
+            receive = int(receive)
+            if lower <= receive <= upper:
+                continue
+            excluded.append({
+                "line": line_number,
+                "line_sha256": digest(line),
+                "journal_receive_monotonic_us": receive,
+                "position": "before_lower_bound" if receive < lower else "after_upper_bound",
+                "distance_to_original_window_us": lower - receive if receive < lower else receive - upper,
+            })
+        require(p.capture(root / "CASE.json", LIMIT) == original_case,
+                "original failed case changed during exclusion indexing")
+        require(retained(root, stream, "kernel-audit.stdout.bin") == raw,
+                "original journal changed during exclusion indexing")
+        require(p.canonical(index(root, fixed_case)) == p.canonical(verified),
+                "original matcher result changed during exclusion indexing")
+        # Do not copy unbounded message text or choose an excluded event as a match.
+        result.update(
+            status="RETAINED_RECEIVE_TIME_EXCLUSIONS",
+            original_matcher_status=verified["status"],
+            original_matched_event_count=verified["matched_event_count"],
+            original_matcher_sha256=digest(p.canonical(verified)),
+            original_case_sha256=digest(original_case),
+            kernel_stdout={key: stream[key] for key in ("path", "bytes", "sha256")},
+            original_receive_window_us={"lower_inclusive": lower, "upper_inclusive": upper},
+            compared_field_names=list(wanted),
+            compared_fields_sha256=digest(p.canonical(wanted)),
+            excluded_event_count=len(excluded),
+            excluded_events=excluded,
+        )
+    except Exception as error:
+        result["observation_error"] = (type(error).__name__ + ": " + str(error))[:4096]
+    return result

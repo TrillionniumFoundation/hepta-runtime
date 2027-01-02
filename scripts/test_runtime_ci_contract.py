@@ -5,6 +5,8 @@ native-runtime execution result. Runtime behavior has its own Rust regressions.
 """
 
 import ast
+import copy
+import json
 from pathlib import Path
 import sys
 import textwrap
@@ -522,6 +524,160 @@ class MacScalarCatalogCiContractTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     self._mac_catalog(changed)
 
+
+
+class RequestUsageNativeCiContractTests(unittest.TestCase):
+    PROFILE = "  HEPTA_HIA_USAGE_PROFILE: native-usage-v1\n"
+    COMMAND = "/usr/bin/python3 -I -B scripts/test_hia_request_usage_native_build.py -v"
+    FILES = ('build.rs', 'src/mcp/runtime/request_archive_index.rs', 'src/mcp/runtime/request_usage_native.rs', 'src/mcp/runtime/request_usage_native_pins.rs', 'src/mcp/runtime/request_usage_native_tests.rs', 'src/mcp/runtime/request_usage_projection_tests.rs', 'src/mcp/runtime/request_usage_projection_v1_x86_64.bin', 'hia/native/request_usage_projection_v1.hepta', 'hia/scripts/generate_hia_request_usage_projection_v1.py', 'scripts/test_hia_request_usage_native_build.py', '.github/workflows/hia-pending-native-v2.yml', 'scripts/check_hia_request_usage_policy_matrix.py')
+
+    def _native_usage(self, source):
+        environment = re.search(r"^env:\n(.*?)(?=^\S|\Z)", source,
+                                re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(environment)
+        self.assertEqual(source.count("HEPTA_HIA_USAGE_PROFILE"), 1)
+        self.assertIn(self.PROFILE, environment.group(1))
+        self.assertEqual(source.count(self.COMMAND), 1)
+        self.assertEqual(len(re.findall(r"^          " + re.escape(self.COMMAND) + r"$",
+                                        source, re.MULTILINE)), 1)
+        blocks = re.findall(r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)",
+                            source, re.MULTILINE | re.DOTALL)
+        selected = [block for block in blocks if self.COMMAND in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("        run: |\n", selected[0])
+        self.assertIn("          set -euo pipefail\n", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^\s+(?:if|continue-on-error):")
+        self.assertLess(source.index(self.COMMAND), source.index("- name: Format"))
+
+    def test_usage_is_enabled_in_the_existing_full_native_matrix(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        self._native_usage(source)
+        original = RuntimeCiContractTests("test_native_pending_v2_candidate_has_independent_full_source_lanes")
+        original.setUpClass()
+        original.test_native_pending_v2_candidate_has_independent_full_source_lanes()
+
+    def test_all_usage_sources_and_the_real_selector_are_required_locally(self):
+        root = WORKFLOW.parents[2]
+        for name in self.FILES:
+            with self.subTest(source=name):
+                self.assertEqual(REQUIRED_QUALIFICATION_FILES.count(name), 1)
+                self.assertTrue((root / name).is_file())
+        commands = [command for _name, command in CHECKS]
+        selector = (sys.executable, "-I", "-B", "scripts/test_hia_request_usage_native_build.py", "-v")
+        self.assertEqual(commands.count(selector), 1)
+        self.assertLess(commands.index(selector),
+                        commands.index(("cargo", "fmt", "--all", "--", "--check")))
+
+    def test_removed_reference_duplicate_optional_or_late_usage_admission_is_rejected(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        line = "          " + self.COMMAND + "\n"
+        variants = (
+            source.replace(self.PROFILE, "", 1),
+            source.replace(self.PROFILE, self.PROFILE.replace("native-usage-v1", "reference"), 1),
+            source.replace(self.PROFILE, self.PROFILE + self.PROFILE, 1),
+            source.replace(line, "", 1),
+            source.replace(line, line + line, 1),
+            source.replace(line, "", 1) + line,
+            source.replace("      - name: Candidate build admission and qualification guard regressions\n",
+                           "      - name: Candidate build admission and qualification guard regressions\n        if: success()\n", 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, source)
+                with self.assertRaises(AssertionError):
+                    self._native_usage(changed)
+
+
+    def _policy_matrix(self, source):
+        command = '/usr/bin/python3 -I -B scripts/check_hia_request_usage_policy_matrix.py --output "$RUNNER_TEMP/hia-usage-policy-matrix"'
+        self.assertEqual(source.count(command), 1)
+        self.assertEqual(len(re.findall(r"^          " + re.escape(command) + r"$", source, re.MULTILINE)), 1)
+        blocks = re.findall(r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)", source, re.MULTILINE | re.DOTALL)
+        selected = [block for block in blocks if command in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("        run: |\n", selected[0])
+        self.assertIn("          set -euo pipefail\n", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^\s+(?:if|continue-on-error):")
+        self.assertLess(source.index("- name: Test without remote filesystem in isolated processes"), source.index(command))
+        self.assertLess(source.index(command), source.index("- name: Build candidate release binaries and examples"))
+
+    def test_independent_usage_policies_follow_the_complete_no_default_build(self):
+        self._policy_matrix(WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8"))
+
+    def test_missing_duplicate_optional_or_moved_policy_matrix_is_rejected(self):
+        source = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        line = "          " + '/usr/bin/python3 -I -B scripts/check_hia_request_usage_policy_matrix.py --output "$RUNNER_TEMP/hia-usage-policy-matrix"' + "\n"
+        variants = (
+            source.replace(line, "", 1),
+            source.replace(line, line + line, 1),
+            source.replace(line, "", 1) + line,
+            source.replace("      - name: Independent usage overflow and assertion policies\n", "      - name: Independent usage overflow and assertion policies\n        if: success()\n", 1),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, source)
+                with self.assertRaises(AssertionError):
+                    self._policy_matrix(changed)
+
+    def _usage_dependency_fixture(self):
+        from check_hia_request_usage_policy_matrix import TARGET_TRIPLE
+        repo, target = Path("/tmp/hia-policy-source"), Path("/tmp/hia-policy-target")
+        root = "path+file:///tmp/hia-policy-source#hepta-runtime@0.1.0"
+        packages = [{"id": root, "name": "hepta-runtime", "manifest_path": str(repo / "Cargo.toml")}]
+        nodes = [{"id": root, "deps": []}]
+        events = []
+        for name, version, features in (
+            ("anyhow", "1.0.104", ["default", "std"]),
+            ("serde_json", "1.0.151", ["alloc", "default", "float_roundtrip", "raw_value", "std"]),
+            ("sha2", "0.11.0", ["alloc", "default", "oid"]),
+        ):
+            package_id = "registry+https://github.com/rust-lang/crates.io-index#" + name + "@" + version
+            library = {"name": name, "kind": ["lib"], "crate_types": ["lib"],
+                       "src_path": "/registry/" + name + "/lib.rs", "edition": "2021"}
+            packages.append({"id": package_id, "name": name, "version": version, "targets": [library]})
+            nodes.append({"id": package_id, "features": features})
+            nodes[0]["deps"].append({"name": name, "pkg": package_id,
+                                     "dep_kinds": [{"kind": None, "target": None}]})
+            events.append({"reason": "compiler-artifact", "package_id": package_id, "target": library,
+                           "features": features, "profile": {"test": False}, "executable": None,
+                           "filenames": [str(target / TARGET_TRIPLE / "debug" / ("lib" + name + ".rlib"))]})
+        events.append({"reason": "build-finished", "success": True})
+        return repo, target, {"packages": packages, "resolve": {"root": root, "nodes": nodes}}, events
+
+    def test_usage_dependencies_distinguish_build_host_and_target_root_libraries(self):
+        from check_hia_request_usage_policy_matrix import dependency_specs, select_dependency_artifacts
+        repo, target, metadata, events = self._usage_dependency_fixture()
+        host = copy.deepcopy(events[1])
+        host["features"] = ["default", "std"]
+        host["filenames"] = [str(target / "debug/deps/libserde_json-build-host.rlib")]
+        wire = ("\n".join(json.dumps(row) for row in [host, *events]) + "\n").encode()
+        selected = dependency_specs(metadata, repo)
+        actual = select_dependency_artifacts(wire, selected, target)
+        self.assertEqual(set(actual), {"anyhow", "serde_json", "sha2"})
+        for name, value in actual.items():
+            self.assertEqual(value["artifact"]["package_id"], selected[name]["package_id"])
+            self.assertEqual(value["artifact"]["features"], selected[name]["features"])
+            self.assertEqual(Path(value["library"]).name, "lib" + name + ".rlib")
+
+    def test_usage_dependency_feature_identity_target_and_completion_mismatches_are_rejected(self):
+        from check_hia_request_usage_policy_matrix import dependency_specs, select_dependency_artifacts
+        repo, target, metadata, events = self._usage_dependency_fixture()
+        selected = dependency_specs(metadata, repo)
+        variants = []
+        changed = copy.deepcopy(events); changed[1]["features"] = ["default", "std"]; variants.append(changed)
+        changed = copy.deepcopy(events); changed[0]["package_id"] += "-different"; variants.append(changed)
+        changed = copy.deepcopy(events); changed[2]["filenames"] = ["/tmp/other-target/libsha2.rlib"]; variants.append(changed)
+        changed = copy.deepcopy(events); changed[-1]["success"] = False; variants.append(changed)
+        variants.extend((copy.deepcopy(events[:-1]), [*copy.deepcopy(events), copy.deepcopy(events[0])]))
+        for index, changed in enumerate(variants):
+            with self.subTest(artifact=index), self.assertRaises(RuntimeError):
+                select_dependency_artifacts(("\n".join(json.dumps(row) for row in changed) + "\n").encode(), selected, target)
+        duplicate = copy.deepcopy(metadata)
+        duplicate["resolve"]["nodes"][0]["deps"].append(copy.deepcopy(duplicate["resolve"]["nodes"][0]["deps"][0]))
+        wrong_root = copy.deepcopy(metadata); wrong_root["packages"][0]["manifest_path"] = "/tmp/other/Cargo.toml"
+        for changed in (duplicate, wrong_root):
+            with self.assertRaises(RuntimeError):
+                dependency_specs(changed, repo)
 
 if __name__ == "__main__":
     unittest.main()
