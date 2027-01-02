@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+# Copyright 2026-2027 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Typed HIA catalog observations and independently mutable contract indexes.
 
 Offline protocol controls; no installed service or native execution is claimed.
@@ -1419,6 +1419,206 @@ class HistoricalObservationCatalogTests(unittest.TestCase):
             self.assertEqual("observation_key" in
                 describe["outputSchema"]["properties"]["result"]["properties"],
                 build == "default")
+
+
+
+class WorkerProfileReexportTests(unittest.TestCase):
+    DECLARATIONS = WorkerProfileSourceTests.DECLARATIONS
+    setUp = WorkerProfileSourceTests.setUp
+    SHARED = (
+        '"""Pure declaration fixture; never imported."""\n'
+        'MACOS_PROFILE = "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"\n'
+        'MACOS_TARGET = "arm64-apple-macos13"\n'
+        'ANDROID_PROFILE = "hepta.hia.program.android-arm64-scalar-object-hosted.v1"\n'
+        'ANDROID_TARGET = "aarch64-linux-android"\n'
+    )
+    EXPORTS = {
+        "hia_arm64_scalar.py":
+            "from .hia_arm64_scalar_profiles import MACOS_PROFILE as PROFILE, MACOS_TARGET as TARGET\n",
+        "hia_android_arm64_scalar.py":
+            "from .hia_arm64_scalar_profiles import ANDROID_PROFILE as PROFILE, ANDROID_TARGET as TARGET\n",
+    }
+
+    def install_reexports(self):
+        shared = self.core / "hepta/hia_arm64_scalar_profiles.py"
+        shared.write_text(self.SHARED)
+        for relative, source in self.EXPORTS.items():
+            (self.core / "hepta" / relative).write_text(source)
+        return shared
+
+    def test_exact_reexports_are_checked_without_importing_core(self):
+        self.install_reexports()
+        for relative in self.EXPORTS:
+            path = self.core / "hepta" / relative
+            path.write_text(path.read_text() + "raise AssertionError('Core must not be imported')\n")
+        verify_worker_profiles(self.configurations, self.core)
+
+    def test_legacy_literals_and_known_reexports_can_coexist(self):
+        self.install_reexports()
+        for relative in self.EXPORTS:
+            path = self.core / "hepta" / relative
+            path.write_text("PROFILE = " + repr(self.DECLARATIONS[relative]["PROFILE"]) + "\n")
+            verify_worker_profiles(self.configurations, self.core)
+            path.write_text(self.EXPORTS[relative])
+
+    def test_legacy_literals_do_not_read_a_new_shared_module(self):
+        (self.core / "hepta/hia_arm64_scalar_profiles.py").write_text(
+            "raise AssertionError('not part of the legacy declaration format')\n")
+        verify_worker_profiles(self.configurations, self.core)
+
+    def test_reexport_is_not_available_to_an_unlisted_source(self):
+        self.install_reexports()
+        path = self.core / "hepta/hia_scalar_call_execution_scope.py"
+        path.write_text(self.EXPORTS["hia_arm64_scalar.py"])
+        with self.assertRaisesRegex(ValueError, "One literal Core profile declaration"):
+            verify_worker_profiles(self.configurations, self.core)
+
+    def test_import_level_module_names_and_aliases_are_exact(self):
+        self.install_reexports()
+        for relative, original in self.EXPORTS.items():
+            variants = (
+                original.replace("from .", "from "),
+                original.replace("from .", "from .."),
+                original.replace("hia_arm64_scalar_profiles", "other_profiles"),
+                original.replace("hia_arm64_scalar_profiles", "hia_arm64_scalar_profiles.extra"),
+                original.replace(" as PROFILE", ""),
+                original.replace(" as PROFILE", " as OTHER"),
+                original.replace(", " + original.split(", ", 1)[1], "\n"),
+                original.replace(" as TARGET", " as OTHER_TARGET"),
+                original.replace("MACOS_PROFILE", "ANDROID_PROFILE") if "MACOS" in original else
+                    original.replace("ANDROID_PROFILE", "MACOS_PROFILE"),
+                original.rstrip() + ", UNKNOWN as EXTRA\n",
+                original.rstrip() + ", " + original.split(" import ", 1)[1].split(", ", 1)[0] + "\n",
+                "from .hia_arm64_scalar_profiles import *\n",
+                "import other_profiles as PROFILE\n",
+            )
+            path = self.core / "hepta" / relative
+            for source in variants:
+                with self.subTest(source=source), self.assertRaises(ValueError):
+                    path.write_text(source)
+                    verify_worker_profiles(self.configurations, self.core)
+            path.write_text(original)
+
+    def test_duplicate_and_nested_reexports_are_rejected(self):
+        self.install_reexports()
+        for relative, original in self.EXPORTS.items():
+            variants = (original * 2, "if True:\n    " + original,
+                        "def declarations():\n    " + original,
+                        original + "from elsewhere import PROFILE\n",
+                        original + "from .hia_arm64_scalar_profiles import MACOS_TARGET as EXTRA\n")
+            path = self.core / "hepta" / relative
+            for source in variants:
+                with self.subTest(source=source), self.assertRaises(ValueError):
+                    path.write_text(source)
+                    verify_worker_profiles(self.configurations, self.core)
+            path.write_text(original)
+
+    def test_reexports_cannot_be_shadowed_by_explicit_bindings(self):
+        self.install_reexports()
+        shadows = (
+            "PROFILE = 'changed'\n", "PROFILE: str = 'changed'\n",
+            "PROFILE += 'changed'\n", "(PROFILE := 'changed')\n", "del PROFILE\n",
+            "PROFILE, other = ('changed', 1)\n", "TARGET = 'changed'\n",
+            "def PROFILE():\n    pass\n", "class PROFILE:\n    pass\n",
+            "def function(PROFILE):\n    pass\n",
+            "if True:\n    PROFILE = 'changed'\n",
+            "try:\n    pass\nexcept Exception as PROFILE:\n    pass\n",
+            "match 1:\n    case PROFILE:\n        pass\n",
+        )
+        for relative, original in self.EXPORTS.items():
+            path = self.core / "hepta" / relative
+            for suffix in shadows:
+                with self.subTest(source=suffix), self.assertRaises(ValueError):
+                    path.write_text(original + suffix)
+                    verify_worker_profiles(self.configurations, self.core)
+            path.write_text(original)
+
+    def test_shared_module_requires_each_of_the_four_original_literals(self):
+        shared = self.install_reexports()
+        assignments = self.SHARED.splitlines(keepends=True)[1:]
+        variants = ["".join(assignments[:i] + assignments[i+1:]) for i in range(4)]
+        variants += ["".join(assignments) + line for line in assignments]
+        variants += [
+            self.SHARED.replace("arm64-apple-macos13", "arm64-apple-macos14"),
+            self.SHARED.replace("aarch64-linux-android", "aarch64-unknown-linux-gnu"),
+            self.SHARED.replace("macos-arm64-scalar-object-hosted.v1", "macos-arm64-scalar-object-hosted.v2"),
+            self.SHARED.replace("android-arm64-scalar-object-hosted.v1", "android-arm64-scalar-object-hosted.v2"),
+            self.SHARED + "UNKNOWN = 'extra'\n",
+        ]
+        for source in variants:
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Four fixed literal"):
+                shared.write_text(source)
+                verify_worker_profiles(self.configurations, self.core)
+
+    def test_shared_module_rejects_computation_imports_and_other_statements(self):
+        shared = self.install_reexports()
+        variants = (
+            self.SHARED.replace('MACOS_TARGET = "arm64-apple-macos13"',
+                                'MACOS_TARGET = "arm64-apple-macos13" + ""'),
+            self.SHARED.replace('MACOS_TARGET = "arm64-apple-macos13"', 'MACOS_TARGET = 1'),
+            self.SHARED.replace('MACOS_TARGET = "arm64-apple-macos13"', 'MACOS_TARGET = True'),
+            self.SHARED.replace('MACOS_TARGET = ', 'MACOS_TARGET: str = '),
+            self.SHARED.replace('MACOS_TARGET = ', 'MACOS_TARGET = OTHER = '),
+            self.SHARED + "from elsewhere import MACOS_PROFILE\n",
+            self.SHARED + "raise AssertionError('never execute this module')\n",
+            self.SHARED + "pass\n",
+            self.SHARED + "MACOS_PROFILE += ''\n",
+        )
+        for source in variants:
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Four fixed literal"):
+                shared.write_text(source)
+                verify_worker_profiles(self.configurations, self.core)
+
+
+    def test_unknown_star_import_cannot_override_reviewed_reexports(self):
+        # Preserve the old literal-only declaration format without importing it.
+        for relative in self.EXPORTS:
+            path = self.core / "hepta" / relative
+            path.write_text(path.read_text() + "from elsewhere import *\n")
+        verify_worker_profiles(self.configurations, self.core)
+        self.install_reexports()
+        for relative, original in self.EXPORTS.items():
+            path = self.core / "hepta" / relative
+            for suffix in ("from elsewhere import *\n", "from .elsewhere import *\n",
+                           "if True:\n    from elsewhere import *\n"):
+                with self.subTest(source=suffix), self.assertRaisesRegex(
+                        ValueError, "Exact reviewed Core profile reexport"):
+                    path.write_text(original + suffix)
+                    verify_worker_profiles(self.configurations, self.core)
+            path.write_text(original)
+
+    def test_missing_shared_module_is_rejected(self):
+        shared = self.install_reexports()
+        shared.unlink()
+        with self.assertRaises(FileNotFoundError):
+            verify_worker_profiles(self.configurations, self.core)
+
+    def test_reexports_preserve_catalog_and_configuration_bindings(self):
+        self.install_reexports()
+        changed = copy.deepcopy(self.configurations[0])
+        changed["hia_worker"]["catalog_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "current catalog binding"):
+            verify_worker_profiles([changed], self.core)
+        catalog = self.core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        catalog.write_bytes(catalog.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "catalog bytes differ"):
+            verify_worker_profiles(self.configurations, self.core)
+
+    def test_cli_checks_known_reexports_before_preserving_the_frozen_contract(self):
+        shared = self.install_reexports()
+        output = Path(self.temporary.name) / "contract.json"
+        command = [sys.executable, "-B", "-E", "-s", str(ROOT / "deploy/hia_mcp_catalog.py"),
+                   "--output", str(output), "--profile-core-source", str(self.core),
+                   "--worker-config", *map(str, self.example_paths)]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(canonical(json.loads(output.read_bytes())), canonical(freeze()))
+        original = output.read_bytes()
+        shared.write_text(self.SHARED + "MACOS_TARGET = 'changed'\n")
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Four fixed literal", result.stderr)
+        self.assertEqual(output.read_bytes(), original)
 
 
 if __name__ == "__main__":
