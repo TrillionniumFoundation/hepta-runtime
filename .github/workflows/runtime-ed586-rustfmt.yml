@@ -1,0 +1,68 @@
+name: Format exact Runtime pagination source
+
+on:
+  push:
+    branches:
+      - integration/hia-runtime-pagination-rustfmt-5ff1fe7-h75
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-ed586-rustfmt-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  format-fixed-source:
+    if: github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Record original transaction context
+        run: |
+          /usr/bin/python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          destination = Path(os.environ['RUNNER_TEMP']) / 'hia-ed586-rustfmt-context.json'
+          with destination.open('x') as out:
+              json.dump({'schema': 'hia-runtime-formatting-carrier-context-v1',
+                         'context': {key: os.environ[key] for key in ('GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_EVENT_NAME')},
+                         'source': 'ed5862f72d18a3e2405dc742fbac0fbed515365e',
+                         'source_formatting_attempted_in_this_step': False,
+                         'product_compilation_executed': False,
+                         'product_tests_executed': False, 'hia_or_product_native_executed': False,
+                         'product_refs_written': False}, out, sort_keys=True, indent=2)
+              out.write('\n')
+          PY
+      - name: Checkout exact carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: carrier
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Checkout existing exact ed586 product source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ed5862f72d18a3e2405dc742fbac0fbed515365e
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run only the original pinned formatter and its check
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'b973a55e06eae34a828a282e0d3da9e93137e2518090e040738c8bf9c58991db' "$GITHUB_WORKSPACE/carrier/.github/scripts/runtime_ed586_rustfmt.py" | sha256sum --check --status
+          printf '%s  %s\n' 'c46a0080262066dc4f3a2e14c0af36286c79f918745fd4a0b2b7f853ef5167dd' "$GITHUB_WORKSPACE/carrier/.github/transport/runtime-ed586-rustfmt/contract.json" | sha256sum --check --status
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/carrier/.github/scripts/runtime_ed586_rustfmt.py" \
+            --source "$GITHUB_WORKSPACE/source" \
+            --evidence "$RUNNER_TEMP/hia-ed586-rustfmt-h75"
+      - name: Retain complete formatting evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-ed586-rustfmt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-ed586-rustfmt-context.json
+            ${{ runner.temp }}/hia-ed586-rustfmt-h75/
+          if-no-files-found: error
+          retention-days: 30

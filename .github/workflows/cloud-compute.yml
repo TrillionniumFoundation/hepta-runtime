@@ -3,6 +3,8 @@ name: Cloud Compute Offline Tests
 on:
   workflow_call:
   push:
+    branches-ignore:
+      - integration/hia-runtime-pagination-rustfmt-5ff1fe7-h75
     paths:
       - 'tools/cloud-compute/**'
       - '.github/workflows/cloud-compute.yml'
