@@ -34,6 +34,9 @@ pub use macos_scalar::OrdinaryExecutionMode;
 #[path = "hia_linux_owned_provider.rs"]
 mod linux_owned;
 pub use linux_owned::{LinuxOwnedAccess, LinuxOwnedOperator};
+#[path = "hia_native_program_provider.rs"]
+mod native_program;
+pub use native_program::NativeProgramProfile;
 
 pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
 	legacy_observation::validate_selection(config)
@@ -260,6 +263,10 @@ impl SelfhostModuleProfile {
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
 	pub host: String,
+	/// Closed administrator compilation profile; never a public tool argument.
+	/// Omission preserves the original serialized profile and request body.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub native_program_profile: Option<NativeProgramProfile>,
 	/// Explicit ordinary Mac mode, compiler and SDK are operator-only and inseparable.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub execution_mode: Option<OrdinaryExecutionMode>,
@@ -433,6 +440,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	}
 	let host = config.host(&profile.host)?;
 	let contract = profile_contract(profile)?;
+	native_program::validate_selection(profile, contract)?;
 	if contract.is_macos_scalar() {
 		macos_scalar::validate_host(config, profile)?;
 	}
@@ -1308,6 +1316,9 @@ pub(super) fn prepare_request(
 		}
 	}
 	selected_contract(config)?.validate_input(tool, &arguments)?;
+	if let Some(profile) = &config.hia_worker {
+		native_program::validate_request(profile, tool, &arguments)?;
+	}
 	let transport_arguments_sha256 = sha256(&canonical(&arguments)?);
 	let profile = config
 		.hia_worker
@@ -1366,6 +1377,7 @@ fn process_params(
 	key: &str,
 ) -> Result<ProcessStartParams> {
 	let contract = profile_contract(profile)?;
+	native_program::validate_selection(profile, contract)?;
 	let mut args = if profile.complete_pipeline_source_profile.is_some() {
 		let root = profile
 			.complete_pipeline_source_root
@@ -1395,6 +1407,9 @@ fn process_params(
 		"--expected-catalog-sha256".into(),
 		profile.catalog_sha256.clone(),
 	]);
+	if let Some(selected) = profile.native_program_profile {
+		args.extend(["--native-program-profile".into(), selected.as_str().into()]);
+	}
 	if let Some(source) = profile.complete_pipeline_source_profile {
 		args.extend([
 			"--complete-pipeline-source-profile".into(),
@@ -1735,6 +1750,7 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	native_program::validate_selection(profile, contract)?;
 	let selected = profile_contract(profile)?;
 	if contract.is_macos_scalar() != selected.is_macos_scalar()
 		|| contract.is_linux_owned() != selected.is_linux_owned()
@@ -1780,6 +1796,7 @@ fn validate_result_bindings_with_contract(
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
 	validate_retained_native_profile_scope(contract, profile)?;
+	native_program::validate_result(profile, tool, arguments, response)?;
 	if contract.is_macos_scalar() {
 		macos_scalar::validate_result(tool, arguments, response, profile)?;
 	}
@@ -2845,6 +2862,7 @@ pub(super) fn tool_enabled(config: &RuntimeConfig, tool: &str) -> bool {
 		(Some(profile), None) => {
 			profile_contract(profile).is_ok_and(|view| view.contains_tool(tool))
 				&& linux_owned::tool_permitted(profile, tool)
+				&& native_program::tool_permitted(profile, tool)
 		}
 		(None, Some(_)) => {
 			super::hia_native_read_contract::NativeReadSubjectV2::admit_tool(tool).is_ok()
@@ -2876,3 +2894,7 @@ mod macos_scalar_tests;
 #[cfg(test)]
 #[path = "hia_linux_owned_provider_tests.rs"]
 mod linux_owned_tests;
+
+#[cfg(test)]
+#[path = "hia_native_program_provider_tests.rs"]
+mod native_program_tests;
