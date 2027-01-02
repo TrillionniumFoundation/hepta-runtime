@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import observe_kernel_audit as audit
 from kernel_denial_index_tests import KernelDenialIndexTests
-from kernel_receive_time_exclusions_tests import ReceiveTimeExclusionsTests
+from kernel_receive_time_exclusions_tests import ReceiveTimeExclusionsTests, SealedExecStageTests
 
 
 BOOT = "12345678-1234-1234-1234-123456789abc"
