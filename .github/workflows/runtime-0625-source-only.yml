@@ -1,0 +1,114 @@
+name: Runtime 0625 original source gates
+
+on:
+  push:
+    branches:
+      - integration/hia-runtime-0625-source-5ff1fe7-h48
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-0625-original-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  original-source:
+    if: >-
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.ref == 'refs/heads/integration/hia-runtime-0625-source-5ff1fe7-h48' &&
+      github.event_name == 'push' &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_OPTIONAL_LOCKS: '0'
+      GIT_NO_LAZY_FETCH: '1'
+      GIT_NO_REPLACE_OBJECTS: '1'
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Checkout the independent carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Create private directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          task_root="$RUNNER_TEMP/hia-runtime-0625-source-h49"
+          mkdir "$task_root"
+          mkdir "$task_root/launch" "$task_root/evidence"
+          printf 'TASK_ROOT=%s\n' "$task_root" >> "$GITHUB_ENV"
+
+      - name: Install exact interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+          check-latest: false
+
+      - name: Install isolated original dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10) and sys.version_info.releaselevel == "final"' > "$TASK_ROOT/launch/python.stdout" 2> "$TASK_ROOT/launch/python.stderr"
+          python -I -B -m venv "$TASK_ROOT/tools" > "$TASK_ROOT/launch/venv.stdout" 2> "$TASK_ROOT/launch/venv.stderr"
+          "$TASK_ROOT/tools/bin/python" -I -B -m pip install --no-compile --disable-pip-version-check attrs==26.2.0 jsonschema==4.26.0 jsonschema-specifications==2025.9.1 packaging==26.4 PyYAML==6.0.5 referencing==0.37.0 rpds-py==2026.12.2 setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 > "$TASK_ROOT/launch/install.stdout" 2> "$TASK_ROOT/launch/install.stderr"
+
+      - name: Reconstruct exact trees with twelve fresh original owners
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$TASK_ROOT/tools/bin/python" -I -B "$GITHUB_WORKSPACE/docs/audit/runtime-0625-source-h48/controller.py" prepare --root "$TASK_ROOT" --carrier "$GITHUB_WORKSPACE" > "$TASK_ROOT/launch/prepare.stdout" 2> "$TASK_ROOT/launch/prepare.stderr"
+
+      - name: Run original 565 and separate 45 once
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$TASK_ROOT/tools/bin/python" -I -B "$GITHUB_WORKSPACE/docs/audit/runtime-0625-source-h48/controller.py" run --root "$TASK_ROOT" > "$TASK_ROOT/launch/run.stdout" 2> "$TASK_ROOT/launch/run.stderr"
+
+      - name: Independently collect actual outcomes and cleanup
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          umask 077
+          task_root="$RUNNER_TEMP/hia-runtime-0625-source-h49"
+          if [ -x "$task_root/tools/bin/python" ]; then
+            collector_python="$task_root/tools/bin/python"
+          else
+            collector_python="$(command -v python3)"
+          fi
+          "$collector_python" -I -B "$GITHUB_WORKSPACE/docs/audit/runtime-0625-source-h48/controller.py" collect --root "$task_root" > "$RUNNER_TEMP/runtime-0625-collector.stdout" 2> "$RUNNER_TEMP/runtime-0625-collector.stderr"
+          collector_status=$?
+          mkdir -p "$task_root/artifact"
+          cp "$RUNNER_TEMP/runtime-0625-collector.stdout" "$task_root/artifact/collector.stdout"
+          cp "$RUNNER_TEMP/runtime-0625-collector.stderr" "$task_root/artifact/collector.stderr"
+          printf '%s\n' "$collector_status" > "$task_root/artifact/collector.exit"
+          exit "$collector_status"
+
+      - name: Preserve explicit complete evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-0625-original-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-runtime-0625-source-h49/artifact/Runtime_0625_Hosted_Original565_And45_Evidence.zip
+            ${{ runner.temp }}/hia-runtime-0625-source-h49/artifact/ARCHIVE.json
+            ${{ runner.temp }}/hia-runtime-0625-source-h49/artifact/collector.stdout
+            ${{ runner.temp }}/hia-runtime-0625-source-h49/artifact/collector.stderr
+            ${{ runner.temp }}/hia-runtime-0625-source-h49/artifact/collector.exit
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 30
+          compression-level: 0
+
