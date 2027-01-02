@@ -11,8 +11,8 @@ use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, ModuleSourceCapabilities, ScalarCallExecutionProfile,
-	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
+	HostedScalarObjectProofProfile, ModuleSourceCapabilities, OrdinaryExecutionMode,
+	ScalarCallExecutionProfile, SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -91,7 +91,7 @@ struct HiaWorkerSummary<'a> {
 #[derive(Serialize)]
 struct HiaOrdinaryExecutionSummary {
 	execution_mode: &'static str,
-	tools: &'static [&'static str],
+	tools: Vec<&'static str>,
 	source_availability_only: bool,
 	linux_cgroup_limits: bool,
 	detached_descendant_containment: bool,
@@ -270,7 +270,18 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			.execution_mode
 			.map(|mode| HiaOrdinaryExecutionSummary {
 				execution_mode: mode.as_str(),
-				tools: crate::mcp::hia_contract::MACOS_SCALAR_TOOLS,
+				tools: match mode {
+					OrdinaryExecutionMode::MacosArm64ScalarExecutable => {
+						crate::mcp::hia_contract::MACOS_SCALAR_TOOLS
+					}
+					OrdinaryExecutionMode::LinuxOwnedNativeV1 => {
+						crate::mcp::hia_contract::LINUX_OWNED_TOOLS
+					}
+				}
+				.iter()
+				.copied()
+				.filter(|tool| crate::mcp::hia_provider::tool_enabled(config, tool))
+				.collect(),
 				source_availability_only: true,
 				linux_cgroup_limits: false,
 				detached_descendant_containment: false,
@@ -367,3 +378,7 @@ mod tests;
 #[cfg(test)]
 #[path = "effective_config_macos_tests.rs"]
 mod macos_tests;
+
+#[cfg(test)]
+#[path = "effective_config_profile_retention_tests.rs"]
+mod profile_retention_tests;
