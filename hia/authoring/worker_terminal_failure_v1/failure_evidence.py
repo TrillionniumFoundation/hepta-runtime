@@ -122,6 +122,26 @@ def case_index(output, case):
     except Exception as error:
         result["status"] = "UNAVAILABLE"
         excerpt(result, "observation_error", type(error).__name__ + ": " + str(error))
+    if result.get("status") == "RETAINED" and "kernel_exec_denial" in result:
+        # Secondary indexing may add context, never replace the original result.
+        try:
+            result["kernel_receive_time_exclusions"] = kernel_denial_index.receive_time_exclusions(
+                Path(output) / case, value, result["kernel_exec_denial"])
+        except Exception as error:
+            result["kernel_receive_time_exclusions"] = {
+                "schema": "hepta.runtime.original-worker-receive-time-exclusions.v1",
+                "status": "UNAVAILABLE", "diagnostic_only": True,
+                "execution_proved": False, "lease_release_authorized": False,
+                "permission_cause_determined": False,
+                "kernel_events_attributed_to_worker": False,
+                "kernel_event_birth_identity_proved": False,
+                "journal_receive_time_only": True,
+                "original_matcher_result_changed": False,
+                "original_window_widened": False,
+                "source_timestamp_substituted": False,
+                "new_kernel_observation_started": False,
+                "observation_error": (type(error).__name__ + ": " + str(error))[:EXCERPT_LIMIT],
+            }
     return result
 
 
