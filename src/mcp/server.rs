@@ -942,6 +942,10 @@ impl OctofsServer {
 		let text = match runtime::request_results::request_status(scope.owner(), params).await {
 			Ok(text) => text,
 			Err(error) => {
+				#[cfg(hia_request_status_native)]
+				if runtime::request_results::native_status_projection_failed(&error) {
+					return Err(error.to_string());
+				}
 				let absent_at_first_observation = async_observation
 					.as_ref()
 					.and_then(|observation| observation.get("audit_metadata_available"))

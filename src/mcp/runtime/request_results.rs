@@ -1741,7 +1741,9 @@ pub(crate) async fn complete(
 	result
 }
 fn page(value: Value) -> Result<String> {
-	let text = serde_json::to_string(&value)?;
+	page_text(serde_json::to_string(&value)?)
+}
+fn page_text(text: String) -> Result<String> {
 	let wire = CallToolResult::success(vec![rmcp::model::ContentBlock::text(&text)]);
 	if serde_json::to_vec(&wire)?.len() > MAX_PAGE_BYTES {
 		bail!("request receipt page exceeds wire limit");
@@ -1781,6 +1783,16 @@ fn lookup_at(root: &Path, identity: &RequestIdentity, binding: &str) -> Result<O
 fn lookup_at(_root: &Path, _identity: &RequestIdentity, _binding: &str) -> Result<Option<Record>> {
 	bail!("private result retention requires Unix");
 }
+#[cfg(hia_request_status_native)]
+#[path = "request_status_native.rs"]
+mod status_native;
+
+#[cfg(hia_request_status_native)]
+pub(crate) fn native_status_projection_failed(error: &anyhow::Error) -> bool {
+	status_native::failed(error)
+}
+
+#[cfg(any(not(hia_request_status_native), test))]
 fn result_state(record: Option<&Record>, tool: &str) -> &'static str {
 	match record.map(|r| &r.state) {
 		Some(ResultState::Stored) => "stored",
@@ -1812,15 +1824,27 @@ pub async fn request_status(owner: &str, params: RequestStatusParams) -> Result<
 	let root = runtime_config()?.state_dir.clone();
 	let binding = policy_binding()?;
 	let record = run_result_read(move || lookup_at(&root, &identity, &binding)).await?;
-	page(
-		json!({"request_id":params.request_id,"tool_name":tool,"dispatch_state":observation.state,
+	#[cfg(hia_request_status_native)]
+	let value = status_native::project(
+		&params.request_id,
+		&tool,
+		observation.state,
+		observation.elapsed_ms,
+		record.as_ref(),
+	)?;
+	#[cfg(not(hia_request_status_native))]
+	let value = json!({"request_id":params.request_id,"tool_name":tool,"dispatch_state":observation.state,
 		"elapsed_ms":observation.elapsed_ms,"result_state":result_state(record.as_ref(),&tool),
 		"result_bytes":record.as_ref().and_then(|r|r.payload_bytes),
 		"retained_tools":["host_list","host_health","effective_config"],
 		"metadata_lookup_does_not_prove_delivery_or_business_success":true,
-		"automatic_retry":false,"early_return_async_start_supported":false}),
-	)
+		"automatic_retry":false,"early_return_async_start_supported":false});
+	page(value)
 }
+#[cfg(hia_request_result_native)]
+#[path = "request_result_native.rs"]
+mod result_native;
+
 pub async fn request_result(owner: &str, params: RequestResultParams) -> Result<String> {
 	let limit = params.limit.unwrap_or(16384) as usize;
 	if !(1..=16384).contains(&limit) {
@@ -1847,17 +1871,28 @@ pub async fn request_result(owner: &str, params: RequestResultParams) -> Result<
 	{
 		bail!("retained result integrity refused");
 	}
-	let offset = params.offset.unwrap_or(0) as usize;
-	if offset > bytes.len() {
-		bail!("request result offset exceeds retained length");
+	#[cfg(hia_request_result_native)]
+	{
+		let digest = record.payload_sha256.as_deref()
+			.ok_or_else(|| anyhow!("retained result integrity refused"))?;
+		result_native::project(
+			&params.request_id, params.offset.unwrap_or(0), limit as u16, &bytes, digest,
+		).and_then(page_text)
 	}
-	let end = offset.saturating_add(limit).min(bytes.len());
-	page(
-		json!({"request_id":params.request_id,"offset":offset,"next_offset":end,"total_bytes":bytes.len(),
-		"eof":end==bytes.len(),"data_base64":base64(&bytes[offset..end]),"result_sha256":record.payload_sha256,
-		"format":"serialized_native_CallToolResult_with_request_identity_before_retention_ack_and_transport_normalization",
-		"immutable_snapshot":true,"automatic_retry":false,"delivery_proven":false}),
-	)
+	#[cfg(not(hia_request_result_native))]
+	{
+		let offset = params.offset.unwrap_or(0) as usize;
+		if offset > bytes.len() {
+			bail!("request result offset exceeds retained length");
+		}
+		let end = offset.saturating_add(limit).min(bytes.len());
+		page(
+			json!({"request_id":params.request_id,"offset":offset,"next_offset":end,"total_bytes":bytes.len(),
+			"eof":end==bytes.len(),"data_base64":base64(&bytes[offset..end]),"result_sha256":record.payload_sha256,
+			"format":"serialized_native_CallToolResult_with_request_identity_before_retention_ack_and_transport_normalization",
+			"immutable_snapshot":true,"automatic_retry":false,"delivery_proven":false}),
+		)
+	}
 }
 
 #[cfg(all(test, unix))]

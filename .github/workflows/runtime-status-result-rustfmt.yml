@@ -1,0 +1,72 @@
+name: Format fixed request status and result source
+
+on:
+  push:
+    branches:
+      - integration/hia-runtime-status-result-rustfmt-5ff1fe7-h85-v2
+
+permissions:
+  contents: read
+
+jobs:
+  format-only:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the exact format carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, unchanged repository action pin
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          path: carrier
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout the independent fixed source base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          ref: 566a4beabe91031bd2c7b32b3af6f6a11724a175
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install the fixed formatter toolchain
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+
+      - name: Capture complete source and format once under the original owner
+        shell: bash
+        timeout-minutes: 6
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import runpy
+          import sys
+          p = Path(os.environ['GITHUB_WORKSPACE']) / 'carrier/.github/format/runtime-status-result-v2/controller.py'
+          raw = p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == 'e00bce9cc500dbe2d9edaf45e4f3055b6d2b8b3bc3d9b065fa7c4c83dd6996b3'
+          sys.argv = [str(p), '--carrier', str(Path(os.environ['GITHUB_WORKSPACE']) / 'carrier'),
+                      '--source', str(Path(os.environ['GITHUB_WORKSPACE']) / 'source'),
+                      '--out', str(Path(os.environ['RUNNER_TEMP']) / 'runtime-status-result-rustfmt-h85-v2')]
+          exec(compile(raw, str(p), 'exec', dont_inherit=True), {'__name__': '__main__', '__file__': str(p)})
+          PY
+
+      - name: Retain the complete original format evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, unchanged repository action pin
+        with:
+          name: runtime-status-result-rustfmt-h85-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/runtime-status-result-rustfmt-h85-v2
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
