@@ -72,9 +72,9 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         result = author.generate(HIA)
         self.assertEqual(result["status"], "SOURCE_SUCCESSOR_REPLAY_PASS")
         self.assertEqual(result["predecessor_source_count"], 3321)
-        # The current domain adds 15 fully bound sources after the 9979 fixture.
-        self.assertEqual(result["current_source_count"], 3841)
-        self.assertEqual(result["reviewed_source_inputs"], 508)
+        # The current domain includes the separately bound product-witness controls.
+        self.assertEqual(result["current_source_count"], 3860)
+        self.assertEqual(result["reviewed_source_inputs"], 527)
         self.assertTrue(result["whole_predecessor_binding_inverse_exact"])
         self.assertTrue(result["whole_predecessor_map_inverse_exact"])
         self.assertTrue(result["original_registration_unchanged"])
