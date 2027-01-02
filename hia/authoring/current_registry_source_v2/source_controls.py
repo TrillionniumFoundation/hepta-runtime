@@ -53,8 +53,59 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_receive_time_diagnostic_author(source, testcase, reviewed_inputs):
+    """Restore the complete 9873 domain before this additive diagnostic."""
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertIs(type(source), str)
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertEqual(identity(source.encode()), {'bytes': 52336, 'sha256': '1e51e6c59998fdd9b7fa4dd510e8ed72c35c8ee1aa2f03f7882ec44edfbf731e'})
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 145329, 'sha256': '103fc31968c44f7139bd01a896f4b7efdb0572e11a1fd22ae800093e6c215508'})
+    current = json.loads(reviewed_inputs)
+    new_rows = {'authoring/worker_terminal_failure_v1/failure_evidence.py': {'bytes': 8819, 'sha256': '3868d7633960bd62ba50daf6b56de84fd4265c01f8673cba7dcaf3570cddde68', 'git_blob': 'c4b48d601f196c23e653eecc477332ad149c3ddf', 'mode': 420}, 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py': {'bytes': 42588, 'sha256': '406fd483f10720f5b73ba1583cb166515222027a43cb521667fae98e45acbaa5', 'git_blob': '6e43c6844682d84665a9db51fb095a07b9fa0ec9', 'mode': 420}, 'authoring/worker_terminal_failure_v1/kernel_denial_index.py': {'bytes': 18163, 'sha256': '34e315c5b7fcbbab4806c7db8f18c7ad2330acabfcf9cb59c53985c71cfcbde7', 'git_blob': '676039e5ba4aa76f8a08be13a0a4a679be646a7e', 'mode': 420}, 'authoring/worker_terminal_failure_v1/kernel_receive_time_exclusions_tests.py': {'bytes': 16986, 'sha256': '4c6fa88e3d19200018b8ef9b764010f25bee3cae39684d8ba73c0d15860db901', 'git_blob': 'ba35205d7d686d04b939034103058b24598f1f05', 'mode': 420}}
+    old_rows = {'authoring/worker_terminal_failure_v1/failure_evidence.py': {'bytes': 7593, 'git_blob': '215429f9e07008793c997e762272e7f099faae7d', 'mode': 420, 'sha256': '822471a70199e6bdd6b1e8dabf8f93a5ebc7ef05bcaa3715c23fd4659bb7ab5d'}, 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py': {'bytes': 42512, 'git_blob': '8a77bdf41fcffb6b3d90da8c810be1bafa8574a0', 'mode': 420, 'sha256': 'ace39b25375f80411572dd4de4c55997e96be4c011e46a610a46e1f7935e272e'}, 'authoring/worker_terminal_failure_v1/kernel_denial_index.py': {'bytes': 12595, 'git_blob': '438b6ddefd8f6282785d90a74d5ea9fd8888963a', 'mode': 420, 'sha256': '41bf4ce72047b7cecf088c68d00e2daa5b19f8594cf9a55930f4b32faaacd407'}}
+    testcase.assertEqual((current['source_file_count'], current['added_source_count'],
+                          current['current_source_count']), (511, 489, 3844))
+    for name, row in new_rows.items():
+        testcase.assertEqual(current['files'][name], row)
+    current['files'].update(old_rows)
+    del current['files']['authoring/worker_terminal_failure_v1/kernel_receive_time_exclusions_tests.py']
+    for key in ('source_file_count', 'added_source_count', 'current_source_count'):
+        current[key] -= 1
+    prior_inputs = (json.dumps(current, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(prior_inputs), {'bytes': 145050, 'sha256': '35870f231cf549fe0c9925c243f1822d32385b65b3fda5b7ca37726ca1a515d5'})
+    after = "INPUTS_PIN = {'bytes': 145329, 'sha256': '103fc31968c44f7139bd01a896f4b7efdb0572e11a1fd22ae800093e6c215508'}"
+    before = "INPUTS_PIN = {'bytes': 145050, 'sha256': '35870f231cf549fe0c9925c243f1822d32385b65b3fda5b7ca37726ca1a515d5'}"
+    testcase.assertEqual(source.count(after), 1)
+    prior_source = source.replace(after, before, 1)
+    testcase.assertEqual(identity(prior_source.encode()), {'bytes': 52336, 'sha256': 'b0c0abedfec7a12c5c89d7ba87c6c19a5cce8fd04b11d61ae78dc3cbf719b4ff'})
+    return prior_source, prior_inputs
+
+
+def inverse_receive_time_diagnostic_sources(sources, testcase):
+    """Check every complete current source before reversing its sole insertion."""
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    current_pins = {'authoring/worker_terminal_failure_v1/failure_evidence.py': {'bytes': 8819, 'sha256': '3868d7633960bd62ba50daf6b56de84fd4265c01f8673cba7dcaf3570cddde68'}, 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py': {'bytes': 42588, 'sha256': '406fd483f10720f5b73ba1583cb166515222027a43cb521667fae98e45acbaa5'}, 'authoring/worker_terminal_failure_v1/kernel_denial_index.py': {'bytes': 18163, 'sha256': '34e315c5b7fcbbab4806c7db8f18c7ad2330acabfcf9cb59c53985c71cfcbde7'}, 'authoring/worker_terminal_failure_v1/kernel_receive_time_exclusions_tests.py': {'bytes': 16986, 'sha256': '4c6fa88e3d19200018b8ef9b764010f25bee3cae39684d8ba73c0d15860db901'}}
+    previous_pins = {'authoring/worker_terminal_failure_v1/failure_evidence.py': {'bytes': 7593, 'sha256': '822471a70199e6bdd6b1e8dabf8f93a5ebc7ef05bcaa3715c23fd4659bb7ab5d'}, 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py': {'bytes': 42512, 'sha256': 'ace39b25375f80411572dd4de4c55997e96be4c011e46a610a46e1f7935e272e'}, 'authoring/worker_terminal_failure_v1/kernel_denial_index.py': {'bytes': 12595, 'sha256': '41bf4ce72047b7cecf088c68d00e2daa5b19f8594cf9a55930f4b32faaacd407'}}
+    additions = {'authoring/worker_terminal_failure_v1/failure_evidence.py': b'    if result.get("status") == "RETAINED" and "kernel_exec_denial" in result:\n        # Secondary indexing may add context, never replace the original result.\n        try:\n            result["kernel_receive_time_exclusions"] = kernel_denial_index.receive_time_exclusions(\n                Path(output) / case, value, result["kernel_exec_denial"])\n        except Exception as error:\n            result["kernel_receive_time_exclusions"] = {\n                "schema": "hepta.runtime.original-worker-receive-time-exclusions.v1",\n                "status": "UNAVAILABLE", "diagnostic_only": True,\n                "execution_proved": False, "lease_release_authorized": False,\n                "permission_cause_determined": False,\n                "kernel_events_attributed_to_worker": False,\n                "kernel_event_birth_identity_proved": False,\n                "journal_receive_time_only": True,\n                "original_matcher_result_changed": False,\n                "original_window_widened": False,\n                "source_timestamp_substituted": False,\n                "new_kernel_observation_started": False,\n                "observation_error": (type(error).__name__ + ": " + str(error))[:EXCERPT_LIMIT],\n            }\n', 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py': b'from kernel_receive_time_exclusions_tests import ReceiveTimeExclusionsTests\n', 'authoring/worker_terminal_failure_v1/kernel_denial_index.py': b'\n\ndef receive_time_exclusions(root, case, original_index):\n    """Explain time exclusions without changing or extending the original match.\n\n    All original custody and matching checks run unchanged before and after this\n    bounded read of the same retained stream. An excluded receive timestamp is\n    not a syscall timestamp, child-birth binding, cause or authorization.\n    """\n    result = {\n        "schema": "hepta.runtime.original-worker-receive-time-exclusions.v1",\n        "status": "UNAVAILABLE", "diagnostic_only": True,\n        "execution_proved": False, "lease_release_authorized": False,\n        "permission_cause_determined": False,\n        "kernel_events_attributed_to_worker": False,\n        "kernel_event_birth_identity_proved": False,\n        "journal_receive_time_only": True,\n        "original_matcher_result_changed": False,\n        "original_window_widened": False,\n        "source_timestamp_substituted": False,\n        "new_kernel_observation_started": False,\n    }\n    try:\n        root = Path(root)\n        verified = index(root, case)\n        require(type(original_index) is dict\n                and p.canonical(verified) == p.canonical(original_index),\n                "original matcher result changed before exclusion indexing")\n        require(verified.get("status") in (\n                    "MATCHING_REPORTED_DENIAL", "NO_UNIQUE_MATCH")\n                and type(verified.get("matched_event_count")) is int,\n                "complete original matcher result is unavailable")\n        original_case = p.capture(root / "CASE.json", LIMIT)\n        require(digest(original_case) == verified["original_case_sha256"],\n                "original failed case changed before exclusion indexing")\n        fixed_case = p.decode(original_case)\n        require(p.canonical(fixed_case) == p.canonical(case),\n                "original failed case value changed")\n        window = fixed_case["kernel_audit_window"]\n        diagnostic = fixed_case["failure_observations"]["files"][\n            "worker-release-launch-diagnostic.json"]["value"]\n        record = diagnostic["child_preexec"]["record"]\n        image = record["image"]\n        profile = record["kernel_context"]["lsm_current"]["value"]["text"][:-11]\n        uids = record["process_status"]["fields"]["Uid"].split()\n        started, observed = record["started_monotonic"], diagnostic["observed_monotonic"]\n        lower = math.floor(started * 1e6)\n        upper = math.ceil(observed * 1e6)\n        wanted = {"apparmor": "DENIED", "operation": "exec", "class": "file", "error": "-13",\n            "profile": profile, "name": diagnostic["target"], "pid": str(record["pid"]),\n            "fsuid": uids[3], "ouid": str(image["uid"]), "requested_mask": "x", "denied_mask": "x"}\n        stream = window["original_streams"]["stdout"]\n        raw = retained(root, stream, "kernel-audit.stdout.bin")\n        lines = raw.splitlines()\n        require(len(lines) <= RECORD_LIMIT, "journal record limit reached")\n        excluded = []\n        boot = uuid.UUID(window["before_start"]["boot_id"]).hex\n        for line_number, line in enumerate(lines, 1):\n            event = p.decode(line)\n            require(event.get("_BOOT_ID") == boot\n                    and event.get("_TRANSPORT") in ("kernel", "audit"),\n                    "journal envelope differs")\n            fields = message_fields(event.get("MESSAGE"))\n            if fields is None or any(fields.get(key) != value for key, value in wanted.items()):\n                continue\n            receive = event.get("__MONOTONIC_TIMESTAMP")\n            require(type(receive) is str and re.fullmatch(r"[0-9]{1,20}", receive),\n                    "journal receive time unavailable")\n            receive = int(receive)\n            if lower <= receive <= upper:\n                continue\n            excluded.append({\n                "line": line_number,\n                "line_sha256": digest(line),\n                "journal_receive_monotonic_us": receive,\n                "position": "before_lower_bound" if receive < lower else "after_upper_bound",\n                "distance_to_original_window_us": lower - receive if receive < lower else receive - upper,\n            })\n        require(p.capture(root / "CASE.json", LIMIT) == original_case,\n                "original failed case changed during exclusion indexing")\n        require(retained(root, stream, "kernel-audit.stdout.bin") == raw,\n                "original journal changed during exclusion indexing")\n        require(p.canonical(index(root, fixed_case)) == p.canonical(verified),\n                "original matcher result changed during exclusion indexing")\n        # Do not copy unbounded message text or choose an excluded event as a match.\n        result.update(\n            status="RETAINED_RECEIVE_TIME_EXCLUSIONS",\n            original_matcher_status=verified["status"],\n            original_matched_event_count=verified["matched_event_count"],\n            original_matcher_sha256=digest(p.canonical(verified)),\n            original_case_sha256=digest(original_case),\n            kernel_stdout={key: stream[key] for key in ("path", "bytes", "sha256")},\n            original_receive_window_us={"lower_inclusive": lower, "upper_inclusive": upper},\n            compared_field_names=list(wanted),\n            compared_fields_sha256=digest(p.canonical(wanted)),\n            excluded_event_count=len(excluded),\n            excluded_events=excluded,\n        )\n    except Exception as error:\n        result["observation_error"] = (type(error).__name__ + ": " + str(error))[:4096]\n    return result\n'}
+    testcase.assertIs(type(sources), dict)
+    testcase.assertEqual(set(sources), set(current_pins))
+    for name, raw in sources.items():
+        testcase.assertIs(type(raw), bytes)
+        testcase.assertEqual(identity(raw), current_pins[name])
+    result = {}
+    for name, inserted in additions.items():
+        current = sources[name]
+        testcase.assertEqual(current.count(inserted), 1)
+        previous = current.replace(inserted, b'', 1)
+        testcase.assertEqual(identity(previous), previous_pins[name])
+        result[name] = previous
+    testcase.assertEqual(set(result), set(previous_pins))
+    return result
+
+
 def inverse_usage_projection_author(source, testcase, reviewed_inputs):
     """Restore the complete source before the two exact usage additions."""
+    source, reviewed_inputs = inverse_receive_time_diagnostic_author(source, testcase, reviewed_inputs)
     identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
     testcase.assertIs(type(source), str)
     testcase.assertIs(type(reviewed_inputs), bytes)
@@ -838,6 +889,50 @@ class CurrentServiceSourceControls(unittest.TestCase):
         with self.assertRaises(AssertionError):
             inverse_usage_projection_author(current + "\n", self, raw)
 
+    def test_receive_time_diagnostic_source_extension_is_exact_and_reversible(self):
+        source = (self.source / self.author.SELF).read_text()
+        raw = (self.source / self.author.INPUTS).read_bytes()
+        previous_source, previous_inputs = inverse_receive_time_diagnostic_author(source, self, raw)
+        self.assertEqual(self.author.pin(previous_source.encode()), {'bytes': 52336, 'sha256': 'b0c0abedfec7a12c5c89d7ba87c6c19a5cce8fd04b11d61ae78dc3cbf719b4ff'})
+        self.assertEqual(self.author.pin(previous_inputs), {'bytes': 145050, 'sha256': '35870f231cf549fe0c9925c243f1822d32385b65b3fda5b7ca37726ca1a515d5'})
+        names = ('authoring/worker_terminal_failure_v1/failure_evidence.py', 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py', 'authoring/worker_terminal_failure_v1/kernel_denial_index.py', 'authoring/worker_terminal_failure_v1/kernel_receive_time_exclusions_tests.py')
+        for name in names:
+            with self.subTest(source=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
+                self.rejects()
+            changed = json.loads(raw)
+            del changed['files'][name]
+            with self.subTest(missing=name), self.assertRaises(AssertionError):
+                inverse_receive_time_diagnostic_author(source, self, self.api.encode(changed))
+        for key in ('source_file_count', 'added_source_count', 'current_source_count'):
+            changed = json.loads(raw)
+            changed[key] -= 1
+            with self.subTest(count=key), self.assertRaises(AssertionError):
+                inverse_receive_time_diagnostic_author(source, self, self.api.encode(changed))
+        for value in (True, 0, 0.0, None):
+            changed = json.loads(raw)
+            changed['historical_qualification_transferred'] = value
+            with self.subTest(authority=value), self.assertRaises(AssertionError):
+                inverse_receive_time_diagnostic_author(source, self, self.api.encode(changed))
+        with self.assertRaises(AssertionError):
+            inverse_receive_time_diagnostic_author(source + "\n", self, raw)
+
+    def test_receive_time_diagnostic_complete_source_inverses_preserve_original_controls(self):
+        names = ('authoring/worker_terminal_failure_v1/failure_evidence.py', 'authoring/worker_terminal_failure_v1/kernel_audit_tests.py', 'authoring/worker_terminal_failure_v1/kernel_denial_index.py', 'authoring/worker_terminal_failure_v1/kernel_receive_time_exclusions_tests.py')
+        sources = {name: (self.source / name).read_bytes() for name in names}
+        previous = inverse_receive_time_diagnostic_sources(sources, self)
+        self.assertEqual(set(previous), set(names[:-1]))
+        for name in names:
+            changed = dict(sources)
+            changed[name] += b"\n"
+            with self.subTest(source=name), self.assertRaises(AssertionError):
+                inverse_receive_time_diagnostic_sources(changed, self)
+        original_tests = (self.source / 'authoring/worker_terminal_failure_v1/kernel_denial_index_tests.py').read_bytes()
+        self.assertEqual(self.author.pin(original_tests), {'bytes': 16634, 'sha256': '28ac223bb9b76d54f7f4a7cf4239c41a23b49c9bd7a2502e8f73d49498422566'})
+        node, = [node for node in ast.parse(original_tests).body
+                 if isinstance(node, ast.ClassDef) and node.name == 'KernelDenialIndexTests']
+        self.assertEqual(len([item for item in node.body if isinstance(item, ast.FunctionDef)
+                              and item.name.startswith('test_')]), 13)
+
     def test_each_added_component_input_retains_its_complete_reviewed_bytes(self):
         for name in self.reviewed["files"]:
             with self.subTest(path=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
@@ -852,7 +947,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 19 and result.testsRun == expected
+    complete = expected == 21 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)
