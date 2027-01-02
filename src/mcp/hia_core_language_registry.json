@@ -906,7 +906,21 @@
         "--selfhost-manifest-sha256"
       ],
       "self_hosted_compiler": true,
+      "structural_limits": {
+        "blocks_per_function": 256,
+        "blocks_total": 1536,
+        "core_structural_nodes": 262144,
+        "explicit_scalar_exports": 128,
+        "functions_total": 128,
+        "instruction_results": 3,
+        "instructions_total_excluding_terminators": 8192,
+        "internal_function_results": 3,
+        "parameters_or_arguments": 16,
+        "relative_relocations": 12000,
+        "ssa_names_per_function": 2048
+      },
       "support_contract": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "support_profile": "selfhost-core-linux-x86_64-v95-core-json-v9-word-memory64-owned-buffer-exec",
       "target": "x86_64-unknown-linux-gnu",
       "target_selects_backend": false,
       "whole_language_self_hosted": false,
@@ -2270,6 +2284,30 @@
     "object_targets": [
       "x86_64-unknown-linux-gnu"
     ],
+    "original_json_source_spans": {
+      "MCP_available": false,
+      "apis": {
+        "composite": "hepta.hia_core_api.emit_composite_machine_with_source_spans",
+        "composite-module": "hepta.hia_core_api.emit_composite_module_workspace_machine_with_source_spans",
+        "module": "hepta.hia_core_api.emit_module_workspace_machine_with_source_spans"
+      },
+      "default_enabled": false,
+      "dictionary_positions_available": false,
+      "loaded_addresses": false,
+      "location_domain": "original JSON values to existing ELF64 ET_REL operation locations",
+      "machine_locations": true,
+      "mapping_grants_admission": false,
+      "mapping_grants_execution": false,
+      "max_map_bytes": 8388608,
+      "max_source_bytes": 8388608,
+      "max_total_source_bytes": 16777216,
+      "original_json_required": true,
+      "schema": "hepta.hia.json-object-source-map.v1",
+      "source_byte_spans": true,
+      "targets": [
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
     "schema": "hepta.hia.composite-elaboration-origin.v1",
     "source_byte_spans": false,
     "structural_kinds": [
@@ -2521,7 +2559,7 @@
           "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
           "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
           "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-          "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+          "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
           "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
           "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
           "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -2549,7 +2587,7 @@
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-          "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+          "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
           "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -2652,6 +2690,14 @@
           "hepta.hia.program.v9"
         ],
         "explicit_exported_entries": 1,
+        "machine_layout": {
+          "alignment_rule": "A valid explicit alignment plan can emit padding outside function symbols; that artifact is unsupported by this profile. Alignment 1 avoids alignment padding but does not establish the other ELF or semantic obligations.",
+          "alignment_value_alone_decides_artifact_admission": false,
+          "checked_input": "actual supplied object/final function extents and complete text bytes",
+          "function_extents_exactly_partition_text": true,
+          "machine_plan_admission_implies_artifact_admission": false,
+          "unowned_inter_function_or_trailing_padding_supported": false
+        },
         "minimum_functions": 2,
         "operations": [
           "bit.and",
@@ -2789,7 +2835,7 @@
           "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
           "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
           "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-          "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+          "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
           "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
           "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
           "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -2817,7 +2863,7 @@
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-          "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+          "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
           "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -3085,7 +3131,7 @@
           "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
           "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
           "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-          "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+          "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
           "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
           "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
           "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -3113,7 +3159,7 @@
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-          "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+          "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
           "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
           "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
           "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -4247,6 +4293,30 @@
         "x86_64-unknown-linux-gnu"
       ]
     },
+    "original_json_source_spans": {
+      "MCP_available": false,
+      "apis": {
+        "composite": "hepta.hia_core_api.emit_composite_machine_with_source_spans",
+        "composite-module": "hepta.hia_core_api.emit_composite_module_workspace_machine_with_source_spans",
+        "module": "hepta.hia_core_api.emit_module_workspace_machine_with_source_spans"
+      },
+      "default_enabled": false,
+      "dictionary_positions_available": false,
+      "loaded_addresses": false,
+      "location_domain": "original JSON values to existing ELF64 ET_REL operation locations",
+      "machine_locations": true,
+      "mapping_grants_admission": false,
+      "mapping_grants_execution": false,
+      "max_map_bytes": 8388608,
+      "max_source_bytes": 8388608,
+      "max_total_source_bytes": 16777216,
+      "original_json_required": true,
+      "schema": "hepta.hia.json-object-source-map.v1",
+      "source_byte_spans": true,
+      "targets": [
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
     "package_filesystem_resolution": false,
     "primitive_types": [
       "bool",
@@ -5321,7 +5391,7 @@
               "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
               "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
               "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-              "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+              "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
               "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
               "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
               "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -5349,7 +5419,7 @@
               "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
               "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-              "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+              "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
               "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -5452,6 +5522,14 @@
               "hepta.hia.program.v9"
             ],
             "explicit_exported_entries": 1,
+            "machine_layout": {
+              "alignment_rule": "A valid explicit alignment plan can emit padding outside function symbols; that artifact is unsupported by this profile. Alignment 1 avoids alignment padding but does not establish the other ELF or semantic obligations.",
+              "alignment_value_alone_decides_artifact_admission": false,
+              "checked_input": "actual supplied object/final function extents and complete text bytes",
+              "function_extents_exactly_partition_text": true,
+              "machine_plan_admission_implies_artifact_admission": false,
+              "unowned_inter_function_or_trailing_padding_supported": false
+            },
             "minimum_functions": 2,
             "operations": [
               "bit.and",
@@ -5599,7 +5677,7 @@
               "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
               "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
               "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-              "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+              "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
               "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
               "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
               "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -5627,7 +5705,7 @@
               "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
               "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-              "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+              "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
               "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -5931,7 +6009,7 @@
               "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
               "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
               "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
-              "hia_composite_origin.py": "2b389873551c00a77fd7584f4efbb47461174b287ab3edea0fb7c6c990b17b2a",
+              "hia_composite_origin.py": "25e3ceb4226d14da773eb25da70dba104945103313acde90df374752c3552adf",
               "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
               "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
               "hia_core_admission_native.py": "b4811c883a659638fc28a0b6d28512f5d4ceba79875841951c336cb74f3015a1",
@@ -5959,7 +6037,7 @@
               "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
               "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
               "hia_program.py": "e97e74d5640047197c9061ed4eaa6d402898af93a4790697164df24cc6105dd9",
-              "hia_program_composite.py": "0ee219c43a8f6c5d7ee83bf1004248719049bb502d477fda962c91fffb052df8",
+              "hia_program_composite.py": "29e73c46db63925a72d11acf7fbb330421e05272eb9745676f12705940c08cf9",
               "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
               "hia_safe_core.py": "a007925b5fb5ef25cab3ecd45002927b93061f012ac02be8bbf7558a499d43fb",
               "hia_safe_core_elf.py": "d4b306edccfc7230e43f53e178a1a792683e41da12763c6a025ed39e5dd7c69e",
@@ -23447,7 +23525,7 @@
       ]
     }
   ],
-  "registry_sha256": "2648059128bbc76553b9f313c88a94c96fb58c160025390c500d0de50cece046",
+  "registry_sha256": "4cee77a29ea35265348fa2539fbd935fa7e88586ab23d594b9f900b9abdb03ad",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",
