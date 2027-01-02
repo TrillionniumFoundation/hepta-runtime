@@ -72,11 +72,58 @@
         "native_cli_fallback": false,
         "native_cli_supported": false,
         "position_scope": "primitive function/block text-section offsets",
-        "register_assignment": false,
+        "register_allocation": {
+          "assignment_scope": "explicit scalar Core values within a function",
+          "automatic_allocation": false,
+          "automatic_spilling": false,
+          "backend_refinement_proved": false,
+          "core_and_object_binding": "reverified canonical Core, plan, actual object and text SHA256",
+          "default_and_v1_code_unchanged": true,
+          "edge_rule": "complete typed edge mapping; stage every source word before any target write",
+          "effects_changed": false,
+          "encoder_rule": "exact selected x19-x23 permission and x0-x17 clobber contract",
+          "evidence_schema": "hepta.hia.aarch64-checked-register-allocation.v1",
+          "evidence_scope": "checked allocation evidence, not a backend proof",
+          "frame_rule": "independently reconstruct all stack regions and selected callee saves",
+          "lifetime_rule": "inclusive closed-block intervals including operand reads and result writes",
+          "max_evidence_bytes": 8388608,
+          "max_plan_bytes": 1048576,
+          "mcp_discovery": "hia_describe language_registry resource",
+          "mcp_emit_supported": false,
+          "native_cli_supported": false,
+          "native_execution_qualified": false,
+          "portable_core_changed": false,
+          "producer": "hosted-python",
+          "schema": "hepta.hia.agent.aarch64-machine-plan.v2",
+          "selected_native_owner_supported": false,
+          "target": "aarch64-unknown-linux-gnu",
+          "value_registers": [
+            "x19",
+            "x20",
+            "x21",
+            "x22",
+            "x23"
+          ],
+          "value_types": [
+            "bool",
+            "i16",
+            "i32",
+            "i64",
+            "i8",
+            "isize",
+            "u16",
+            "u32",
+            "u64",
+            "u8",
+            "usize"
+          ]
+        },
+        "register_assignment": true,
         "schemas": [
-          "hepta.hia.agent.aarch64-machine-plan.v1"
+          "hepta.hia.agent.aarch64-machine-plan.v1",
+          "hepta.hia.agent.aarch64-machine-plan.v2"
         ],
-        "scope": "layout only"
+        "scope": "layout and explicit scalar register assignment"
       },
       "max_artifact_bytes": 67108864,
       "max_text_bytes": 16777216,
@@ -1750,7 +1797,8 @@
       }
     },
     "machine_plans": {
-      "arm_register_plans_supported": false,
+      "arm_register_plan_scope": "explicit hosted Linux AArch64 v2 only; no native owner or MCP emit fallback",
+      "arm_register_plans_supported": true,
       "backend_profiles": {
         "aarch64-direct": {
           "declaration": {
@@ -1769,11 +1817,58 @@
             "native_cli_fallback": false,
             "native_cli_supported": false,
             "position_scope": "primitive function/block text-section offsets",
-            "register_assignment": false,
+            "register_allocation": {
+              "assignment_scope": "explicit scalar Core values within a function",
+              "automatic_allocation": false,
+              "automatic_spilling": false,
+              "backend_refinement_proved": false,
+              "core_and_object_binding": "reverified canonical Core, plan, actual object and text SHA256",
+              "default_and_v1_code_unchanged": true,
+              "edge_rule": "complete typed edge mapping; stage every source word before any target write",
+              "effects_changed": false,
+              "encoder_rule": "exact selected x19-x23 permission and x0-x17 clobber contract",
+              "evidence_schema": "hepta.hia.aarch64-checked-register-allocation.v1",
+              "evidence_scope": "checked allocation evidence, not a backend proof",
+              "frame_rule": "independently reconstruct all stack regions and selected callee saves",
+              "lifetime_rule": "inclusive closed-block intervals including operand reads and result writes",
+              "max_evidence_bytes": 8388608,
+              "max_plan_bytes": 1048576,
+              "mcp_discovery": "hia_describe language_registry resource",
+              "mcp_emit_supported": false,
+              "native_cli_supported": false,
+              "native_execution_qualified": false,
+              "portable_core_changed": false,
+              "producer": "hosted-python",
+              "schema": "hepta.hia.agent.aarch64-machine-plan.v2",
+              "selected_native_owner_supported": false,
+              "target": "aarch64-unknown-linux-gnu",
+              "value_registers": [
+                "x19",
+                "x20",
+                "x21",
+                "x22",
+                "x23"
+              ],
+              "value_types": [
+                "bool",
+                "i16",
+                "i32",
+                "i64",
+                "i8",
+                "isize",
+                "u16",
+                "u32",
+                "u64",
+                "u8",
+                "usize"
+              ]
+            },
+            "register_assignment": true,
             "schemas": [
-              "hepta.hia.agent.aarch64-machine-plan.v1"
+              "hepta.hia.agent.aarch64-machine-plan.v1",
+              "hepta.hia.agent.aarch64-machine-plan.v2"
             ],
-            "scope": "layout only"
+            "scope": "layout and explicit scalar register assignment"
           },
           "target": "aarch64-unknown-linux-gnu"
         }
@@ -2219,7 +2314,8 @@
   },
   "language": "HIA",
   "machine_plans": {
-    "arm_register_plans_supported": false,
+    "arm_register_plan_scope": "explicit hosted Linux AArch64 v2 only; no native owner or MCP emit fallback",
+    "arm_register_plans_supported": true,
     "backend_profiles": {
       "aarch64-direct": {
         "declaration": {
@@ -2238,11 +2334,58 @@
           "native_cli_fallback": false,
           "native_cli_supported": false,
           "position_scope": "primitive function/block text-section offsets",
-          "register_assignment": false,
+          "register_allocation": {
+            "assignment_scope": "explicit scalar Core values within a function",
+            "automatic_allocation": false,
+            "automatic_spilling": false,
+            "backend_refinement_proved": false,
+            "core_and_object_binding": "reverified canonical Core, plan, actual object and text SHA256",
+            "default_and_v1_code_unchanged": true,
+            "edge_rule": "complete typed edge mapping; stage every source word before any target write",
+            "effects_changed": false,
+            "encoder_rule": "exact selected x19-x23 permission and x0-x17 clobber contract",
+            "evidence_schema": "hepta.hia.aarch64-checked-register-allocation.v1",
+            "evidence_scope": "checked allocation evidence, not a backend proof",
+            "frame_rule": "independently reconstruct all stack regions and selected callee saves",
+            "lifetime_rule": "inclusive closed-block intervals including operand reads and result writes",
+            "max_evidence_bytes": 8388608,
+            "max_plan_bytes": 1048576,
+            "mcp_discovery": "hia_describe language_registry resource",
+            "mcp_emit_supported": false,
+            "native_cli_supported": false,
+            "native_execution_qualified": false,
+            "portable_core_changed": false,
+            "producer": "hosted-python",
+            "schema": "hepta.hia.agent.aarch64-machine-plan.v2",
+            "selected_native_owner_supported": false,
+            "target": "aarch64-unknown-linux-gnu",
+            "value_registers": [
+              "x19",
+              "x20",
+              "x21",
+              "x22",
+              "x23"
+            ],
+            "value_types": [
+              "bool",
+              "i16",
+              "i32",
+              "i64",
+              "i8",
+              "isize",
+              "u16",
+              "u32",
+              "u64",
+              "u8",
+              "usize"
+            ]
+          },
+          "register_assignment": true,
           "schemas": [
-            "hepta.hia.agent.aarch64-machine-plan.v1"
+            "hepta.hia.agent.aarch64-machine-plan.v1",
+            "hepta.hia.agent.aarch64-machine-plan.v2"
           ],
-          "scope": "layout only"
+          "scope": "layout and explicit scalar register assignment"
         },
         "target": "aarch64-unknown-linux-gnu"
       }
@@ -23219,7 +23362,7 @@
       ]
     }
   ],
-  "registry_sha256": "2d822d7d319166b14048d280a61335ca4e422b254e0c41c9c1ea5c7fa93c522d",
+  "registry_sha256": "d4419890f534737a2c051762aa1df7966c1b0a20e71a1cbe0e2fed5cca01c90c",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",
