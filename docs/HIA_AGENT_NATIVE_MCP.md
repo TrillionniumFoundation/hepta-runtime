@@ -1268,10 +1268,14 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current source pair selects Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b
-and catalog 12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd.
-The complete original Core language registry is retained in
-src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
+The current source pair is selected by the exact `hepta_source_sha` and
+`catalog_sha256` fields in [config/hia-source-pair.json](../config/hia-source-pair.json)
+from the Runtime revision being built or inspected. The preceding
+Core `b0a7ad3ff2c01f1f68e4b03461c470bca355343b` / catalog
+`12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd`
+pair remains a historical source domain, not the current selection.
+The selected Core language registry is retained in
+`src/mcp/hia_core_language_registry.json`. Its module_build_profiles declaration
 drives the five current module source capabilities reported by effective_config
 and checked at fresh administrator selection. scripts/sync_hia_module_sources.py
 checks the full immutable Core checkout, both source-pair declarations, the
