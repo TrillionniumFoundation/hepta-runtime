@@ -155,6 +155,77 @@ class FormalSourceControls(unittest.TestCase):
         self.assertEqual(sum(len(p['steps']) for p in self.selected['profiles'].values()),36)
         self.assertFalse(self.selected['contract']['full_language_formally_proved'])
 
+    def test_current_core_trigger_mapping_preserves_original_profiles(self):
+        original=copy.deepcopy(self.selected['profiles'])
+        self.workflow['on']={
+            'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+            'pull_request':None,'workflow_dispatch':None}
+        self.rebind_fixture()
+        self.assertEqual(self.selected['profiles'],original)
+        self.assertEqual({n:(len(p['steps']),p['timeout_minutes'])
+                          for n,p in self.selected['profiles'].items()},formal.PROFILES)
+        self.assertFalse(self.selected['contract']['receipt_authorizes_execution'])
+        self.assertFalse(self.selected['contract']['full_language_formally_proved'])
+        for profile in formal.PROFILES:
+            with self.subTest(profile=profile):
+                self.admit(self.profile_fixture(profile),profile)
+
+    def test_current_core_trigger_mapping_is_exact_and_closed(self):
+        branch='codex/hia-checked-shift-coordinator-vm39-a79e-r1'
+        accepted={'push':{'branches-ignore':[branch]},
+                  'pull_request':None,'workflow_dispatch':None}
+        original=copy.deepcopy(self.workflow)
+        changes=[]
+        for event in accepted:
+            value=copy.deepcopy(accepted);del value[event]
+            changes.append(('missing '+event,value))
+        value=copy.deepcopy(accepted);value['schedule']=[{'cron':'0 0 * * *'}]
+        changes.append(('extra event',value))
+        pushes=(None,{}, {'branches-ignore':[]}, {'branches-ignore':branch},
+                {'branches-ignore':[branch,'another']}, {'branches-ignore':['another']},
+                {'branches':[branch]}, {'branches-ignore':[branch],'paths':['**']},
+                {'branches-ignore':[branch],'paths-ignore':['docs/**']},
+                {'branches-ignore':[branch],'tags':['v*']})
+        for index,push in enumerate(pushes):
+            value=copy.deepcopy(accepted);value['push']=push
+            changes.append(('push '+str(index),value))
+        for event,replacement in (('pull_request',{}),('pull_request',{'branches':['main']}),
+                                  ('workflow_dispatch',{}),
+                                  ('workflow_dispatch',{'inputs':{'target':{'default':'main'}}})):
+            value=copy.deepcopy(accepted);value[event]=replacement
+            changes.append((event+' '+repr(replacement),value))
+        for events in (['push','pull_request'],
+                       ['push','pull_request','workflow_dispatch','push'],
+                       ['pull_request','push','workflow_dispatch']):
+            changes.append(('legacy array '+repr(events),events))
+        self.assertEqual(len(changes),21)
+        for label,value in changes:
+            with self.subTest(trigger=label):
+                self.workflow=copy.deepcopy(original)
+                self.workflow['on']=copy.deepcopy(value)
+                with self.assertRaisesRegex(ValueError,'complete original formal workflow required'):
+                    self.rebind_fixture()
+
+    def test_current_trigger_mapping_retains_every_job_and_budget_refusal(self):
+        self.workflow['on']={
+            'push':{'branches-ignore':['codex/hia-checked-shift-coordinator-vm39-a79e-r1']},
+            'pull_request':None,'workflow_dispatch':None}
+        self.rebind_fixture()
+        original=copy.deepcopy(self.workflow)
+        for label in ('larger budget','float budget','extra job','condition',
+                      'platform','extra run','missing run'):
+            with self.subTest(job_mutation=label):
+                self.workflow=copy.deepcopy(original)
+                job=self.workflow['jobs']['formal']
+                if label=='larger budget':job['timeout-minutes']+=1
+                elif label=='float budget':job['timeout-minutes']=float(job['timeout-minutes'])
+                elif label=='extra job':self.workflow['jobs']['unreviewed']=copy.deepcopy(job)
+                elif label=='condition':job['if']='false'
+                elif label=='platform':job['runs-on']='macos-latest'
+                elif label=='extra run':job['steps'].insert(-1,{'name':'Extra','run':'true\n'})
+                elif label=='missing run':del job['steps'][2]
+                with self.assertRaises(ValueError):self.rebind_fixture()
+
     def test_yaml_duplicate_alias_merge_and_unsafe_tag_are_rejected(self):
         for raw in (b'a: 1\na: 2\n',b'a: {b: 1, b: 2}\n',b'a: &x [1]\nb: *x\n',
                     b'a: {<<: {b: 1}}\n',b'!!python/object/apply:os.system ["false"]\n'):

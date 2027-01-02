@@ -53,6 +53,45 @@ PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e188
 PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
 
 
+def inverse_worker_source_pair_author(source, testcase, reviewed_inputs, worker_profile):
+    """Restore the complete reviewed Worker selection and unchanged prior author."""
+    testcase.assertIs(type(reviewed_inputs), bytes)
+    testcase.assertIs(type(worker_profile), bytes)
+    identity = lambda raw: {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    testcase.assertEqual(identity(reviewed_inputs), {'bytes': 144554, 'sha256': 'e659dd3def9176f1b988b13b2e054b01ddc53a7aed958c7fd89ff8d2bf1c84b3'})
+    testcase.assertEqual(identity(worker_profile), {'bytes': 3411, 'sha256': 'e4f2bed498eec0e7dc02728297a6f4fd3195bd5cee59e68e672ed9539f3cfd6e'})
+    current = json.loads(reviewed_inputs)
+    name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+    testcase.assertEqual(current["files"][name], {'bytes': 3411, 'sha256': 'e4f2bed498eec0e7dc02728297a6f4fd3195bd5cee59e68e672ed9539f3cfd6e', 'git_blob': '6da4b22215f69cc8c04d5d68a976d6b3a9088d89', 'mode': 420})
+    testcase.assertEqual((current["source_file_count"], current["added_source_count"],
+                          current["current_source_count"]), (508, 486, 3841))
+    before, after = b'1419c7764ec2dbcb469ed55aa0055104289b3b2a', b'd3757d05fe4fb4b55ecf696f0463f4e6d3d4f6b5'
+    testcase.assertEqual(worker_profile.count(after), 1)
+    testcase.assertNotIn(before, worker_profile)
+    prior_profile = worker_profile.replace(after, before, 1)
+    testcase.assertEqual(identity(prior_profile), {'bytes': 3411, 'sha256': 'd318d7ff469184b49584e86a48e54b0c640d9e033c3f6c20ab8b3e65ece21f68'})
+    prior = copy.deepcopy(current)
+    prior["files"][name] = {'bytes': 3411, 'git_blob': '5729a28d9ff32508ba0acf83d061c288fa379d67', 'mode': 420, 'sha256': 'd318d7ff469184b49584e86a48e54b0c640d9e033c3f6c20ab8b3e65ece21f68'}
+    prior_raw = (json.dumps(prior, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    testcase.assertEqual(identity(prior_raw), {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
+    declarations = []
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+        if any(isinstance(target, ast.Name) and target.id == "INPUTS_PIN"
+               for target in targets):
+            declarations.append(node)
+    testcase.assertEqual(len(declarations), 1)
+    testcase.assertIsInstance(declarations[0], ast.Assign)
+    testcase.assertEqual(len(declarations[0].targets), 1)
+    declaration = ast.get_source_segment(source, declarations[0])
+    testcase.assertEqual(declaration, "INPUTS_PIN = {'bytes': 144554, 'sha256': 'e659dd3def9176f1b988b13b2e054b01ddc53a7aed958c7fd89ff8d2bf1c84b3'}")
+    testcase.assertEqual(source.count(declaration), 1)
+    restored = source.replace(declaration, "INPUTS_PIN = {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'}", 1)
+    testcase.assertEqual(identity(restored.encode()), {'bytes': 52336, 'sha256': '0e207cb2f4a249a0882473150601e098e3da8ce6bd6d20b985af8dc609eabedc'})
+    return restored, prior_raw
+
+
 def inverse_frozen_read_author(source, testcase, reviewed_inputs):
     """Reverse ordered reads and both complete original-source inverse bindings."""
     testcase.assertIs(type(reviewed_inputs), bytes)
@@ -269,10 +308,67 @@ class CurrentServiceSourceControls(unittest.TestCase):
         for name in self.author.FALSE_FLAGS:
             self.assertIs(result[name], False)
 
+    def test_worker_source_pair_inverse_is_exact_and_closed(self):
+        source = (self.source / self.author.SELF).read_text()
+        inputs = (self.source / self.author.INPUTS).read_bytes()
+        profile_name = "authoring/worker_terminal_failure_v1/source_profiles.py"
+        profile = (self.source / profile_name).read_bytes()
+        restored, prior_inputs = inverse_worker_source_pair_author(source, self, inputs, profile)
+        self.assertEqual(self.author.pin(restored.encode()), {'bytes': 52336, 'sha256': '0e207cb2f4a249a0882473150601e098e3da8ce6bd6d20b985af8dc609eabedc'})
+        self.assertEqual(self.author.pin(prior_inputs), {'bytes': 144554, 'sha256': 'f96c4412046daf5c5754672cacf5e6f85368ef06ee5147a73270eb13e70b1f98'})
+        before, after = json.loads(prior_inputs), json.loads(inputs)
+        self.assertEqual(set(before), set(after))
+        for name in before:
+            if name != "files":
+                self.assertEqual(before[name], after[name])
+        self.assertEqual(set(before["files"]), set(after["files"]))
+        self.assertEqual([name for name in before["files"]
+                          if before["files"][name] != after["files"][name]], [profile_name])
+        changed_inputs = []
+        for label, mutate in (
+                ("profile mode", lambda value: value["files"][profile_name].update(mode=0o755)),
+                ("profile size", lambda value: value["files"][profile_name].update(bytes=1)),
+                ("missing profile", lambda value: value["files"].pop(profile_name)),
+                ("count", lambda value: value.update(current_source_count=3840)),
+                ("qualification", lambda value: value.update(native_qualified=True)),
+                ("extra field", lambda value: value.update(unreviewed=True))):
+            changed = copy.deepcopy(after)
+            mutate(changed)
+            changed_inputs.append((label, self.api.encode(changed)))
+        for label, changed in changed_inputs + [("trailing bytes", inputs + b"\n")]:
+            with self.subTest(worker_input_inverse=label):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_source_pair_author(source, self, changed, profile)
+        for changed in (
+                profile + b"\n",
+                profile.replace(b'd3757d05fe4fb4b55ecf696f0463f4e6d3d4f6b5', b'1419c7764ec2dbcb469ed55aa0055104289b3b2a', 1),
+                profile.replace(b'"compiler_image_bytes": 628108', b'"compiler_image_bytes": 628109', 1),
+                profile.replace(b'e8135d70116bd9894dd738e5cf7aca4a6b6cdca9', b'0' * 40, 1)):
+            self.assertNotEqual(changed, profile)
+            with self.subTest(worker_profile_inverse=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_source_pair_author(source, self, inputs, changed)
+        for changed in (
+                source.replace("INPUTS_PIN = ", "INPUTS_PIN = {} # ", 1),
+                source + "\nINPUTS_PIN = {}\n",
+                source.replace("def inputs(", "def other_inputs(", 1),
+                source.replace("and all(value.get(name) is False for name in FALSE_FLAGS)",
+                               "and True", 1)):
+            self.assertNotEqual(changed, source)
+            with self.subTest(worker_author_inverse=hashlib.sha256(changed.encode()).hexdigest()):
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_worker_source_pair_author(changed, self, inputs, profile)
+        for mode in (0o600, 0o755):
+            with self.subTest(worker_profile_mode=mode), self.changed(profile_name, mode=mode):
+                self.rejects()
+
     def test_author_function_bodies_preserve_original_checks(self):
         original = (self.source / "authoring/current_registry_source_v1/integrate_source.py").read_text()
         current = (self.source / self.author.SELF).read_text()
         reviewed_inputs = (self.source / self.author.INPUTS).read_bytes()
+        current, reviewed_inputs = inverse_worker_source_pair_author(
+            current, self, reviewed_inputs,
+            (self.source / "authoring/worker_terminal_failure_v1/source_profiles.py").read_bytes())
         admitted_source = current
         current, frozen_prior_inputs = inverse_frozen_read_author(current, self, reviewed_inputs)
         self.assertEqual(frozen_prior_inputs,
@@ -787,7 +883,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 18 and result.testsRun == expected
+    complete = expected == 19 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)

@@ -55,7 +55,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: 'd4c8f78fcdea34c1a2a4c5fa686be9aab30d3af53cb9c96718bcdc6ab32b218a',
+        EXPORTER: 'bcb62c66dd829151dfe6de7a4728d2c12ed2bddff52058fe462311546a80c6e4',
         "tests/hia_native_helper_mcp_integration.py": "34567ace29e423551195b94a2de4f2bb9fc0b99b9a7df0f8df2fc47cdd53fd43",
         "tests/hia_complete_pipeline_mcp_integration.py": "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f",
     },
