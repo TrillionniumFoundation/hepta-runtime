@@ -39,12 +39,16 @@ code-generation fallback or external assembler fallback. Verification, emission,
 measurement and adoption have separate receipts and claims. Repeat unchanged
 requests to observe their existing operation after an uncertain response.
 
-The provider requires a configured Linux worker. The default producer emits
-x86-64 code and ELF output; explicit profiles also deliver finite macOS or
-Android ARM64 objects. Those object profiles do not link, load or execute the
-output on the target device. Read the installed manifest's target, backend and
-validation resources for the selected input domain, artifact kinds and proof
-scope before authoring a program. A client connected from another device does
+The default provider requires a configured Linux worker and emits x86-64 code
+and ELF output. Explicit cross-target profiles also deliver finite macOS or
+Android ARM64 objects; those object profiles do not link, load or execute the
+output on the target device. A separate, explicitly configured
+[ordinary macOS ARM64 scalar mode](docs/HIA_MACOS_SCALAR_ORDINARY_SLOTS.md)
+runs its finite scalar slot lifecycle on a configured Mac operator host. Its
+four-tool catalog, compiler/SDK requirements and execution limits are separate
+from the default twelve-tool contract. Read the installed manifest's target,
+backend and validation resources for the selected input domain, artifact kinds
+and proof scope before authoring a program. A client connected from another device does
 not make that device a supported native HIA execution target. The standard worker
 path is Python-hosted; selecting native helper images alone does not establish a
 wholly native worker. See the integration guide for exact source, installation

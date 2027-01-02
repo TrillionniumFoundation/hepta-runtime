@@ -15,7 +15,33 @@ import urllib.request
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
 
+def _response_identity_matches(value, request_id):
+    if type(value) is not dict:
+        raise RuntimeError("MCP response must be a JSON object")
+    if "id" not in value:
+        return False
+    response_id = value["id"]
+    # Python equates True with 1 and 7.0 with 7; MCP wire identities do not.
+    if type(response_id) not in (str, int):
+        raise RuntimeError("MCP response identity must be a string or integer")
+    return type(response_id) is type(request_id) and response_id == request_id
+
+
+def _validate_rpc_envelope(value, request_id):
+    # Low-level stream readers also consume partial protocol fixtures. The
+    # actual readiness exchange requires a complete, unambiguous RPC reply.
+    if (not _response_identity_matches(value, request_id)
+            or value.get("jsonrpc") != "2.0"
+            or ("result" in value) == ("error" in value)):
+        raise RuntimeError("MCP probe received an invalid JSON-RPC response")
+    if "error" in value:
+        raise RuntimeError("MCP probe request returned an error")
+    return value
+
+
 def read_rpc(response, request_id, timeout=10):
+    if request_id is not None and type(request_id) not in (str, int):
+        raise RuntimeError("MCP request identity must be a string or integer")
     if response.status in (202, 204):
         if request_id is not None:
             raise RuntimeError("MCP request acknowledged without its result")
@@ -28,7 +54,7 @@ def read_rpc(response, request_id, timeout=10):
         if len(raw) > MAX_RESPONSE_BYTES:
             raise RuntimeError("MCP probe response exceeds byte budget")
         value = json.loads(raw)
-        if value.get("id") == request_id:
+        if _response_identity_matches(value, request_id):
             return value
         raise RuntimeError("MCP response does not match original request")
     data = []
@@ -49,7 +75,7 @@ def read_rpc(response, request_id, timeout=10):
             if not raw.strip():
                 continue
             value = json.loads(raw)
-            if value.get("id") == request_id:
+            if _response_identity_matches(value, request_id):
                 return value
     raise RuntimeError("MCP stream ended or timed out before original response")
 
@@ -70,7 +96,9 @@ def probe(endpoint, token_file, expected_policy="unbounded_by_runtime", timeout=
             if sid:
                 session = sid
                 headers["Mcp-Session-Id"] = sid
-            return read_rpc(response, payload.get("id"), timeout)
+            value = read_rpc(response, payload.get("id"), timeout)
+            return (_validate_rpc_envelope(value, payload["id"])
+                    if "id" in payload else value)
 
     try:
         initialized = rpc({
