@@ -1,0 +1,56 @@
+name: Transport exact Runtime joint Git objects
+
+on:
+  push:
+    branches:
+      - integration/hia-runtime-joint-object-transport-5ff1fe7-h70
+    paths:
+      - .github/workflows/runtime-joint-object-transport.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-joint-object-transport-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  transport:
+    if: >-
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.ref == 'refs/heads/integration/hia-runtime-joint-object-transport-5ff1fe7-h70' &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Read only the exact transport carrier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/transport/runtime-joint/
+            /.github/workflows/runtime-joint-object-transport.yml
+            /.github/workflows/cloud-compute.yml
+      - name: Verify original objects and remote boundary commits
+        run: python3 -I -B .github/transport/runtime-joint/transport.py prepare
+      - name: Create only the expected-empty source object ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B .github/transport/runtime-joint/transport.py publish
+      - name: Preserve all transport receipts and command output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-joint-exact-object-transport-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-runtime-joint-object-transport-h70/evidence/
+          if-no-files-found: warn
+          retention-days: 14
