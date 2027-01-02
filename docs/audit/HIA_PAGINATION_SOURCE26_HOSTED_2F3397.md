@@ -1,0 +1,9 @@
+# Fixed 2f3397 complete Source26 carrier
+
+This is a new direct child of actual source 2f3397d27ad4f8fc3774ede5220dbb984a4d11e0 / tree af5b426326c279829987bff56c3ef85d9ee01c18. All32 original source workflows are independently pinned and event-audited. Only the exact carrier branch is added to the cloud exclusion. The single push lane has read-only contents permission, attempt1, no dispatch, retry, PR, schedule or called product workflow.
+
+All26 original top-level method names and the complete16 predecessor remain. The new source contains the reviewed rejection-control repair, actual fmt7 and history9 source changes, and original regenerated registration/ancestry. The9000/+3 source owner,90/+3 fixture owner,30/+3 Git bounds,3GiB MemAvailable and8GiB disk guards are unchanged. The165-minute workflow envelope covers setup and evidence upload, not a replacement test deadline. Python3.12 is a new hosted source lane, not transferred3.14 qualification.
+
+The manifest binds5075 full HIA files (279706520 bytes), plus55 fully materialized outside files: 53 consumer/history inputs and pair/ancestry. The original create-only copy helpers check every byte, mode, native9 field, independent inode and both before/after domains. The source suite independently makes its full HIA source and53 outside fixture copies. The fixed8dadd historical blob and39,682-byte summary are unchanged.
+
+Original ed run53293206651 failed at38!=34; that result is retained and never retried. New source2f3397 has not run Source26. The6 new original authors,11 source-domain controls and isolated314 rejection assertions have their own retained results. No Worker, HIA compiler/native, Rust, SSH/H, old16915 UNKNOWN, whole-loop owner or product ref is executed by this carrier. All product/native/lifecycle qualification flags stay false.

@@ -1,0 +1,2297 @@
+{
+  "branch": "source/hia-pagination-source26-2f3397-5ff1fe7-v1",
+  "byte_identical_workflows": 31,
+  "comparison_to_ed586": {
+    "actual_final_source_frame_checked": true,
+    "changed_original_workflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/hia-pending-native-v2.yml"
+    ],
+    "workflow_audit_reparsed_for_new_branch": true
+  },
+  "complete_workflows": 32,
+  "new_event": "one exact branch push; no pull_request, dispatch, workflow_call or schedule",
+  "new_workflow_calls_old_workflows": false,
+  "path_filter_assumptions_used_for_exclusion": false,
+  "product_workflows_retired": false,
+  "scheduled_or_workflow_run_events": 0,
+  "schema": "runtime.pagination.format-history.source26.workflow-event-audit.v1",
+  "source_commit": "2f3397d27ad4f8fc3774ede5220dbb984a4d11e0",
+  "workflows": [
+    {
+      "candidate_events": {
+        "pull_request": {
+          "branches": [
+            "main",
+            "hepta-runtime-base",
+            "feature/rea-native-foundation-20261102",
+            "feature/rea-runtime-unified-20261103",
+            "work/native-runtime-convergence-20261030",
+            "feature/**",
+            "fix/**",
+            "perf/**",
+            "experiment/**",
+            "dot/**",
+            "codex/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "hepta-runtime-base",
+            "feature/**",
+            "feat/**",
+            "codex/**",
+            "fix/**",
+            "perf/**",
+            "experiment/**",
+            "integration/hia-runtime-main-e8-source-union-5ff1fe7"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "65d834e2cc6eb4e40aa53a9494935d332089472c",
+      "identity": {
+        "bytes": 33660,
+        "sha256": "d43deae2bb146d8474aadaec00b868df55ceeb43d5c90dc4928c08a208469065"
+      },
+      "jobs": [
+        "runtime-merge-source-binding",
+        "runtime-pending-native-v2-head-ci",
+        "runtime-pending-native-v2-merge-ci",
+        "runtime-pending-native-head-ci",
+        "runtime-pending-native-merge-ci",
+        "runtime-head-ci",
+        "runtime-merge-ci"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "branches": [
+            "main",
+            "hepta-runtime-base",
+            "feature/rea-native-foundation-20261102",
+            "feature/rea-runtime-unified-20261103",
+            "work/native-runtime-convergence-20261030",
+            "feature/**",
+            "fix/**",
+            "perf/**",
+            "experiment/**",
+            "dot/**",
+            "codex/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "hepta-runtime-base",
+            "feature/**",
+            "feat/**",
+            "codex/**",
+            "fix/**",
+            "perf/**",
+            "experiment/**",
+            "integration/hia-runtime-main-e8-source-union-5ff1fe7"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "tools/cloud-compute/**",
+            ".github/workflows/cloud-compute.yml"
+          ]
+        },
+        "push": {
+          "branches-ignore": [
+            "source/hia-pagination-source26-2f3397-5ff1fe7-v1"
+          ],
+          "paths": [
+            "tools/cloud-compute/**",
+            ".github/workflows/cloud-compute.yml"
+          ]
+        },
+        "workflow_call": ""
+      },
+      "edit": "exact cloud branch exclusion",
+      "git_blob": "51b0aa4662eb42af95c3702d51f9e97ff54b2317",
+      "identity": {
+        "bytes": 1079,
+        "sha256": "3168e8d72318ee854ee22209f4a84ea15aa9061b309706f0b334e4120acd0d78"
+      },
+      "jobs": [
+        "offline-tests"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "tools/cloud-compute/**",
+            ".github/workflows/cloud-compute.yml"
+          ]
+        },
+        "push": {
+          "paths": [
+            "tools/cloud-compute/**",
+            ".github/workflows/cloud-compute.yml"
+          ]
+        },
+        "workflow_call": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": true,
+      "path": ".github/workflows/cloud-compute.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            ".github/workflows/hia-arm64-retained-subjects.yml",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/test_hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "qualification/hia-arm64-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-arm64-retained-subjects.yml",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/test_hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": {}
+      },
+      "edit": "byte identical",
+      "git_blob": "b3c4ae1ff50861f72e7a257f8ca5502d47908615",
+      "identity": {
+        "bytes": 13241,
+        "sha256": "e55491ed990d96bb15300d2f81efc74b19166bd3926f3f94de758d051766460b"
+      },
+      "jobs": [
+        "linux-producer",
+        "macos-consumer"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            ".github/workflows/hia-arm64-retained-subjects.yml",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/test_hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "qualification/hia-arm64-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-arm64-retained-subjects.yml",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/test_hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": {}
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-arm64-retained-subjects.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "scripts/hia_audited_group_gate.py",
+            "tests/test_hia_audited_group_gate.py",
+            "docs/HIA_AUDITED_PROFILE_GROUPS.md",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md",
+            "tests/test_hia_existing_dev_ssh.py",
+            "docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "audit/hia-audited-candidate-*",
+            "audit/runtime-current-main-typed-a6095"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "scripts/hia_audited_group_gate.py",
+            "tests/test_hia_audited_group_gate.py",
+            "docs/HIA_AUDITED_PROFILE_GROUPS.md",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md",
+            "tests/test_hia_existing_dev_ssh.py",
+            "docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "hepta_source_sha": {
+              "description": "Optional exact Hepta candidate; absent input selects the Runtime manifest",
+              "required": "false",
+              "type": "string"
+            },
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "ab4e2b0f8185298ee532aec05a332bb822436e6a",
+      "identity": {
+        "bytes": 34495,
+        "sha256": "b7f456d23843b7dc33ef154d92582a37b26104d0239f017e6a5023301d620637"
+      },
+      "jobs": [
+        "common-native",
+        "both-original-routes"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "scripts/hia_audited_group_gate.py",
+            "tests/test_hia_audited_group_gate.py",
+            "docs/HIA_AUDITED_PROFILE_GROUPS.md",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md",
+            "tests/test_hia_existing_dev_ssh.py",
+            "docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "audit/hia-audited-candidate-*",
+            "audit/runtime-current-main-typed-a6095"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "scripts/hia_audited_group_gate.py",
+            "tests/test_hia_audited_group_gate.py",
+            "docs/HIA_AUDITED_PROFILE_GROUPS.md",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "docs/HIA_COMPLETE_PIPELINE_OBJECT_CONSUMER.md",
+            "tests/test_hia_existing_dev_ssh.py",
+            "docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "hepta_source_sha": {
+              "description": "Optional exact Hepta candidate; absent input selects the Runtime manifest",
+              "required": "false",
+              "type": "string"
+            },
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-audited-candidate-integration.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "integration/hia-runtime-current-main-source-pair-a79e-r1"
+          ]
+        }
+      },
+      "edit": "byte identical",
+      "git_blob": "f200f4c78135688d2a40f6106e56ed3089574b70",
+      "identity": {
+        "bytes": 7153,
+        "sha256": "b355138895d5865a5a44a2f62e746caebe4a2b37e93e3cc2a4bf7bf280bdeed4"
+      },
+      "jobs": [
+        "generate",
+        "source-pair-identity",
+        "common",
+        "explicit",
+        "audited",
+        "current-module",
+        "arm64-retained",
+        "macos-rust",
+        "upstream-router"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "integration/hia-runtime-current-main-source-pair-a79e-r1"
+          ]
+        }
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-cloud-source-pair.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_existing_dev_ssh.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_explicit_product_integration.py",
+            ".github/workflows/hia-common-native-integration.yml",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-arm64-retained-subjects.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/hia-native-helper-runtime-*",
+            "codex/hia-three-loop-*"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "e3c15ccbf1632fec7a4360e0ba02bda7e3aeafba",
+      "identity": {
+        "bytes": 18328,
+        "sha256": "9bfb6301431d1a6e03d1765dfe52fd33a014e9d7f754578cb961907e7e3c1f8a"
+      },
+      "jobs": [
+        "common-native"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_existing_dev_ssh.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/hia_arm64_github_qualification.py",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_explicit_product_integration.py",
+            ".github/workflows/hia-common-native-integration.yml",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-arm64-retained-subjects.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/hia-native-helper-runtime-*",
+            "codex/hia-three-loop-*"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-common-native-integration.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "scripts/sync_hia_catalog.py",
+            "scripts/test_sync_hia_catalog.py",
+            "scripts/check_hia_source_pair.py",
+            "scripts/test_hia_source_pair.py",
+            "scripts/hia_current_module_core_ci.py",
+            "scripts/test_hia_current_module_core_ci.py",
+            "scripts/hia_current_module_json_ci.py",
+            "scripts/test_hia_current_module_json_ci.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_existing_dev_ssh.py",
+            "tests/hia_private_local_ssh.py",
+            "tests/test_hia_private_local_ssh.py",
+            ".github/workflows/hia-current-module-core.yml"
+          ]
+        },
+        "workflow_call": "",
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "37a263c9d0b81458f82cbde5893ed8083c9686ee",
+      "identity": {
+        "bytes": 58607,
+        "sha256": "d3d907395af33f04d115715162f613fce4d11e6dc38989486d63ca91e62cf66c"
+      },
+      "jobs": [
+        "current-module-core"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "scripts/sync_hia_catalog.py",
+            "scripts/test_sync_hia_catalog.py",
+            "scripts/check_hia_source_pair.py",
+            "scripts/test_hia_source_pair.py",
+            "scripts/hia_current_module_core_ci.py",
+            "scripts/test_hia_current_module_core_ci.py",
+            "scripts/hia_current_module_json_ci.py",
+            "scripts/test_hia_current_module_json_ci.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_existing_dev_ssh.py",
+            "tests/hia_private_local_ssh.py",
+            "tests/test_hia_private_local_ssh.py",
+            ".github/workflows/hia-current-module-core.yml"
+          ]
+        },
+        "workflow_call": "",
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-current-module-core.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "tests/hia_mcp_catalog_tests.py",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py",
+            "scripts/generate_hia_product_ancestry.py",
+            "config/hia-product-ancestry.json",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_arm64_subject_export.py",
+            "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_AGENT_NATIVE_MCP.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            "tests/test_hia_explicit_product_integration.py",
+            "scripts/local_qualification.py",
+            "scripts/source_byte_boundary.py",
+            "scripts/qualification_path_fence.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "tests/hia_mcp_catalog_tests.py",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py",
+            "scripts/generate_hia_product_ancestry.py",
+            "config/hia-product-ancestry.json",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_arm64_subject_export.py",
+            "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_AGENT_NATIVE_MCP.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            "tests/test_hia_explicit_product_integration.py",
+            "scripts/local_qualification.py",
+            "scripts/source_byte_boundary.py",
+            "scripts/qualification_path_fence.py"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": {}
+      },
+      "edit": "byte identical",
+      "git_blob": "79184c0fa254fbb9e51c049081c0c956fe8ca0ef",
+      "identity": {
+        "bytes": 34776,
+        "sha256": "1041716dc20250c10d11b99f6a67456082d1b9f3938b9be2dc0e16fc79e1149f"
+      },
+      "jobs": [
+        "product-integration"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "tests/hia_mcp_catalog_tests.py",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py",
+            "scripts/generate_hia_product_ancestry.py",
+            "config/hia-product-ancestry.json",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_arm64_subject_export.py",
+            "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_AGENT_NATIVE_MCP.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            "tests/test_hia_explicit_product_integration.py",
+            "scripts/local_qualification.py",
+            "scripts/source_byte_boundary.py",
+            "scripts/qualification_path_fence.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "config/hia-source-pair.json",
+            "scripts/hia_current_module_core_ci.py",
+            "src/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "tests/hia_mcp_catalog_tests.py",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/hia_complete_pipeline_prepared_context.py",
+            "tests/hia_complete_pipeline_object_consumer.py",
+            "tests/test_hia_complete_pipeline_mcp_integration.py",
+            "tests/test_hia_complete_pipeline_object_consumer.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/test_hia_scalar_call_mcp_integration.py",
+            "scripts/generate_hia_product_ancestry.py",
+            "config/hia-product-ancestry.json",
+            "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_arm64_subject_export.py",
+            "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_AGENT_NATIVE_MCP.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            "tests/test_hia_explicit_product_integration.py",
+            "scripts/local_qualification.py",
+            "scripts/source_byte_boundary.py",
+            "scripts/qualification_path_fence.py"
+          ]
+        },
+        "workflow_call": {
+          "inputs": {
+            "ubuntu_22_04": {
+              "default": "false",
+              "description": "Run the unchanged qualification on the independent Ubuntu 22.04 lane",
+              "required": "false",
+              "type": "boolean"
+            }
+          }
+        },
+        "workflow_dispatch": {}
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-explicit-product-integration.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "81d75eed79c258fc2495866ea4188b33d8b1aca2",
+      "identity": {
+        "bytes": 33336,
+        "sha256": "1fcfeeb86c2f3c1523c4dd5f8b5d864838135f5495ba75c1b884e2b1a8891f1d"
+      },
+      "jobs": [
+        "current-module-core"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-m3-generational-source-pair.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "7db56b7279ffaead0b9b41676c329a702790339b",
+      "identity": {
+        "bytes": 44176,
+        "sha256": "61a8dd94ca46f37774a3d70116be976f168ed15738ef4910f926f6d9c19c16bb"
+      },
+      "jobs": [
+        "current-module-core"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-m3-native-core-source-pair.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "tests/test_hia_native_read_launch_transport.py",
+            "tests/hia_macos_scalar_catalog_tests.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "scripts/sync_hia_catalog.py",
+            "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "deploy/contracts/hepta-hia-agent-c703-native-v1.json",
+            "hia/**",
+            "vendor/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "build.rs",
+            ".cargo/**",
+            ".config/**",
+            ".github/workflows/hia-macos-runtime-ci.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "audit/hia-macos-runtime-*"
+          ],
+          "paths": [
+            "src/**",
+            "tests/test_hia_native_read_launch_transport.py",
+            "tests/hia_macos_scalar_catalog_tests.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "scripts/sync_hia_catalog.py",
+            "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "deploy/contracts/hepta-hia-agent-c703-native-v1.json",
+            "hia/**",
+            "vendor/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "build.rs",
+            ".cargo/**",
+            ".config/**",
+            ".github/workflows/hia-macos-runtime-ci.yml"
+          ]
+        },
+        "workflow_call": "",
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "8e17ddc96918fd193d0514e375d10b3d00a68317",
+      "identity": {
+        "bytes": 12068,
+        "sha256": "1fcc05d252f66bec1a6793a1843136e346d179a3b3ef3c6225e4a72b2b417033"
+      },
+      "jobs": [
+        "rust",
+        "both-features"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "tests/test_hia_native_read_launch_transport.py",
+            "tests/hia_macos_scalar_catalog_tests.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "scripts/sync_hia_catalog.py",
+            "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "deploy/contracts/hepta-hia-agent-c703-native-v1.json",
+            "hia/**",
+            "vendor/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "build.rs",
+            ".cargo/**",
+            ".config/**",
+            ".github/workflows/hia-macos-runtime-ci.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "audit/hia-macos-runtime-*"
+          ],
+          "paths": [
+            "src/**",
+            "tests/test_hia_native_read_launch_transport.py",
+            "tests/hia_macos_scalar_catalog_tests.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mcp_tool_contract.py",
+            "scripts/sync_hia_catalog.py",
+            "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "deploy/contracts/hepta-hia-agent-c703-native-v1.json",
+            "hia/**",
+            "vendor/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "build.rs",
+            ".cargo/**",
+            ".config/**",
+            ".github/workflows/hia-macos-runtime-ci.yml"
+          ]
+        },
+        "workflow_call": "",
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-macos-runtime-ci.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "src/mcp/hia_*",
+            "src/config.rs",
+            "build.rs",
+            "Cargo.toml",
+            "Cargo.lock",
+            "src/mcp/server.rs",
+            "src/mcp/server_tests.rs",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_slot_status_mcp_integration.py",
+            ".github/workflows/hia-native-helper-contract.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "codex/hia-native-helper-runtime-*",
+            "codex/hia-three-loop-*"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "8a9a5a470f2b893b0ae21168a02f4a0fd2a2ea85",
+      "identity": {
+        "bytes": 5311,
+        "sha256": "51683579b291d0f8fe7e262ead425df7f8eb444c5f93cab781e1c39f79536f70"
+      },
+      "jobs": [
+        "hia-helper-contract"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "src/mcp/hia_*",
+            "src/config.rs",
+            "build.rs",
+            "Cargo.toml",
+            "Cargo.lock",
+            "src/mcp/server.rs",
+            "src/mcp/server_tests.rs",
+            "config/hia-worker*.example.json",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_mcp_catalog_tests.py",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/test_hia_native_helper_mcp_integration.py",
+            "tests/test_hia_slot_status_mcp_integration.py",
+            ".github/workflows/hia-native-helper-contract.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "codex/hia-native-helper-runtime-*",
+            "codex/hia-three-loop-*"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-native-helper-contract.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_call": {
+          "inputs": {
+            "base_sha": {
+              "default": "",
+              "required": "false",
+              "type": "string"
+            },
+            "head_sha": {
+              "required": "true",
+              "type": "string"
+            },
+            "prospective_merge": {
+              "default": "false",
+              "required": "false",
+              "type": "boolean"
+            },
+            "source_sha": {
+              "required": "true",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "edit": "byte identical",
+      "git_blob": "8df670ab039837f72a43f507f8f17b7028554d0e",
+      "identity": {
+        "bytes": 10634,
+        "sha256": "dfe9f02f1d9f985b9e9abe54ae1abf4984f19655d255a8ecf162a19cfb81905c"
+      },
+      "jobs": [
+        "pending-native"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_call": {
+          "inputs": {
+            "base_sha": {
+              "default": "",
+              "required": "false",
+              "type": "string"
+            },
+            "head_sha": {
+              "required": "true",
+              "type": "string"
+            },
+            "prospective_merge": {
+              "default": "false",
+              "required": "false",
+              "type": "boolean"
+            },
+            "source_sha": {
+              "required": "true",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-pending-native-v2.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_call": {
+          "inputs": {
+            "base_sha": {
+              "default": "",
+              "required": "false",
+              "type": "string"
+            },
+            "head_sha": {
+              "required": "true",
+              "type": "string"
+            },
+            "prospective_merge": {
+              "default": "false",
+              "required": "false",
+              "type": "boolean"
+            },
+            "source_sha": {
+              "required": "true",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "edit": "byte identical",
+      "git_blob": "fe778d7803795ed2cbf894421e281b956d3485ab",
+      "identity": {
+        "bytes": 7879,
+        "sha256": "ad542d002b9137dc14b8c1a862656cca4d69e3653da7b3937622f8dc08d1c500"
+      },
+      "jobs": [
+        "pending-native"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_call": {
+          "inputs": {
+            "base_sha": {
+              "default": "",
+              "required": "false",
+              "type": "string"
+            },
+            "head_sha": {
+              "required": "true",
+              "type": "string"
+            },
+            "prospective_merge": {
+              "default": "false",
+              "required": "false",
+              "type": "boolean"
+            },
+            "source_sha": {
+              "required": "true",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-pending-native.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "hia/authoring/public_hia_slot_status_v1/**",
+            "hia/native/public_hia_slot_*",
+            "hia/tests/hia_native/test_public_hia_slot_status.py",
+            "hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py",
+            "hia/authoring/public_hia_service_upstream/**",
+            "hia/authoring/jobs_audit_intent/author_current_inner.py",
+            "hia/authoring/public_hia_worker_v1/author_inherited_state.py",
+            "hia/native/public_hia_service_external_sources.json",
+            "hia/native/jobs_audit_inode_append_intent.hepta",
+            "hia/native/mcp_service_inherited_controller_state_v1.*",
+            "hia/scripts/hia_native_audit_intent.py",
+            "tests/hia_slot_service_author_context.py",
+            "tests/test_hia_slot_service_author_context.py",
+            ".github/workflows/hia-slot-native-transport.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "source/hia-slot-native-transport-a205-20261217"
+          ],
+          "paths": [
+            "hia/authoring/public_hia_slot_status_v1/**",
+            "hia/native/public_hia_slot_*",
+            "hia/tests/hia_native/test_public_hia_slot_status.py",
+            "hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py",
+            "hia/authoring/public_hia_service_upstream/**",
+            "hia/authoring/jobs_audit_intent/author_current_inner.py",
+            "hia/authoring/public_hia_worker_v1/author_inherited_state.py",
+            "hia/native/public_hia_service_external_sources.json",
+            "hia/native/jobs_audit_inode_append_intent.hepta",
+            "hia/native/mcp_service_inherited_controller_state_v1.*",
+            "hia/scripts/hia_native_audit_intent.py",
+            "tests/hia_slot_service_author_context.py",
+            "tests/test_hia_slot_service_author_context.py",
+            ".github/workflows/hia-slot-native-transport.yml"
+          ]
+        }
+      },
+      "edit": "byte identical",
+      "git_blob": "9664b820296bf0774efc2556403d6d3deea6c2d5",
+      "identity": {
+        "bytes": 10485,
+        "sha256": "15d06cc336ca674d9ccd805634be92bbbf7422843ad8c80e20a1738810cd8c3b"
+      },
+      "jobs": [
+        "source-and-native"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "hia/authoring/public_hia_slot_status_v1/**",
+            "hia/native/public_hia_slot_*",
+            "hia/tests/hia_native/test_public_hia_slot_status.py",
+            "hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py",
+            "hia/authoring/public_hia_service_upstream/**",
+            "hia/authoring/jobs_audit_intent/author_current_inner.py",
+            "hia/authoring/public_hia_worker_v1/author_inherited_state.py",
+            "hia/native/public_hia_service_external_sources.json",
+            "hia/native/jobs_audit_inode_append_intent.hepta",
+            "hia/native/mcp_service_inherited_controller_state_v1.*",
+            "hia/scripts/hia_native_audit_intent.py",
+            "tests/hia_slot_service_author_context.py",
+            "tests/test_hia_slot_service_author_context.py",
+            ".github/workflows/hia-slot-native-transport.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "source/hia-slot-native-transport-a205-20261217"
+          ],
+          "paths": [
+            "hia/authoring/public_hia_slot_status_v1/**",
+            "hia/native/public_hia_slot_*",
+            "hia/tests/hia_native/test_public_hia_slot_status.py",
+            "hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py",
+            "hia/authoring/public_hia_service_upstream/**",
+            "hia/authoring/jobs_audit_intent/author_current_inner.py",
+            "hia/authoring/public_hia_worker_v1/author_inherited_state.py",
+            "hia/native/public_hia_service_external_sources.json",
+            "hia/native/jobs_audit_inode_append_intent.hepta",
+            "hia/native/mcp_service_inherited_controller_state_v1.*",
+            "hia/scripts/hia_native_audit_intent.py",
+            "tests/hia_slot_service_author_context.py",
+            "tests/test_hia_slot_service_author_context.py",
+            ".github/workflows/hia-slot-native-transport.yml"
+          ]
+        }
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-slot-native-transport.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "a8edfb823ce3e7124bf9f17fbeb37733e2aed90e",
+      "identity": {
+        "bytes": 356,
+        "sha256": "e8a5dfae092a6137de160f6690779063b90e3beea61a2ede54e82f882f95cd99"
+      },
+      "jobs": [
+        "source-pair"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-source-pair-integration.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "hia/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/**",
+            "tests/hia*.py",
+            "tests/test_hia*.py",
+            "scripts/**",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            ".github/workflows/hia-*"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "src/**",
+            "hia/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/**",
+            "tests/hia*.py",
+            "tests/test_hia*.py",
+            "scripts/**",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            ".github/workflows/hia-*"
+          ]
+        },
+        "workflow_dispatch": {}
+      },
+      "edit": "byte identical",
+      "git_blob": "6f12ddbce2b583a2495b03b0e8deca9dda74ac5b",
+      "identity": {
+        "bytes": 2105,
+        "sha256": "680e4f074f6321d17735794d22deb8a97bd85a6db96d7466c00b2e22be3e504a"
+      },
+      "jobs": [
+        "common",
+        "audited",
+        "explicit",
+        "arm"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "src/**",
+            "hia/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/**",
+            "tests/hia*.py",
+            "tests/test_hia*.py",
+            "scripts/**",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            ".github/workflows/hia-*"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            "src/**",
+            "hia/**",
+            "Cargo.toml",
+            "Cargo.lock",
+            "vendor/**",
+            "config/hia-worker*.example.json",
+            "deploy/**",
+            "tests/hia*.py",
+            "tests/test_hia*.py",
+            "scripts/**",
+            "docs/HIA_SOURCE_PAIR_INTEGRATION.md",
+            "docs/HIA_ARM64_GITHUB_QUALIFICATION.md",
+            ".github/workflows/hia-*"
+          ]
+        },
+        "workflow_dispatch": {}
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-ubuntu2204-source-pair.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-connected-v2.yml",
+            "config/hia-source-pair.json",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/hia_provider.rs",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_contract.rs",
+            "src/mcp/hia_tool_catalog.json",
+            "src/mcp/runtime/**",
+            "scripts/hia_release_formal_owner.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "experiment/hia-connected-worker-v2-a79e"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-connected-v2.yml",
+            "config/hia-source-pair.json",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/hia_provider.rs",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_contract.rs",
+            "src/mcp/hia_tool_catalog.json",
+            "src/mcp/runtime/**",
+            "scripts/hia_release_formal_owner.py"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "12fc784e19aab2d4c64b9d80dcc8a141ebb4b3f4",
+      "identity": {
+        "bytes": 5506,
+        "sha256": "56ca1adb1f4aaa6f6ead0723f84af721fff6cfb235e2216489616b64d75baeae"
+      },
+      "jobs": [
+        "connected-worker-custody"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-connected-v2.yml",
+            "config/hia-source-pair.json",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/hia_provider.rs",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_contract.rs",
+            "src/mcp/hia_tool_catalog.json",
+            "src/mcp/runtime/**",
+            "scripts/hia_release_formal_owner.py"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "experiment/hia-connected-worker-v2-a79e"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-connected-v2.yml",
+            "config/hia-source-pair.json",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/hia_provider.rs",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_contract.rs",
+            "src/mcp/hia_tool_catalog.json",
+            "src/mcp/runtime/**",
+            "scripts/hia_release_formal_owner.py"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-worker-connected-v2.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "source/hia-terminal-worker-hosted-context-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-hosted-comparison.yml",
+            "hia/authoring/worker_terminal_failure_v1/**"
+          ]
+        },
+        "workflow_dispatch": {
+          "inputs": {
+            "runner_image": {
+              "default": "ubuntu-22.04",
+              "description": "Official hosted image; Ubuntu 22.04 is a deprecated comparison lane",
+              "options": [
+                "ubuntu-22.04",
+                "ubuntu-24.04"
+              ],
+              "required": "true",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "edit": "byte identical",
+      "git_blob": "bdf5ac69f1de527220e5accf426f30ee51944c7d",
+      "identity": {
+        "bytes": 3247,
+        "sha256": "ec7e9507bccfed2a859e13f86beeff4e75f77163132273cc69c3f244dd54610a"
+      },
+      "jobs": [
+        "original-worker-hosted-comparison"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "source/hia-terminal-worker-hosted-context-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-hosted-comparison.yml",
+            "hia/authoring/worker_terminal_failure_v1/**"
+          ]
+        },
+        "workflow_dispatch": {
+          "inputs": {
+            "runner_image": {
+              "default": "ubuntu-22.04",
+              "description": "Official hosted image; Ubuntu 22.04 is a deprecated comparison lane",
+              "options": [
+                "ubuntu-22.04",
+                "ubuntu-24.04"
+              ],
+              "required": "true",
+              "type": "choice"
+            }
+          }
+        }
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-worker-hosted-comparison.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-installed-manager.yml",
+            "deploy/worker-manager-gateway/**",
+            "src/mcp/runtime/hia_worker_*",
+            "src/mcp/runtime/hia_release_terminal_profile*",
+            "hia/authoring/worker_terminal_failure_v1/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "experiment/hia-terminal-worker-custody-installed-*"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "21f4ef5850631c7ce3da07dd5ebb29ef355e78f9",
+      "identity": {
+        "bytes": 4044,
+        "sha256": "d5f9b9fcd81035d397757218f6c9ab420fcda0ad624a124c817018385fd286ea"
+      },
+      "jobs": [
+        "installed-gateway-original-worker"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-installed-manager.yml",
+            "deploy/worker-manager-gateway/**",
+            "src/mcp/runtime/hia_worker_*",
+            "src/mcp/runtime/hia_release_terminal_profile*",
+            "hia/authoring/worker_terminal_failure_v1/**"
+          ]
+        },
+        "push": {
+          "branches": [
+            "experiment/hia-terminal-worker-custody-installed-*"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-worker-installed-manager.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-terminal-native.yml",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/runtime/**",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_tool_catalog.json"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "experiment/hia-terminal-worker-custody-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-terminal-native.yml",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/runtime/**",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_tool_catalog.json"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "aa447d3f93d4e9dfa8ce52c7d10d1018f8572b5d",
+      "identity": {
+        "bytes": 8340,
+        "sha256": "36e11fe1de2b9f277cd73f65a7d1a3f6f4226d085b6b6f9609d69bc718592bd3"
+      },
+      "jobs": [
+        "original-worker-custody",
+        "owned-parent-system-manager"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "branches": [
+            "main"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-terminal-native.yml",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/runtime/**",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_tool_catalog.json"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "experiment/hia-terminal-worker-custody-*"
+          ],
+          "paths": [
+            ".github/workflows/hia-worker-terminal-native.yml",
+            "hia/authoring/worker_terminal_failure_v1/**",
+            "hia/authoring/public_process_wait_v1/diagnose_native.py",
+            "hia/native/worker_terminal_failure_policy_v1.hepta",
+            "src/mcp/runtime/**",
+            "src/mcp/hia_worker*",
+            "src/mcp/hia_tool_catalog.json"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/hia-worker-terminal-native.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "feat/operator-parity-20261006",
+            "fix/service-scope-20261014",
+            "fix/runtime-v10-service-network-lossless-20261014",
+            "feat/operator-readonly-inventory-20261014",
+            "fix/mac-detached-resource-admission-20261014",
+            "feat/v10-dual-read-custody-20261015",
+            "feat/v10-original-effect-owner-20261015",
+            "fix/v10-original-stream-custody-20261015"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "ae0f27e03ab0b4eb3bcdce5f50636eaa69ebdc00",
+      "identity": {
+        "bytes": 22256,
+        "sha256": "5e5d65c82fcd590a6b210b994561986f4c2e0164d5b5168675148ebd1900026f"
+      },
+      "jobs": [
+        "qualification"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "feat/operator-parity-20261006",
+            "fix/service-scope-20261014",
+            "fix/runtime-v10-service-network-lossless-20261014",
+            "feat/operator-readonly-inventory-20261014",
+            "fix/mac-detached-resource-admission-20261014",
+            "feat/v10-dual-read-custody-20261015",
+            "feat/v10-original-effect-owner-20261015",
+            "fix/v10-original-stream-custody-20261015"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/operator-parity.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "scripts/rea_compatibility_ledger.py",
+            "docs/**",
+            "experiments/**",
+            "hia/qualification/**",
+            "qualification/**",
+            "research/**",
+            ".github/workflows/public-documentary-evidence.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/**"
+          ],
+          "paths": [
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "scripts/rea_compatibility_ledger.py",
+            "docs/**",
+            "experiments/**",
+            "hia/qualification/**",
+            "qualification/**",
+            "research/**",
+            ".github/workflows/public-documentary-evidence.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "d48cb2e70ec5d9ed4bb958161a74579a1551d05b",
+      "identity": {
+        "bytes": 2696,
+        "sha256": "491774c29d47d41f4a99424c09fd54bd030526193c4a46289a6e50b544f7d25b"
+      },
+      "jobs": [
+        "documentary-provenance"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "scripts/rea_compatibility_ledger.py",
+            "docs/**",
+            "experiments/**",
+            "hia/qualification/**",
+            "qualification/**",
+            "research/**",
+            ".github/workflows/public-documentary-evidence.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/**"
+          ],
+          "paths": [
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "scripts/rea_compatibility_ledger.py",
+            "docs/**",
+            "experiments/**",
+            "hia/qualification/**",
+            "qualification/**",
+            "research/**",
+            ".github/workflows/public-documentary-evidence.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/public-documentary-evidence.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-browser-real.yml",
+            ".github/scripts/rea_browser_session.py",
+            ".github/scripts/test_rea_browser_session.py"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "cab72205e3626dab166993f48d53773d7259ff2b",
+      "identity": {
+        "bytes": 7951,
+        "sha256": "102364f8e9af438c2e7f607c89846101c485a2cc14166294b6686d8231cd0cb3"
+      },
+      "jobs": [
+        "actual-chrome-cdp-reference"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-browser-real.yml",
+            ".github/scripts/rea_browser_session.py",
+            ".github/scripts/test_rea_browser_session.py"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-browser-real.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-crosshost-preview.yml",
+            "scripts/rea-crosshost-preview.py",
+            "src/mcp/rea_store.rs",
+            "src/mcp/rea_files.rs"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "c23482cadee1d07a611dc4d7df8157b36f37de2c",
+      "identity": {
+        "bytes": 3078,
+        "sha256": "45d86d23843a04e3f4c5be4a2e24447f6715a5f39a070b223235dde90494e3ba"
+      },
+      "jobs": [
+        "capture-on-runner-a",
+        "replay-on-runner-b"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-crosshost-preview.yml",
+            "scripts/rea-crosshost-preview.py",
+            "src/mcp/rea_store.rs",
+            "src/mcp/rea_files.rs"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-crosshost-preview.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-gdb-real.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "fa0e66f51438692720b7505216eb0b27731da74c",
+      "identity": {
+        "bytes": 5376,
+        "sha256": "bbcae06913ad8f74a6d44efc5ea4679f0674f7acaa2b4cbbe6644b8be28efe58"
+      },
+      "jobs": [
+        "real-gdb-reference"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-gdb-real.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-gdb-real.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-ghidra-real.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "99dbca513fbaa19dcc553fcf8c836ce3d1075ec5",
+      "identity": {
+        "bytes": 5164,
+        "sha256": "5bfc698b93bf11a62073c01548a6078dfd493a19852a1f4d209679c961de5c21"
+      },
+      "jobs": [
+        "real-ghidra-reference"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-ghidra-real.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-ghidra-real.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-real-apk.yml",
+            "src/mcp/rea_zip.rs"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "a8e35874db0d5353b20a459d510c93894b54de3b",
+      "identity": {
+        "bytes": 7805,
+        "sha256": "48d2d28ab8caca525a6aea55a2513e420970526acaaaedb979cf69bb039fab43"
+      },
+      "jobs": [
+        "actual-apk-signature-reference"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-real-apk.yml",
+            "src/mcp/rea_zip.rs"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-real-apk.yml"
+    },
+    {
+      "candidate_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-reference.yml",
+            "scripts/rea-reference-oracle.mjs",
+            "scripts/rea-source-package-diff.mjs",
+            "scripts/rea-number-reference.mjs",
+            "src/mcp/rea_evidence.rs",
+            "src/mcp/rea_evidence_tests.rs",
+            "docs/rea-native/STATUS.md"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "27da9521ac78d816b3362143c499442a2558a442",
+      "identity": {
+        "bytes": 5154,
+        "sha256": "5f3ef32612fec37415bfb04ee8b5ee6a7a911dc8eb04107d1bb06a77e60f2646"
+      },
+      "jobs": [
+        "npm-reference"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "push": {
+          "branches": [
+            "main",
+            "feature/rea-native-foundation-*"
+          ],
+          "paths": [
+            ".github/workflows/rea-reference.yml",
+            "scripts/rea-reference-oracle.mjs",
+            "scripts/rea-source-package-diff.mjs",
+            "scripts/rea-number-reference.mjs",
+            "src/mcp/rea_evidence.rs",
+            "src/mcp/rea_evidence_tests.rs",
+            "docs/rea-native/STATUS.md"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/rea-reference.yml"
+    },
+    {
+      "candidate_events": {
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "f43774bc505095f272259a515cca6ee6f7eb7e8d",
+      "identity": {
+        "bytes": 16859,
+        "sha256": "fac3224d8956fafffc040138f4e47ac3e14e5193231f0e6134b598859631a26f"
+      },
+      "jobs": [
+        "verify-release",
+        "formal-replay",
+        "qualify-and-package"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/release.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "archives/**",
+            "docs/qualification/**",
+            "docs/rea-native/compatibility/**",
+            "src/**",
+            "scripts/rea_*.py",
+            "scripts/*verify_rust_consolidation.py",
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json",
+            "deploy/dc_replacement_gate.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mac_hia_activation.py",
+            "deploy/mac_private_config_observer.py",
+            "tests/**",
+            "deploy/chatgpt_mcp_bridge.py",
+            "deploy/readonly-bridge/**",
+            "deploy/dc_compat/gnome_window_install.py",
+            "deploy/dc_compat/gnome_window_extension/**",
+            "LICENSE",
+            "tools/x230/**",
+            "Cargo.toml",
+            ".github/workflows/repository-hygiene.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/**"
+          ],
+          "paths": [
+            "archives/**",
+            "docs/qualification/**",
+            "docs/rea-native/compatibility/**",
+            "src/**",
+            "scripts/rea_*.py",
+            "scripts/*verify_rust_consolidation.py",
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json",
+            "deploy/dc_replacement_gate.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mac_hia_activation.py",
+            "deploy/mac_private_config_observer.py",
+            "tests/**",
+            "deploy/chatgpt_mcp_bridge.py",
+            "deploy/readonly-bridge/**",
+            "deploy/dc_compat/gnome_window_install.py",
+            "deploy/dc_compat/gnome_window_extension/**",
+            "LICENSE",
+            "tools/x230/**",
+            "Cargo.toml",
+            ".github/workflows/repository-hygiene.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "1b29c036b4e4faa772f8bc551933346ad52d0caf",
+      "identity": {
+        "bytes": 12272,
+        "sha256": "2a18d5dd5560cae14a9a0c78b7808be7d12abd1d503382aa6b303d3d2d010bac"
+      },
+      "jobs": [
+        "repository-hygiene"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "archives/**",
+            "docs/qualification/**",
+            "docs/rea-native/compatibility/**",
+            "src/**",
+            "scripts/rea_*.py",
+            "scripts/*verify_rust_consolidation.py",
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json",
+            "deploy/dc_replacement_gate.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mac_hia_activation.py",
+            "deploy/mac_private_config_observer.py",
+            "tests/**",
+            "deploy/chatgpt_mcp_bridge.py",
+            "deploy/readonly-bridge/**",
+            "deploy/dc_compat/gnome_window_install.py",
+            "deploy/dc_compat/gnome_window_extension/**",
+            "LICENSE",
+            "tools/x230/**",
+            "Cargo.toml",
+            ".github/workflows/repository-hygiene.yml"
+          ]
+        },
+        "push": {
+          "branches": [
+            "main",
+            "codex/**"
+          ],
+          "paths": [
+            "archives/**",
+            "docs/qualification/**",
+            "docs/rea-native/compatibility/**",
+            "src/**",
+            "scripts/rea_*.py",
+            "scripts/*verify_rust_consolidation.py",
+            "scripts/public_evidence_state.py",
+            "scripts/test_public_evidence_state.py",
+            "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json",
+            "deploy/dc_replacement_gate.py",
+            "deploy/mcp_tool_contract.py",
+            "deploy/hia_mcp_catalog.py",
+            "deploy/mac_hia_activation.py",
+            "deploy/mac_private_config_observer.py",
+            "tests/**",
+            "deploy/chatgpt_mcp_bridge.py",
+            "deploy/readonly-bridge/**",
+            "deploy/dc_compat/gnome_window_install.py",
+            "deploy/dc_compat/gnome_window_extension/**",
+            "LICENSE",
+            "tools/x230/**",
+            "Cargo.toml",
+            ".github/workflows/repository-hygiene.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/repository-hygiene.yml"
+    },
+    {
+      "candidate_events": {
+        "pull_request": {
+          "paths": [
+            "deploy/runtime_capacity.py",
+            "tests/runtime_capacity_tests.py",
+            "docs/R22_CAPACITY_SHADOW_20261016.md",
+            ".github/workflows/runtime-capacity-shadow.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "edit": "byte identical",
+      "git_blob": "06fc25103b8a070c5424a107ac04896d7d6023b8",
+      "identity": {
+        "bytes": 744,
+        "sha256": "aa31209025463d83a6a1eb72f59f094e5514f05de1c1cb3cf8ec095ddc586cda"
+      },
+      "jobs": [
+        "planner"
+      ],
+      "new_branch_push_eligible": false,
+      "original_events": {
+        "pull_request": {
+          "paths": [
+            "deploy/runtime_capacity.py",
+            "tests/runtime_capacity_tests.py",
+            "docs/R22_CAPACITY_SHADOW_20261016.md",
+            ".github/workflows/runtime-capacity-shadow.yml"
+          ]
+        },
+        "workflow_dispatch": ""
+      },
+      "original_push_branch_eligible_ignoring_paths": false,
+      "path": ".github/workflows/runtime-capacity-shadow.yml"
+    }
+  ]
+}
